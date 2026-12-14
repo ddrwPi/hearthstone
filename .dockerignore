@@ -1,0 +1,18 @@
+# The image needs the game's source and the server, nothing else.
+.git
+node_modules
+dist
+data
+saves
+art-src
+screens
+screenshots
+story
+docs
+tools
+deploy
+.claude
+.impeccable
+*.md
+.DS_Store
+sprite-lab.html

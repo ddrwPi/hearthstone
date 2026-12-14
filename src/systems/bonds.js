@@ -1,0 +1,124 @@
+// Relationships: daily talk, gifts with preferences, heart milestones, heart events. Bonds feed Hearth Power.
+import { G, Events } from '../core/state.js';
+import { Audio } from '../core/audio.js';
+import { NPCS, GIFT_LINES } from '../data/npcs.js';
+import { ITEMS } from '../data/items.js';
+import { derived, skillXP, heartsOf, grantTrait, addPower } from './stats.js';
+import { Quests } from './quests.js';
+import { Inv } from './inventory.js';
+import { SCENES } from '../data/story.js';
+import { Talk } from './talk.js';
+import { Supper } from './supper.js';
+
+const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
+
+export const Bonds = {
+  addPts(id, n, silent = false) {
+    const b = G.save.bonds[id]; if (!b) return;
+    const before = Math.floor(b.pts / 100);
+    b.pts = Math.max(0, Math.min(1000, b.pts + Math.round(n)));
+    const after = Math.floor(b.pts / 100);
+    if (after > before) {
+      Audio.sfx('bond');
+      Events.emit('toast', { text: `♥\uFE0E Bond with ${NPCS[id].name} deepened — ${after} hearts`, kind: 'bond' });
+      Events.emit('system', `A bond deepens. Hearth Resonance rises.`);
+      if (after >= 5) grantTrait('beloved');
+    }
+    Events.emit('stats');
+  },
+  talk(npc) {
+    const id = npc.id, def = NPCS[id], b = G.save.bonds[id], ui = G.ui;
+    npc.talking = true; npc.faceToward(G.player.pos.x - npc.pos.x, G.player.pos.z - npc.pos.z);
+    G.player.faceToward(npc.pos.x - G.player.pos.x, npc.pos.z - G.player.pos.z);
+    const end = () => { npc.talking = false; };
+    const firstMeet = !b.met; b.met = true;
+    const hook = Quests.talkHook(id);
+    if (hook) {
+      if (hook.offer) {
+        ui.dialogue.play([...hook.scene, { choice: [{ label: 'I\'ll do it.', then: [[id, 'Thank you!']], fx: () => Quests.start(hook.offer) }, { label: 'Not right now.', then: [[id, 'Oh. Maybe later, then.']] }] }], () => { end(); });
+        return;
+      }
+      const scene = hook.scene || [[id, `Oh — you must be {name}, the new arrival. I'm ${def.name}, ${def.title.toLowerCase()}. Welcome to Emberhollow.`], ...Talk.render(Talk.pick(id, 'small'), id)];
+      ui.dialogue.play(scene, () => { hook.onDone(); this.dailyTalk(id, true); Talk.noteTalk(id); end(); });
+      return;
+    }
+    if (Supper.waiting(id)) return Supper.greet(npc); // at your gate or your table: a word, and supper is the conversation
+    if (def.event && !b.eventDone && heartsOf(id) >= def.event.hearts) {
+      b.eventDone = true; Talk.noteTalk(id);
+      ui.dialogue.play(def.event.lines, () => {
+        const r = def.event.reward || {};
+        if (r.item) Inv.add(r.item, 1); if (r.items) for (const [k, n] of Object.entries(r.items)) Inv.add(k, n);
+        if (r.gold) { G.save.gold += r.gold; Events.emit('gold', r.gold); }
+        if (r.power) addPower(r.power);
+        Events.emit('toast', { text: `Heart event: ${def.name}`, kind: 'bond' });
+        end();
+      });
+      return;
+    }
+    this.converse(npc, id, id, { firstMeet });
+  },
+  // A conversation through the talk system (TALK_SYSTEM.md §10): a greeting if something stands out, one main
+  // line, then the menu. Talking again the same day gives a short line instead, when they have one. `speaker` is
+  // who the dialogue box shows (villagers speak as their entity id); `bond` is false for people without hearts.
+  converse(npc, id, speaker = id, { firstMeet = false, bond = true } = {}) {
+    const f = Talk.facts(id), lines = [];
+    if (firstMeet) f['npc.met'] = false; // Bonds.talk marks them met before we get here
+    const greet = Talk.pick(id, 'greet', f);
+    if (greet) lines.push(...Talk.render(greet, speaker));
+    if (!greet || !f['npc.saidToday']) {
+      const said = Talk.render(Talk.pick(id, 'main', f), speaker);
+      if (firstMeet && !greet && said.length === 1) said[0] = [speaker, `I'm ${NPCS[id].name}. ${said[0][1]}`];
+      lines.push(...said);
+    }
+    if (!lines.length) lines.push([speaker, '…']);
+    const stood = bond && Supper.takeStood(id); if (stood) lines.unshift([speaker, stood]); // you asked them to supper and were not there
+    if (bond) { const b = G.save.bonds[id]; b.talkCount = (b.talkCount || 0) + 1; this.dailyTalk(id); }
+    Talk.noteTalk(id);
+    G.ui.dialogue.play([...lines, this.menu(npc, id, speaker, bond)], () => { npc.talking = false; });
+  },
+  // The conversation menu. Choices add their lines to the open dialogue, then offer the menu again.
+  menu(npc, id = npc.id, speaker = id, gift = true) {
+    const d = G.ui.dialogue, add = (...L) => d.lines.splice(d.i, 0, ...L), again = () => this.menu(npc, id, speaker, gift);
+    const choices = [];
+    if (Talk.hasMore(id)) choices.push({ label: 'What\'s on your mind?', fx: () => add(...Talk.render(Talk.more(id), speaker), again()) });
+    const topics = Talk.topics(id);
+    if (topics.length) choices.push({ label: 'Ask about…', fx: () => add({ choice: [
+      ...topics.map((t) => ({ label: t.name, fx: () => add(...Talk.render(Talk.pick(id, 'about:' + t.id), speaker), again()) })),
+      { label: 'Never mind', fx: () => add(again()) },
+    ] }) });
+    if (gift && Supper.canAsk(id)) choices.push({ label: 'Come to supper tonight?', fx: () => add([speaker, Supper.ask(id).line], again()) });
+    if (gift) choices.push({ label: 'Give a gift', fx: () => setTimeout(() => this.giftMenu(npc), 50) });
+    choices.push({ label: 'Goodbye' });
+    return { choice: choices };
+  },
+  dailyTalk(id, silent = false) {
+    const b = G.save.bonds[id]; if (b.talked === G.save.time.day) return;
+    b.talked = G.save.time.day; skillXP('charm', 2); this.addPts(id, 15 * derived().bondMult, silent);
+  },
+  giftMenu(npc) {
+    const id = npc.id, b = G.save.bonds[id];
+    if (b.gifted === G.save.time.day) { G.ui.dialogue.play([[id, 'You already gave me something today. Thank you, really.']], () => { npc.talking = false; }); return; }
+    npc.talking = true;
+    G.ui.panels.pickItem(`Gift for ${NPCS[id].name}`, (it) => ITEMS[it.id].type !== 'key', (itemId) => {
+      if (!itemId) { npc.talking = false; return; }
+      this.give(npc, itemId);
+    });
+  },
+  // What this person makes of an item: 'love' | 'like' | 'neutral' | 'dislike'. Gifts and supper dishes both ask.
+  pref(id, itemId) {
+    const def = NPCS[id], tags = ITEMS[itemId].tags || [];
+    return def.loves.includes(itemId) || tags.some((t) => def.loves.includes(t)) ? 'love' : def.likes.includes(itemId) || tags.some((t) => def.likes.includes(t)) ? 'like' : def.dislikes.includes(itemId) ? 'dislike' : 'neutral';
+  },
+  give(npc, itemId) {
+    const id = npc.id, def = NPCS[id], b = G.save.bonds[id];
+    const pref = this.pref(id, itemId);
+    const pts = { love: 80, like: 40, neutral: 15, dislike: -30 }[pref] * (pref === 'dislike' ? 1 : derived().bondMult);
+    Inv.remove(itemId, 1); b.gifted = G.save.time.day; skillXP('charm', 3);
+    b.known = b.known || {}; b.known[itemId] = pref;
+    Events.emit('gift', { npc: id, item: itemId, pref });
+    G.ui.dialogue.play([[id, pick(GIFT_LINES[pref], G.save.time.day)]], () => { this.addPts(id, pts); npc.talking = false; });
+    if (pref === 'love') G.world.particles.burst('heal', npc.pos.x, npc.pos.y + 0.8, npc.pos.z, 20, 0xff80a0);
+  },
+};
+
+export { SCENES };

@@ -1,0 +1,183 @@
+// Homestead: house upgrades, buildable facilities, garden beds with daily crop growth, shipping bin, storage.
+import * as THREE from 'three';
+import { G, Events } from '../core/state.js';
+import { Audio } from '../core/audio.js';
+import { buildBuilding } from '../world/buildings.js';
+import { buildProp } from '../world/props.js';
+import { GeoBuilder, surfaceMat, SPRITE_TILT } from '../world/geo.js';
+import { PixelBuffer, spriteTexture } from '../art/pixel.js';
+import { Inv } from './inventory.js';
+import { ITEMS } from '../data/items.js';
+import { sootAt } from '../data/hearth.js';
+import { STYLES, ownsStyle } from '../data/rooms.js';
+import { skillXP, hasTrait, grantTrait, wardPower } from './stats.js';
+
+export const HOUSE_LEVELS = [
+  { name: 'Ruined Homestead', desc: 'Four broken walls and a bedroll.' },
+  { name: 'Mended Cottage', cost: { wood: 10, stone: 5 }, gold: 0, desc: 'Patch the walls and raise a roof. Unlocks facilities.' },
+  { name: 'Timber House', cost: { wood: 30, stone: 20, iron_ore: 3 }, gold: 600, desc: 'A proper two-storey home. +HP, +RP, 3 more garden beds.' },
+  { name: 'Hearth Manor', cost: { wood: 60, stone: 40, iron_ore: 10, chaos_shard: 3 }, gold: 2000, desc: 'A manor worthy of a Hearthkeeper. Big HP/RP bonus, 3 more beds.' },
+];
+export const FACILITIES = {
+  workbench: { name: 'Workbench', cost: { wood: 8, stone: 4 }, gold: 0, req: 1, desc: 'Craft weapons, armor, accessories and medicine.' },
+  kitchen: { name: 'Hearth Kitchen', cost: { stone: 8, wood: 6 }, gold: 100, req: 1, desc: 'A crane, a pot and a bake-oven for the hearth indoors. Cook meals that heal and grant buffs.' },
+  garden: { name: 'Garden Beds', cost: { wood: 5, stone: 3 }, gold: 0, req: 1, desc: 'Beds for growing crops. Water daily.' },
+  bin: { name: 'Shipping Bin', cost: { wood: 6 }, gold: 0, req: 1, desc: 'Items placed inside are sold overnight.' },
+  chest: { name: 'Storage Chest', cost: { wood: 10 }, gold: 50, req: 1, desc: 'Store items you are not carrying. It stands inside the house.' },
+  dummy: { name: 'Training Dummy', cost: { wood: 5 }, gold: 0, req: 1, desc: 'Practice Swordplay safely.' },
+  lanterns: { name: 'Hearth Lanterns', cost: { iron_ore: 2, wood: 2 }, gold: 80, req: 2, desc: 'Warm light for the homestead at night.' },
+};
+
+const cropCache = {};
+function cropSprite(crop, stage) {
+  const k = `${crop}:${stage}`; if (cropCache[k]) return cropCache[k];
+  const b = new PixelBuffer(16, 16);
+  const leaf = (x, y, h, c = '#4a9a3a') => { for (let i = 0; i < h; i++) { b.set(x, y - i, c); b.set(x + (i % 2 ? 1 : -1), y - i, '#3a7a2a'); } };
+  if (stage === 0) { b.rect(5, 13, 6, 2, '#5a3e28'); b.set(8, 12, '#6ab04a'); b.set(7, 11, '#6ab04a'); }
+  else if (stage === 1) { leaf(6, 14, 4); leaf(10, 14, 5); }
+  else if (stage === 2) { leaf(5, 14, 6); leaf(8, 14, 8); leaf(11, 14, 6); }
+  else {
+    if (crop === 'turnip') { leaf(6, 9, 6); leaf(9, 9, 7); leaf(11, 9, 5); b.disc(8, 12, 3.2, '#f0e8f0'); b.disc(8, 10.5, 2.4, '#b05a9a'); b.set(7, 11, '#ffffff'); }
+    else if (crop === 'herb') { leaf(4, 14, 7); leaf(7, 14, 9); leaf(10, 14, 8); leaf(12, 14, 6); [[5, 6], [8, 4], [11, 6]].forEach(([x, y]) => b.set(x, y, '#f4f0d8')); }
+    else { leaf(8, 14, 8); [[-2, 0], [2, 0], [0, -2], [0, 2]].forEach(([dx, dy]) => b.set(8 + dx, 5 + dy, '#b8e0ff')); b.set(8, 5, '#ffffff'); }
+  }
+  b.outline(0.3); return (cropCache[k] = b.toCanvas());
+}
+
+// What a save written before the house had rooms is missing (HOUSE_PLAN.md §7).
+export function homeDefaults(save) {
+  const h = save.home; h.style ||= 'bram'; h.styles ||= ['bram']; h.keeps ||= []; h.hosted ||= {}; h.core ??= null; h.supper ??= null; h.day ||= {}; h.pairSeen ||= {};
+  if (h.built.kitchen && !h.tobin) h.tobin = 'due'; // a kitchen fitted before supper existed: Tobin still comes
+  // A save that forged the Riftsteel Blade before the hearth could ask: the core went into the blade.
+  if (!h.core && !save.inv.some((i) => i.id === 'warden_core') && (save.equip.weapon === 'chaos_blade' || save.inv.some((i) => i.id === 'chaos_blade') || h.chest.some((i) => i?.id === 'chaos_blade'))) h.core = 'blade';
+}
+// Forging the blade settles what the core was for.
+Events.on('crafted', (id) => { if (id === 'chaos_blade' && G.save?.home && !G.save.home.core) G.save.home.core = 'blade'; });
+
+export const Base = {
+  group: null, dummy: null,
+  // The room the house door opens on, and the room the bed is in (upstairs from the Timber House on).
+  homeMap() { return `home_${G.save.home.level}`; },
+  bedMap() { const lv = G.save.home.level; return lv >= 2 ? `home_${lv}_up` : `home_${lv}`; },
+  bedCount() { const h = G.save.home; if (!h.built.garden) return 0; return [0, 3, 6, 9][h.level] || 3; },
+  canAfford(cost = {}, gold = 0) { return Inv.hasAll(cost) && G.save.gold >= gold; },
+  upgradeHouse() {
+    const h = G.save.home, next = HOUSE_LEVELS[h.level + 1]; if (!next || !this.canAfford(next.cost, next.gold)) return false;
+    Inv.removeAll(next.cost); G.save.gold -= next.gold; h.level++;
+    if (h.level >= 2) grantTrait('homemaker');
+    Audio.sfx('build'); G.shake = 0.3; Events.emit('build', { id: 'house' }); Events.emit('stats');
+    Events.emit('system', `${next.name} complete. The Hearth burns brighter.`);
+    if (G.save.unlockedArts.includes('hearth_ward')) { const w = wardPower(); Events.emit('toast', { text: `Hearth Ward: heals ${Math.round(w.heal * 100)}%, lasts ${w.secs}s`, kind: 'quest' }); }
+    this.refresh(); return true;
+  },
+  build(id) {
+    const f = FACILITIES[id], h = G.save.home; if (h.built[id] || h.level < f.req || !this.canAfford(f.cost, f.gold)) return false;
+    Inv.removeAll(f.cost); G.save.gold -= f.gold; h.built[id] = true;
+    Audio.sfx('build'); Events.emit('build', { id }); Events.emit('stats'); Events.emit('toast', { text: `Built: ${f.name}`, kind: 'quest' });
+    this.refresh(); return true;
+  },
+  // Room styles (data/rooms.js). Making one at the Workbench pays for it once and does the rooms in it; after that
+  // the Home Board switches between the ones you own. The rooms are built when you walk in, so there is nothing
+  // to redraw from the yard.
+  makeStyle(id) {
+    const st = STYLES[id], h = G.save.home; if (!st?.cost || h.level < 1 || ownsStyle(G.save, id) || !this.canAfford(st.cost, st.gold)) return false;
+    Inv.removeAll(st.cost); G.save.gold -= st.gold || 0; h.styles.push(id); h.style = id;
+    Audio.sfx('build'); Events.emit('stats'); Events.emit('toast', { text: `Rooms done: ${st.name}`, kind: 'quest' });
+    return true;
+  },
+  setStyle(id) {
+    const h = G.save.home; if (!STYLES[id] || h.level < 1 || !ownsStyle(G.save, id) || h.style === id) return false;
+    h.style = id; Audio.sfx('build'); Events.emit('toast', { text: `Rooms: ${STYLES[id].name}`, kind: 'info' });
+    if (G.world?.def.home) G.game.rebuild(); // never from the board in the yard, but a room you are standing in is redone
+    return true;
+  },
+  syncBeds() { const h = G.save.home; while (h.beds.length < this.bedCount()) h.beds.push({ crop: null, days: 0, watered: false }); },
+
+  mount() {
+    if (G.world.id !== 'town') return;
+    this.syncBeds(); this.group = new THREE.Group(); G.world.group.add(this.group);
+    const slots = G.world.def.slots, h = G.save.home, w = G.world;
+    const y = (x, z) => w.heightAt(x, z);
+    this.items = [];
+    const inter = (o) => { this.items.push(w.addInteractable({ type: 'base', ...o })); };
+    // House
+    const hs = slots.house;
+    const lvl = h.level;
+    const house = buildBuilding({ x: hs.x, z: hs.z, w: hs.w, d: hs.d, floors: lvl >= 2 ? 2 : 1, roof: ['roof_moss', 'roof_moss', 'roof_teal', 'roof_red'][lvl], ridge: 'z', door: hs.x + 2.5, chimney: lvl >= 1, banners: lvl >= 3 }, y(hs.x + 1, hs.z + 1), { ruined: lvl === 0 });
+    this.group.add(house);
+    for (let z = hs.z; z < hs.z + hs.d; z++) for (let x = hs.x; x < hs.x + hs.w; x++) w.block(x + 0.5, z + 0.5);
+    inter({ kind: 'house', name: HOUSE_LEVELS[lvl].name, x: hs.x + 2.5, z: hs.z + hs.d + 0.5, r: 1.3 }); // the door: the rooms are in interiors.js
+    // The black cat on the ridge, on the days she comes (data/hearth.js). She is looked at from the yard.
+    if (sootAt(G.save) === 'roof') {
+      const ridge = y(hs.x + 1, hs.z + 1) + (lvl >= 2 ? 4.5 : 2.8) + hs.w * 0.42 + 0.42; // wall, then the roof's rise (buildings.js)
+      this.group.add(buildProp({ kind: 'furniture', art: 'blackcat_sit', shade: false, x: hs.x + hs.w / 2, z: hs.z + hs.d + 0.25 }, ridge, w.ctx()));
+      inter({ kind: 'soot', name: 'Black Cat', x: hs.x + hs.w - 0.4, z: hs.z + hs.d + 0.6, r: 1.1 });
+    }
+    // Home Board
+    const ctx = w.ctx();
+    const board = buildProp({ kind: 'board', x: slots.board[0], z: slots.board[1] }, y(...slots.board), ctx); this.group.add(board); w.block(...slots.board);
+    inter({ kind: 'board', name: 'Home Board', x: slots.board[0], z: slots.board[1] + 0.8, r: 1.2 });
+    const gbAll = new GeoBuilder();
+    if (h.built.bin) { const [bx, bz] = slots.bin, by = y(bx, bz); gbAll.box('crate', bx - 0.45, by, bz - 0.3, bx + 0.45, by + 0.7, bz + 0.3, 0.7); gbAll.box('wood', bx - 0.5, by + 0.7, bz - 0.35, bx + 0.5, by + 0.8, bz + 0.35, 1); w.block(bx, bz); inter({ kind: 'bin', name: 'Shipping Bin', x: bx, z: bz + 0.8, r: 1.1 }); }
+    // The Storage Chest stands indoors (interiors.js); its old spot in the yard is left empty.
+    if (h.built.workbench) { const [bx, bz] = slots.workbench, by = y(bx, bz); gbAll.box('wood', bx - 0.8, by + 0.75, bz - 0.4, bx + 0.8, by + 0.9, bz + 0.4, 1); for (const [lx, lz] of [[-0.7, -0.3], [0.7, -0.3], [-0.7, 0.3], [0.7, 0.3]]) gbAll.box('wood', bx + lx - 0.06, by, bz + lz - 0.06, bx + lx + 0.06, by + 0.75, bz + lz + 0.06, 1); gbAll.box('metal', bx + 0.3, by + 0.9, bz - 0.2, bx + 0.6, by + 1.1, bz + 0.1, 1); w.block(bx, bz); inter({ kind: 'workbench', name: 'Workbench', x: bx, z: bz + 0.9, r: 1.2 }); }
+    // The Hearth Kitchen is fitted to the hearth indoors (game.js `hearth`); its old spot in the yard is left empty.
+    if (h.built.lanterns) for (const [lx, lz] of slots.lanterns) { this.group.add(buildProp({ kind: 'lamp', x: lx, z: lz }, y(lx, lz), ctx)); w.block(lx, lz); }
+    gbAll.build((k) => surfaceMat(k)).forEach((m) => this.group.add(m));
+    // Garden beds
+    this.bedMeshes = [];
+    h.beds.forEach((bed, i) => {
+      const [bx, bz] = slots.beds[i]; const by = y(bx + 0.5, bz + 0.5);
+      const gb = new GeoBuilder(); gb.box(bed.watered ? 'farmland_wet' : 'farmland', bx + 0.06, by, bz + 0.06, bx + 0.94, by + 0.14, bz + 0.94, 1);
+      gb.build((k) => surfaceMat(k, { fade: false })).forEach((m) => this.group.add(m));
+      if (bed.crop) {
+        const def = ITEMS[bed.crop + '_seed'] || ITEMS[{ herb: 'herb_seed', moonpetal: 'moon_seed' }[bed.crop]];
+        const need = def?.days || 3; const stage = bed.days >= need ? 3 : Math.min(2, Math.floor(bed.days / need * 3));
+        const t = spriteTexture(cropSprite(bed.crop, stage));
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, emissive: bed.crop === 'moonpetal' && stage === 3 ? 0x6090ff : 0, emissiveIntensity: 0.6 }));
+        m.position.set(bx + 0.5, by + 0.12, bz + 0.5); m.rotation.x = SPRITE_TILT; m.castShadow = true; this.group.add(m);
+      }
+      inter({ kind: 'bed', bed: i, name: 'Garden Bed', x: bx + 0.5, z: bz + 1.1, r: 0.75 });
+    });
+    // Training dummy entity
+    if (h.built.dummy) { const [dx, dz] = slots.dummy; this.dummy = G.game.spawnEnemy('dummy', dx, dz, 1); w.block(dx, dz); }
+  },
+  unmount() {
+    if (!this.group) return;
+    for (const i of this.items) G.world.removeInteractable(i);
+    G.world.group.remove(this.group); this.group.traverse((o) => o.geometry?.dispose());
+    if (this.dummy) { this.dummy.remove(); G.entities = G.entities.filter((e) => e !== this.dummy); this.dummy = null; }
+    const slots = G.world.def.slots, hs = slots.house;
+    for (let z = hs.z; z < hs.z + hs.d; z++) for (let x = hs.x; x < hs.x + hs.w; x++) G.world.block(x + 0.5, z + 0.5, false);
+    this.group = null;
+  },
+  refresh() { if (G.world?.id !== 'town') return; this.unmount(); this.mount(); },
+
+  bedAction(i) {
+    const bed = G.save.home.beds[i]; const ui = G.ui;
+    if (!bed.crop) {
+      ui.panels.pickItem('Plant which seed?', (s) => ITEMS[s.id].type === 'seed', (id) => {
+        if (!id) return; Inv.remove(id, 1); bed.crop = ITEMS[id].crop; bed.days = 0; bed.watered = G.save.time.weather === 'rain';
+        Audio.sfx('pickup'); skillXP('gardening', 2); this.refresh();
+      });
+      return;
+    }
+    const seed = Object.values(ITEMS).find((it) => it.type === 'seed' && it.crop === bed.crop); const need = seed?.days || 3;
+    if (bed.days >= need) {
+      const n = (seed.yield || 1) + (hasTrait('green_thumb') ? 1 : 0);
+      const crop = bed.crop; Inv.add(crop, n); bed.crop = null; bed.days = 0; Audio.sfx('pickup'); skillXP('gardening', 4);
+      G.world.particles.burst('leaf', G.player.pos.x, G.player.pos.y, G.player.pos.z, 12);
+      Events.emit('harvest', { item: crop }); this.refresh(); return;
+    }
+    if (!bed.watered) { G.player.busy(0.45, () => { bed.watered = true; Audio.sfx('splash'); skillXP('gardening', 1); G.world.particles.burst('splash', G.player.pos.x + G.player.face.x, G.player.pos.y + 0.3, G.player.pos.z + G.player.face.y, 16); this.refresh(); }, 'idle'); return; }
+    Events.emit('toast', { text: `${ITEMS[bed.crop].name}: ${need - bed.days} day(s) to harvest`, kind: 'info' });
+  },
+  newDay(rain) {
+    const h = G.save.home; let sold = 0;
+    for (const bed of h.beds) { if (bed.crop && bed.watered) bed.days++; bed.watered = rain; }
+    for (const s of h.shipping) sold += (ITEMS[s.id]?.price || 0) * s.n;
+    h.shipping = [];
+    if (sold) { G.save.gold += sold; Events.emit('gold', sold); }
+    return sold;
+  },
+};

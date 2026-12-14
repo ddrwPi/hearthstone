@@ -1,0 +1,172 @@
+// UI root: HUD, interaction prompt, floating numbers, toasts, System notices, banners; owns dialogue, panels and menu.
+import * as THREE from 'three';
+import { G, Events } from '../core/state.js';
+import { Input } from '../core/input.js';
+import { ITEMS } from '../data/items.js';
+import { QUESTS } from '../data/story.js';
+import { Time } from '../systems/time.js';
+import { Inv } from '../systems/inventory.js';
+import { derived, xpToNext, ARTS, RANK_COLORS } from '../systems/stats.js';
+import { Dialogue } from './dialogue.js';
+import { Panels } from './panels.js';
+import { Menu, ART_GLYPH } from './menu.js';
+import { el, esc, iconImg, itemIcon, fmt, portraitURL } from './dom.js';
+
+const WX = { sun: '☀\uFE0E', cloud: '☁\uFE0E', rain: '☂\uFE0E' }; // FE0E: a phone would draw these as colour emoji
+
+export function createUI() {
+  const root = document.getElementById('ui');
+  const hud = el('div', 'hud hidden'); root.appendChild(hud);
+  const fx = el('div'); root.appendChild(fx); // floating text layer (under dialogs)
+  const layer = el('div'); root.appendChild(layer);
+
+  // --- HUD pieces
+  const status = el('div', 'hud-status frame nodia', `<div class="hud-portrait"></div><div class="hud-bars"><div class="hud-name"><span class="nm"></span><span class="rank-badge"></span><span class="hud-lv"></span></div>
+    <div class="bar hp"><i class="lag"></i><i class="v"></i><b>HP</b><span></span></div><div class="bar rp"><i class="v"></i><b>RP</b><span></span></div><div class="bar xp"><i class="v"></i></div></div>`);
+  const clock = el('div', 'hud-clock frame nodia', '<div class="date"></div><div class="time"><span class="wx"></span><span class="t"></span></div><div class="gold"></div>');
+  const quest = el('div', 'hud-quest frame nodia');
+  const actions = el('div', 'hud-actions');
+  const help = el('div', 'hud-help', '<b>WASD</b>move <b>J</b>attack <b>Space</b>dodge <b>K</b><b>L</b>arts <b>E</b>interact <b>Q</b>item <b>Tab</b>menu');
+  const prompt = el('div', 'prompt'); prompt.style.opacity = 0;
+  const boss = el('div', 'bossbar', '<div class="bn">RIFT WARDEN</div><div class="bar"><i class="lag"></i><i class="v"></i></div>'); boss.style.display = 'none';
+  const toasts = el('div', 'toasts'); const sysmsg = el('div', 'sysmsg');
+  hud.append(status, clock, quest, actions, help, boss);
+  fx.append(prompt, toasts, sysmsg);
+  const slots = ['K', 'L', 'Q'].map((k) => { const a = el('div', 'act frame nodia', `<div class="ico"></div><div class="key">${k}</div><div class="cost"></div><div class="cd"></div><div class="nm"></div>`); actions.appendChild(a); return a; });
+
+  const dialogue = new Dialogue(layer);
+  const panels = new Panels(layer);
+  const menu = new Menu(layer);
+
+  // --- Floating numbers
+  const floats = [];
+  function damage(x, y, z, val, kind = 'hit') {
+    const d = el('div', 'dmg ' + kind, kind === 'gold' ? `+${val}g` : String(val)); fx.appendChild(d);
+    floats.push({ d, p: new THREE.Vector3(x + (Math.random() - 0.5) * 0.4, y, z), t: 0, life: kind === 'crit' ? 1.0 : 0.85, vx: (Math.random() - 0.5) * 0.6 });
+  }
+
+  // --- Toasts / System / banners
+  let lastItem = null;
+  function toast({ text, kind = 'info', icon = null }) {
+    const t = el('div', 'toast ' + kind, `${icon ? `<img class="ic pix" src="${itemIcon(icon)}">` : ''}${esc(text)}`);
+    toasts.appendChild(t); while (toasts.children.length > 6) toasts.firstChild.remove();
+    setTimeout(() => t.classList.add('out'), 3200); setTimeout(() => t.remove(), 3700);
+    return t;
+  }
+  function system(text) {
+    const s = el('div', 'sys', esc(text)); sysmsg.appendChild(s); while (sysmsg.children.length > 3) sysmsg.firstChild.remove();
+    const hold = Math.max(3600, text.length * 60); // a long line stays up long enough to read
+    setTimeout(() => s.classList.add('out'), hold); setTimeout(() => s.remove(), hold + 600);
+  }
+  // Banners take turns: one raised while another is up (a level gained on the blow that clears a gate) waits for it.
+  let bannerFree = 0;
+  function banner(t, s = '', kind = '') {
+    const now = performance.now(), wait = Math.max(0, bannerFree - now); bannerFree = now + wait + 3300;
+    setTimeout(() => { const b = el('div', 'banner ' + kind, `<div class="t">${esc(t)}</div><div class="s">${esc(s)}</div>`); fx.appendChild(b); setTimeout(() => b.remove(), 3300); }, wait);
+  }
+  function mapName(n) { const b = el('div', 'mapname', `<div class="t">${esc(n)}</div>`); fx.appendChild(b); setTimeout(() => b.remove(), 3700); }
+
+  Events.on('toast', toast);
+  Events.on('system', system);
+  Events.on('gold', (n) => { if (G.player && n > 0) damage(G.player.pos.x, G.player.pos.y + 1.85, G.player.pos.z, n, 'gold'); });
+  Events.on('item_gained', ({ id, n, silent }) => {
+    if (silent) return;
+    if (lastItem && lastItem.id === id && performance.now() - lastItem.at < 2000 && lastItem.el.isConnected) { lastItem.n += n; lastItem.at = performance.now(); lastItem.el.lastChild.textContent = `${ITEMS[id].name} ×${lastItem.n}`; return; }
+    const t = toast({ text: `${ITEMS[id].name} ×${n}`, kind: 'item', icon: id }); lastItem = { id, n, at: performance.now(), el: t };
+  });
+  Events.on('quests', () => { questDirty = true; });
+
+  // --- Keys for menus
+  // One dispatcher, topmost layer first: dialogue > panel/fishing > menu. Each key goes to exactly one layer,
+  // so e.g. the Escape that closes a shop can never also open the menu.
+  window.addEventListener('keydown', (e) => {
+    if (dialogue.active) { dialogue.onKey(e); return; }
+    if (panels.fishing || panels.cur) { panels.onKey(e); return; }
+    if (!G.started || G.cutscene) return;
+    if (menu.onKey(e)) return;
+    if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); menu.toggle(); }
+    else if (e.code === 'Escape') menu.toggle(menu.open ? null : 6);
+  });
+
+  // --- HUD refresh
+  let questDirty = true, slow = 0, lastRank = null, lastPortrait = null;
+  const $ = (q, r = hud) => r.querySelector(q);
+  function refreshQuest() {
+    questDirty = false;
+    const act = G.save.quests.active; const ids = Object.keys(act);
+    const id = ids.find((i) => QUESTS[i].kind === 'main') || ids[0];
+    if (!id) { quest.style.display = 'none'; return; }
+    quest.style.display = '';
+    const def = QUESTS[id], a = act[id];
+    let html = `<div class="qk">${def.kind === 'main' ? 'STORY' : 'REQUEST'}</div><div class="qt">${esc(def.title)}</div>`;
+    if (def.turnIn && a.done.every(Boolean)) html += `<div class="obj">Report back</div>`;
+    else def.objectives.forEach((o, i) => { html += `<div class="obj ${a.done[i] ? 'done' : ''}">${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`; });
+    const others = ids.length - 1; if (others > 0) html += `<div class="obj" style="color:var(--ink-faint);font-size:12px">+${others} more in Journal</div>`;
+    quest.innerHTML = html;
+  }
+
+  function update(dt) {
+    dialogue.update(dt); panels.update(dt);
+    const wasPaused = G.paused;
+    G.paused = dialogue.active || panels.open || menu.open;
+    if (wasPaused && !G.paused) Input.clear();
+    hud.classList.toggle('hidden', !G.started || (dialogue.active && G.cutscene));
+    // floats
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i]; f.t += dt; f.p.y += dt * 1.4; f.p.x += f.vx * dt;
+      const s = G.engine.worldToScreen(f.p); const k = f.t / f.life;
+      f.d.style.left = s.x + 'px'; f.d.style.top = s.y + 'px'; f.d.style.opacity = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+      f.d.style.transform = `translate(-50%,-50%) scale(${f.t < 0.08 ? 1.6 - f.t * 7 : 1})`;
+      if (f.t >= f.life) { f.d.remove(); floats.splice(i, 1); }
+    }
+    if (!G.started || !G.save) return;
+    const s = G.save, d = derived();
+    // bars (every frame)
+    $('.bar.hp .v').style.transform = `scaleX(${Math.max(0, s.hp / d.maxHp)})`; $('.bar.hp .lag').style.transform = `scaleX(${Math.max(0, s.hp / d.maxHp)})`;
+    $('.bar.rp .v').style.transform = `scaleX(${Math.max(0, s.rp / d.maxRp)})`;
+    $('.bar.xp .v').style.transform = `scaleX(${s.xp / xpToNext(s.level)})`;
+    // cooldowns
+    const p = G.player;
+    for (let i = 0; i < 2; i++) {
+      const id = s.arts[i], a = slots[i];
+      const cd = id && p ? Math.max(0, p.artCd[i] / ARTS[id].cd) : 0;
+      a.querySelector('.cd').style.transform = `scaleY(${cd})`;
+      a.classList.toggle('dim', !id || s.rp < ARTS[id].rp);
+    }
+    // prompt
+    const f = G.game.focus;
+    if (f && !G.paused) {
+      const y = (f.type === 'npc' ? f.npc.pos.y + 2.25 : G.world.heightAt(f.x, f.z) + (f.type === 'fish' ? 0.6 : 1.9));
+      const sc = G.engine.worldToScreen(new THREE.Vector3(f.x, y, f.type === 'npc' ? f.npc.pos.z : f.z));
+      prompt.style.left = sc.x + 'px'; prompt.style.top = sc.y + 'px'; prompt.style.opacity = 1;
+      const key = `${f.label}|${f.name}`; if (prompt.dataset.k !== key) { prompt.dataset.k = key; prompt.innerHTML = `<span class="k">E</span><span class="l">${esc(f.label)}</span><span class="n">${esc(f.name || '')}</span>`; }
+    } else prompt.style.opacity = 0;
+    // boss
+    const b = G.game.boss;
+    if (G.game.bossActive && b && !b.dead) { boss.style.display = ''; const r = Math.max(0, b.hp / b.maxHp); boss.querySelector('.v').style.transform = `scaleX(${r})`; boss.querySelector('.lag').style.transform = `scaleX(${r})`; }
+    else boss.style.display = 'none';
+    // slow refresh (text)
+    slow -= dt; if (slow > 0) return; slow = 0.15;
+    $('.nm', status).textContent = s.name;
+    const rb = $('.rank-badge', status); if (lastRank !== s.rank) { lastRank = s.rank; rb.textContent = `RANK ${s.rank}`; rb.style.color = RANK_COLORS[s.rank]; }
+    $('.hud-lv', status).textContent = `Lv ${s.level}`;
+    $('.bar.hp span').textContent = `${Math.ceil(s.hp)} / ${d.maxHp}`; $('.bar.rp span').textContent = `${Math.floor(s.rp)} / ${d.maxRp}`;
+    const pu = portraitURL('player'); if (pu !== lastPortrait) { lastPortrait = pu; $('.hud-portrait').innerHTML = `<img class="pix" src="${pu}" style="width:100%;height:100%">`; }
+    $('.date', clock).textContent = `${Time.weekday()} · ${Time.season()} ${Time.dayOfSeason()}`;
+    $('.t', clock).textContent = Time.clock(); $('.wx', clock).textContent = WX[s.time.weather] || '';
+    $('.gold', clock).textContent = fmt(s.gold);
+    for (let i = 0; i < 2; i++) {
+      const id = s.arts[i], a = slots[i];
+      a.querySelector('.ico').textContent = id ? ART_GLYPH[id] : '';
+      a.querySelector('.cost').textContent = id ? ARTS[id].rp : ''; a.querySelector('.nm').textContent = id ? ARTS[id].name : '';
+    }
+    const q = s.quick, qa = slots[2];
+    const qk = q ? `${q}:${Inv.count(q)}` : '';
+    if (qa.dataset.k !== qk) { qa.dataset.k = qk; qa.querySelector('.ico').innerHTML = q ? iconImg(q) : ''; qa.querySelector('.cost').textContent = q ? Inv.count(q) : ''; qa.querySelector('.cost').className = 'cost n'; qa.querySelector('.nm').textContent = q ? ITEMS[q].name : ''; qa.classList.toggle('dim', !q || !Inv.count(q)); }
+    if (questDirty) refreshQuest();
+  }
+
+  function closeAll() { if (dialogue.active) { dialogue.lines = []; dialogue.finish(); } panels.close(true); if (panels.fishing) panels.fishEnd(false); menu.hide(); }
+
+  return { root, layer, els: { hud, slots, status, quest, clock, prompt }, damage, toast, system, banner, mapName, dialogue, panels, menu, update, closeAll, refreshQuest: () => { questDirty = true; } };
+}

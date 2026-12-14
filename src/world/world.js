@@ -1,0 +1,451 @@
+// Builds a playable diorama from a map definition and answers spatial queries (height, collision, interactables).
+import * as THREE from 'three';
+import { G } from '../core/state.js';
+import { getMap, treeShape, OCCLUDE_K } from './maps.js';
+import { SHOPS } from '../data/items.js';
+import { RANKS, RANK_COLORS } from '../systems/stats.js';
+import { GATE_TIERS } from '../data/gates.js';
+import { styleOf } from '../data/rooms.js';
+import { Gates } from '../systems/gates.js';
+import { GeoBuilder, surfaceMat, patchMaterial, LEVEL, SPRITE_PPU, SPRITE_TILT, SHARED } from './geo.js';
+import { buildBuilding, getWindowMat } from './buildings.js';
+import { buildProp, getLanternMat } from './props.js';
+import { Particles } from './particles.js';
+import { tex } from '../art/textures.js';
+import { rng, spriteTexture } from '../art/pixel.js';
+import { treeSprite, bushSprite, floraVariants, flowerSprite, grassSprite, rockSprite, moonpetalSprite, stumpSprite } from '../art/sprites.js';
+
+const LAMP_POOL = 8;
+const EMBER = [0xffb050, 0xff7028]; // a wood fire's sparks; a hearth can name its own pair
+const TOP = { home_wall: 'wall_top', floor_wood: 'floor_wood', carpet: 'carpet', wall: 'wall_top', wall_stone: 'wall_top', dark: 'dark', grass: 'grass', path: 'path', cobble: 'cobble', plaza: 'plaza', stairs: 'stairs', wood: 'wood', farmland: 'farmland', dirt: 'dirt', chaos: 'chaos', riftfloor: 'rift_floor', sand: 'sand' };
+const SIDE = { home_floor: 'wood', floor_wood: 'wood', carpet: 'wood', wall: 'wall_in', wall_stone: 'stone', dark: 'dark', grass: 'cliff', path: 'cliff', dirt: 'cliff', farmland: 'cliff', cobble: 'stone', plaza: 'stone', stairs: 'stone', wood: 'wood', chaos: 'stone_dark', riftfloor: 'stone_dark', sand: 'cliff' };
+// The house's own floor and wall (`home_floor`, `home_wall`) take their textures from the room style in use
+// (data/rooms.js); every other tile type has one fixed texture.
+const topKey = (t) => t === 'home_floor' ? styleOf(G.save).floor : TOP[t] || 'grass';
+const sideKey = (t) => t === 'home_wall' ? styleOf(G.save).wall : SIDE[t] || 'cliff';
+const FLOWER_COLORS = ['#f0c040', '#e85a7a', '#a070e0', '#f4f0e0'];
+
+// Ledge cues, drawn as thin strips on top of the terrain so a change of level reads even when its cliff face
+// points away from the camera: the 'rim_*' strips are a dark outline plus a lit lip along the top of every drop
+// (tinted for grass, stone or rift floor), 'shade' a contact shadow at the foot of every rise. Row 0 of each
+// texture lies on the edge itself.
+let edgeMats = null;
+function edgeMaterials() {
+  if (edgeMats) return edgeMats;
+  const make = (rows, px) => {
+    const c = document.createElement('canvas'); c.width = 32; c.height = rows; const g = c.getContext('2d'), id = g.createImageData(32, rows);
+    for (let i = 0; i < rows; i++) for (let x = 0; x < 32; x++) id.data.set(px(x, i), ((rows - 1 - i) * 32 + x) * 4);
+    g.putImageData(id, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  };
+  const r = rng(404), lip = Array.from({ length: 32 }, () => 3 + Math.floor(r() * 4)), nick = Array.from({ length: 32 }, () => r() < 0.3);
+  edgeMats = {
+    ...Object.fromEntries(Object.entries({ rim_grass: [226, 246, 150], rim_stone: [255, 248, 222], rim_rift: [226, 176, 255] }).map(([k, c]) => // lip colour by ground
+      [k, make(10, (x, i) => i === 0 || (i === 1 && !nick[x]) ? [18, 22, 16, 175] : i < 2 + lip[x] ? [...c, i < lip[x] ? 135 : 85] : [0, 0, 0, 0])])),
+    // A course of kerb setts, laid where plaza paving meets other ground so its stepped outline reads as built.
+    kerb: make(7, (x, i) => { const k = x % 16, stone = [[150, 138, 122], [132, 124, 112], [164, 150, 130]][Math.floor(x / 16 + (x > 15 ? 1 : 0)) % 3]; return i === 0 || i === 6 || k === 0 ? [52, 46, 40, 255] : [...stone.map((c) => c + (i === 1 || k === 1 ? 26 : i === 5 || k === 15 ? -22 : 0)), 255]; }),
+    shade: make(16, (x, i) => { const a = i < 3 ? 150 : i < 6 ? 115 : i < 9 ? 80 : i < 12 ? 48 : i < 14 ? 22 : 0; return [8, 12, 22, (i >= 6 && (x + i) % 2 && i % 3 === 0) ? a * 0.6 : a]; }),
+  };
+  return edgeMats;
+}
+
+export const RESOURCE_DEFS = {
+  stump: { label: 'Chop', sprite: (v) => stumpSprite(v), drops: () => ({ wood: 2 + (Math.random() < 0.5 ? 1 : 0) }), skill: 'foraging', sfx: 'chop', rp: 2 },
+  rock: { label: 'Mine', sprite: (v) => rockSprite('rock', v), drops: () => ({ stone: 1 + (Math.random() < 0.6 ? 1 : 0), ...(Math.random() < 0.2 ? { iron_ore: 1 } : {}) }), skill: 'foraging', sfx: 'mine', rp: 2 },
+  ore: { label: 'Mine', sprite: (v) => rockSprite('ore', v), drops: () => ({ iron_ore: 1 + (Math.random() < 0.5 ? 1 : 0), stone: 1 }), skill: 'foraging', sfx: 'mine', rp: 3 },
+  herb: { label: 'Pick', sprite: (v) => bushSprite('herb', v), drops: () => ({ herb: 1 + (Math.random() < 0.4 ? 1 : 0) }), skill: 'foraging', sfx: 'pickup', rp: 1 },
+  berry: { label: 'Pick', sprite: (v) => bushSprite('berry', v), drops: () => ({ berry: 2 + (Math.random() < 0.4 ? 1 : 0) }), skill: 'foraging', sfx: 'pickup', rp: 1 },
+  moonpetal: { label: 'Pick', sprite: () => moonpetalSprite(), drops: () => ({ moonpetal: 1 }), skill: 'foraging', sfx: 'pickup', rp: 1, night: true },
+  crystalnode: { label: 'Mine', sprite: (v) => rockSprite('crystal', v), drops: () => ({ chaos_shard: 1 + (Math.random() < 0.4 ? 1 : 0) }), skill: 'foraging', sfx: 'mine', rp: 4 },
+};
+
+export class World {
+  constructor(mapId) {
+    this.id = mapId; this.def = getMap(mapId);
+    this.group = new THREE.Group(); G.engine.scene.add(this.group);
+    this.lamps = []; this.anims = []; this.waterTex = []; this.shafts = []; this.emitters = []; this.lightCount = 0;
+    this.interactables = []; this.resources = []; this.extraBlocks = new Set(); this.treeBatches = [];
+    this.particles = new Particles(this.group);
+    this.prepStairs(); this.buildTerrain(); this.buildDecor(); this.buildBuildings(); this.buildProps(); this.buildResources();
+    // The camera keeps to the base bounds until a district has been opened, then may follow you into it.
+    const b = { ...this.def.bounds };
+    for (const [id, dd] of Object.entries(this.def.districts || {})) if (this.districtOpen(id)) { b.minX = Math.min(b.minX, dd.bounds.minX); b.maxX = Math.max(b.maxX, dd.bounds.maxX); b.minZ = Math.min(b.minZ, dd.bounds.minZ); b.maxZ = Math.max(b.maxZ, dd.bounds.maxZ); }
+    G.engine.bounds = b;
+    this.night = -1;
+  }
+
+  // ---------------- Queries ----------------
+  // A district opens when its town project is paid for, or, if it names a rank, when you hold that rank.
+  districtOpen(id) { const dd = this.def.districts?.[id]; return dd?.rank ? RANKS.indexOf(G.save?.rank) >= RANKS.indexOf(dd.rank) : !!G.save?.town?.[id]; }
+  // Shows whatever a map kept back (`hidden` props): the chest and way out of a cleared gate.
+  revealHidden() { for (const h of this.hidden || []) { h.obj.visible = true; this.interactables.push(...h.its); } this.hidden = []; }
+  tile(x, z) { const { w, d, tiles } = this.def; x = Math.floor(x); z = Math.floor(z); return (x < 0 || z < 0 || x >= w || z >= d) ? null : tiles[z * w + x]; }
+  heightAt(x, z) {
+    const t = this.tile(x, z); if (!t || t.t === 'void') return 0;
+    if (t.t !== 'water' && !t.ramp) return t.h * LEVEL; // only water is clamped (you wade, you do not sink); a stair well goes below the floor
+    if (t.ramp) { // stairs: stand on the tread under your feet
+      const r = t.ramp, fx = x - Math.floor(x), fz = z - Math.floor(z), f = r.dx ? (r.dx > 0 ? fx : 1 - fx) : (r.dz > 0 ? fz : 1 - fz);
+      return (r.lo + (r.hi - r.lo) * (Math.min(r.n - 1, Math.floor(f * r.n)) + 1) / (r.n + 1)) * LEVEL;
+    }
+    return Math.max(t.h, -0.4) * LEVEL;
+  }
+  isWater(x, z) { const t = this.tile(x, z); return !!t && t.t === 'water'; }
+  blocked(x, z) { const t = this.tile(x, z); return !t || t.block || t.t === 'water' || t.t === 'void' || this.extraBlocks.has(`${Math.floor(x)},${Math.floor(z)}`); }
+  // Height rule between the tile under an actor's centre (ax,az) and a tile its body touches (bx,bz). Level ground
+  // connects freely. A flight of stairs joins the ground only at its two ends, the low ground below its first
+  // tread and the high ground above its last; its sides are closed, so nobody slips off into the gap beside it.
+  canStep(ax, az, bx, bz) {
+    const a = this.tile(ax, az), b = this.tile(bx, bz); if (!a || !b) return false;
+    if (a === b) return true;
+    const ra = a.ramp, rb = b.ramp;
+    if (!ra && !rb) return a.h === b.h || ((a.t === 'stairs' || b.t === 'stairs') && Math.abs(a.h - b.h) <= 1); // flat slab stairs keep the old rule
+    if (ra && rb) return ra.dx === rb.dx && ra.dz === rb.dz && ra.lo === rb.lo && ra.hi === rb.hi; // side by side in one flight
+    const r = ra || rb, ground = ra ? b : a, sign = ra ? 1 : -1;
+    const along = sign * ((Math.floor(bx) - Math.floor(ax)) * r.dx + (Math.floor(bz) - Math.floor(az)) * r.dz); // +1: the row above the flight, -1: the row below
+    return along === 1 ? ground.h === r.hi : along === -1 ? ground.h === r.lo : false;
+  }
+  passable(x, z, fx, fz) { return !this.blocked(x, z) && this.canStep(fx, fz, x, z); }
+  // Moves a circle of radius r from (px,pz) by (dx,dz) with axis-separated sliding. Returns new [x,z].
+  move(px, pz, dx, dz, r = 0.3) {
+    // A spot is fine if the centre may step there from where it stands and the whole body fits around the new centre.
+    const strict = (x, z) => this.canStep(px, pz, x, z) && this.passable(x - r, z - r, x, z) && this.passable(x + r, z - r, x, z) && this.passable(x - r, z + r, x, z) && this.passable(x + r, z + r, x, z);
+    // Already somewhere the rule forbids (an old save, a teleport, a spawn)? Then only solid tiles stop you, so you can walk out.
+    const loose = (x, z) => !this.blocked(x - r, z - r) && !this.blocked(x + r, z - r) && !this.blocked(x - r, z + r) && !this.blocked(x + r, z + r);
+    const ok = strict(px, pz) ? strict : loose;
+    let nx = px + dx, nz = pz;
+    if (!ok(nx, nz)) nx = px;
+    nz = pz + dz; if (!ok(nx, nz)) nz = pz;
+    return [nx, nz];
+  }
+  block(x, z, on = true) { const k = `${Math.floor(x)},${Math.floor(z)}`; if (on) this.extraBlocks.add(k); else this.extraBlocks.delete(k); }
+
+  // ---------------- Build ----------------
+  // Stairs are real steps. Work out which way each stair tile climbs (a higher tile on one side, a lower one
+  // opposite), how many treads it needs and what it is made of; a tile that fits no direction stays a flat slab.
+  prepStairs() {
+    const { w, d, tiles } = this.def; const T = (x, z) => (x < 0 || z < 0 || x >= w || z >= d) ? null : tiles[z * w + x];
+    for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+      const t = T(x, z); if (t.t !== 'stairs') continue; t.ramp = null;
+      for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+        const up = T(x + dx, z + dz), down = T(x - dx, z - dz);
+        if (!up || !down || up.t === 'stairs' || down.t === 'stairs' || up.t === 'void' || down.t === 'void' || !(up.h > t.h && down.h < t.h)) continue;
+        const paved = [up.t, down.t].some((k) => k === 'cobble' || k === 'plaza');
+        t.ramp = { dx, dz, lo: down.h, hi: up.h, n: Math.max(2, Math.round((up.h - down.h) * LEVEL / 0.25)), key: this.def.kind === 'rift' ? 'stone_dark' : up.t === 'wood' ? 'wood' : paved ? 'stone' : 'wood' };
+        break;
+      }
+    }
+  }
+
+  // Treads for one stair tile, plus a rail (wood) or a stepped parapet (stone) on each open side.
+  buildStair(gb, x, z, t, T) {
+    const R = t.ramp, lo = R.lo * LEVEL, rise = (R.hi - R.lo) * LEVEL, n = R.n, alongZ = R.dz !== 0, sign = alongZ ? R.dz : R.dx;
+    const around = [T(x - 1, z), T(x + 1, z), T(x, z - 1), T(x, z + 1)].filter((q) => q && q.t !== 'void').map((q) => q.h * LEVEL);
+    const floor = Math.min(lo, ...around);
+    // a..b is the span along the climb (0 = bottom edge, 1 = top edge); u0..u1 the span across it
+    const slab = (key, a, b, u0, u1, y0, y1, shade = 0.72) => {
+      const p0 = sign > 0 ? a : 1 - b, p1 = sign > 0 ? b : 1 - a;
+      if (alongZ) gb.box(key, x + u0, y0, z + p0, x + u1, y1, z + p1, 1, shade); else gb.box(key, x + p0, y0, z + u0, x + p1, y1, z + u1, 1, shade);
+    };
+    const top = (i) => lo + rise * (i + 1) / (n + 1);
+    for (let i = 0; i < n; i++) slab(R.key, i / n, (i + 1) / n, 0, 1, floor, top(i));
+    for (const side of [0, 1]) {
+      const nb = alongZ ? T(x + (side ? 1 : -1), z) : T(x, z + (side ? 1 : -1));
+      if (nb && nb.t === 'stairs') continue; // only the outer edges of a flight get a rail
+      const u0 = side ? 0.86 : 0, u1 = side ? 1 : 0.14;
+      if (R.key === 'wood') {
+        slab('wood', 0, 0.14, u0, u1, lo, lo + 0.82, 0.6); slab('wood', 0.86, 1, u0, u1, lo, lo + rise + 0.82, 0.6);
+        for (const h of [0.68, 0.36]) { // two rails following the slope
+          const u = side ? 0.93 : 0.07, at = (f, y) => alongZ ? new THREE.Vector3(x + u, y, z + (sign > 0 ? f : 1 - f)) : new THREE.Vector3(x + (sign > 0 ? f : 1 - f), y, z + u);
+          const a = at(0.06, lo + h), b = at(0.94, lo + rise + h), rail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, a.distanceTo(b)), surfaceMat('wood', { fade: false }));
+          rail.position.copy(a).lerp(b, 0.5); rail.lookAt(b); rail.castShadow = true; this.group.add(rail);
+        }
+      } else {
+        for (let i = 0; i < n; i++) slab(R.key, i / n, (i + 1) / n, side ? 0.84 : 0, side ? 1 : 0.16, floor, top(i) + 0.3);
+        slab(R.key, 0, 0.2, side ? 0.8 : 0, side ? 1 : 0.2, floor, lo + 0.7); slab(R.key, 0.8, 1, side ? 0.8 : 0, side ? 1 : 0.2, floor, lo + rise + 0.7);
+      }
+    }
+  }
+
+  buildTerrain() {
+    const { w, d, tiles } = this.def; const gb = new GeoBuilder(); const r = rng(5);
+    const T = (x, z) => (x < 0 || z < 0 || x >= w || z >= d) ? null : tiles[z * w + x];
+    const water = new GeoBuilder(), edges = new GeoBuilder();
+    // A strip W deep hugging the (dx,dz) edge of tile (x,z); texture row 0 sits on the edge.
+    const strip = (key, x, z, dx, dz, y, W) => {
+      let x0 = x, x1 = x + 1, z0 = z, z1 = z + 1, uv;
+      if (dz < 0) { z1 = z + W; uv = [[x0, 1], [x1, 1], [x1, 0], [x0, 0]]; }
+      else if (dz > 0) { z0 = z + 1 - W; uv = [[x0, 0], [x1, 0], [x1, 1], [x0, 1]]; }
+      else if (dx < 0) { x1 = x + W; uv = [[z1, 0], [z1, 1], [z0, 1], [z0, 0]]; }
+      else { x0 = x + 1 - W; uv = [[z1, 1], [z1, 0], [z0, 0], [z0, 1]]; }
+      edges.quad(key, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [0, 1, 0], uv);
+    };
+    for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+      const t = T(x, z); if (t.t === 'void') continue;
+      if (t.ramp) { this.buildStair(gb, x, z, t, T); continue; }
+      const y = t.h * LEVEL;
+      if (t.t === 'water') { gb.top('dirt', x, z, x + 1, z + 1, y, 1, [0.3, 0.3, 0.3, 0.3]); water.top('water', x, z, x + 1, z + 1, -0.2, 2); }
+      else {
+        const hi = (dx, dz) => { const n = T(x + dx, z + dz); return n && n.t !== 'void' && n.h > t.h ? 1 : 0; };
+        const corner = (dx, dz) => 1 - 0.3 * Math.min(1, hi(dx, 0) + hi(0, dz) + hi(dx, dz));
+        const tint = (0.93 + r() * 0.1) * (1 + 0.05 * Math.max(-1, Math.min(3, t.h))); // higher ground is a touch brighter
+        const key = topKey(t.t);
+        gb.top(key, x, z, x + 1, z + 1, y, tex(key).userData.units, [corner(-1, 1) * tint, corner(1, 1) * tint, corner(1, -1) * tint, corner(-1, -1) * tint]);
+      }
+      if (t.t !== 'water' && t.t !== 'dark') for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+        const nt = T(x + dx, z + dz); if (!nt || nt.ramp) continue; // nothing at the map edge or where stairs meet the ground
+        if (t.t === 'plaza' && nt.h === t.h && nt.t !== 'plaza' && nt.t !== 'void') strip('kerb', x, z, dx, dz, y + 0.012, 7 / 32);
+        if (t.t === 'wall' || t.t === 'wall_stone' || t.t === 'home_wall') continue; // wall tops are cut away, not ledges: no lip
+        if (nt.t === 'void' || nt.h < t.h) strip(this.def.kind === 'rift' ? 'rim_rift' : ['grass', 'path', 'dirt', 'farmland'].includes(t.t) ? 'rim_grass' : 'rim_stone', x, z, dx, dz, y + 0.014, 10 / 32);
+        else if (nt.t !== 'water' && nt.h > t.h) strip('shade', x, z, dx, dz, y + 0.01, Math.min(0.85, 0.34 + (nt.h - t.h) * LEVEL * 0.55));
+      }
+      const sides = [[0, 1, [0, 0, 1], x, z + 1, x + 1, z + 1], [0, -1, [0, 0, -1], x + 1, z, x, z], [1, 0, [1, 0, 0], x + 1, z + 1, x + 1, z], [-1, 0, [-1, 0, 0], x, z, x, z + 1]];
+      for (const [dx, dz, n, ax, az, bx, bz] of sides) {
+        const nt = T(x + dx, z + dz);
+        const nh = !nt ? t.h - 3 : nt.t === 'void' ? -14 : nt.h;
+        if (nh >= t.h) continue;
+        const yb = nh * LEVEL;
+        if (t.t === 'water') continue;
+        if (t.t === 'grass') {
+          const band = Math.min(0.5, y - yb);
+          gb.wall('grass_side', ax, az, bx, bz, y - band, y, n, 1, 0.85, 1, 1.0);
+          if (y - band > yb) gb.wall('cliff', ax, az, bx, bz, yb, y - band, n, 1, nt && nt.t === 'void' ? 0.15 : 0.5, 0.85);
+        } else {
+          const key = sideKey(t.t);
+          gb.wall(key, ax, az, bx, bz, yb, y, n, tex(key).userData.units, nt && nt.t === 'void' ? 0.12 : 0.55, 1);
+        }
+      }
+    }
+    const matFor = (key) => {
+      if (key === 'chaos') return surfaceMat('chaos', { fade: false, emissiveMap: 'chaos_glow', emissive: 0xc040ff, emissiveIntensity: 1.8 });
+      if (key === 'rift_floor') return surfaceMat('rift_floor', { fade: false, emissiveMap: 'rift_floor_glow', emissive: 0x9030d0, emissiveIntensity: 1.4 });
+      return surfaceMat(key, { fade: false });
+    };
+    gb.build(matFor).forEach((m) => this.group.add(m));
+    edges.build((key) => edgeMaterials()[key], { castShadow: false }).forEach((m) => { m.renderOrder = 1; this.group.add(m); });
+    const wt = tex('water').clone(); wt.needsUpdate = true; this.waterTex.push(wt);
+    const wmat = new THREE.MeshLambertMaterial({ map: wt, vertexColors: true, transparent: true, opacity: 0.86, emissive: 0x0c3048, emissiveIntensity: 0.6 });
+    water.build(() => wmat, { castShadow: false }).forEach((m) => { m.receiveShadow = true; this.group.add(m); });
+  }
+
+  spriteBatch(canvas, list, { sway = 0, shadow = true, fade = true, canopy = null } = {}) {
+    if (!list.length) return;
+    const t = spriteTexture(canvas);
+    const ppu = canvas.ppu || SPRITE_PPU, w = canvas.width / ppu, h = canvas.height / ppu; // drawn sprites bring their own texel density
+    const geo = new THREE.PlaneGeometry(w, h); geo.translate(0, h / 2, 0);
+    const mat = patchMaterial(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }), { sway, swayH: h, fade: fade && !canopy, canopy: canopy && { trunkH: canopy.u0, texW: canvas.width, texH: canvas.height } });
+    const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+    if (canopy) { // per-tree fade amount, driven by updateCanopyFade()
+      const attr = new THREE.InstancedBufferAttribute(new Float32Array(list.length), 1); attr.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('aFade', attr); this.treeBatches.push({ list, attr, shape: canopy });
+    }
+    // Mirror with a half-turn about Y rather than scale.x = -1: a negative scale flips triangle winding, so the
+    // camera would see the back face and DoubleSide would invert the normal (sprite lit from behind = dark).
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(SPRITE_TILT, 0, 0));
+    const qFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
+      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-SPRITE_TILT, 0, 0)));
+    const m4 = new THREE.Matrix4();
+    list.forEach((it, i) => { m4.compose(new THREE.Vector3(it.x, it.y, it.z), it.flip ? qFlip : q, new THREE.Vector3(it.s, it.s, 1)); mesh.setMatrixAt(i, m4); });
+    mesh.castShadow = shadow; mesh.receiveShadow = false;
+    if (shadow) mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
+    mesh.computeBoundingSphere();
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  buildDecor() {
+    const batches = new Map();
+    const add = (key, canvasFn, item, opts) => { if (!batches.has(key)) batches.set(key, { canvas: canvasFn(), list: [], opts }); batches.get(key).list.push(item); };
+    const r = rng(77);
+    for (const dd of this.def.decor) {
+      const y = dd.y ?? this.heightAt(dd.x, dd.z), flip = r() < 0.5, s = dd.scale || 1;
+      const item = { x: dd.x, y, z: dd.z, s, flip };
+      const sh = !dd.noShadow; // sprites deep in the woods are batched apart and cast no shadow
+      if (dd.kind === 'tree') add(`t:${dd.tree}:${dd.variant}:${sh}`, () => treeSprite(dd.tree, dd.variant), item, { sway: 0.07, shadow: sh, canopy: treeShape(dd.tree, dd.variant) });
+      else if (dd.kind === 'bush') {
+        // Drawn bushes come in more shapes than the map's variant numbers, so spread them by position.
+        const n = floraVariants('bush'), v = n ? (dd.variant + Math.floor(dd.x * 7 + dd.z * 13)) % n : dd.variant % 3;
+        add(`b:${v}:${sh}`, () => bushSprite(n ? 'bush' : r() < 0.3 ? 'flowerbush' : 'bush', v), { ...item, s: dd.big ? 1.05 + r() * 0.3 : 0.9 + r() * 0.3 }, { sway: 0.03, shadow: sh });
+      }
+      else if (dd.kind === 'flower') add(`f:${dd.variant}`, () => flowerSprite(FLOWER_COLORS[dd.variant % 4], dd.variant), { ...item, s: 0.8 + r() * 0.4 }, { sway: 0.05, shadow: false, fade: false });
+      else if (dd.kind === 'grass') add(`g:${dd.variant % 3}:${dd.tint}`, () => grassSprite(dd.variant % 3, dd.tint), { ...item, s: 0.8 + r() * 0.5 }, { sway: 0.06, shadow: false, fade: false });
+    }
+    for (const b of batches.values()) this.spriteBatch(b.canvas, b.list, b.opts);
+  }
+
+  buildBuildings() {
+    for (const b of this.def.buildings) {
+      const y = this.heightAt(b.x + 0.5, b.z + 0.5);
+      this.group.add(buildBuilding(b, y));
+      if (b.interact) this.interactables.push({ type: 'building', id: b.id, enter: b.enter, interact: b.interact, name: b.name, x: b.door ?? b.x + b.w / 2, z: b.z + b.d + 0.4, r: 1.2 });
+    }
+  }
+
+  ctx() {
+    return {
+      lamp: (light) => { this.lamps.push(light); this.lightCount++; },
+      light: (light, parent, y) => { if (this.lightCount >= 7) return; light.position.y = y; parent.add(light); this.lightCount++; },
+      anim: (fn) => this.anims.push(fn),
+      water: (t) => this.waterTex.push(t),
+      shaft: (m) => this.shafts.push(m),
+      emitter: (e) => this.emitters.push({ rate: 4, spread: 0.6, acc: 0, ...e }),
+    };
+  }
+
+  buildProps() {
+    const ctx = this.ctx();
+    const hour = (G.save?.time.min ?? 720) / 60; // 6 .. 26: the day runs past midnight
+    for (let p of this.def.props) {
+      if (p.hours && (hour < p.hours[0] || hour >= p.hours[1])) continue; // there only at certain hours (tavern regulars)
+      if (p.if) { if (!p.if(G.save)) continue; if (p.solid !== false) this.block(p.x, p.z); }
+      if (p.dyn) p = { ...p, ...p.dyn(G.save) }; // what the save changes about it: the hearth with the core in it // there only when its test on the save passes (the chest indoors)
+      const first = this.interactables.length;
+      if (p.kind === 'gateportal') { // an arch of the Gate Chamber: lit, and a way in, only while its gate is open to you
+        const t = GATE_TIERS[p.gate], state = G.save ? Gates.state(p.gate) : 'locked';
+        p = { ...p, lit: state === 'open', color: RANK_COLORS[t.rank] };
+        this.interactables.push({ type: 'prop', kind: 'gate_enter', gate: p.gate, state, name: t.name, label: state === 'open' ? 'Enter' : 'Inspect', x: p.x, z: p.z + 1.5, r: 1.3 });
+      }
+      const y = this.heightAt(p.x, p.z);
+      if (p.kind === 'gate' && p.district) { // shut and solid until its project is paid for
+        const open = this.districtOpen(p.district), dd = this.def.districts[p.district];
+        p = { ...p, closed: !open, scaffold: !open && p.scaffold, read: open ? p.read : null };
+        if (!open) { for (const [tx, tz] of p.doorway) this.block(tx, tz); this.interactables.push({ type: 'prop', kind: 'project', district: p.district, name: dd.name, label: 'Inspect', x: p.x, z: p.z + 1.5 * (p.side || 1), r: 1.4 }); }
+      }
+      if (p.kind === 'rankdoor' && RANKS.indexOf(G.save?.rank) < RANKS.indexOf(p.rank)) { // solid to anyone below its rank; those who hold it walk through
+        for (const [tx, tz] of p.tiles) this.block(tx, tz);
+        this.interactables.push({ type: 'prop', kind: 'read', name: p.name, label: 'Inspect', lines: [`${p.name.toUpperCase()}.`, `The door does not move. A brass plate reads: Rank ${p.rank}${p.rank === 'S' ? '' : ' and above'}.`], x: p.x, z: p.z + 1.6, r: 1.4 });
+      }
+      if (p.use) this.interactables.push({ type: 'prop', kind: p.use.kind, name: p.use.name, label: p.use.label, x: p.x + (p.use.dx || 0), z: p.z + (p.use.dz ?? 0.9), r: p.use.r || 1.3 });
+      if (p.shop) this.interactables.push({ type: 'building', id: p.shop, interact: p.shop, name: SHOPS[p.shop].name, x: p.x, z: p.z + 0.9, r: 1.3 });
+      const obj = buildProp(p, y, ctx);
+      this.group.add(obj);
+      if (p.kind === 'rift_gate') { this.riftGate = obj; if (G.save?.flags?.warden_defeated) { obj.visible = false; } }
+      if (p.kind === 'board') this.interactables.push({ type: 'prop', kind: 'bounty', name: 'Notice Board', x: p.x, z: p.z + 0.7, r: 1.3 });
+      if (p.kind === 'gong') this.interactables.push({ type: 'prop', kind: 'trial', name: 'Trial Gong', label: 'Strike', x: p.x, z: p.z + 0.9, r: 1.4 });
+      if (p.kind === 'waypoint') this.interactables.push({ type: 'prop', kind: 'waypoint', name: 'Waypoint Crystal', x: p.x, z: p.z + 0.9, r: 1.4 });
+      if (p.kind === 'ranking') this.interactables.push({ type: 'prop', kind: 'ranking', name: 'Ranking Monument', x: p.x, z: p.z + 0.9, r: 1.3 });
+      // Anything with `read` can be looked at: { name, lines, label?, dx?, dz?, r? } (the offset is where you stand to read it).
+      if (p.read) this.interactables.push({ type: 'prop', kind: 'read', name: p.read.name, label: p.read.label, lines: p.read.lines, x: p.x + (p.read.dx || 0), z: p.z + (p.read.dz ?? 0.8), r: p.read.r || 1.3 });
+      if (p.kind === 'sign') this.interactables.push({ type: 'prop', kind: 'sign', name: 'Signpost', text: p.text, x: p.x, z: p.z + 0.6, r: 1.1 });
+      if (p.kind === 'rift_gate') this.interactables.push({ type: 'prop', kind: 'rift_gate', name: 'The Crimson Rift', x: p.x, z: p.z + 1.6, r: 2.2 });
+      if (p.kind === 'portal') this.interactables.push({ type: 'prop', kind: 'portal', name: this.def.gate ? 'Way Out' : 'Rift Exit', x: p.x, z: p.z + 1.2, r: 2.0 });
+      if (p.kind === 'fountain') this.interactables.push({ type: 'prop', kind: 'fountain', name: 'Fountain', x: p.x, z: p.z + 0.7 + 1.75 * (p.scale || 1), r: 1.3 });
+      if (p.hidden) { obj.visible = false; (this.hidden ||= []).push({ obj, its: this.interactables.splice(first) }); } // kept back until revealHidden()
+    }
+  }
+
+  buildResources() {
+    const day = G.save?.time?.day ?? 1;
+    const r = rng(91);
+    for (const res of this.def.resources) {
+      const def = RESOURCE_DEFS[res.kind];
+      const canvas = def.sprite(Math.floor(r() * 3));
+      const t = spriteTexture(canvas);
+      const ppu = canvas.ppu || SPRITE_PPU, w = canvas.width / ppu, h = canvas.height / ppu;
+      const geo = new THREE.PlaneGeometry(w, h); geo.translate(0, h / 2, 0);
+      const mat = new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide });
+      if (res.kind === 'moonpetal' || res.kind === 'crystalnode') { mat.emissive = new THREE.Color(res.kind === 'moonpetal' ? 0x80c0ff : 0xa040e0); mat.emissiveMap = t; mat.emissiveIntensity = 0.6; }
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(res.x, this.heightAt(res.x, res.z), res.z); mesh.rotation.x = SPRITE_TILT; mesh.castShadow = true;
+      mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
+      this.group.add(mesh);
+      const entry = { type: 'resource', res, def, mesh, mat, name: { stump: 'Old Stump', rock: 'Rock', ore: 'Ore Vein', herb: 'Mendleaf', berry: 'Berry Bush', moonpetal: 'Moonpetal', crystalnode: 'Chaos Crystal' }[res.kind], x: res.x, z: res.z, r: 1.45 };
+      this.resources.push(entry); this.interactables.push(entry);
+      const last = G.save?.resources?.[res.id];
+      this.setHarvested(entry, last === day);
+    }
+  }
+
+  setHarvested(entry, on) {
+    entry.harvested = on; entry.mesh.visible = !on;
+    const t = this.tile(entry.res.x, entry.res.z); if (t) t.block = !on;
+  }
+
+  addInteractable(i) { this.interactables.push(i); return i; }
+  removeInteractable(i) { const k = this.interactables.indexOf(i); if (k >= 0) this.interactables.splice(k, 1); }
+
+  // ---------------- Per-frame ----------------
+  setNight(n) {
+    if (Math.abs(n - this.night) < 0.01) return; this.night = n;
+    getWindowMat().emissiveIntensity = n * 2.6;
+    getLanternMat().emissiveIntensity = 0.3 + n * 4 * (this.def.lampGain ?? 1);
+    for (const s of this.shafts) s.opacity = 0.16 * (1 - n);
+    for (const r of this.resources) if (r.res.kind === 'moonpetal') r.mat.emissiveIntensity = 0.3 + n * 2.5;
+  }
+  // Whole-canopy fade: any tree standing in front of the player whose canopy covers them (or the ground right
+  // around them) dissolves down to its trunk, so both the way ahead and the obstacle stay readable.
+  updateCanopyFade(dt) {
+    const pl = G.player; if (!this.treeBatches.length) return;
+    const SHEAR = 1.15, M = 0.8, k = Math.min(1, dt * 9);
+    const px = pl ? pl.pos.x : 0, pz = pl ? pl.pos.z : 0, pY = pl ? pz - SHEAR * pl.pos.y : 0; // Y = ground-projected depth
+    for (const b of this.treeBatches) {
+      const a = b.attr.array, sh = b.shape; let dirty = false;
+      for (let i = 0; i < b.list.length; i++) {
+        const it = b.list[i]; let target = 0;
+        const dz = it.z - pz;
+        if (pl && dz > 0.15 && dz < 10 && Math.abs(it.x - px) < 4.5) {
+          const yc = it.z - SHEAR * it.y - OCCLUDE_K * (sh.u0 + sh.u1) / 2 * it.s;
+          const ry = OCCLUDE_K * (sh.u1 - sh.u0) / 2 * it.s + M, rx = sh.hw * it.s * (sh.tri ? 0.8 : 1.05) + M;
+          const yn = Math.min(Math.max(yc, pY - 1.9), pY + 0.3); // nearest point of the player's body column
+          if (((px - it.x) / rx) ** 2 + ((yn - yc) / ry) ** 2 < 1) target = 1;
+        }
+        if (a[i] === target) continue;
+        const v = a[i] + (target - a[i]) * k; a[i] = Math.abs(v - target) < 0.01 ? target : v; dirty = true;
+      }
+      if (dirty) b.attr.needsUpdate = true;
+    }
+  }
+
+  update(dt, t) {
+    SHARED.uTime.value = t;
+    this.updateCanopyFade(dt);
+    for (const wt of this.waterTex) { wt.offset.x = t * 0.02; wt.offset.y = Math.sin(t * 0.3) * 0.05; }
+    for (const fn of this.anims) fn(t);
+    const n = Math.max(0, this.night);
+    // Lamps. Every real light costs on every lit surface, and the town has a couple of dozen lamps, so only a small
+    // pool of lights exists: each frame they stand at the lamps nearest the player.
+    if (this.lamps.length) {
+      if (!this.lampSpots) {
+        this.group.updateMatrixWorld(true);
+        this.lampSpots = this.lamps.map((l) => ({ v: l.getWorldPosition(new THREE.Vector3()), color: l.color.getHex(), id: l.id, power: l.userData.power ?? 1, reach: l.userData.reach ?? 10, decay: l.userData.decay ?? 1.6 }));
+        for (const l of this.lamps) l.parent?.remove(l);
+        this.lampPool = this.lampSpots.slice(0, LAMP_POOL).map(() => { const l = new THREE.PointLight(0xffb060, 0, 10, 1.6); this.group.add(l); return l; });
+      }
+      const at = G.player?.pos || G.engine.camera.position, far = (s) => (s.v.x - at.x) ** 2 + (s.v.z - at.z) ** 2;
+      this.lampSpots.sort((a, b) => far(a) - far(b)); const gain = this.def.lampGain ?? 1;
+      this.lampPool.forEach((l, i) => { const s = this.lampSpots[i]; l.position.copy(s.v); l.color.setHex(s.color); l.distance = s.reach; l.decay = s.decay; l.intensity = n * 16 * gain * s.power * (0.92 + Math.sin(t * 9 + s.id) * 0.04 + Math.sin(t * 23 + s.id * 3) * 0.04); });
+    }
+    // Emitters
+    const P = this.particles;
+    for (const e of this.emitters) {
+      e.acc += dt * e.rate;
+      while (e.acc > 1) {
+        e.acc -= 1;
+        if (e.kind === 'chaos') P.spawn({ x: e.x + (Math.random() - 0.5) * e.spread * 2, y: e.y + Math.random() * 0.5, z: e.z + (Math.random() - 0.5) * e.spread, vy: 0.6 + Math.random() * 0.8, life: 2 + Math.random(), size: 0.12 + Math.random() * 0.1, color: Math.random() < 0.5 ? 0xd060ff : 0xff60c0, wander: 0.6, drag: 0.995 });
+        else if (e.kind === 'spark') P.spawn({ x: e.x + (Math.random() - 0.5) * e.spread * 2, y: e.y + Math.random() * 3, z: e.z + (Math.random() - 0.5) * 0.5, vy: 0.4 + Math.random() * 0.4, life: 1.5, size: 0.1, color: 0x9ae0ff, wander: 0.5 });
+        else if (e.kind === 'ember') P.spawn({ x: e.x + (Math.random() - 0.5) * e.spread * 2, y: e.y + Math.random() * 0.3, z: e.z + Math.random() * 0.15, vy: 0.5 + Math.random() * 0.7, life: 0.8 + Math.random() * 0.7, size: 0.06, color: (e.colors || EMBER)[Math.random() < 0.5 ? 0 : 1], wander: 0.4 });
+        else if (e.kind === 'drip') P.spawn({ x: e.x + (Math.random() - 0.5) * 0.14, y: e.y, z: e.z + (Math.random() - 0.5) * 0.1, vx: (Math.random() - 0.5) * 0.6, vy: 0.5 + Math.random() * 0.6, vz: (Math.random() - 0.5) * 0.4, life: 0.38, size: 0.06, color: 0xd8f0ff, gravity: -5, alpha: 0.8 });
+        else if (e.kind === 'spray') { const a = Math.random() * Math.PI * 2; P.spawn({ x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * 0.7, vy: 1.4 + Math.random() * 0.6, vz: Math.sin(a) * 0.7, life: 0.9, size: 0.07, color: 0xbfe6ff, gravity: -5, alpha: 0.7 }); }
+      }
+    }
+    // Ambient motes / fireflies around the player
+    const pl = G.player; if (pl) {
+      const kind = this.def.kind, indoor = !!this.def.indoor;
+      const want = kind === 'rift' ? 90 : indoor ? 24 : 70;
+      const amb = P.count((q) => q.ambient);
+      for (let i = amb; i < want; i++) {
+        const fire = !indoor && n > 0.5 && kind !== 'rift' && Math.random() < 0.6;
+        const col = kind === 'rift' ? (Math.random() < 0.5 ? 0xd070ff : 0xff70c8) : fire ? 0xd8ff70 : 0xffe8b0;
+        P.spawn({ ambient: true, x: pl.pos.x + (Math.random() - 0.5) * 30, y: pl.pos.y + 0.3 + Math.random() * 4, z: pl.pos.z + (Math.random() - 0.65) * 26, life: 4 + Math.random() * 5, size: fire ? 0.13 : kind === 'rift' ? 0.12 : 0.07, color: col, wander: fire ? 1.2 : 0.25, twinkle: fire ? 3 : 0.8, alpha: fire ? 1 : kind === 'rift' ? 0.8 : 0.45 * (1 - n * 0.6), drag: 0.99 });
+      }
+    }
+    P.update(dt, t);
+    const eng = G.engine; const hpx = eng.renderer.getDrawingBufferSize(new THREE.Vector2()).y;
+    P.mat.uniforms.uScale.value = hpx / (2 * Math.tan(THREE.MathUtils.degToRad(eng.camera.fov / 2)));
+  }
+
+  dispose() {
+    G.engine.scene.remove(this.group);
+    this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  }
+}

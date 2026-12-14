@@ -1,0 +1,68 @@
+// Bootstrap: engine, systems, UI, title screen, and the frame loop (with hit-stop).
+import * as THREE from 'three';
+import { G } from './core/state.js';
+import { Input } from './core/input.js';
+import { createEngine } from './core/engine.js';
+import { Game } from './systems/game.js';
+import { SaveSys } from './systems/save.js';
+import { Sync } from './systems/sync.js';
+import { createUI } from './ui/ui.js';
+import { Touch } from './ui/touch.js';
+import { VO_INDEX } from './data/vo_index.js';
+import { Title } from './ui/title.js';
+import { preloadSheets } from './art/characters.js';
+import { preloadFlora } from './art/sprites.js';
+import { preloadTextures } from './art/textures.js';
+import { NPCS, VILLAGERS } from './data/npcs.js';
+import { HEROES } from './data/heroes.js';
+
+try { Object.assign(G.settings, JSON.parse(localStorage.getItem('hearthmark.settings') || '{}')); } catch { /* defaults */ }
+
+// Drawn character sheets (public/sprites/*.png) must be in memory before any character is built.
+await preloadSheets([...HEROES.map((h) => ({ sheet: h.id })), ...[...Object.values(NPCS), ...VILLAGERS].map((n) => n.look)]);
+await preloadFlora();
+await preloadTextures();
+
+Touch.detect(); // phone or desktop, decided before anything is laid out
+G.engine = createEngine(document.getElementById('game'));
+G.game = Game; Game.init();
+G.ui = createUI(); Touch.install(G.ui);
+G.ui.dialogue.voiceResolver = (speaker, text) => VO_INDEX[`${speaker}:${text}`] ?? null;
+Sync.init();
+Title.show();
+
+const clock = new THREE.Clock();
+function frame() {
+  requestAnimationFrame(frame);
+  const realDt = Math.min(clock.getDelta(), 1 / 20);
+  G.elapsed += realDt;
+  let dt = realDt;
+  if (G.hitstop > 0) { G.hitstop -= realDt; dt = 0; }
+  Touch.frame(realDt);
+  Game.update(dt, realDt);
+  if (!G.started) Title.update(realDt);
+  G.engine.update(realDt);
+  G.engine.render();
+  G.ui.update(realDt);
+  Input.endFrame();
+}
+frame();
+
+window.addEventListener('beforeunload', () => { if (G.started && !Game.bossActive && !Game.busyFlow) SaveSys.save(); Sync.flush(); });
+// A phone rarely fires beforeunload: it drops a page left in the background. Save as the page is hidden instead.
+document.addEventListener('visibilitychange', () => {
+  if (G.touch && document.hidden && G.started && !Game.bossActive && !Game.busyFlow) SaveSys.save();
+  if (document.hidden) Sync.flush(); else Sync.wake(); // cloud sync: send what is unsent; on return, see if another device played
+});
+// Debug handle for the browser console (dev builds only).
+if (import.meta.env.DEV) {
+  import('./ui/talk_debug.js').then((m) => m.install()); // F8: why someone says what they say
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  window.HM = {
+    G, Game, sleep,
+    async press(code, ms = 80) { window.dispatchEvent(new KeyboardEvent('keydown', { code })); await sleep(ms); window.dispatchEvent(new KeyboardEvent('keyup', { code })); await sleep(60); },
+    tp(x, z, f = 'up') { const p = G.player; p.pos.set(x, 0, z); p.sync(0, true); p.faceToward(...({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] })[f]); },
+    async talkThrough(max = 80) { for (let i = 0; i < max && G.ui.dialogue.active; i++) { await this.press('KeyE'); await sleep(80); } },
+    async cont() { await sleep(300); [...document.querySelectorAll('.title-menu button')].find((b) => b.textContent === 'Continue')?.click(); await sleep(2500); },
+  };
+}

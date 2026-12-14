@@ -1,0 +1,339 @@
+// Indoor maps. A room is drawn like a doll's house: full-height walls on the north, west and east, and only a low
+// wall on the south so the camera, which looks north from above, can see in. Outside the walls is unlit dark floor.
+// Floors of one building are separate maps joined by flights of stairs; a flight that needs a rank ends at a door.
+import { MapBuilder } from './maps.js';
+import { rng } from '../art/pixel.js';
+import { GATE_TIERS } from '../data/gates.js';
+import { chairLines, HATCH_LINES, sootAt, catLines } from '../data/hearth.js';
+import { KEEPSAKES, CASE_EMPTY, keepIf, keepHas, keepsAt, keepLines, spotRead } from '../data/keepsakes.js';
+import { styleHas, stylePart } from '../data/rooms.js';
+
+const WALL = 6; // wall height in half-units: 3 world units
+
+// A w x d room. Tiles: walls at x = 0 and w + 1 and z = 0; floor at 1..w, 1..d; the low front wall at z = d + 1.
+function room(id, w, d, { floor = 'floor_wood', wall = 'wall' } = {}) {
+  const m = new MapBuilder(id, w + 2, d + 3, { t: 'dark', h: 0 });
+  m.rect(0, 0, w + 1, d + 1, { t: wall, h: WALL });
+  m.rect(1, 1, w, d, { t: floor, h: 0 });
+  m.rect(0, d + 1, w + 1, d + 1, { t: wall, h: 1 });
+  m.room = { w, d, floor };
+  return m;
+}
+// The way out to the street: a two-tile gap in the front wall at x, x + 1.
+function door(m, x, to, entry) {
+  const { d } = m.room;
+  m.rect(x, d + 1, x + 1, d + 1, { t: 'carpet', h: 0 });
+  m.exits.push({ x0: x, z0: d + 1.45, x1: x + 2, z1: d + 2.5, to, entry });
+  return [x + 1, d + 0.4, 'up']; // where you stand on arriving through it
+}
+// A flight two tiles wide climbing north from row z to a landing in row z - 1 (up) or descending to a well (down).
+// Returns the spot at its foot, for arriving from the floor it leads to.
+function flight(m, x, z, dir, to, entry) {
+  const { floor } = m.room, h = dir === 'up' ? 2 : -2;
+  m.rect(x, z, x + 1, z, { t: 'stairs', h: h / 2 }); m.rect(x, z - 1, x + 1, z - 1, { t: floor, h });
+  m.exits.push({ x0: x, z0: z - 1, x1: x + 2, z1: z - 0.3, to, entry });
+  if (dir === 'down') m.prop('lamp', x + 2.45, z - 0.35); // a stair well is a dark hole from above: light it
+  return [x + 1, z + 1.7, 'down'];
+}
+function finish(m, name, extra = {}) {
+  for (const t of m.tiles) if (t.t === 'dark') t.block = true;
+  const { w, d } = m.room, cx = w / 2 + 1, cz = d / 2 + 1, sx = Math.max(0, w / 2 - 6), sz = Math.max(0, d / 2 - 4);
+  return m.done({ name, music: 'town', kind: 'interior', indoor: true, bounds: { minX: cx - sx, maxX: cx + sx, minZ: cz - sz, maxZ: cz + sz + 0.5 }, ...extra });
+}
+const piece = (m, art, x, z, opts = {}) => m.prop('furniture', x, z, { art, ...opts });
+
+// ---------------------------------------------------------------- Bureau of Ascendancy
+// Ground floor: assessment and registration. The counter gives your standing; the lectern is the Hall of Records.
+function bureau1f() {
+  const m = room('bureau_1f', 16, 10);
+  m.rect(8, 4, 9, 10, { t: 'carpet' });
+  m.entries.door = door(m, 8, 'town', 'bureau_door');
+  m.entries.from_b1 = flight(m, 1, 2, 'down', 'bureau_b1', 'from_1f');
+  m.entries.from_2f = flight(m, 14, 2, 'up', 'bureau_2f', 'from_1f');
+  m.prop('rankdoor', 15, 1.4, { rank: 'A', name: 'Elite Ascendant Lounge', tiles: [[14, 1], [15, 1]], solid: false });
+  piece(m, 'counter', 8.05, 3.4); piece(m, 'counter', 9.95, 3.4, { use: { kind: 'assay', name: 'Registry Counter', label: 'Assay', dx: -0.95, dz: 1.0, r: 1.6 } }); for (let x = 7; x <= 10; x++) m.block(x, 3); // two windows, one counter
+  for (const x of [4.2, 5.6, 7.0]) piece(m, 'bookshelf', x, 1.5);
+  piece(m, 'lectern', 5.6, 3.1, { use: { kind: 'bestiary', name: 'Hall of Records', label: 'Read', dz: 0.9 } });
+  m.prop('wallbanner', 11.6, 1.04, { solid: false }); m.prop('wallbanner', 9.0, 1.04, { solid: false, cloth: 'cloth_blue' });
+  m.prop('lamp', 6.4, 4.6); m.prop('lamp', 11.6, 4.6);
+  m.prop('bench', 4.5, 8.6, { solid: false }); m.prop('bench', 12.5, 8.6, { solid: false });
+  m.prop('urn', 7.3, 10.4); m.prop('urn', 10.7, 10.4);
+  return finish(m, 'Bureau of Ascendancy');
+}
+// Basement: the Mana Testing Chamber, where re-assessment for a new rank is taken at the crystal.
+function bureauB1() {
+  const m = room('bureau_b1', 12, 9, { floor: 'cobble', wall: 'wall_stone' });
+  m.ellipse(6.5, 5.5, 3.1, 2.6, { t: 'plaza' });
+  m.entries.from_1f = flight(m, 1, 2, 'up', 'bureau_1f', 'from_b1');
+  piece(m, 'assaycrystal', 6.5, 4.6, { glow: 0x9a7cff, use: { kind: 'promotion', name: 'Assay Crystal', label: 'Touch', dz: 1.0 } });
+  m.prop('lamp', 3.5, 7.4); m.prop('lamp', 9.5, 7.4);
+  m.prop('wallbanner', 6.5, 1.04, { solid: false });
+  return finish(m, 'Mana Testing Chamber');
+}
+// Second floor: the Elite Ascendant Lounge (A rank and above).
+function bureau2f() {
+  const m = room('bureau_2f', 14, 9);
+  m.rect(4, 4, 11, 7, { t: 'carpet' });
+  m.entries.from_1f = flight(m, 1, 2, 'down', 'bureau_1f', 'from_2f');
+  m.entries.from_3f = flight(m, 12, 2, 'up', 'bureau_3f', 'from_2f');
+  m.prop('rankdoor', 13, 1.4, { rank: 'S', name: 'Council Chamber', tiles: [[12, 1], [13, 1]], solid: false });
+  for (const [tx, tz] of [[5.5, 5.4], [9.5, 5.4]]) { piece(m, 'table', tx, tz); piece(m, 'armchair', tx - 1.2, tz + 0.2); piece(m, 'armchair', tx + 1.2, tz + 0.2); }
+  for (const x of [5.2, 6.6, 8.4, 9.8]) piece(m, 'bookshelf', x, 1.5);
+  m.prop('wallbanner', 7.5, 1.04, { solid: false }); m.prop('lamp', 3.4, 7.6); m.prop('lamp', 11.6, 7.6);
+  return finish(m, 'Elite Ascendant Lounge');
+}
+// Third floor: the Council Chamber (S rank).
+function bureau3f() {
+  const m = room('bureau_3f', 14, 9);
+  m.rect(3, 3, 12, 8, { t: 'carpet' });
+  m.entries.from_2f = flight(m, 1, 2, 'down', 'bureau_2f', 'from_3f');
+  [[4.5, 2.6], [6.2, 2.1], [8.0, 1.9], [9.8, 2.1], [11.5, 2.6]].forEach(([x, z], i) => piece(m, 'throne', x, z, i === 2 ? { read: { name: 'Council Seats', label: 'Look', dz: 1.2, lines: ['The seats of the Ascendant Council. Nobody is sitting in them.'] } } : {}));
+  m.prop('wallbanner', 6.9, 1.04, { solid: false }); m.prop('wallbanner', 9.1, 1.04, { solid: false, cloth: 'cloth_blue' });
+  m.prop('lamp', 3.4, 7.6); m.prop('lamp', 11.6, 7.6);
+  return finish(m, 'Council Chamber');
+}
+
+// ---------------------------------------------------------------- Artisan District
+// The Appraisal Office: one room, the appraiser at a desk facing the door, the best finds under glass.
+function appraisal() {
+  const m = room('appraisal', 10, 7);
+  m.rect(5, 3, 6, 7, { t: 'carpet' });
+  m.entries.door = door(m, 5, 'town', 'appraisal_door');
+  piece(m, 'appraiser', 6.0, 2.7, { use: { kind: 'appraise', name: 'Appraiser', label: 'Appraise', dz: 1.1, r: 1.5 } }); m.block(5, 2); m.block(6, 2);
+  piece(m, 'curioshelf', 1.9, 1.5); piece(m, 'bookshelf', 3.4, 1.5); piece(m, 'curioshelf', 8.6, 1.5); piece(m, 'curioshelf', 10.0, 1.5);
+  piece(m, 'displaycase', 2.5, 4.6, { use: { kind: 'ledger', name: 'Display Case', label: 'Look', dz: 1.0 } });
+  piece(m, 'displaycase', 9.5, 4.6, { use: { kind: 'ledger', name: 'Display Case', label: 'Look', dz: 1.0 } });
+  m.prop('wallbanner', 6.0, 1.04, { solid: false, cloth: 'cloth_blue' });
+  m.prop('lamp', 1.5, 6.9); m.prop('lamp', 10.5, 6.9); m.prop('urn', 4.3, 7.4); m.prop('urn', 7.7, 7.4);
+  return finish(m, 'Appraisal Office');
+}
+
+// ---------------------------------------------------------------- Leisure District
+// The Grand Tavern: bar and kegs on the right, hearth and dice table on the left. The regulars and the bard are only
+// there from late afternoon; by day the tables stand empty.
+function tavern() {
+  const m = room('tavern', 14, 9);
+  m.rect(7, 4, 8, 9, { t: 'carpet' });
+  m.entries.door = door(m, 7, 'town', 'tavern_door');
+  const evening = [17, 27], day = [0, 17];
+  piece(m, 'hearth', 3.0, 1.5, { glow: 0xff7a30, spark: false, light: 0xff8040, lightAt: [0, 0.8], read: { name: 'Hearth', label: 'Warm up', dz: 1.2, lines: ['The fire is banked high. Somebody has carved initials into the mantel, and somebody else has crossed them out.'] } }); m.block(2, 1);
+  piece(m, 'barkeep', 11.0, 2.9, { use: { kind: 'tavern_bar', name: 'Barkeep', label: 'Talk', dz: 1.1, r: 1.6 } }); m.block(10, 2); m.block(12, 2);
+  piece(m, 'kegs', 13.4, 1.6); piece(m, 'kegs', 8.6, 1.6);
+  piece(m, 'dicetable', 3.6, 5.2, { use: { kind: 'dice', name: 'Dice Table', label: 'Play', dz: 1.1, r: 1.4 } });
+  for (const [x, z] of [[10.6, 5.6], [12.6, 7.4], [5.2, 7.6]]) { piece(m, 'patrons', x, z, { hours: evening }); piece(m, 'table', x, z, { hours: day }); }
+  piece(m, 'bard', 6.2, 2.4, { hours: [18, 27], read: { name: 'Bard', label: 'Listen', dz: 1.0, lines: ['A slow song about a gate that opened in a wheat field, and the farmer who walked in to fetch his dog.', 'The room joins in on the last line. Nobody agrees on the words.'] } });
+  m.prop('lamp', 1.5, 8.8); m.prop('lamp', 14.5, 8.8); m.prop('wallbanner', 6.2, 1.04, { solid: false });
+  return finish(m, 'Grand Tavern');
+}
+
+// ---------------------------------------------------------------- Gate Quarter
+// The Gate Chamber: a stone hall with one arch for each rank of gate along the far wall. You come back out of a gate
+// in front of the arch you went in by.
+function gateChamber() {
+  const m = room('gate_chamber', 16, 8, { floor: 'cobble', wall: 'wall_stone' });
+  m.rect(2, 3, 15, 4, { t: 'plaza' }); m.rect(8, 5, 9, 8, { t: 'plaza' });
+  m.entries.door = door(m, 8, 'town', 'chamber_door');
+  Object.keys(GATE_TIERS).forEach((id, i) => {
+    const x = 3 + i * 3.67;
+    m.prop('gateportal', x, 2.3, { gate: id }); m.block(x - 1, 2); m.block(x + 1, 2);
+    m.entries['from_' + id] = [x, 4.2, 'down'];
+  });
+  for (const x of [1.5, 16.5]) piece(m, 'brazier', x, 2.4, { glow: 0x7090ff, spark: false, light: 0x7090ff, lightAt: [0, 1.2] });
+  piece(m, 'guard', 6.6, 8.3, { read: { name: 'Chamber Warden', label: 'Talk', dz: -1.0, lines: ['“The arches open to rank. Clear a gate and it closes behind you until morning. Fall in one and we carry you to the Hospital, and the Hospital sends you the bill.”'] } });
+  piece(m, 'gateboard', 12.4, 8.2, { use: { kind: 'gate_board', name: 'Gate Board', label: 'Read', dz: -1.0 } });
+  piece(m, 'supplies', 15.6, 7.6); piece(m, 'pylon', 1.6, 7.6, { glow: 0x8a70ff, spark: false });
+  return finish(m, 'Gate Chamber');
+}
+
+// ---------------------------------------------------------------- Gardens and Sanctuary
+// The Arcane Library: shelves down the far wall, a reading stand, and the desk where a skill can be studied.
+function library() {
+  const m = room('library', 12, 8);
+  m.rect(6, 4, 7, 8, { t: 'carpet' }); m.rect(2, 4, 11, 5, { t: 'carpet' });
+  m.entries.door = door(m, 6, 'town', 'library_door');
+  for (const x of [1.8, 3.2, 4.6, 6.0, 7.4, 8.8, 10.2, 11.6]) piece(m, 'bookshelf', x, 1.5);
+  piece(m, 'studydesk', 9.6, 3.3, { use: { kind: 'study', name: 'Study Desk', label: 'Study', dz: 1.1, r: 1.4 } });
+  piece(m, 'lectern', 3.4, 3.2, { read: { name: 'Open Tome', label: 'Read', dz: 0.9, lines: ['A history of the first gates, in a cramped hand. Half the page is a list of villages. Most of the names have been struck through.', 'In the margin, in fresher ink: “they did not close; they were closed.”'] } });
+  piece(m, 'table', 3.0, 6.8); piece(m, 'armchair', 1.8, 7.0); piece(m, 'armchair', 4.2, 7.0); piece(m, 'table', 10.6, 6.8);
+  m.prop('lamp', 1.5, 3.0); m.prop('lamp', 12.5, 7.6);
+  return finish(m, 'Arcane Library');
+}
+
+// ---------------------------------------------------------------- The homestead (HOUSE_PLAN.md)
+// Bram's house: one fixed map for each tier, so the reach check covers them all. The hearth and Bram's chair keep
+// their places on the west side from tier to tier; each upgrade adds room to the east and then upstairs. The ruin
+// has the cottage's floor plan, so the first repair mends the room you have been sleeping in.
+// A prop with `if` is only there when its test on the save passes (World.buildProps).
+export const HOME_MAPS = ['home_0', 'home_1', 'home_2', 'home_2_up', 'home_3', 'home_3_up'];
+const hasBuilt = (id) => (s) => !!s?.home?.built?.[id];
+// ---- Room styles (data/rooms.js). A mended room is floored and walled in the house's own tile types, which the
+// world textures from the style in use; the style's rug and hanging are there when it has them. Each room has one
+// rug (under the table, or by the bed) and one hanging on the north wall (behind Bram's chair, or over the bed).
+const homeRoom = (id, w, d) => room(id, w, d, { floor: 'home_floor', wall: 'home_wall' });
+const rug = (m, x, z, w, d) => m.prop('rug', x, z, { w, d, solid: false, if: styleHas('rug'), dyn: stylePart('rug') });
+const hanging = (m, x) => m.prop('hanging', x, 1.0, { solid: false, if: styleHas('hanging'), dyn: stylePart('hanging') });
+const CHAIR_WALL = 4.68; // downstairs the hanging is on the strip of wall between the hearth and the window, behind Bram's chair
+const sleepHere = (name) => ({ kind: 'home_bed', name, label: 'Sleep', dz: 1.0, r: 1.3 });
+const homeDone = (m, tier, extra = {}) => finish(m, ['Ruined Homestead', 'Mended Cottage', 'Timber House', 'Hearth Manor'][tier], { home: true, tier, lampGain: 0.4, ...extra }); // lampGain: the lamps are turned low, so after dark the fire is the light of the room
+// The fire for each mended tier: a small fire, a full one, the great hearth. Brighter, further-reaching and
+// throwing more embers each time (HOUSE_PLAN.md §3). It is one drawn hearth, the farmhouse one, built bigger each time.
+const FIRES = [null,
+  { glowI: 0.3, lightI: 1.2, lightR: 10, lightD: 1.25, embers: 0.6, scale: 0.8 },
+  { glowI: 0.5, lightI: 1.7, lightR: 13, lightD: 1.2, embers: 1.4, scale: 0.9 },
+  { glowI: 0.75, lightI: 2.4, lightR: 17, lightD: 1.15, embers: 2.6, scale: 1 },
+];
+// The hearth stands against the north wall. Its mantel shelf is a real shelf (world/relief.js): this high and this
+// far from the wall at full size, and the keepsakes stand on it.
+const HEARTH_Z = 1.3, MANTEL_Y = 1.92;
+// With the Warden's Core laid in it the fire burns a deeper gold, a little stronger, at any tier.
+const goldFire = (f) => (s) => s?.home?.core === 'hearth' ? { glow: 0xffc040, light: 0xffc85a, glowI: f.glowI + 0.2, lightI: f.lightI * 1.15, emberColor: [0xffe9a0, 0xffc040] } : null;
+const TABLE = { kind: 'supper', name: 'Table', label: 'Supper', dz: 1.0 }; // where supper is served (systems/supper.js); `seats` on the map are where the guests sit, [x, z, facing]
+// ---- Keepsakes (data/keepsakes.js): each has one fixed spot, the same from tier to tier, and is there once earned.
+// Each is drawn (art-src/home_keepsakes1.png); `box` is what stands there if its picture is missing. On the mantel
+// and the sill they are cards with a soft shadow under them (`rest`); on the wall they hang upright and throw a
+// shadow on the plaster (`wall`); the lamp's table is folded like any furniture (world/relief.js).
+const keepPiece = (m, id, x, z, opts = {}) => piece(m, KEEPSAKES[id].art, x, z, { box: KEEPSAKES[id].box, solid: false, if: keepIf(id), ...opts });
+const keepRead = (id, at = {}) => ({ name: KEEPSAKES[id].name, label: 'Look', lines: (s) => keepLines(s, id), ...at });
+// The look-at for a spot that several keepsakes share (the mantel, the wall): nothing is drawn, and it is named
+// for what is there. `at` is where you stand, as for any `read`.
+const keepLook = (m, spot, x, z, at) => m.prop('spot', x, z, { solid: false, if: (s) => keepsAt(s, spot).length > 0, dyn: (s) => ({ read: spotRead(s, spot, at) }) });
+const EMBER = { glow: 0xff3a20, glowI: 0.55, spark: false }; // the rift cinder is still warm: its cracks glow, and breathe a little
+// On and around the hearth, the windowsill, and the bay of wall between the chest and the shelf.
+function keepsDown(m, tier) {
+  const k = FIRES[tier].scale || 1, hx = 3.0, top = MANTEL_Y * k, back = HEARTH_Z; // on the mantel shelf, which grows with the hearth
+  const cased = (s) => keepHas(s, 'rift_cinder') && s.home.level >= 3; // the Manor keeps the cinder under glass
+  keepPiece(m, 'turnip_jar', hx - 0.7 * k, back, { lift: top, rest: true });
+  keepPiece(m, 'whetstone', hx + 0.05 * k, back + 0.04, { lift: top, rest: true });
+  keepPiece(m, 'rift_cinder', hx + 0.7 * k, back, { lift: top, rest: true, ...EMBER, if: (s) => keepHas(s, 'rift_cinder') && !cased(s) });
+  keepLook(m, 'mantel', hx + 0.75, 1.5, { dz: 0.85, r: 0.7 }); // the right-hand end of the hearth: the middle of it is for cooking
+  keepPiece(m, 'fire_irons', tier === 3 ? 1.3 : 1.5, 1.45, { solid: true, read: keepRead('fire_irons', { dz: 0.8, r: 0.7 }) });
+  // The windowsill is part of the room; the moonpetal stands on it.
+  piece(m, 'windowsill', 5.65, 1.14, { box: [[0.8, 0.85, 0.04, 'water', 0.1, -0.1], [0.95, 0.07, 0.26, 'wood']], lift: 1.15, solid: false });
+  keepPiece(m, 'moonpetal_pot', 5.65, 1.19, { lift: 1.22, rest: true, read: keepRead('moonpetal_pot', { dz: 0.7, r: 0.8 }) });
+  // The wall: certificate over the chest, pennant and token beside it, the koi along the top.
+  keepPiece(m, 'rank_cert', 6.6, 1.03, { lift: 1.55, wall: true });
+  keepPiece(m, 'trial_pennant', 7.35, 1.03, { lift: 1.3 });
+  keepPiece(m, 'gate_token', 7.85, 1.03, { lift: 1.45 });
+  keepPiece(m, 'koi_board', 7.5, 1.03, { lift: 2.3, wall: true });
+  keepLook(m, 'wall', 7.5, 1.0, { dz: 0.75, r: 0.8 });
+  if (tier >= 2) keepPiece(m, 'pet_basket', 1.5, 3.45, { read: keepRead('pet_basket', { dz: 0.3, r: 0.6 }) });
+  if (tier === 3) {
+    piece(m, 'displaycase', 11.0, 5.2, { read: { name: 'Display Case', label: 'Look', dz: 1.0, lines: (s) => cased(s) ? keepLines(s, 'rift_cinder') : CASE_EMPTY } });
+    keepPiece(m, 'rift_cinder', 11.0, 5.3, { lift: 0.8, ...EMBER, if: cased });
+  }
+}
+// The shelf: a bookshelf until five finds have been named, and the curio shelf after (Timber House on).
+function shelf(m, x) {
+  piece(m, 'bookshelf', x, 1.5, { if: (s) => !keepHas(s, 'curio_shelf') });
+  keepPiece(m, 'curio_shelf', x, 1.5, { solid: true, read: keepRead('curio_shelf', { dz: 1.0, r: 1.0 }) });
+}
+// Beside the bed, wherever the bed is: the reading lamp on its table. It gives light.
+const bedside = (m, bedX) => keepPiece(m, 'reading_lamp', bedX + 1.05, 2.5, { solid: true, light: 0xffe2a8, lightAt: [-0.12, 0.9, 0.15], lightI: 0.55, lightR: 6, lightD: 1.4, read: keepRead('reading_lamp', { dz: 0.8, r: 0.8 }) });
+
+// What every mended tier has along the north wall: the hearth, Bram's chair beside it, and the chest once it is built.
+// The hearth is where you cook once the Hearth Kitchen is fitted (game.js `hearth`).
+function hearthSide(m, tier) {
+  const fire = FIRES[tier];
+  piece(m, 'greathearth', 3.0, HEARTH_Z, { glow: 0xff7a30, spark: false, light: 0xff8040, lightAt: [0, 0.8, 0.7], ...fire, dyn: goldFire(fire), use: { kind: 'hearth', name: 'Hearth', dz: 1.4 } }); m.block(2, 1);
+  piece(m, 'bramchair', 4.9, 1.75, { read: { name: "Bram's Chair", label: 'Look', dz: 1.1, lines: chairLines } });
+  // The cellar hatch, flat in the boards by the west wall: shut, and walked over. Chapter 2 opens it.
+  m.prop('rug', 1.5, 4.5, { art: 'cellarhatch', w: 0.95, d: 0.95, sunk: true, solid: false, read: { name: 'Cellar Hatch', label: 'Look', dz: 0.2, r: 1.0, lines: HATCH_LINES } });
+  // The black cat, asleep on the hearthstone on the days she comes, once the core lies in it. Her head is toward the chair.
+  piece(m, 'blackcat_sleep', 2.2, 1.95, { solid: false, if: (s) => sootAt(s) === 'fire', read: { name: 'Black Cat', label: 'Look', dz: 0.35, r: 0.8, lines: (s) => catLines(s, 'fire') } });
+  piece(m, 'chest', 6.5, 1.5, { if: hasBuilt('chest'), use: { kind: 'chest', name: 'Storage Chest', label: 'Open', dz: 1.0 } });
+  keepsDown(m, tier);
+}
+// The supper table and a stool at each guest's seat. A seat is [x, z, facing]; the stool stands a little nearer the
+// room than the guest, so whoever is on it is seen from the waist up.
+function supperTable(m, art, x, z, seats, extra = []) {
+  piece(m, art, x, z, { use: TABLE }); for (const [bx, bz] of extra) m.block(bx, bz);
+  seats.forEach(([sx, sz], i) => piece(m, 'stool', sx, sz + 0.07, { variant: i % 2, solid: false }));
+  return seats;
+}
+// A bed against the north wall with its head at x; you wake standing beside it.
+function bed(m, x, opts = {}, art = 'bed') {
+  piece(m, art, x, 1.6, { box: [1.7, 0.55, 1.0], ...opts }); m.block(x + 0.5, 1); m.block(x - 0.5, 1);
+  return [x, 2.7, 'down'];
+}
+
+// The ruin: four broken walls open to the sky, so daylight, night and rain all come in. It stands in a margin of
+// field wide enough to fill the view; only the old floor and the doorway can be walked on.
+function home0() {
+  const w = 9, d = 6, M = 5, m = new MapBuilder('home_0', w + 2 + M * 2, d + 3 + M * 2, { t: 'grass', h: 0 }, [M, M]), r = rng(41);
+  m.room = { w, d, floor: 'floor_wood' };
+  m.rect(1, 1, w, d, { t: 'floor_wood', h: 0 });
+  const north = [5, 4, 6, 6, 3, 2, 3, 4, 2, 3, 5], sides = [4, 3, 2, 3, 2, 2]; // what is left of the walls; the tall part is the chimney breast
+  north.forEach((h, x) => m.set(x, 0, { t: 'cobble', h }));
+  sides.forEach((h, i) => { m.set(0, i + 1, { t: 'cobble', h }); m.set(w + 1, i + 1, { t: 'cobble', h: sides[(i + 2) % 6] }); });
+  m.rect(0, d + 1, w + 1, d + 1, { t: 'cobble', h: 1 });
+  m.entries.door = door(m, 4, 'town', 'home'); m.rect(4, d + 1, 5, d + 1, { t: 'dirt', h: 0 });
+  for (const [x, z] of [[1, 5], [1, 6], [2, 6], [8, 6], [9, 5], [9, 6], [6, 3], [7, 3]]) m.set(x, z, { t: 'grass' }); // the field coming up through the boards
+  for (const [x, z] of [[5, 4], [5, 5], [4, 6], [5, 6]]) m.set(x, z, { t: 'dirt' });
+  m.scatter('grass', -M, -M, w + 1 + M, d + 2 + M, 0.3, r); m.scatter('flower', -M, -M, w + 1 + M, d + 2 + M, 0.04, r);
+  for (const [x, z, kind, v] of [[-3, -2, 'oak', 0], [3, -4, 'pine', 1], [8, -3, 'oak', 2], [13, -2, 'pine', 0], [-4, 3, 'pine', 2], [14, 4, 'oak', 1]]) m.tree(x, z, kind, v);
+  for (let z = -M; z <= d + 2 + M; z++) for (let x = -M; x <= w + 1 + M; x++) if (!(x >= 1 && x <= w && z >= 1 && z <= d) && !((x === 4 || x === 5) && z === d + 1)) m.block(x, z);
+  piece(m, 'coldgrate', 3.0, HEARTH_Z, { read: { name: 'Cold Grate', label: 'Look', dz: 1.4, lines: ['A hearth with no fire in it. Ten winters of leaves have blown into the grate and stayed.'] } }); m.block(2, 1);
+  piece(m, 'bramchair', 4.9, 1.75, { tint: 0xb0b0b8, read: { name: 'Worn Armchair', label: 'Look', dz: 1.1, lines: chairLines } });
+  piece(m, 'bedroll', 8.4, 1.8, { box: [1.5, 0.2, 0.7, 'cloth_blue'], use: sleepHere('Bedroll') }); m.entries.bed = [8.4, 2.8, 'down'];
+  // What came down with the roof: a beam propped over the chair, which it missed, and the rubble of the wall.
+  piece(m, 'fallenbeam', 5.35, 1.42, { solid: false, shade: false });
+  piece(m, 'rubble', 6.6, 1.65); piece(m, 'rubble', 1.6, 3.6); piece(m, 'bush', 9.4, 4.5);
+  return homeDone(m, 0, { indoor: false });
+}
+// The cottage: one room. Hearth, chair, chest, bed, table.
+function home1() {
+  const m = homeRoom('home_1', 9, 6);
+  m.entries.door = door(m, 4, 'town', 'home');
+  rug(m, 6.5, 4.6, 3.6, 2.4); hanging(m, CHAIR_WALL);
+  hearthSide(m, 1);
+  m.entries.bed = bed(m, 8.5, { use: sleepHere('Bed') }); bedside(m, 8.5);
+  const seats = supperTable(m, 'suppertable', 6.5, 4.5, [[5.5, 4.5, 'right'], [7.5, 4.5, 'left']]);
+  m.prop('lamp', 1.5, 6.5); m.prop('lamp', 9.5, 6.5);
+  return homeDone(m, 1, { seats });
+}
+// The Timber House: a wider room below and a loft above, where the bed goes.
+function home2() {
+  const m = homeRoom('home_2', 11, 7);
+  m.entries.door = door(m, 5, 'town', 'home');
+  rug(m, 6.5, 4.5, 4.0, 2.8); hanging(m, CHAIR_WALL);
+  m.entries.from_up = flight(m, 10, 2, 'up', 'home_2_up', 'from_down');
+  hearthSide(m, 2);
+  shelf(m, 9.0);
+  const seats = supperTable(m, 'suppertable', 6.5, 4.5, [[5.5, 4.5, 'right'], [7.5, 4.5, 'left'], [6.5, 3.5, 'down']]);
+  m.prop('lamp', 1.5, 7.5); m.prop('lamp', 11.5, 7.5);
+  return homeDone(m, 2, { seats });
+}
+function home2up() {
+  const m = homeRoom('home_2_up', 8, 5);
+  rug(m, 6.6, 3.5, 2.6, 1.6); hanging(m, 7.5);
+  m.entries.from_down = flight(m, 1, 2, 'down', 'home_2', 'from_up');
+  m.entries.bed = bed(m, 7.5, { use: sleepHere('Bed') }); bedside(m, 7.5);
+  piece(m, 'wardrobe', 5.4, 1.25); piece(m, 'washstand', 4.2, 1.3);
+  m.prop('lamp', 8.5, 5.5);
+  return homeDone(m, 2);
+}
+// The Manor: a great room with a long table, and two bedrooms upstairs. The second is made up for a guest.
+function home3() {
+  const m = homeRoom('home_3', 13, 8);
+  rug(m, 7.5, 5.3, 5.4, 3.2); hanging(m, CHAIR_WALL);
+  m.entries.door = door(m, 6, 'town', 'home');
+  m.entries.from_up = flight(m, 12, 2, 'up', 'home_3_up', 'from_down');
+  hearthSide(m, 3);
+  piece(m, 'bookshelf', 9.0, 1.5); shelf(m, 10.4);
+  const seats = supperTable(m, 'longtable', 7.5, 5.5, [[5.6, 5.5, 'right'], [9.4, 5.5, 'left'], [6.9, 4.6, 'down'], [8.1, 4.6, 'down']], [[6, 5], [8, 5]]);
+  m.prop('lamp', 1.5, 8.5); m.prop('lamp', 13.5, 8.5);
+  return homeDone(m, 3, { seats });
+}
+function home3up() {
+  const m = homeRoom('home_3_up', 11, 6);
+  rug(m, 10.0, 4.3, 3.6, 2.2); hanging(m, 10.5);
+  m.entries.from_down = flight(m, 1, 2, 'down', 'home_3', 'from_up');
+  m.entries.bed = bed(m, 10.5, { use: sleepHere('Bed') }); bedside(m, 10.5);
+  bed(m, 6.0, { read: { name: 'Guest Bed', label: 'Look', dz: 1.0, lines: ['A bed made up for a guest, the blanket turned down. Nobody has slept in it yet.'] } }, 'guestbed');
+  piece(m, 'wardrobe', 8.2, 1.25); piece(m, 'washstand', 4.4, 1.3);
+  m.prop('lamp', 11.5, 6.5);
+  return homeDone(m, 3);
+}
+
+export const INTERIORS = { library, gate_chamber: gateChamber, tavern, bureau_1f: bureau1f, bureau_b1: bureauB1, bureau_2f: bureau2f, bureau_3f: bureau3f, appraisal,
+  home_0: home0, home_1: home1, home_2: home2, home_2_up: home2up, home_3: home3, home_3_up: home3up };

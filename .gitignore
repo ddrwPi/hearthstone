@@ -1,0 +1,12 @@
+node_modules/
+dist/
+# saves kept by a locally run server/server.mjs
+data/
+saves/
+# local tool state
+.claude/
+.impeccable/
+.DS_Store
+*.local
+.env
+.env.*

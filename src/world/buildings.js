@@ -1,0 +1,124 @@
+// Timber-framed buildings with stone bases, shingle roofs, glowing windows and flower boxes.
+import * as THREE from 'three';
+import { GeoBuilder, surfaceMat } from './geo.js';
+import { flowerSprite } from '../art/sprites.js';
+import { spriteTexture } from '../art/pixel.js';
+
+let windowMat = null;
+export function getWindowMat() {
+  if (!windowMat) windowMat = surfaceMat('window', { emissiveMap: 'window_glow', emissive: 0xffb060, emissiveIntensity: 0 });
+  return windowMat;
+}
+
+function slope(gb, key, a, b, c, d, units = 1) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), D = new THREE.Vector3(...d), C = new THREE.Vector3(...c);
+  const ab = B.clone().sub(A).normalize();
+  const ad = D.clone().sub(A); const up = ad.clone().sub(ab.clone().multiplyScalar(ad.dot(ab))).normalize();
+  const n = ab.clone().cross(up).normalize();
+  const uv = (P) => { const v = P.clone().sub(A); return [v.dot(ab) / units, v.dot(up) / units]; };
+  gb.quad(key, a, b, c, d, [n.x, n.y, n.z], [uv(A), uv(B), uv(C), uv(D)], [0.8, 0.8, 1.05, 1.05]);
+}
+
+function tri(gb, key, a, b, c, n, units = 2) {
+  const uvOf = (p) => (n[2] !== 0 ? [p[0] / units, p[1] / units] : [p[2] / units, p[1] / units]);
+  gb.quad(key, a, b, c, c, n, [uvOf(a), uvOf(b), uvOf(c), uvOf(c)], [0.95, 0.95, 1, 1]);
+}
+
+function flowerBox(group, x, y, z) {
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.22), surfaceMat('wood'));
+  box.position.set(x, y, z + 0.12); box.castShadow = true; group.add(box);
+  const t = spriteTexture(flowerSprite(['#e85a7a', '#f0c040', '#a070e0', '#f4f0e0'][Math.floor(Math.abs(x * 7 + z * 3)) % 4], Math.floor(x) % 4));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.75), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }));
+  m.position.set(x, y + 0.42, z + 0.16); group.add(m);
+}
+
+export function buildBuilding(def, baseY = 0, { ruined = false } = {}) {
+  const group = new THREE.Group();
+  const gb = new GeoBuilder();
+  const x0 = def.x, x1 = def.x + def.w, z0 = def.z, z1 = def.z + def.d;
+  const floors = def.floors || 1;
+  const wallH = ruined ? 1.3 : floors === 3 ? 6.2 : floors === 2 ? 4.5 : 2.8;
+  const stoneH = ruined ? 1.3 : 0.95;
+  const roofKey = def.roof || 'roof_teal';
+  const y0 = baseY;
+
+  gb.box('stone', x0 - 0.1, y0 - 0.2, z0 - 0.1, x1 + 0.1, y0 + 0.18, z1 + 0.1, 2);
+  const walls = [[x0, z1, x1, z1, [0, 0, 1]], [x1, z0, x0, z0, [0, 0, -1]], [x1, z1, x1, z0, [1, 0, 0]], [x0, z0, x0, z1, [-1, 0, 0]]];
+  if (ruined) {
+    // Broken stone walls with jagged tops, a few charred rafters.
+    for (const [ax, az, bx, bz, n] of walls) {
+      const len = Math.hypot(bx - ax, bz - az), steps = Math.ceil(len / 0.5);
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps, t1 = (i + 1) / steps, h = 0.5 + Math.abs(Math.sin(i * 2.3 + ax)) * 0.9;
+        gb.wall('stone', ax + (bx - ax) * t0, az + (bz - az) * t0, ax + (bx - ax) * t1, az + (bz - az) * t1, y0, y0 + h, n, 2, 0.55, 0.9);
+        gb.top('stone', Math.min(ax + (bx - ax) * t0, ax + (bx - ax) * t1) - 0.06, Math.min(az + (bz - az) * t0, az + (bz - az) * t1) - 0.06, Math.max(ax + (bx - ax) * t0, ax + (bx - ax) * t1) + 0.06, Math.max(az + (bz - az) * t0, az + (bz - az) * t1) + 0.06, y0 + h, 2);
+      }
+    }
+    for (let i = 0; i < 3; i++) gb.box('wood', x0 + 0.6 + i * 1.6, y0 + 1.2 + i * 0.2, z0 - 0.2, x0 + 0.85 + i * 1.6, y0 + 1.42 + i * 0.2, z1 + 0.2, 1);
+    gb.box('wood', x0 + 1.2, y0, z1 - 1.6, x0 + 2.8, y0 + 0.12, z1 - 0.4, 1); // bedroll platform
+  } else {
+    for (const [ax, az, bx, bz, n] of walls) {
+      gb.wall('stone', ax, az, bx, bz, y0, y0 + stoneH, n, 2, 0.6, 0.95);
+      gb.wall('timber', ax, az, bx, bz, y0 + stoneH, y0 + wallH, n, 2, 0.9, 1);
+    }
+    if (floors === 2) gb.box('wood', x0 - 0.08, y0 + 2.55, z0 - 0.08, x1 + 0.08, y0 + 2.75, z1 + 0.08, 1);
+    // Roof
+    const oh = 0.4, ry = y0 + wallH, drop = 0.18;
+    if (def.ridge === 'z') {
+      const rh = def.w * 0.42 + 0.3, xc = (x0 + x1) / 2;
+      slope(gb, roofKey, [x0 - oh, ry - drop, z0 - oh], [x0 - oh, ry - drop, z1 + oh], [xc, ry + rh, z1 + oh], [xc, ry + rh, z0 - oh]);
+      slope(gb, roofKey, [x1 + oh, ry - drop, z1 + oh], [x1 + oh, ry - drop, z0 - oh], [xc, ry + rh, z0 - oh], [xc, ry + rh, z1 + oh]);
+      tri(gb, 'timber', [x0, ry, z1], [x1, ry, z1], [xc, ry + rh - 0.1, z1], [0, 0, 1]);
+      tri(gb, 'timber', [x1, ry, z0], [x0, ry, z0], [xc, ry + rh - 0.1, z0], [0, 0, -1]);
+      gb.box('wood', xc - 0.12, ry + rh - 0.05, z0 - oh - 0.05, xc + 0.12, ry + rh + 0.12, z1 + oh + 0.05, 1);
+      gb.box('wood', x0 - oh, ry - drop - 0.12, z1 + oh - 0.05, x1 + oh, ry - drop + 0.02, z1 + oh + 0.08, 1);
+    } else {
+      const rh = def.d * 0.42 + 0.3, zc = (z0 + z1) / 2;
+      slope(gb, roofKey, [x0 - oh, ry - drop, z1 + oh], [x1 + oh, ry - drop, z1 + oh], [x1 + oh, ry + rh, zc], [x0 - oh, ry + rh, zc]);
+      slope(gb, roofKey, [x1 + oh, ry - drop, z0 - oh], [x0 - oh, ry - drop, z0 - oh], [x0 - oh, ry + rh, zc], [x1 + oh, ry + rh, zc]);
+      tri(gb, 'timber', [x0, ry, z0], [x0, ry, z1], [x0, ry + rh - 0.1, zc], [-1, 0, 0]);
+      tri(gb, 'timber', [x1, ry, z1], [x1, ry, z0], [x1, ry + rh - 0.1, zc], [1, 0, 0]);
+      gb.box('wood', x0 - oh - 0.05, ry + rh - 0.05, zc - 0.12, x1 + oh + 0.05, ry + rh + 0.12, zc + 0.12, 1);
+    }
+    if (def.chimney) {
+      const cx = def.ridge === 'z' ? x0 + 0.9 : x1 - 1.1, cz = def.ridge === 'z' ? z0 + 1.0 : (z0 + z1) / 2 - 0.5;
+      gb.box('stone', cx - 0.3, ry - 0.5, cz - 0.3, cx + 0.3, ry + (def.ridge === 'z' ? def.w : def.d) * 0.42 + 1.0, cz + 0.3, 2);
+    }
+    // Door with frame + awning
+    const dx = def.door ?? (x0 + x1) / 2;
+    gb.quad('door', [dx - 0.55, y0 + 0.18, z1 + 0.02], [dx + 0.55, y0 + 0.18, z1 + 0.02], [dx + 0.55, y0 + 2.0, z1 + 0.02], [dx - 0.55, y0 + 2.0, z1 + 0.02], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.9, 0.9, 1, 1]);
+    gb.box('wood', dx - 0.72, y0 + 0.18, z1, dx - 0.55, y0 + 2.12, z1 + 0.1, 1);
+    gb.box('wood', dx + 0.55, y0 + 0.18, z1, dx + 0.72, y0 + 2.12, z1 + 0.1, 1);
+    gb.box('wood', dx - 0.72, y0 + 2.0, z1, dx + 0.72, y0 + 2.16, z1 + 0.1, 1);
+    slope(gb, roofKey, [dx - 0.95, y0 + 2.25, z1 + 0.75], [dx + 0.95, y0 + 2.25, z1 + 0.75], [dx + 0.95, y0 + 2.7, z1], [dx - 0.95, y0 + 2.7, z1]);
+    gb.box('stone', dx - 0.8, y0 - 0.1, z1, dx + 0.8, y0 + 0.12, z1 + 0.55, 2);
+    // Windows
+    const win = (cx, cy, cz, n) => {
+      const s = 0.42;
+      if (n[2] !== 0) gb.quad('window', [cx - s, cy - s, cz], [cx + s, cy - s, cz], [cx + s, cy + s, cz], [cx - s, cy + s, cz], n, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+      else gb.quad('window', [cx, cy - s, cz + s * n[0]], [cx, cy - s, cz - s * n[0]], [cx, cy + s, cz - s * n[0]], [cx, cy + s, cz + s * n[0]], n, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    };
+    for (let f = 0; f < floors; f++) {
+      const wy = y0 + (f === 0 ? 1.45 : f === 1 ? 3.5 : 5.2);
+      for (let wx = x0 + 1; wx < x1 - 0.5; wx += 2) {
+        if (f === 0 && Math.abs(wx - dx) < 1.2) continue;
+        win(wx, wy, z1 + 0.025, [0, 0, 1]);
+        if (f === 0) flowerBox(group, wx, wy - 0.62, z1);
+      }
+      win(x1 + 0.025, wy, (z0 + z1) / 2, [1, 0, 0]);
+      win(x0 - 0.025, wy, (z0 + z1) / 2, [-1, 0, 0]);
+    }
+  }
+
+  const meshes = gb.build((key) => key === 'window' ? getWindowMat() : surfaceMat(key, { side: key.startsWith('roof') ? THREE.DoubleSide : THREE.FrontSide }));
+  meshes.forEach((m) => group.add(m));
+
+  if (def.banners && !ruined) {
+    const bmat = new THREE.MeshLambertMaterial({ map: surfaceMat('cloth_red').map, alphaTest: 0.5, side: THREE.DoubleSide });
+    for (const bx of [x0 + 2, x1 - 2]) {
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.9), bmat);
+      b.position.set(bx, y0 + 3.3, z1 + 0.06); b.castShadow = true; group.add(b);
+    }
+  }
+  return group;
+}

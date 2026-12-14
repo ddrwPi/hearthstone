@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sprite lab</title>
+  <style>
+    body { margin: 0; background: #4a5a48; font: 12px system-ui, sans-serif; color: #e8e4d8; }
+    .row { display: flex; flex-wrap: wrap; gap: 14px; padding: 12px; align-items: flex-end; }
+    .card { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+    canvas { image-rendering: pixelated; }
+    .sheet { background: #3c4a3a; }
+    .bar { padding: 8px 12px; display: flex; gap: 8px; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="bar"><b>Sprite lab</b> · every character's sheet (stand, walk ×3, attack, idle ×3, combo ×3 · down/up/left/right) and a line-up at in-game scale ×3 · <label>zoom <input id="z" type="range" min="2" max="6" value="3"></label></div>
+  <div class="row" id="lineup"></div>
+  <div class="row" id="sheets"></div>
+  <script type="module">
+    const params = new URLSearchParams(location.search);
+    const mod = await import(/* @vite-ignore */ params.get('src') || '/src/art/characters.js');
+    const { NPCS, VILLAGERS } = await import('/src/data/npcs.js');
+    const { HEROES } = await import('/src/data/heroes.js');
+    const { FRAME_W: W, FRAME_H: H, COLS, ROWS } = mod;
+    // ?look={json} puts a custom look first (index 0), e.g. to reproduce a creator build.
+    const custom = params.get('look') ? [['custom', { ...mod.DEFAULT_LOOK, ...JSON.parse(params.get('look')) }]] : [];
+    const looks = [...custom, ...HEROES.map((h) => [h.name, { ...mod.DEFAULT_LOOK, sheet: h.id }]), ['generator default', mod.DEFAULT_LOOK], ...Object.entries(NPCS).map(([k, n]) => [n.name, n.look]), ...(VILLAGERS || []).map((v) => [v.name, v.look])];
+    await mod.preloadSheets?.(looks.map((l) => l[1]));
+    const draw = () => {
+      const z = +document.getElementById('z').value;
+      const lineup = document.getElementById('lineup'), sheets = document.getElementById('sheets');
+      lineup.innerHTML = ''; sheets.innerHTML = '';
+      for (const [name, look] of looks) {
+        const sheet = mod.buildCharacterSheet(look);
+        const c = document.createElement('canvas'); c.width = W; c.height = H; c.style.width = W * z + 'px';
+        c.getContext('2d').drawImage(sheet, 0, 0, W, H, 0, 0, W, H);
+        const card = document.createElement('div'); card.className = 'card'; card.append(c, name); lineup.appendChild(card);
+        const s = document.createElement('canvas'); s.width = sheet.width; s.height = sheet.height; s.className = 'sheet'; s.style.width = sheet.width * 2 + 'px';
+        s.getContext('2d').drawImage(sheet, 0, 0);
+        const p = document.createElement('canvas'); const pc = mod.buildPortrait(look); p.width = pc.width; p.height = pc.height; p.style.width = pc.width * 3 + 'px'; p.getContext('2d').drawImage(pc, 0, 0);
+        const card2 = document.createElement('div'); card2.className = 'card'; card2.append(s, p, name); sheets.appendChild(card2);
+      }
+    };
+    // Close-up mode: ?focus=0,1&cols=0,4&rows=0,2&z=8 shows chosen frames of chosen characters only.
+    const focus = () => {
+      const list = params.get('focus').split(',').map(Number), cols = (params.get('cols') || '0').split(',').map(Number);
+      const rows = (params.get('rows') || '0,2,1').split(',').map(Number), z = +(params.get('z') || 8);
+      document.querySelectorAll('.row').forEach((r) => (r.style.display = 'none'));
+      const box = document.createElement('div'); box.className = 'row'; box.style.gap = '6px'; document.body.appendChild(box);
+      for (const k of list) {
+        const sheet = mod.buildCharacterSheet(looks[k][1]);
+        for (const r of rows) for (const c of cols) {
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'sheet'; cv.style.width = W * z + 'px';
+          cv.getContext('2d').drawImage(sheet, c * W, r * H, W, H, 0, 0, W, H); box.appendChild(cv);
+        }
+      }
+    };
+    document.getElementById('z').addEventListener('input', draw);
+    if (params.get('focus')) focus(); else draw();
+  </script>
+</body>
+</html>

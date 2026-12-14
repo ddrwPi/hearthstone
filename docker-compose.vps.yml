@@ -1,0 +1,26 @@
+# Hearthmark on the shared VPS: one container, published on the loopback only; the host's nginx
+# (deploy/hearthmark.nginx.conf) puts it on the web. Saves are in the named volume, outside the image.
+#
+#   docker compose -f docker-compose.vps.yml up -d --build
+services:
+  web:
+    build: .
+    container_name: hearthmark-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3009:3000"
+    volumes:
+      - hearthmark-saves:/data
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  hearthmark-saves:

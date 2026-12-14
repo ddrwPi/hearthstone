@@ -1,0 +1,11 @@
+{
+  "name": "Hearthmark",
+  "short_name": "Hearthmark",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07080d",
+  "theme_color": "#07080d",
+  "icons": [{ "src": "portraits/hero.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}
