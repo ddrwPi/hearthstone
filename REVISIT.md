@@ -3,7 +3,7 @@
 Decisions, shortcuts and placeholders from building the town, kept in one place so they can be reviewed later.
 Each phase adds its own section. Tick or delete an item once it has been decided.
 
-Last updated: 2026-12-14 (through Phase 9, the last district; talk system steps 1 and 2; phone play, save transfer).
+Last updated: 2026-12-14 (through Phase 9, the last district; talk system steps 1 and 2; phone play, hosting and cloud sync).
 
 ## Across the whole town
 
@@ -690,7 +690,7 @@ only for a touchscreen device, or with `?touch=1` in the address (`?touch=0` for
 - [ ] **A phone saves whenever the page is hidden** (switching apps, locking), as well as at the usual
       points. Desktop does not.
 - [ ] **A phone has its own save.** Saves live in the browser on each device, and the Home Screen copy keeps
-      a separate one from Safari. System > "Move save between devices" carries one across (next section).
+      a separate one from Safari. Cloud sync carries one save across all of them (see the last section).
 - [ ] **Text sizes drop to 9 to 13 px in the phone HUD,** and the quest is two unboxed lines. The menu says
       "Slot K / Slot L" and "Set Quick (Q)" on a phone too.
 - [ ] **`npm run phone`** builds and serves `dist/` to the local network on port 5200. The Home Screen icon
@@ -701,21 +701,28 @@ only for a touchscreen device, or with `?touch=1` in the address (`?touch=0` for
       sanctuary, study, gate board, appraise, salvage, bestiary, the Workbench, a boss bar, a supper, the F8
       talk debugger. They share the panel styles that were checked (shop, gift picker, dice).
 
-## Moving a save between devices (2026-12-14)
-- [ ] **One save sits on a "shelf" on the Mac** (`saves/shelf.json`, made on the first Send). The dev server
-      and `npm run phone` both answer `/__shelf` (`tools/save_shelf.mjs`, a Vite plugin); System > Send this
-      save puts the device's save there, Bring that save here (or Bring Save Over on the title) takes it.
-- [ ] **It only works while the Mac is serving the game.** Opened from `dist/` on a static host, the System
-      tab says "Not available here". There is no file export or paste-a-code fallback.
-- [ ] **Anyone on the Wi-Fi can read or replace the shelf while `npm run phone` runs** (no password). A save
-      is only ever applied after Bring is chosen, and names from it are escaped where the new controls show them.
-- [ ] **The save that gets replaced is kept as one spare** (`hearthmark.save.prev`), with Put the spare back
-      in the System tab. One spare only: a second swap overwrites it.
-- [ ] **After a swap the page reloads to the title**, and saving is locked until it does, so the old game's
-      save-on-close cannot undo the swap.
-- [ ] **The title offers a shelf save once per device** (not again after it was sent from or taken on that
-      device). The only warning about direction is "That one is from an earlier day", by day number alone.
-- [ ] **The phone runs the build from the last `npm run phone`**, the Mac the live source. A save from a
-      newer build is loaded by an older one without any check.
-- [ ] **Tested between two addresses of one Mac, not with the phone.** `http://<name>.local:5200` is refused
-      by Vite ("host is not allowed"); the phone has to use the Mac's IP address.
+## Hosting and cloud sync (2026-12-14)
+The Wi-Fi "shelf" built earlier the same day is gone; this replaced it.
+- [ ] **The game is public at https://hearthmark.techpal.store.** Anyone with the address can play it and
+      make a sync profile. The GitHub repo (`ddrwPi/hearthstone`) is public too, with the art sources and
+      the story bible in it.
+- [ ] **Sync is by code, not by account.** System > Turn on sync gives a 12-character code; any device that
+      has the code reads and writes that one save. There is no password and no way to see who holds a code;
+      if a code leaks, turn sync off and on again for a new one (the old profile stays on the server).
+- [ ] **One save per code, last agreed revision wins.** A device uploads only on top of the revision it last
+      saw. When both sides moved on, nothing is uploaded until the player picks one (title screen, or
+      System in a running game); the loser is kept as the one spare on that device, and the server keeps
+      one previous revision per code (`*.prev.json`, no button for it).
+- [ ] **Taking the cloud's save in a running game reloads to the title.** A newer cloud save found while
+      playing is only announced by a toast; play goes on, unsynced, until it is settled in System.
+- [ ] **Erase Save on a synced device also stops syncing there** (or the save would come straight back).
+      New Game on a synced device overwrites the cloud's save at its first save.
+- [ ] **The Mac's dev game talks to the live server** (`/api` is proxied there by `vite.config.js`), so a
+      save from newer source can reach the hosted build, which loads it without any version check.
+      `npm run deploy` (after a push) rebuilds the hosted game from GitHub.
+- [ ] **Limits are guesses:** 500 profiles, 1 MB a save, 6 new profiles an hour per address, 30 wrong codes
+      per 10 minutes per address. Profiles are never cleaned up, and the saves volume
+      (`hearthmark_hearthmark-saves`) is not backed up.
+- [ ] **Not run on the real phone.** Checked in the pane at phone size against the live site, and between
+      the dev game and the live site. The title's conflict screen has five buttons and a four-line note.
+- [ ] **`npm run phone` still works** (same Wi-Fi, by IP address) but is no longer needed for phone play.
