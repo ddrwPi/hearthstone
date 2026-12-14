@@ -1,8 +1,8 @@
-node_modules/
-dist/
+/node_modules/
+/dist/
 # saves kept by a locally run server/server.mjs
-data/
-saves/
+/data/
+/saves/
 # local tool state
 .claude/
 .impeccable/

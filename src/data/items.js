@@ -1,0 +1,125 @@
+// Item database. `tags` drive recipe wildcards (e.g. '#fish'); `use` describes consumable effects.
+export const ITEMS = {
+  // Materials
+  wood: { name: 'Timber', icon: 'wood', type: 'material', price: 8, desc: 'Sturdy lumber. The bones of any home.' },
+  stone: { name: 'Fieldstone', icon: 'stone', type: 'material', price: 6, desc: 'Grey stone, good for foundations.' },
+  iron_ore: { name: 'Iron Ore', icon: 'ore', color: '#e8a050', type: 'material', price: 30, desc: 'Ore streaked with rust-orange veins.' },
+  chaos_shard: { name: 'Chaos Shard', icon: 'shard', color: '#a040e0', type: 'material', price: 60, desc: 'A sliver of the broken sky. Warm to the touch.' },
+  herb: { name: 'Mendleaf', icon: 'leaf', color: '#5aa040', type: 'material', price: 12, tags: ['herb'], desc: 'A common medicinal herb.' },
+  moonpetal: { name: 'Moonpetal', icon: 'flower', color: '#b8e0ff', type: 'material', price: 45, tags: ['flower'], desc: 'Blooms only under moonlight. Faintly luminous.' },
+  slime_gel: { name: 'Mote Gel', icon: 'gel', color: '#8a4cc0', type: 'material', price: 15, desc: 'Residue of a Chaos Mote. Smells like thunder.' },
+  hound_fang: { name: 'Rift Fang', icon: 'fang', type: 'material', price: 25, desc: 'A fang that hums when rifts are near.' },
+  thornbud: { name: 'Thornbud', icon: 'leaf', color: '#8ac850', type: 'material', price: 18, tags: ['herb'], desc: 'Prickly bud from a Thornling.' },
+  warden_core: { name: "Warden's Core", icon: 'core', color: '#ff50d0', type: 'key', price: 0, desc: 'The still-beating heart of a Rift Warden.' },
+  // Fish
+  minnow: { name: 'Silver Minnow', icon: 'fish', color: '#a8b8c8', type: 'fish', price: 14, tags: ['fish'], desc: 'Small, quick and plentiful.' },
+  trout: { name: 'Ember Trout', icon: 'fish', color: '#d87850', type: 'fish', price: 40, tags: ['fish'], desc: 'Its scales shimmer like coals.' },
+  koi: { name: 'Moon Koi', icon: 'fish', color: '#f0f0ff', type: 'fish', price: 120, tags: ['fish'], desc: 'Said to be lucky. Only bites at night.' },
+  // Ingredients / crops / seeds
+  berry: { name: 'Wild Berry', icon: 'berry', color: '#c83040', type: 'food', price: 10, use: { hp: 8, rp: 4 }, desc: 'Tart and juicy.' },
+  flour: { name: 'Flour', icon: 'sack', color: '#e8e0d0', type: 'ingredient', price: 20, desc: 'Milled wheat from the capital.' },
+  egg: { name: 'Egg', icon: 'egg', type: 'ingredient', price: 15, desc: 'Fresh from Tobin\'s hens.' },
+  honey: { name: 'Honey', icon: 'jar', color: '#e8a830', type: 'ingredient', price: 35, desc: 'Golden wildflower honey.' },
+  turnip: { name: 'Turnip', icon: 'veg', color: '#f0e8f0', type: 'crop', price: 45, use: { hp: 12 }, desc: 'Crisp and earthy. Home-grown.' },
+  turnip_seed: { name: 'Turnip Seeds', icon: 'seed', color: '#f0e8f0', type: 'seed', price: 20, crop: 'turnip', days: 3, desc: 'Grows in 3 days. Water daily.' },
+  herb_seed: { name: 'Mendleaf Seeds', icon: 'seed', color: '#5aa040', type: 'seed', price: 15, crop: 'herb', days: 2, yield: 2, desc: 'Grows in 2 days. Yields 2.' },
+  moon_seed: { name: 'Moonpetal Bulb', icon: 'seed', color: '#b8e0ff', type: 'seed', price: 60, crop: 'moonpetal', days: 4, desc: 'Grows in 4 days.' },
+  // Cooked food
+  grilled_fish: { name: 'Grilled Fish', icon: 'fish', color: '#b87040', type: 'food', price: 50, use: { hp: 45, rp: 10 }, desc: 'Simple and satisfying.' },
+  berry_jam: { name: 'Berry Jam', icon: 'jar', color: '#c83050', type: 'food', price: 60, use: { rp: 40 }, desc: 'Restores a good deal of RP.' },
+  herb_tea: { name: 'Mendleaf Tea', icon: 'bowl', color: '#7ab050', type: 'food', price: 55, use: { hp: 30, rp: 20 }, desc: 'Calming. Smells of spring.' },
+  honey_cake: { name: 'Honey Cake', icon: 'cake', color: '#e8a830', type: 'food', price: 140, use: { hp: 60, rp: 40 }, tags: ['sweet'], desc: 'A treat worth fighting for.' },
+  turnip_stew: { name: 'Turnip Stew', icon: 'bowl', color: '#d8c8a0', type: 'food', price: 160, use: { hp: 90, buff: { def: 4, secs: 120 } }, desc: 'Hearty. +DEF for a while.' },
+  hearth_pie: { name: 'Hearth Pie', icon: 'cake', color: '#c84040', type: 'food', price: 190, use: { hp: 70, rp: 30, buff: { atk: 5, secs: 120 } }, tags: ['sweet'], desc: 'Warm berry pie. +ATK for a while.' },
+  bread: { name: 'Hearth Loaf', icon: 'cake', color: '#d8a860', type: 'food', price: 28, use: { hp: 32 }, desc: 'A crusty loaf, still warm from the oven.' },
+  ale: { name: 'Hollow Ale', icon: 'jar', color: '#d8a030', type: 'food', price: 16, use: { rp: 18 }, desc: 'Brewed in the cellar under the tavern. Restores a little RP.' },
+  cider: { name: 'Spiced Cider', icon: 'bowl', color: '#c86030', type: 'food', price: 70, use: { hp: 20, buff: { atk: 3, secs: 180 } }, desc: 'Served hot. +ATK for a good while.' },
+  // Medicine
+  potion: { name: 'Mending Draught', icon: 'potion', color: '#e04050', type: 'medicine', price: 60, use: { hp: 60 }, desc: 'Restores 60 HP.' },
+  ether: { name: 'Rune Tonic', icon: 'potion', color: '#4080e0', type: 'medicine', price: 80, use: { rp: 50 }, desc: 'Restores 50 RP.' },
+  // Equipment
+  rusty_sword: { name: 'Rusty Shortsword', icon: 'sword', color: '#a08070', type: 'weapon', price: 40, stats: { atk: 4 }, desc: 'Your father\'s. It has seen better days.' },
+  iron_sword: { name: 'Iron Sword', icon: 'sword', color: '#b8c0d0', type: 'weapon', price: 420, stats: { atk: 12 }, desc: 'Garrick\'s honest work.' },
+  oak_staff: { name: 'Moonoak Staff', icon: 'staff', color: '#b8e0ff', type: 'weapon', price: 380, stats: { atk: 5, matk: 14 }, desc: 'Channels Arts with ease.' },
+  chaos_blade: { name: 'Riftsteel Blade', icon: 'sword', color: '#c070f0', type: 'weapon', price: 1600, stats: { atk: 24, matk: 8 }, desc: 'Forged with a Warden\'s core. It whispers.' },
+  traveler_garb: { name: 'Traveler\'s Garb', icon: 'armor', color: '#3a5a8a', type: 'armor', price: 30, stats: { def: 2 }, desc: 'Comfortable, not protective.' },
+  leather_vest: { name: 'Hound-hide Vest', icon: 'armor', color: '#6a4a30', type: 'armor', price: 360, stats: { def: 8 }, look: '#6a4a30', cut: 'vest', desc: 'Light and tough.' },
+  iron_mail: { name: 'Iron Mail', icon: 'armor', color: '#8a90a0', type: 'armor', price: 700, stats: { def: 15, agi: -1 }, look: '#7a8090', cut: 'armor', desc: 'Heavy but reassuring.' },
+  ember_ring: { name: 'Ember Ring', icon: 'ring', color: '#ff7040', type: 'accessory', price: 480, stats: { int: 4, matk: 4 }, desc: 'Arts burn a little hotter.' },
+  swift_charm: { name: 'Swiftwind Charm', icon: 'ring', color: '#70e0c0', type: 'accessory', price: 520, stats: { agi: 4 }, speed: 0.1, desc: '+10% move speed.' },
+  // Relics. They drop unidentified and cannot be sold or used until the Appraisal Office has named them; what they
+  // turn out to be is one of the finds below (anything with a `rarity`).
+  relic: { name: 'Unidentified Relic', icon: 'box', color: '#8a7a9a', type: 'relic', price: 0, desc: 'Crusted with age and dirt. An appraiser could tell you what it is.' },
+  relic_rift: { name: 'Rift-scarred Relic', icon: 'box', color: '#b060e0', type: 'relic', price: 0, desc: 'Warm, and older than it looks. An appraiser could tell you what it is.' },
+  corroded_trinket: { name: 'Corroded Trinket', icon: 'ring', color: '#7a8a70', type: 'treasure', rarity: 'common', price: 18, desc: 'Green with age. Worth its weight in brass, which is not much.' },
+  old_coin: { name: 'Old Kingdom Coin', icon: 'gold', type: 'treasure', rarity: 'common', price: 70, desc: 'Struck before the sky broke. Collectors pay for these.' },
+  pottery_shard: { name: 'Glazed Shard', icon: 'stone', type: 'treasure', rarity: 'common', price: 30, desc: 'A piece of a painted jar. The rest is somewhere else.' },
+  gilded_idol: { name: 'Gilded Idol', icon: 'core', color: '#e0b040', type: 'treasure', rarity: 'uncommon', price: 260, desc: 'A small household god in thin gold leaf.' },
+  guard_sabre: { name: 'Old Guard Sabre', icon: 'sword', color: '#a8b0a0', type: 'weapon', rarity: 'uncommon', price: 300, stats: { atk: 9, agi: 1 }, desc: 'Issue steel from the old garrison. Still keeps an edge.' },
+  scale_coat: { name: 'Scale Coat', icon: 'armor', color: '#7a9080', type: 'armor', rarity: 'uncommon', price: 280, stats: { def: 7 }, look: '#6a8070', cut: 'armor', desc: 'Small bronze scales on leather. Somebody looked after this.' },
+  seer_band: { name: "Seer's Band", icon: 'ring', color: '#70a0f0', type: 'accessory', rarity: 'rare', price: 700, stats: { int: 5, matk: 6 }, desc: 'The stone clouds over just before something happens.' },
+  duellist_edge: { name: "Duellist's Edge", icon: 'sword', color: '#d0e0f0', type: 'weapon', rarity: 'rare', price: 900, stats: { atk: 17, agi: 2 }, desc: 'Light, narrow and very fast. Made for one opponent at a time.' },
+  warding_mantle: { name: 'Warding Mantle', icon: 'armor', color: '#5a6ab0', type: 'armor', rarity: 'rare', price: 850, stats: { def: 12, vit: 2 }, look: '#4a5aa0', cut: 'vest', desc: 'Runes are stitched into the lining, where they cannot be seen.' },
+  dawnbrand: { name: 'Dawnbrand', icon: 'sword', color: '#ffd060', type: 'weapon', rarity: 'legendary', price: 2400, stats: { atk: 28, matk: 10, str: 3 }, desc: 'The blade holds the light a moment longer than it should.' },
+  aegis_heart: { name: 'Heart of the Aegis', icon: 'core', color: '#60d0e0', type: 'accessory', rarity: 'legendary', price: 2200, stats: { def: 8, vit: 6 }, desc: 'The boss of a shield that no longer exists. It is still doing its job.' },
+  bond_locket: { name: 'Hearth Locket', icon: 'ring', color: '#ff8aa8', type: 'accessory', price: 0, stats: { vit: 2 }, bond: 0.25, desc: '+25% friendship gains.' },
+};
+
+export const RARITY = {
+  common: { name: 'Common', color: '#b8b8b8' }, uncommon: { name: 'Uncommon', color: '#6ad08a' },
+  rare: { name: 'Rare', color: '#6ab0e0' }, legendary: { name: 'Legendary', color: '#f0b040' },
+};
+// What the appraiser charges for each kind of relic, and the odds (out of 100) of each rarity.
+export const RELICS = {
+  relic: { fee: 30, odds: { common: 50, uncommon: 32, rare: 15, legendary: 3 } },
+  relic_rift: { fee: 60, odds: { common: 22, uncommon: 38, rare: 30, legendary: 10 } },
+};
+export const FINDS = Object.keys(ITEMS).filter((id) => ITEMS[id].rarity);
+export function rollFind(relic, r = Math.random) {
+  let n = r() * 100, rarity = 'common';
+  for (const [k, w] of Object.entries(RELICS[relic].odds)) { if (n < w) { rarity = k; break; } n -= w; }
+  const pool = FINDS.filter((id) => ITEMS[id].rarity === rarity);
+  return pool[Math.floor(r() * pool.length)];
+}
+// What dismantling a piece of equipment gives back: half of what it takes to make, or scrap by rarity.
+export function salvageYield(id) {
+  const rec = RECIPES.craft.find((q) => q.out === id), out = {};
+  if (rec) for (const [k, n] of Object.entries(rec.req)) if (ITEMS[k] && ITEMS[k].type !== 'key' && n >= 2) out[k] = Math.floor(n / 2);
+  if (Object.keys(out).length) return out;
+  return { legendary: { iron_ore: 4, chaos_shard: 3 }, rare: { iron_ore: 3, chaos_shard: 1 }, uncommon: { iron_ore: 2 } }[ITEMS[id].rarity] || { iron_ore: 1 };
+}
+
+export const RECIPES = {
+  craft: [
+    { out: 'potion', req: { herb: 2, slime_gel: 1 } },
+    { out: 'ether', req: { moonpetal: 1, slime_gel: 1 } },
+    { out: 'iron_sword', req: { iron_ore: 3, wood: 2 } },
+    { out: 'oak_staff', req: { wood: 4, moonpetal: 1 } },
+    { out: 'leather_vest', req: { hound_fang: 3, herb: 2 } },
+    { out: 'iron_mail', req: { iron_ore: 6, stone: 4 } },
+    { out: 'ember_ring', req: { iron_ore: 2, chaos_shard: 2 } },
+    { out: 'swift_charm', req: { hound_fang: 4, moonpetal: 1 } },
+    { out: 'chaos_blade', req: { iron_ore: 5, chaos_shard: 4, warden_core: 1 } },
+  ],
+  cook: [
+    { out: 'grilled_fish', req: { '#fish': 1 } },
+    { out: 'berry_jam', req: { berry: 3 } },
+    { out: 'herb_tea', req: { '#herb': 2 } },
+    { out: 'honey_cake', req: { flour: 1, egg: 1, honey: 1 } },
+    { out: 'turnip_stew', req: { turnip: 2, herb: 1 } },
+    { out: 'hearth_pie', req: { flour: 1, berry: 2, egg: 1 } },
+  ],
+};
+
+export const SHOPS = {
+  general: { name: 'Tobin\'s Provisions', owner: 'tobin', open: [7, 19], stock: ['turnip_seed', 'herb_seed', 'moon_seed', 'flour', 'egg', 'honey', 'berry', 'potion'] },
+  forge: { name: 'Vane Forge', owner: 'garrick', open: [8, 18], stock: ['iron_sword', 'oak_staff', 'leather_vest', 'iron_mail', 'stone', 'wood'] },
+  apothecary: { name: 'Fen Apothecary', owner: 'lio', open: [9, 20], stock: ['potion', 'ether', 'herb', 'herb_seed', 'ember_ring', 'swift_charm'] },
+  // Market District. A shop with no cast owner names its `keeper`; `stock` may be a function of the day, and
+  // `discount` scales its prices.
+  tavern: { name: 'Grand Tavern', keeper: { name: 'The barkeep', line: 'The kitchen is open as long as the fire is.' }, open: [6, 27], stock: ['ale', 'cider', 'bread', 'grilled_fish', 'turnip_stew', 'hearth_pie'] },
+  greenhouse: { name: 'Botanical Greenhouse', keeper: { name: 'The gardener', line: 'Everything in here wants watering. So do you, by the look of it.' }, open: [7, 19], stock: ['herb_seed', 'turnip_seed', 'moon_seed', 'herb', 'thornbud', 'moonpetal', 'berry'] },
+  bakery: { name: 'Emberhollow Bakery', keeper: { name: 'The baker', line: 'Still warm. Mind your fingers.' }, open: [6, 18], stock: ['bread', 'honey_cake', 'hearth_pie', 'berry_jam', 'herb_tea', 'flour', 'egg', 'honey'] },
+  pedlar: { name: "Pedlar's Cart", keeper: { name: 'The pedlar', line: 'Different every day. Gone tomorrow.' }, open: [8, 18], discount: 0.8,
+    stock: (day) => { const pool = ['iron_ore', 'moonpetal', 'moon_seed', 'ether', 'potion', 'hound_fang', 'slime_gel', 'honey', 'trout', 'thornbud', 'wood', 'stone']; return [0, 1, 2, 3].map((i) => pool[(day * 5 + i * 7) % pool.length]).filter((v, i, a) => a.indexOf(v) === i); } },
+};
