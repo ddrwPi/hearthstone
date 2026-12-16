@@ -6,6 +6,7 @@ import { NPCS } from '../data/npcs.js';
 import { Facts } from './facts.js';
 import { talkSave, talkId } from './memory.js';
 import { checkWhen, passes, specificity, COOLDOWN, MISSED_DAYS } from './talk_schema.js';
+import { dateOf, dayCountOf, parseDate } from '../data/calendar.js';
 
 export { talkId };
 
@@ -20,14 +21,17 @@ function seedFor(id) {
 }
 
 // ---- Beats (§7) ----
-// A clock beat has `opens` ({ flag, days }, { quest, days } or { day }) and usually `closes` ({ days } after
-// opening, { day } or { flag }); it happens whether you're there or not. A gated beat has `gate` (a `when`) and
-// waits for you.
+// A clock beat has `opens` ({ flag, days }, { quest, days }, { day } or { yearly: 'Spring 14' }) and usually
+// `closes` ({ days } after opening, { day } or { flag }); it happens whether you're there or not. A gated beat has
+// `gate` (a `when`) and waits for you. A yearly beat (a birthday) comes round every year: its state is kept per
+// year (`beatKey`). A big beat (`size: 3`) that would open on a crowded day slides (life.js `pace`).
+export const beatKey = (beat) => (beat.opens?.yearly ? `${beat.id}@${dateOf(today()).year}` : beat.id);
 export function beatWindow(beat) {
   if (!beat.opens) return null;
   const t = talkSave(), o = beat.opens;
   let open;
-  if (o.day != null) open = o.day;
+  if (o.yearly) { const [season, day] = parseDate(o.yearly); open = dayCountOf(dateOf(today()).year, season, day); }
+  else if (o.day != null) open = o.day;
   else if (o.flag) {
     if (!G.save.flags[o.flag] || t.flagDay[o.flag] == null) return { open: null, close: null };
     open = t.flagDay[o.flag] + (o.days || 0);
@@ -36,6 +40,7 @@ export function beatWindow(beat) {
     if (d == null || !G.save.quests?.completed?.includes(o.quest)) return { open: null, close: null };
     open = d + (o.days || 0);
   } else open = 1 + (o.days || 0);
+  open += t.slide?.[beatKey(beat)] || 0; // held back by pacing (per year, for a yearly beat)
   const c = beat.closes || {};
   let close = Infinity;
   if (c.days != null) close = open + c.days;
@@ -47,7 +52,7 @@ export function beatWindow(beat) {
 // 'waiting', 'open', 'told', 'missed' (window passed, not yet told), 'missed_told' or 'lapsed' (missed more than
 // a week ago: old news nobody brings up). The debug overlay can force 'open' or 'missed'.
 export function beatState(id, beat, f) {
-  const st = talkSave().beats[id]?.[beat.id];
+  const st = talkSave().beats[id]?.[beatKey(beat)];
   if (st) return st;
   const w = beatWindow(beat);
   if (!w) return passes(beat.gate, f) ? 'open' : 'waiting';
@@ -60,7 +65,7 @@ export function beatState(id, beat, f) {
 function currentBeat(id) {
   const t = talkSave(), bid = t.cur[id]; if (!bid) return null;
   const beat = fileOf(id).beats?.find((b) => b.id === bid);
-  if (!beat || t.beats[id]?.[bid] !== 'told') return null;
+  if (!beat || t.beats[id]?.[beatKey(beat)] !== 'told') return null;
   const w = beatWindow(beat);
   return !w || today() < w.close ? beat : null;
 }
@@ -98,12 +103,13 @@ function fromGroup(id, group, lines, f, seed, { relax = false } = {}) {
 function beatChoice(id, f) {
   const beats = fileOf(id).beats || [], said = talkSave().said;
   if (beats.some((b) => said[b.id] === today())) return null; // one new beat a day per person
+  const t = talkSave(), bigTaken = (b) => (b.size || 1) >= 3 && t.bigBeatDay === today() && t.bigBeatId !== beatKey(b); // one big beat a day, town-wide
   // Beats with a closing window go first, soonest to close first, since they can't wait; then missed beats,
   // which lapse after a week; then open-ended gated beats, in file order.
   const open = [], missed = [], gated = [];
   for (const beat of beats) {
     const st = beatState(id, beat, f);
-    if (st === 'open' && passes(beat.when, f)) (beatWindow(beat) ? open : gated).push(beat);
+    if (st === 'open' && passes(beat.when, f) && !bigTaken(beat)) (beatWindow(beat) ? open : gated).push(beat);
     else if (st === 'missed' && beat.missed) missed.push(beat);
   }
   const closes = (b) => beatWindow(b).close;
@@ -137,8 +143,9 @@ function record(id, c) {
   const t = talkSave(), d = today();
   if (c.line?.id) t.said[c.line.id] = d;
   if (c.beat) {
-    (t.beats[id] ||= {})[c.beat.id] = c.missed ? 'missed_told' : 'told';
+    (t.beats[id] ||= {})[beatKey(c.beat)] = c.missed ? 'missed_told' : 'told';
     if (!c.missed) t.cur[id] = c.beat.id;
+    if (!c.missed && (c.beat.size || 1) >= 3) { t.bigBeatDay = d; t.bigBeatId = beatKey(c.beat); }
   }
   if (c.entry) (t.reacted[id] ||= {})[c.entry.id] = d;
   if (!c.missed && c.line?.more?.length) t.more[id] = { from: c.line.id, i: 0, day: d };

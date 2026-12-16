@@ -7,6 +7,8 @@ import { QUESTS } from '../data/story.js';
 import { Time } from '../systems/time.js';
 import { Inv } from '../systems/inventory.js';
 import { derived, xpToNext, ARTS, RANK_COLORS } from '../systems/stats.js';
+import { Callings } from '../systems/callings.js';
+import { Kindle } from '../systems/kindle.js';
 import { Dialogue } from './dialogue.js';
 import { Panels } from './panels.js';
 import { Menu, ART_GLYPH } from './menu.js';
@@ -22,17 +24,19 @@ export function createUI() {
 
   // --- HUD pieces
   const status = el('div', 'hud-status frame nodia', `<div class="hud-portrait"></div><div class="hud-bars"><div class="hud-name"><span class="nm"></span><span class="rank-badge"></span><span class="hud-lv"></span></div>
-    <div class="bar hp"><i class="lag"></i><i class="v"></i><b>HP</b><span></span></div><div class="bar rp"><i class="v"></i><b>RP</b><span></span></div><div class="bar xp"><i class="v"></i></div></div>`);
+    <div class="bar hp"><i class="lag"></i><i class="v"></i><b>HP</b><span></span></div><div class="bar rp"><i class="v"></i><b>RP</b><span></span></div><div class="bar kd" title="Kindle"><i class="v"></i></div><div class="bar xp"><i class="v"></i></div></div>`);
   const clock = el('div', 'hud-clock frame nodia', '<div class="date"></div><div class="time"><span class="wx"></span><span class="t"></span></div><div class="gold"></div>');
   const quest = el('div', 'hud-quest frame nodia');
   const actions = el('div', 'hud-actions');
-  const help = el('div', 'hud-help', '<b>WASD</b>move <b>J</b>attack <b>Space</b>dodge <b>K</b><b>L</b>arts <b>E</b>interact <b>Q</b>item <b>Tab</b>menu');
+  const help = el('div', 'hud-help', '<b>WASD</b>move <b>J</b>attack <b>Space</b>dodge <b>K</b><b>L</b>arts <b>K+L</b>kindled <b>E</b>interact <b>Q</b>item <b>Tab</b>menu');
   const prompt = el('div', 'prompt'); prompt.style.opacity = 0;
   const boss = el('div', 'bossbar', '<div class="bn">RIFT WARDEN</div><div class="bar"><i class="lag"></i><i class="v"></i></div>'); boss.style.display = 'none';
   const toasts = el('div', 'toasts'); const sysmsg = el('div', 'sysmsg');
   hud.append(status, clock, quest, actions, help, boss);
   fx.append(prompt, toasts, sysmsg);
   const slots = ['K', 'L', 'Q'].map((k) => { const a = el('div', 'act frame nodia', `<div class="ico"></div><div class="key">${k}</div><div class="cost"></div><div class="cd"></div><div class="nm"></div>`); actions.appendChild(a); return a; });
+  // The signature, shown only while Kindled. On a keyboard it is K and L together; on a phone this circle is tapped.
+  const sig = el('div', 'act frame nodia sig', '<div class="ico">✦</div><div class="key">K+L</div><div class="nm"></div>'); actions.appendChild(sig);
 
   const dialogue = new Dialogue(layer);
   const panels = new Panels(layer);
@@ -100,7 +104,7 @@ export function createUI() {
     const def = QUESTS[id], a = act[id];
     let html = `<div class="qk">${def.kind === 'main' ? 'STORY' : 'REQUEST'}</div><div class="qt">${esc(def.title)}</div>`;
     if (def.turnIn && a.done.every(Boolean)) html += `<div class="obj">Report back</div>`;
-    else def.objectives.forEach((o, i) => { html += `<div class="obj ${a.done[i] ? 'done' : ''}">${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`; });
+    else def.objectives.forEach((o, i) => { if (def.seq && !a.done.slice(0, i).every(Boolean)) return; html += `<div class="obj ${a.done[i] ? 'done' : ''}">${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`; });
     const others = ids.length - 1; if (others > 0) html += `<div class="obj" style="color:var(--ink-faint);font-size:12px">+${others} more in Journal</div>`;
     quest.innerHTML = html;
   }
@@ -125,13 +129,18 @@ export function createUI() {
     $('.bar.hp .v').style.transform = `scaleX(${Math.max(0, s.hp / d.maxHp)})`; $('.bar.hp .lag').style.transform = `scaleX(${Math.max(0, s.hp / d.maxHp)})`;
     $('.bar.rp .v').style.transform = `scaleX(${Math.max(0, s.rp / d.maxRp)})`;
     $('.bar.xp .v').style.transform = `scaleX(${s.xp / xpToNext(s.level)})`;
+    { // Kindle
+      const kb = $('.bar.kd'), full = Kindle.full; kb.firstChild.style.transform = `scaleX(${Kindle.v / 100})`;
+      if (kb.dataset.c !== (s.calling?.id || '')) { kb.dataset.c = s.calling?.id || ''; const col = s.calling ? Callings.color() : '#ff8a2a'; hud.style.setProperty('--kc', col); }
+      kb.classList.toggle('full', full); actions.classList.toggle('kindled', full); sig.classList.toggle('on', full);
+    }
     // cooldowns
     const p = G.player;
     for (let i = 0; i < 2; i++) {
       const id = s.arts[i], a = slots[i];
-      const cd = id && p ? Math.max(0, p.artCd[i] / ARTS[id].cd) : 0;
+      const cd = id && p ? Math.max(0, p.artCd[i] / Callings.cd(id)) : 0;
       a.querySelector('.cd').style.transform = `scaleY(${cd})`;
-      a.classList.toggle('dim', !id || s.rp < ARTS[id].rp);
+      a.classList.toggle('dim', !id || !Callings.usable(id) || s.rp < Callings.rp(id));
     }
     // prompt
     const f = G.game.focus;
@@ -158,8 +167,9 @@ export function createUI() {
     for (let i = 0; i < 2; i++) {
       const id = s.arts[i], a = slots[i];
       a.querySelector('.ico').textContent = id ? ART_GLYPH[id] : '';
-      a.querySelector('.cost').textContent = id ? ARTS[id].rp : ''; a.querySelector('.nm').textContent = id ? ARTS[id].name : '';
+      a.querySelector('.cost').textContent = id ? Callings.rp(id) : ''; a.querySelector('.nm').textContent = id ? ARTS[id].name : '';
     }
+    if (s.calling) sig.querySelector('.nm').textContent = Callings.cur().def.signature.name;
     const q = s.quick, qa = slots[2];
     const qk = q ? `${q}:${Inv.count(q)}` : '';
     if (qa.dataset.k !== qk) { qa.dataset.k = qk; qa.querySelector('.ico').innerHTML = q ? iconImg(q) : ''; qa.querySelector('.cost').textContent = q ? Inv.count(q) : ''; qa.querySelector('.cost').className = 'cost n'; qa.querySelector('.nm').textContent = q ? ITEMS[q].name : ''; qa.classList.toggle('dim', !q || !Inv.count(q)); }
@@ -168,5 +178,5 @@ export function createUI() {
 
   function closeAll() { if (dialogue.active) { dialogue.lines = []; dialogue.finish(); } panels.close(true); if (panels.fishing) panels.fishEnd(false); menu.hide(); }
 
-  return { root, layer, els: { hud, slots, status, quest, clock, prompt }, damage, toast, system, banner, mapName, dialogue, panels, menu, update, closeAll, refreshQuest: () => { questDirty = true; } };
+  return { root, layer, els: { hud, slots, sig, status, quest, clock, prompt }, damage, toast, system, banner, mapName, dialogue, panels, menu, update, closeAll, refreshQuest: () => { questDirty = true; } };
 }

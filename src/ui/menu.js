@@ -1,4 +1,4 @@
-// Pause menu: Status, Skills, Arts, Items, Bonds, Quests, System.
+// Pause menu: Status, Skills, Calling (and its Arts), Items, Bonds, Quests, System.
 import { G, Events } from '../core/state.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
@@ -11,11 +11,14 @@ import { Time } from '../systems/time.js';
 import { HOUSE_LEVELS } from '../systems/base.js';
 import { derived, xpToNext, skillXpToNext, hearthPower, heartsOf, SKILLS, TRAITS, ARTS, artDesc, RANK_COLORS, RANK_POWER } from '../systems/stats.js';
 import { playerLook } from '../entities/player.js';
+import { Callings } from '../systems/callings.js';
+import { Bonds } from '../systems/bonds.js';
+import { CALLINGS, FORKS, rankXp, MAX_RANK } from '../data/callings.js';
 import { el, esc, iconImg, fmt, portraitURL, frameCanvas } from './dom.js';
 import { syncSection } from './syncui.js';
 
-const TABS = ['Status', 'Skills', 'Arts', 'Items', 'Bonds', 'Quests', 'System'];
-const ART_GLYPH = { rift_slash: '⟋', ember_bolt: '✹', hearth_ward: '⛨', cyclone: '❂' };
+const TABS = ['Status', 'Skills', 'Calling', 'Items', 'Bonds', 'Quests', 'System'];
+const ART_GLYPH = { rift_slash: '⟋', ember_bolt: '✹', hearth_ward: '⛨', cyclone: '❂', watch_fire: '✺', ember_riposte: '◈' };
 export { ART_GLYPH };
 
 export class Menu {
@@ -28,7 +31,9 @@ export class Menu {
     this.wrap.append(this.side, this.content); this.root.append(this.veil, this.wrap);
     Audio.sfx('ui_ok'); this.render();
   }
-  hide() { if (!this.openFlag) return; this.openFlag = false; this.veil.remove(); this.wrap.remove(); Input.clear(); Audio.sfx('ui_back'); }
+  // The Calling tab, opened from your own hearth: there a choice already made can be changed.
+  showCalling(atHearth = false) { this.atHearth = atHearth; this.artPick = null; this.show(2); }
+  hide() { if (!this.openFlag) return; this.openFlag = false; this.atHearth = false; this.veil.remove(); this.wrap.remove(); Input.clear(); Audio.sfx('ui_back'); }
   toggle(tab = null) { if (this.openFlag) this.hide(); else this.show(tab); }
   render() {
     this.side.innerHTML = `<div class="mt">MENU</div>`;
@@ -83,25 +88,67 @@ export class Menu {
     }
   }
 
-  tabArts(c) {
-    const s = G.save;
-    c.appendChild(el('h3', '', 'Arts'));
-    c.appendChild(el('div', 'sub', 'Choose an Art, then a slot. Arts cost RP, which regenerates over time.'));
+  // The Calling you wear (HERO_PLAN.md §3): its rank, the Arts in your two slots, every Art with its forks,
+  // the passives, the signature, and the ways not yet learned. A new fork can be chosen anywhere; changing one
+  // already chosen needs your own hearth (opened from there with showCalling(true)).
+  tabCalling(c) {
+    const s = G.save, { def, st } = Callings.cur(), here = this.atHearth, max = st.rank >= MAX_RANK;
+    const glyph = (a) => ART_GLYPH[a] || '✦';
+    c.appendChild(el('div', 'calling-head', `<div class="cg" style="color:${def.color}">✦</div><div><h3 style="margin:0">The ${esc(def.name)} Calling <span class="ct">${esc(def.title)}</span></h3><div class="t2">${esc(def.keeper)}'s way · it grows faster on ${def.day}-day</div></div>`));
+    c.appendChild(el('div', 'sub', esc(def.desc)));
+    const need = rankXp(st.rank), g = Callings.gate(), held = g && st.xp >= need;
+    c.appendChild(el('div', 'calling-rank', `<div class="cr"><b>Rank ${st.rank}</b><span>of ${MAX_RANK}</span></div><div class="bar xp"><i style="transform:scaleX(${max ? 1 : Math.min(1, st.xp / need)});background:${def.color}"></i></div>
+      <div class="t2">${max ? 'Mastered.' : held ? `<b style="color:var(--gold-hi)">A lesson:</b> ${esc(g.text)}` : esc(def.grows)}</div>
+      <div class="t2">Points to spend: <b style="color:var(--gold-hi)">${Callings.points()}</b> · ${here ? 'At your hearth you can change any choice.' : 'A new choice can be made anywhere; to change one, sit at your own hearth.'}</div>`));
+
+    c.appendChild(el('div', 'section-t', 'Art slots'));
     const slots = el('div', 'grid'); slots.style.gridTemplateColumns = 'repeat(2, minmax(0, 300px))';
     ['K', 'L'].forEach((key, i) => {
       const id = s.arts[i];
-      const r = el('div', 'row frame nodia', `<div class="ic" style="font-size:22px">${id ? ART_GLYPH[id] : ''}</div><div class="main"><div class="t2">Slot ${key}</div><div class="t1">${id ? ARTS[id].name : '— empty —'}</div></div>`);
+      const r = el('div', 'row frame nodia', `<div class="ic" style="font-size:22px">${id ? glyph(id) : ''}</div><div class="main"><div class="t2">Slot ${G.touch ? i + 1 : key}</div><div class="t1">${id ? ARTS[id].name : '— empty —'}</div></div>`);
       r.style.cursor = 'pointer'; if (this.artPick) r.style.borderColor = 'var(--gold-hi)';
       r.addEventListener('click', () => { if (this.artPick) { const o = s.arts.indexOf(this.artPick); if (o >= 0) s.arts[o] = s.arts[i]; s.arts[i] = this.artPick; this.artPick = null; Audio.sfx('ui_ok'); this.render(); } });
       slots.appendChild(r);
     });
     c.appendChild(slots);
-    c.appendChild(el('div', 'section-t', 'Known Arts'));
-    for (const [id, a] of Object.entries(ARTS)) {
-      const known = s.unlockedArts.includes(id);
-      const r = el('div', 'row', `<div class="ic" style="font-size:22px">${known ? ART_GLYPH[id] : '?'}</div><div class="main"><div class="t1">${known ? a.name : '???'} ${this.artPick === id ? '<span class="req ok">selected</span>' : ''}</div><div class="t2">${known ? `${artDesc(id)} · <span class="statl">RP ${a.rp} · CD ${a.cd}s</span>` : `Unlocks at Level ${a.unlock}`}</div></div>`);
-      if (known) { r.style.cursor = 'pointer'; r.addEventListener('click', () => { this.artPick = id; Audio.sfx('ui_move'); this.render(); }); }
-      c.appendChild(r);
+    c.appendChild(el('div', 'sub', this.artPick ? 'Now choose a slot.' : 'Choose an Art, then a slot. Arts cost RP, which comes back over time.'));
+
+    c.appendChild(el('div', 'section-t', 'Arts'));
+    const mine = Object.entries(def.arts).sort((a, b) => a[1] - b[1]).map(([a]) => a);
+    for (const a of [...mine, ...Object.keys(ARTS).filter((k) => !ARTS[k].calling)]) {
+      const A = ARTS[a], known = s.unlockedArts.includes(a), r = def.arts[a];
+      const where = r ? `${def.name} rank ${r}` : `Level ${A.unlock}`;
+      const row = el('div', 'row', `<div class="ic" style="font-size:22px">${known ? glyph(a) : '?'}</div><div class="main"><div class="t1">${known ? A.name : '???'} ${this.artPick === a ? '<span class="req ok">selected</span>' : ''}<span class="t2" style="margin-left:8px">${r ? def.name : 'Any Calling'}</span></div><div class="t2">${known ? `${esc(artDesc(a))} · <span class="statl">RP ${Callings.rp(a)} · CD ${+Callings.cd(a).toFixed(2)}s</span>` : `Comes at ${where}`}</div></div>`);
+      if (known) { row.style.cursor = 'pointer'; row.addEventListener('click', () => { this.artPick = a; Audio.sfx('ui_move'); this.render(); }); }
+      c.appendChild(row);
+      if (!known || !FORKS[a]) continue;
+      const fw = el('div', 'forks');
+      FORKS[a].forEach((opts, tier) => {
+        const tr = el('div', 'fork-tier', `<span class="fl">${tier ? 'II' : 'I'}</span>`);
+        for (const o of opts) {
+          const on = Callings.fork(a, tier) === o.id, can = Callings.canPick(a, tier, o.id, here);
+          const b = el('button', 'fork' + (on ? ' on' : '') + (can ? ' can' : ''), `<b>${esc(o.name)}</b><span>${esc(o.desc)}</span>`);
+          if (can) b.addEventListener('click', () => { if (Callings.pick(a, tier, o.id, here)) { Audio.sfx('ui_ok'); this.render(); } });
+          else if (!on) b.disabled = true;
+          tr.appendChild(b);
+        }
+        fw.appendChild(tr);
+      });
+      c.appendChild(fw);
+    }
+
+    c.appendChild(el('div', 'section-t', 'Passives'));
+    for (const p of def.passives) c.appendChild(el('div', 'row' + (st.rank >= p.rank ? '' : ' dimrow'), `<div class="ic" style="font-size:16px;color:${st.rank >= p.rank ? def.color : 'var(--ink-faint)'}">◆</div><div class="main"><div class="t1">${esc(p.name)} <span class="t2">rank ${p.rank}</span></div><div class="t2">${esc(p.desc)}</div></div>`));
+
+    c.appendChild(el('div', 'section-t', 'Signature'));
+    const sg = def.signature, how = G.touch ? 'When your Kindle is full, tap the glowing circle.' : 'When your Kindle is full, press K and L together.';
+    c.appendChild(el('div', 'row', `<div class="ic" style="font-size:22px;color:${def.color}">✦</div><div class="main"><div class="t1">${esc(sg.name)}</div><div class="t2">${esc(sg.desc)} ${how}</div><div class="t2" style="color:${max ? def.color : 'var(--ink-faint)'}">${esc(sg.mastered)}</div></div>`));
+    c.appendChild(el('div', 'sub', 'Kindle fills when you fight cleanly: blows landed without being hit, close dodges, finishers, foes falling. A hit you take costs a third of it.'));
+
+    c.appendChild(el('div', 'section-t', 'Other Callings'));
+    for (const [k, C] of Object.entries(CALLINGS)) {
+      if (k === Callings.cur().id) continue;
+      c.appendChild(el('div', 'row dimrow', `<div class="ic" style="font-size:16px;color:${C.color}">✦</div><div class="main"><div class="t1">${esc(C.name)} <span class="t2">${esc(C.title)}</span></div><div class="t2">${esc(C.locked || '')}</div></div>`));
     }
   }
 
@@ -147,7 +194,7 @@ export class Menu {
       info.innerHTML = met ? `<div style="display:flex;justify-content:space-between;align-items:baseline"><div><span style="font-family:var(--display);font-size:17px;color:${def.color}">${esc(def.name)}</span> <span class="t2" style="color:var(--ink-dim)">${esc(def.title)}</span></div>
         <div style="font:600 12px var(--tech);color:var(--ink-dim)">${b.talked === G.save.time.day ? '✓ talked' : '○ talk'} · ${b.gifted === G.save.time.day ? '✓ gift' : '○ gift'}</div></div>
         <div class="hearts">${'♥\uFE0E'.repeat(h)}<i>${'♥\uFE0E'.repeat(10 - h)}</i></div><div class="bar" style="height:4px;margin-top:2px;width:200px"><i style="background:var(--bond);transform:scaleX(${(b.pts % 100) / 100})"></i></div>
-        <div style="margin-top:6px">${prefs || '<span class="t2" style="color:var(--ink-faint)">Gift reactions you learn appear here.</span>'}</div>${def.event ? `<div class="t2" style="margin-top:4px;color:var(--ink-faint)">${b.eventDone ? '✦ Heart story seen' : `✧ A story awaits at ${def.event.hearts} hearts`}</div>` : ''}`
+        <div style="margin-top:6px">${prefs || '<span class="t2" style="color:var(--ink-faint)">Gift reactions you learn appear here.</span>'}</div>${(() => { const e = Bonds.eventStatus(id); if (!e.total) return ''; const tail = e.next == null ? 'every heart story seen' : e.locked ? `the next waits for the story to move on` : `next at ${e.next} hearts`; return `<div class="t2" style="margin-top:4px;color:var(--ink-faint)">✦ ${e.seen} of ${e.total} heart stories · ${tail}</div>`; })()}`
         : `<div style="font-family:var(--display);font-size:17px;color:var(--ink-faint)">???</div><div class="t2" style="color:var(--ink-faint)">You haven't met this person yet.</div>`;
       card.append(pic, info); c.appendChild(card);
     }
@@ -160,7 +207,7 @@ export class Menu {
     if (!ids.length) c.appendChild(el('div', 'sub', 'No active quests. Talk to the villagers.'));
     for (const id of ids) {
       const def = QUESTS[id], a = q.active[id];
-      const objs = def.objectives.map((o, i) => `<div class="obj ${a.done[i] ? 'done' : ''}" style="padding-left:15px;position:relative">${a.done[i] ? '◆' : '◇'} ${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`).join('');
+      const objs = def.objectives.map((o, i) => def.seq && !a.done.slice(0, i).every(Boolean) ? '' : `<div class="obj ${a.done[i] ? 'done' : ''}" style="padding-left:15px;position:relative">${a.done[i] ? '◆' : '◇'} ${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`).join('');
       const turn = def.turnIn && a.done.every(Boolean) ? `<div class="statl" style="margin-top:4px">→ Report to ${NPCS[def.turnIn.npc].name}</div>` : '';
       c.appendChild(el('div', 'qcard ' + def.kind, `<div class="kind">${def.kind === 'main' ? 'STORY' : 'REQUEST'}</div><div class="qn">${esc(def.title)}</div><div class="qd">${esc(def.desc)}</div>${objs}${turn}`));
     }
@@ -180,6 +227,7 @@ export class Menu {
     c.appendChild(el('div', 'section-t', 'Graphics'));
     const tog = (label, key) => { const l = el('label', 'toggle', `<input type="checkbox" ${st[key] ? 'checked' : ''}> ${label}`); l.querySelector('input').addEventListener('change', (e) => { st[key] = e.target.checked; localStorage.setItem('hearthmark.settings', JSON.stringify(st)); }); c.appendChild(l); };
     tog('Depth of field (tilt-shift diorama blur)', 'dof'); tog('Bloom & glow', 'bloom');
+    tog('Slow motion on a close dodge and the last foe', 'slowmo');
     c.appendChild(el('div', 'section-t', 'Audio'));
     const sl = (label, key) => { const l = el('label', 'slider', `<span style="width:70px">${label}</span><input type="range" min="0" max="1" step="0.05" value="${st[key]}">`); l.querySelector('input').addEventListener('input', (e) => { st[key] = +e.target.value; Audio.setVolumes(); localStorage.setItem('hearthmark.settings', JSON.stringify(st)); }); c.appendChild(l); };
     sl('Music', 'music'); sl('Effects', 'sfx');

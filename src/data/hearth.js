@@ -11,9 +11,20 @@ export const HEARTH_MORNING = {
     ['Hearth status: LIT. Output: MODERATE. Heat recorded in the upper room.', 'Hearth status: LIT. Banked at dusk, burning at dawn. No fault found.'],
     ['Hearth status: LIT. Output: HIGH. Reading exceeds the scale for a domestic fire.', 'Hearth status: LIT. Output: HIGH. Every room recorded as warm.'],
   ],
+  // Chapter 2 (CHAPTER2_PLAN.md): the same report, and now it compares. "Still clinical, worried about
+  // temperatures" (story/mysteries.md). It still says "the hearth" and names nobody.
+  level2: [
+    ['Hearth status: COLD. Temperature within: as without. No benefit recorded.'],
+    ['Hearth status: LIT. Temperature within: steady. Temperature without: lower than yesterday.', 'Hearth status: LIT. One fire, holding. Reading beyond the door: falling.'],
+    ['Hearth status: LIT. Temperature within: steady on both floors. Without: falling.', 'Hearth status: LIT. The difference between this house and the lane has widened. Recorded.'],
+    ['Hearth status: LIT. Output: HIGH. Heat is leaving by the door and is not coming back.', 'Hearth status: LIT. Every room warm. The readings outside do not agree with the season.'],
+  ],
   // What happened the day before comes first (save.home.day, set by supper, the Warden's Core and keepsakes).
   core: 'Hearth status: LIT. Anchor accepted by the fire. Output: CHANGED.',
   supper: 'Hearth status: LIT. Output above baseline. Cause: company at the table.',
+  supper2: 'Hearth status: LIT. Temperature rose at the table last night. Cause: company.',
+  // Once the lantern has told you whose house this is (Chapter 2, flag bram_known): it names what it keeps.
+  known: ['Ember seal: held. Keeper: none. Host: present. Temperature within: holding.', 'Ember seal: held. The house is warmer than the town by more than the fire explains.'],
   keep: 'Hearth status: LIT. New object recorded in the house. Significance: NOT MEASURABLE.',
   // Added when the night earned the rest bonus (any mended house).
   rested: 'Host rested: maximum HP +10%, quicker step until next sleep.',
@@ -21,10 +32,10 @@ export const HEARTH_MORNING = {
 };
 
 // The morning line for a house at `level`, on `day`, after a day in which `did` happened. `core` is save.home.core:
-// with the Warden's Core in the fire a night's rest restores RP as well.
-export function hearthMorning(level, day, did = {}, core = null) {
-  const M = HEARTH_MORNING, pool = M.level[level] || M.level[0];
-  const line = did.core ? M.core : did.keep ? M.keep : did.supper ? M.supper : pool[day % pool.length]; // the rarer thing first
+// with the Warden's Core in the fire a night's rest restores RP as well. `ch` is the chapter the story is in.
+export function hearthMorning(level, day, did = {}, core = null, ch = 1, known = false) {
+  const M = HEARTH_MORNING, levels = ch >= 2 ? M.level2 : M.level, pool = known && level >= 1 ? M.known : levels[level] || levels[0];
+  const line = did.core ? M.core : did.keep ? M.keep : did.supper ? (ch >= 2 ? M.supper2 : M.supper) : pool[day % pool.length]; // the rarer thing first
   return level >= 1 ? `${line} ${core === 'hearth' ? M.restedCore : M.rested}` : line;
 }
 
@@ -41,6 +52,8 @@ const FIRE_LOOK = [null,
   'The great hearth. The fire in it does not seem to mind how much wood it is given. The stones at the back are older than the walls.',
 ];
 export function hearthLines(s, tier) {
+  if (s.flags?.bram_known && s.home.core === 'hearth') return ['The fire burns a deep, even gold. Bram is in it, or what was left of him to give.', 'It is not a sad fire. It is the warmest thing in the house, and the stones under it are older than the town.'];
+  if (s.flags?.bram_known) return [FIRE_LOOK[tier] || FIRE_LOOK[1], 'Under this fire, down through the floor, the watch-fire stones. Bram kept it lit for forty years. Now you do.'];
   if (s.home.core === 'hearth') return ['The fire burns a deep, even gold and asks for very little wood.', 'Among the coals something round and dark lies still. It does not look like a thing that is burning. It looks like a thing that is home.'];
   return [FIRE_LOOK[tier] || FIRE_LOOK[1]];
 }
@@ -55,6 +68,11 @@ export function hearthSub(s, tier) {
 // answer to "Something inside remembers you" (mysteries.md:21), so it notices and never explains.
 export function chairLines(s) {
   const f = s.flags || {}, h = s.home, heard = !!s.quests?.active?.q_rift?.done?.[0];
+  if (f.bram_known) return h.core === 'hearth' ? [ // Chapter 2: you know whose chair it is
+    "Bram's chair. Bram Oakes, who walked into the wood with a lantern and held the rift shut for ten years.",
+    'You sit in it, for the first time. The fire with him in it is warm on your shins. It seems right.']
+    : ["Bram's chair. Bram Oakes, who walked into the wood with a lantern and held the rift shut for ten years.",
+      "You sit in it, for the first time, for a minute. It does not fit you. You don't think it minds."];
   if (h.level === 0) return [
     'A high-backed chair, still turned toward the cold grate. Ten winters of rain have been at it. The seat is worn to the shape of somebody.',
     "In town they call this Bram's place. This would be Bram's chair."];
@@ -129,8 +147,24 @@ const CAT = {
       'She sleeps facing the chair.'],
   ],
 };
-export const catLines = (s, where) => CAT[where][s.time.day % 2];
+// Once Tobin has told you her name (Chapter 2, flag soot_named).
+const SOOT = {
+  roof: [['Soot is on your roof, on the warm slates by the chimney, keeping count.', "Ten years on a stranger's sill waiting for this house to be worth coming home to. She seems to think it nearly is."],
+    ['Soot is on the ridge. She looks down at you, and then at the chimney smoke, and finds both adequate.', 'She knows the way down. She does not need it yet.']],
+  fire: [['Soot is asleep on the hearthstone, in the one spot where the warmth is best. Bram named her for the state of his hearth rug. It shows.', 'You are not to pick her up.'],
+    ['Soot opens one eye, confirms it is only you, and shuts it.', 'She sleeps facing the chair.']],
+};
+export const catLines = (s, where) => (s.flags?.soot_named ? SOOT : CAT)[where][s.time.day % 2];
 export const SILL = {
   cat: 'The shutters are closed. A cat watches you from the sill and does not think much of what it sees.',
+  soot: 'The shutters are closed. Soot watches you from the sill: her old post, for the days she is not at yours.',
   empty: 'The shutters are closed. The sill is empty. There is a worn patch on it the size of a cat.',
 };
+
+// The Warden's Core at the hearth once you know whose it was (Chapter 2): the same choice, said plainly.
+export const CORE_KNOWN = [
+  ['narrator', "You take the Warden's Core out of your pack. It is warm, and it beats, slowly, like something asleep. The fire leans toward it."],
+  ['system', 'Object identified: ANCHOR. Holder: Bram Oakes, ten years.'],
+  ['system', 'He has finished holding.'],
+  ['system', 'The hearth will take him back, and will not give him up again. A forge will take him also. Host to decide.'],
+];

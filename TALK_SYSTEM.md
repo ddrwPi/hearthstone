@@ -1,8 +1,16 @@
-# Hearthmark — The Talk System (handoff)
+# Hearthmark — The Talk System
 
-How Emberhollow's people come alive in conversation: what they say, when, and why. This is the build spec for whoever implements it.
+How Emberhollow's people come alive in conversation: what they say, when, and why. It began as the build spec; every step of it is now built, so it is the reference for how talk works and how to write for it.
 
-**Status (2026-12-12):** steps 1 (the engine) and 2 (Chapter 1 and the free play after it) of the build order are built. The eight people in `src/data/talk/` have beats, reactions, situational lines, greetings, opinions and barks; 14 exchanges are written but don't play until step 4. Steps 3 to 6 aren't built. *What exists today* describes the code before step 1; *Built in step 1* and *Built in step 2* (end of section 2) say what changed.
+**Status (2026-12-16):** all six steps of the build order (section 15) are built, and Chapter 2's talk:
+- 1, the engine;
+- 2, Chapter 1 and the free play after it;
+- 3, morning moods;
+- 4, barks and overheard exchanges;
+- 5, routines, the festival calendar and pacing;
+- 6, heart events at 3, 5, 7 and 10 hearts, with Wren, Hollis and Pell bondable.
+
+Thirteen people have talk files in `src/data/talk/`, with beats, reactions, situational lines, greetings, opinions and barks. Section 2 maps the code as it is now and then says what each step added. Sections 3 to 14 are the original design, with *As built* notes wherever the build differs. What is still open is in `REVISIT.md` (the talk system sections) and section 17.
 
 **Read first:** `story/README.md` (the canon), then `story/townsfolk.md` (who lives here and their weeks) and the per-chapter table at the end of `story/main_story.md`. Every line written for this system must agree with `story/`.
 
@@ -29,42 +37,23 @@ None of this needs simulation or AI. It needs the game to **remember** what happ
 
 ---
 
-## 2. What exists today
+## 2. How it works now
+
+*Rewritten 2026-12-16. The table of the code before step 1 that stood here is in git history.*
 
 | Piece | Where | What it does |
 |---|---|---|
-| Talking to a bondable | `Bonds.talk` in `src/systems/bonds.js:32` | 1. Quest hook (`Quests.talkHook`, `src/systems/quests.js:75`) plays a quest scene. 2. Otherwise a heart event if one is due (`def.event`, one per NPC, `b.eventDone`). 3. Otherwise one line from `linesFor(id)` (lines by heart tier, `src/data/npcs.js`), picked by a day-based seed, then **Give a gift / Goodbye**. |
-| Daily talk bond gain | `Bonds.dailyTalk`, `bonds.js:66` | +15 bond points once a day |
-| Gifts | `Bonds.giftMenu` / `give`, `bonds.js:70` | Love/like/neutral/dislike, one gift a day, reaction from `GIFT_LINES` |
-| Talking to a villager | `interact()` in `src/systems/game.js:179` | Wren, Hollis and Pell rotate through two `barks` each (`src/data/npcs.js:125–128`). No bonds. |
-| Dialogue window | `src/ui/dialogue.js` | Line formats: `[speaker, text]`, `[speaker, text, voiceUrl]`, `{ choice: [{ label, then, fx }] }`, `{ fx }`. `{name}` is replaced by `sub()` in `src/ui/dom.js:31`. `voiceResolver` (`dialogue.js:68`) finds clips by `"speaker:text"`: new lines simply have none and play with typing blips. |
-| Event bus | `Events` in `src/core/state.js:18` | `Events.on(type, fn)` / `Events.emit(type, data)` |
-| Clock | `Time` in `src/systems/time.js:33` | `Time.weekday()` (`:40`, Sun…Star), `Time.season()` (`:38`), weather `sun`/`cloud`/`rain` (`:42`), an `hour` event each game hour. A day runs 06:00–02:00, about 13 real minutes. |
-| Schedules | `schedule: [[hour, spot], …]` per NPC in `src/data/npcs.js`; spots are `m.waypoints` in `src/world/maps.js:456` | NPCs walk between named spots by hour. `hideUntilFlag` hides an NPC until a flag is set (Sable: `ch1_done`). |
-| Status bubbles | `src/entities/npc.js:22` | Icons over NPC heads: talk, quest `!`, turn-in `?` |
-| Floating text | `floats` loop in `src/ui/ui.js:114` | DOM elements that follow a world position via `G.engine.worldToScreen`. Reuse this for speech above heads. |
-| Save | `newSave` in `src/systems/save.js:8` | `bonds[id] = { pts, talked, gifted, met, eventDone }`, `flags`, `time`, `map` |
-| Rumour of the day | `rumour()` in `src/systems/tavern.js:28` | One true rumour a day from the barkeep |
-
-**Events the game already emits** (payloads in brackets):
-
-| Event | Fired in | Data |
-|---|---|---|
-| `kill` | `src/entities/enemy.js:58` | `{ kind, boss }` |
-| `harvest` | `src/systems/base.js:139` | `{ item }` |
-| `gather` | `game.js:335`, `src/entities/fx.js:89` | `{ id }` or `{ item, n }` |
-| `crafted` | `src/systems/inventory.js:52` | recipe output id |
-| `item_gained` | `inventory.js:18` | `{ id, n, silent }` |
-| `build` | `base.js:53`, `:60` | `{ id }` |
-| `rank` | `quests.js:68`, `game.js:483` | new rank letter |
-| `levelup` | `src/systems/stats.js:111` | level |
-| `flag` | `game.js:469` | `{ id }` |
-| `reach` | `game.js:450` | `{ id }` |
-| `newday` | `game.js:393` | `{ sold }` |
-| `hour` | `time.js:47` | hour 0–23 |
-| `pass_out` | `time.js:46` | — |
-
-Fishing (`game.js:345`) shows a toast but emits no event of its own.
+| A conversation | `Bonds.talk` / `Bonds.converse` in `src/systems/bonds.js` | 1. A quest hook (`Quests.talkHook`) or a line the story has put in someone's mouth for the day (`G.story.talkOver`). 2. A heart event that is due (`Bonds.dueEvent`). 3. Otherwise the selector's pick, then the menu: "What's on your mind?", "Ask about…", a gift, supper, goodbye. Villagers (Lisle, Calloway, Gaunt) get the same conversation with no bond. |
+| The selector | `Talk` in `src/systems/talk.js` | Picks the best line for this person now: beats, reactions, situational lines, small talk, greetings, barks, topics (section 8). |
+| Facts | `src/systems/facts.js`, checked by `passes(when, facts)` in `talk_schema.js` | One snapshot of the moment: time, weather, place, story, flags, quests, hearts, mood, festival, open districts, what this person knows. |
+| Memory and gossip | `src/systems/memory.js` | A capped log of news (22 kinds, `NEWS_TYPES`), who saw it, and when each person hears it (section 4). |
+| Moods, the week, festivals, pacing | `src/systems/life.js`, `src/data/calendar.js` | The morning mood roll, weekly routines (`week` in `npcs.js`), festival days, and at most one big beat a day. |
+| Out loud | `src/systems/voices.js` | Barks as you pass and exchanges between people standing together. |
+| Heart events | `src/data/talk/_events.js`, `Bonds.dueEvent` / `eventStatus` | Four slots each at 3/5/7/10 hearts; locked slots wait for their chapter (section 12). |
+| The lines | `src/data/talk/<person>.js`, `_exchanges.js`, `_town.js`, `_supper.js`, `_events.js` | All data. `npm run lint:talk` checks them (section 14). |
+| Dialogue window | `src/ui/dialogue.js` | Line formats: `[speaker, text]`, `[speaker, text, voiceUrl]`, `{ choice: [{ label, then, fx }] }`, `{ fx }`. `{name}` becomes the player's name. Voiced Chapter 1 lines find their clips by `"speaker:text"`; new lines have none and play with typing blips. |
+| Debug overlay | `src/ui/talk_debug.js` (dev server only, F8) | Facts, mood, beats and why each line can or can't play (section 14). |
+| Save | `save.talk`, `save.bonds[id].events`, `save.festivals` | Section 11. |
 
 ### Built in step 1
 
@@ -82,7 +71,7 @@ Fishing (`game.js:345`) shows a toast but emits no event of its own.
 - Villagers (Wren, Hollis, Pell) still aren't bondable. Talking to one plays `Talk.pick(id, 'bark')`; their barks moved from `VILLAGERS` into their talk files. (Step 2 replaced this with a full conversation; see below.)
 - The first-meeting intro inside a quest hook takes its second line from small talk only (`'small'`), never a beat.
 - Memory already logs boss kills, rank-ups, level-ups, builds and passing out (as `faint`). The other news types in section 4 are recognised but not emitted yet (step 2; now done, see below).
-- Gossip timing and `npc.knows` are built (they were step 3). Morning mood is not: everyone is `fine` until step 3.
+- Gossip timing and `npc.knows` are built (they were step 3). Morning mood was built in step 3 (below).
 
 ### Built in step 2
 
@@ -96,6 +85,119 @@ Fishing (`game.js:345`) shows a toast but emits no event of its own.
 - **New facts:** `you.pet` (`cat`, `dog`, `rabbit` or `null`, the pet that's out) and `npc.talks` (conversations before this one; villagers have no hearts, so their gated beats use it).
 - **News kinds as built** (`NEWS` in `memory.js`): `kill` (bosses only, size 3), `rank` (3), `levelup` (1), `home` (house upgrade, 2) and `build` (anything else, 1), `collapse` (passing out at 02:00, 2), `faint` (falling in combat, 2), `koi` (2) and `catch` (other fish, 1), `gift` (1), `dice_win` (2 if the stake was 100 or more, else 1) and `dice_loss` (1), `trial` (first clears only, 2), `gate` (2 the first time, else 1), `find` (rare or legendary appraisals only, 2), `pet` (adoption, 2), `quest_done` (1). `festival`, `story` and `recruit` are recognised but nothing emits them yet.
 - **New emitters:** `dice` (`panels.js`, `{ won, stake }`), `adopt` (`panels.js`, `{ pet }`), `appraise` (`panels.js`, `{ item, rarity }`), `trial_clear` (`trials.js`, `{ id, name, first }`), `gate_clear` (`gates.js`, `{ id, rank, first }`), `gift` (`Bonds.give`, `{ npc, item, pref }`), `quest_done` and `flag` (`Quests.complete`), and `faint` now carries `{ where, gate, boss }` (`playerDown` in `game.js`). `catch` was already emitted (`game.js`, `{ id }`).
+
+### Built with the house: supper
+
+Supper is not one of the steps in section 15. It was built with the player's house (`HOUSE_PLAN.md` §4, 2026-12-13) and leans on the talk system in the places below. The engine is `src/systems/supper.js`; the words are in `src/data/talk/_supper.js`. Text only.
+
+**Where it meets a conversation** (`Bonds.talk` and `Bonds.converse` in `bonds.js`):
+- **Asking.** The menu of anyone at 3 hearts or more gains "Come to supper tonight?" while `Supper.canAsk(id)` holds: the house is mended, it is before 18:00, they have not been asked today and a seat is free. Villagers (no gift, no bond) never get it.
+- **Saying no.** `Supper.ask` refuses for a weekday routine (`SUPPER.routine`, today only Tobin's chess on Hearth-day) and for a `busy` mood. Moods are rolled each morning since step 3, so a busy day refuses too.
+- **Waiting.** From 18:00 to 21:00 a guest who has not been served stands at the `homestead_gate` waypoint, whatever their schedule says (`npc.js`), and sits at the table once you are indoors. Talking to them then gives one line through `Supper.greet` and no menu: no gift, no "Ask about", no beats. A quest hand-in still comes first.
+- **Stood up.** Someone asked and not served says one wry line at the head of their next conversation, within two days (`Supper.takeStood`).
+
+**What it adds to memory.**
+- A news kind, `supper` (size 2), recorded only when there was company. The guests are its witnesses, so they react the next day as `saw` and the rest of the town by gossip as `heard`. It is missing from the list of news kinds under step 2 above.
+- Reactions in the talk files: `<id>_react_supper_came` and `<id>_react_supper_heard` for Mira, Garrick, Lio and Tobin; `sable_react_supper_came` only (she hears only big news); `wren_react_supper`, `hollis_react_supper` and `pell_react_supper` for hearing of it. Thirteen lines in all.
+- Two events: `supper` (`{ guests, dish }`) and `hosted` (`{ id, first }`, once for each guest). Keepsakes listen for `hosted` (`src/systems/keeps.js`).
+- No new facts. A line cannot yet ask "has this person eaten at your house": that is in `save.home.hosted`, which `facts.js` does not read.
+
+**The supper file** (`_supper.js`, 292 lines). Each of the five people who can come (Mira, Garrick, Lio, Tobin, Sable) has: `accept`, `busy`, `arrive`, `seated`, `alone` (noticing they are the only guest), `stood`, four `taste` lines, and three `private` scenes by heart band (3–4, 5–6, 7 and up). Shared: `pairs` (two scenes for each of the ten pairs, taking turns), `tobinFirst`, `narr`, `routine`, and the stand-ins `any` and `pairAny`, which anyone without lines of their own falls back to. Dish reactions use the gift tastes (`Bonds.pref`) and the Bonds tab learns them as it does for gifts.
+
+**Lint** (`tools/talk_lint.mjs`): the shape of every entry, who may speak in a scene, scene lengths, pair keys, a warning for any pair of people with entries that has no scenes, a note for any bondable person with no entry, and the spoiler check on every line.
+
+**Save data** (all under `save.home` unless noted): `supper` (today's plan: `day`, `guests`, `served`, then `dish`, `came` and `fed`), `hosted` (count for each person), `stood` (who was stood up, and the day they may say so), `pairSeen` (which of a pair's two scenes is next), `tobin` (`due` or `done`, for his first supper), and `save.fed` (what last night's supper gives today).
+
+**What the remaining steps should know.**
+- **Step 3, mood.** Built: `busy` refusals happen now. Every person has two `busy` lines.
+- **Step 5, the week.** `SUPPER.routine` is a hand-kept copy of one weekday routine. When weekday schedules are data, refusals should read from them. Nothing stops a supper on a festival evening.
+- **Step 6, heart events and new bondables.** Wren, Hollis and Pell will need entries and pair scenes; until then they would play the stand-ins. The private scenes were written to stop short of each person's events at 5 and 7 hearts. Two of those events belong near supper: Mira's at 5 is "at the fountain after supper" (`story/characters.md`), and Tobin's at 5 is Bram's chessboard, which belongs in the house.
+- **Every chapter.** All of supper was written for Chapter 1's knowledge. A later chapter's talk content needs supper lines to match: at the least new `private` scenes and pair scenes, and a look at what `alone` and `seated` say once people know more.
+
+### Built in step 3: the morning mood
+
+**Engine** (`src/systems/life.js`, new):
+- **When it rolls.** Every morning (`newday`), each person with a talk file gets `bright`, `fine`, `low` or `busy`. The mood is stored in `save.talk.mood`, and the day it was rolled in `save.talk.moodDay`. `Life.ensure()` rolls if today's moods are missing (an old save, or the first talk after loading); `Facts.build` and `Supper.ask` call it.
+- **What weights the roll.**
+  - **Temper.** A new top-level `temper` in each talk file: a weight per mood, plus an optional weather lean such as `rain: 'bright'`, which adds 3 to that mood on such a morning. Anyone without a temper uses the town default (`bright 2, fine 5, low 1, busy 1`).
+  - **A beat's `feel`.** A new beat field: for two days after the beat is told it adds 4 to that mood. No beat has one yet.
+  - **A gift loved yesterday** adds 3 to bright.
+  - **The story.** `G.story.moodLean(id)` in `story2.js`: from the third day of the cold in Chapter 2 until the grate is mended, everyone leans low.
+  - **Chance**, seeded by the day and the person, so reloading gives the same mood.
+- **Gifts change today's mood.** A loved gift makes them bright at once; a disliked one turns a bright day fine.
+- **Mood is never shown.** It picks greetings and lines that have a `mood:` field, and a busy person turns down supper.
+- **Debug overlay (F8).** Shows today's mood and the weights behind it. "Next mood" steps through the four.
+- **Lint.** Checks `temper` (known moods, weights of 0 or more, weather leans) and `feel`, and warns about any file without a temper.
+
+**Gossip** was already built in step 1 and needed no change. Someone who saw a thing knows it at once; anyone else hears after their `gossipDelay` (a day sooner for size-3 news). So Tobin (delay 1) brings up your dice win the next day, not the same night. Sable and Thessaly hear only big news (`gossipMinSize: 3`).
+
+### Built in step 4: out loud
+
+**Engine** (`src/systems/voices.js`, new; `Voices.update` runs every frame from `Game.update`):
+- **Floating lines.** Walk within 2.5 tiles of someone who isn't in a conversation, a scene, a seat at your table or an exchange, and they may say a line from `barks` (or their current beat's `bark`) in a speech bubble over their head for about 3 seconds.
+  - Each person barks at most once every 90 real seconds, and only one bark shows at a time.
+  - Barks go through `Talk.pick(id, 'bark')`, so cooldowns and the last-resort rule apply as before.
+- **Exchanges.** Checked every 1.5 seconds. An exchange plays when everyone who speaks in it stands at its `where` (their schedule puts them there and they are within 2.2 tiles of it), its `when` holds for the first speaker, and you are within 6 tiles.
+  - It plays one line at a time over each speaker, between 1.7 and 4.5 seconds depending on length. The speaker and the one they answer turn to face each other. Those in it stand still (`npc.chatting`).
+  - At most one exchange per pair a day, and each exchange has its own cooldown (`cooldown`, default 5 days). The most specific `when` wins. All of this is recorded in `save.talk.exchanges`.
+  - Walking away fades it but doesn't stop it. Talking to one of them stops it, and your conversation starts as usual.
+- **While paused** (a dialogue, a menu, a scene) the bubbles hide and wait. A new map clears everything.
+- **The bubbles** are `.says` / `.say` in `ui.css`, under the dialogue box, with a smaller size on phones.
+- **People who share a spot no longer stand on one point.** `NPC.slotAt` gives the first to arrive the waypoint itself and the rest free places around it, skipping walls and water. This was needed for the fountain regulars, who used to be drawn on top of one another.
+
+### Built in step 5: the week
+
+**Engine:**
+- **Routines** (`Life.schedule` in `life.js`, called by `npc.js`). Today's schedule for a person is the first of these that applies:
+  - a held festival's entry in their `fest`;
+  - their weekday's entry in `week`;
+  - their everyday `schedule`.
+
+  An entry is a plain schedule, or `{ when, at }`, or a list of those (the first whose `when` holds wins). A routine's `when` may test flags, quests, `story.chapter`, `time.weather`, `time.festival` and `town.open.<district>`. Choices are cached per person per hour, and the cache drops on a new day, a flag or a quest. The spec's original `{ days: [...] }` blocks inside `schedule` were not used: `week` (which Percy already had) does the same job.
+- **The calendar** (`src/data/calendar.js`, new): the nine festivals of `story/world.md` §7 with their dates and state.
+  - `kept` (Harvest Weigh, Quiet Day) and `quiet` (Lanternfall) are held every year.
+  - `lapsed` and `replaced` ones are held only once restored in `save.festivals` (the Board side story, not built).
+- **New facts.** `time.festival` is the festival held today. `time.festivalDay` is the festival whose date today is, held or not. `town.open.<district>` says whether a district is open (`Life.districtOpen`, the town map's own rule).
+- **Festival mood.** Everyone leans bright (+8) on a held festival.
+- **Yearly beats.** `opens: { yearly: 'Spring 14' }` opens on that date every year. The beat's state, and any slide, is kept per year under `<id>@<year>` (`beatKey` in `talk.js`).
+- **Pacing.**
+  - A big beat (`size: 3`) can't be told on a day another big beat was told (`save.talk.bigBeatDay` and `bigBeatId`).
+  - Each morning `Life.pace()` lets only the first big clock beat opening today keep its day; the others slide a day, window and all (`save.talk.slide`).
+  - At most one new beat per person a day, as before.
+- **Lint.**
+  - Every routine's waypoints exist in the town map, its hours go up, and its `when` is valid.
+  - `week` keys are weekdays and `fest` keys are festivals.
+  - Yearly dates must read like 'Spring 14'.
+  - The exchange meeting check reads `{ when, at }` routines.
+
+### Built in step 6: heart events and bondables
+
+**Engine:**
+- **Heart events moved out of `npcs.js`** into `src/data/talk/_events.js` (`EVENTS`): a list per person, one slot at each of 3, 5, 7 and 10 hearts, in heart order. An event is `{ id, hearts, when?, lines, reward? }` or a locked slot `{ id, hearts, locked }`.
+  - Several entries with the same `hearts` are variants: the first whose `when` holds plays (before and after a chapter, or the Gardens open or shut).
+  - `locked` says what the slot waits for (`'Chapter 5'`, `'hearthbond'`). The chapter that tells it replaces the slot with lines.
+- **`Bonds.dueEvent(id)`** gives the scene that plays the next time you talk to them. Only the first slot not seen is a candidate. It waits while you are short of its hearts, while it is locked, or while none of its variants' `when` holds; nothing after it jumps the queue. Quest business still comes first, then the heart event, then everything else.
+- **Save:** `bonds[id].events = { 3: day, 5: day, … }`. On load, `eventDone: true` (an old save's one heart event) becomes `events[3] = true`. `eventDone` is still set, so an older build reading the save sees what it expects.
+- **Bonds tab:** "✦ 2 of 4 heart stories · next at 7 hearts", or "the next waits for the story to move on" at a locked slot (`Bonds.eventStatus`).
+- **Wren, Hollis and Pell are bondable.** They moved from `VILLAGERS` into `NPCS` with names, titles, colours and gift tastes from `story/townsfolk.md`, and keep their routines. `rainIndoors: true` keeps them indoors in the rain, as villagers. A save that has talked to them counts them as met; their bond starts at 0 hearts.
+- **Voice index:** `tools/build_vo_index.mjs` reads the voiced 3-heart scenes from `_events.js` and skips scenes written as functions (Chapter 2, unvoiced). Its output is unchanged.
+- **Lint:** checks every event's fields, id (`<person>_heart<n>[...]`), heart order, speakers, rewards, `when`, text and spoilers (with the person's `hideUntilFlag`). It warns about a missing slot or a person with no events.
+
+**Content:**
+- **46 slots: 23 written (232 lines), 23 locked.** Every 10-heart slot is locked as `hearthbond`, because what a Hearthbond does is not decided.
+- **Written:**
+  - Mira 5 (her ledger at the fountain), Mira 7 (the locket opens by itself).
+  - Garrick 5 (his letters on the tavern mantel, told at the forge; before Chapter 5).
+  - Lio 5 (the dawn walk and the tea on the stone).
+  - Tobin 5 (Bram's opening; waits for the chessboard and lantern of Chapter 2), Tobin 7 (he paid the taxes).
+  - Sable 3 (the memorial at dawn, or over the Gardens wall while the Gardens are shut).
+  - Wren 3 (the Book of Tremors), Wren 5 (look for Corrie; before Chapter 4).
+  - Hollis 3 (the shield), 5 (the night he froze, his own part only), 7 (why every son is Hollis; opens the question, answers nothing).
+  - Pell 3 (the sketchbook), 5 (why they rewrite the fairs; after the grounds sink in Chapter 2), 7 (Marten's first verse).
+  - Percy 3 (the broken sword), 5 (the Assay nightmare; Arc I), 7 (six drafts of a letter home).
+- **Locked for a chapter:** Garrick 5 after and 7 (Chapter 5); Lio 7 (Chapter 6); Sable 5 and 7 (Chapter 6, her forgetting); Wren 5 after (Chapter 4, Corrie's letter) and 7 (Chapter 5); Percy 5 after (Chapter 4, the bought rank); Thessaly 3, 5 and 7 (Chapter 4).
+- **Supper** (`_supper.js`): entries for Wren, Hollis and Pell, their Hearth-day refusals in `routine`, and 24 new pairs (45 in all). Their private scenes stop short of their 5 and 7 events.
+- **Keepsakes:** Wren's Old Kingdom coin (mantel), Hollis's mended jug (windowsill, which now has one look-at for both things on it), Pell's drawing of the house (wall).
 
 ---
 
@@ -417,18 +519,19 @@ G.save.talk ||= {
 };
 ```
 - **Line and beat ids are permanent.** Rename the text freely, but never reuse or change an id once it has shipped, because saves refer to it.
-- **New bondables (Wren, Hollis, Pell and later townsfolk):** `newSave` builds `bonds` from `NPCS` keys at creation, so old saves won't have entries for anyone added later. Create missing `bonds[id]` entries lazily (`G.save.bonds[id] ||= { pts: 0, talked: 0, gifted: 0, met: false, eventDone: false }`) wherever bonds are read.
-- **Villagers becoming bondable:** Wren, Hollis and Pell move from `VILLAGERS` into `NPCS` with schedules and bonds (they're bondable in `story/townsfolk.md`). Their current barks move into their talk files.
+- **New bondables (Wren, Hollis, Pell and later townsfolk):** `newSave` builds `bonds` from `NPCS` keys at creation, so old saves won't have entries for anyone added later. `bondDefaults` in `bonds.js` creates them on load (`{ pts: 0, talked: 0, gifted: 0, met, eventDone: false, events: {} }`), with `met` true if the save has talked to them (`talk.n`). Done in step 6.
+- **Heart events seen:** `bonds[id].events = { 3: day, 5: day, … }` (step 6). An old save's `eventDone: true` becomes `events[3] = true` on load.
 
 ---
 
 ## 12. Heart events (extension)
 
-The story gives every bondable four heart events (3, 5, 7 and 10 hearts; `story/characters.md`, `story/townsfolk.md`). The code supports one per NPC (`def.event` and `b.eventDone`).
-- Change to `events: [{ hearts: 3, lines, reward }, …]` and `b.events = { 3: true, … }`.
+The story gives every bondable four heart events (3, 5, 7 and 10 hearts; `story/characters.md`, `story/townsfolk.md`). Built in step 6 (see *Built in step 6*, section 2): the events are in `src/data/talk/_events.js`, and the save keeps `b.events = { 3: day, … }`.
 - On load, an old save's `eventDone: true` means `b.events[3] = true`.
 - Heart events stay above beats in the selector's order: a due heart event always plays first.
-- Sable's 3-heart event (the memorial at dawn) isn't written in `npcs.js` yet.
+- A slot that belongs to a later chapter is `locked` until that chapter writes it. A bond waits there, and the Bonds tab says so.
+- **Writing one for a later chapter:** replace the locked entry (or the locked variant) with `lines`, keeping its id. Gate it with `when` if it must wait for a scene in that chapter. The 3-heart scenes of the first five are voiced: never change their text.
+- **The 10-heart Hearthbond** is locked for everyone until what it does in the game is decided (it overlaps the romance plan in `story/love_interests.md`).
 
 ---
 
@@ -473,10 +576,11 @@ Each step ends in something playable. Test on the separate save at `http://[::1]
 |---|---|---|
 | **1. Engine** ✅ 2026-12-11 | `memory.js`, `facts.js`, `talk.js`, the new conversation flow in `bonds.js`, the debug overlay, `talk_lint.mjs`. Port today's `npcs.js` heart-tier lines into `smalltalk` and the villagers' barks into `barks`, with ids. | Talking to anyone plays the same kind of lines as today through the selector. Lint passes. The overlay explains each pick. Old saves load. |
 | **2. Life now** ✅ 2026-12-12 | Beats, reactions, situational lines and greetings for the main five and Wren, Hollis and Pell, covering Chapter 1 and the free play after it (the weeks before Chapter 2 opens on Spring 8). New events from section 4. | Two weeks of play give each of the eight something new to say every couple of days. Missed beats are told in the past tense. |
-| **3. Gossip and mood** | Morning mood (`life.js`). Gossip delays and `npc.knows` were built in step 1. | Tobin mentions your dice win a day later, not the same night. Rain changes greetings. |
-| **4. Out loud** | Floating lines and NPC-to-NPC exchanges | Walking through the plaza at 20:00 you overhear the fountain regulars. |
-| **5. The week** | Weekday schedules, festival-day overrides, pacing | Sun-day market and Hearth-day routines visibly change who's where. Never two big beats on one day. |
-| **6. Heart events and bondables** | `events[]` for 3/5/7/10, Wren, Hollis and Pell becoming bondable | Old saves keep their 3-heart events done. |
+| **3. Gossip and mood** ✅ 2026-12-16 | Morning mood (`life.js`). Gossip delays and `npc.knows` were built in step 1. | Tobin mentions your dice win a day later, not the same night. Rain changes greetings. |
+| **4. Out loud** ✅ 2026-12-16 | Floating lines and NPC-to-NPC exchanges | Walking through the plaza at 20:00 you overhear the fountain regulars. |
+| **5. The week** ✅ 2026-12-16 | Weekday schedules, festival-day overrides, pacing | Sun-day market and Hearth-day routines visibly change who's where. Never two big beats on one day. |
+| **6. Heart events and bondables** ✅ 2026-12-16 | `events[]` for 3/5/7/10, Wren, Hollis and Pell becoming bondable | Old saves keep their 3-heart events done. |
+| **Chapter 2** ✅ 2026-12-15 | 403 lines for the eight and the five who arrive (Percy, Thessaly, Calloway, Lisle, Gaunt; the last three as villagers with talk files). Villagers can now have quest business, and the story can put words in someone's mouth for a day (`G.story.talkOver`, `systems/story2.js`). | Lint passes; not yet played line by line. |
 | **Then, with every chapter** | That chapter's talk content for everyone in town | Lint coverage shows every resident has at least one beat in the chapter. |
 
 **Rough writing budget for step 2:** about 300 lines (8 people × roughly 12 beat lines, 6 reactions, 8 situational, 4 greetings, 5 opinions, 4 barks), plus about 15 exchanges. *As built: about 290 new lines and 14 exchanges.*
@@ -506,7 +610,9 @@ Each step ends in something playable. Test on the separate save at `http://[::1]
 
 Defaults are in bold. Change any of them.
 
-- Clock beats can be missed: **yes**, with a `missed` retelling.
+- Clock beats can be missed: **yes**, with a `missed` retelling. (Decided 2026-12-15 for the scenes a beat may
+  come with: a scene the player has not seen keeps a chance of happening until it has been seen. See
+  *Scenes you cannot lose* in `WORLD_PLAN.md`.)
 - Gossip: **on**, with the delays above.
 - Second talk the same day: **short line and menu**.
 - "Ask about…" unlocks at **0, 2 and 4 hearts**.

@@ -8,19 +8,24 @@ import { SHARED } from '../world/geo.js';
 import { Player } from '../entities/player.js';
 import { Enemy } from '../entities/enemy.js';
 import { NPC } from '../entities/npc.js';
-import { NPCS, VILLAGERS } from '../data/npcs.js';
+import { NPCS, VILLAGERS, PASSERS, villagerId } from '../data/npcs.js';
+import { CH2_TEXT } from '../data/ch2.js';
 import { ITEMS, SHOPS } from '../data/items.js';
 import { getMap, MAP_IDS } from '../world/maps.js';
 import { SCENES } from '../data/story.js';
-import { hearthMorning, hearthLines, hearthSub, CORE, catLines } from '../data/hearth.js';
+import { hearthMorning, hearthLines, hearthSub, CORE, CORE_KNOWN, catLines } from '../data/hearth.js';
 import { Time, DAY_END } from './time.js';
 import { Inv } from './inventory.js';
 import { Quests } from './quests.js';
-import { Bonds } from './bonds.js';
+import { Bonds, bondDefaults } from './bonds.js';
+import { Chapters } from './chapters.js';
+import { Story2 } from './story2.js';
 import { Memory } from './memory.js';
+import { Life } from './life.js';
+import { Voices } from './voices.js';
 import { Supper } from './supper.js';
 import { Keeps } from './keeps.js';
-import { talkId } from './talk.js';
+import { talkId, Talk } from './talk.js';
 import { Base, homeDefaults } from './base.js';
 import { SaveSys } from './save.js';
 import { Trials, TRIALS } from './trials.js';
@@ -30,6 +35,8 @@ import { Pet } from '../entities/pet.js';
 import { NPCS as CAST } from '../data/npcs.js';
 import { GATE_TIERS } from '../data/gates.js';
 import { derived, skillXP, hasTrait, hearthPower, RANKS, RANK_POWER, grantTrait } from './stats.js';
+import { callingDefaults } from './callings.js';
+import { Kindle } from './kindle.js';
 
 const timers = [];
 export const wait = (sec) => new Promise((r) => timers.push({ t: sec, fn: r }));
@@ -47,7 +54,7 @@ export const Game = {
   inTrig: new Set(), bubbleT: 0, mapBannerShown: null,
 
   init() {
-    Memory.init(); Supper.init(); Keeps.init();
+    Memory.init(); Life.init(); Supper.init(); Keeps.init(); Story2.init();
     Events.on('kill', (d) => { if (d.kind === 'warden') this.onWardenDown(); });
     Events.on('pass_out', () => { if (!this.busyFlow) this.sleep(true); });
     Events.on('hour', () => this.updateMusic());
@@ -57,17 +64,19 @@ export const Game = {
     });
     Events.on('skillup', ({ key, lv }) => Events.emit('toast', { text: `${key[0].toUpperCase() + key.slice(1)} reached Lv ${lv}`, kind: 'skill' }));
     Events.on('trait', (id) => Events.emit('system', `Trait acquired: ${id.replace(/_/g, ' ').toUpperCase()}`));
-    Events.on('art_unlocked', (id) => Events.emit('system', `New Art unlocked. Assign it from the Arts menu.`));
+    Events.on('art_unlocked', (id) => Events.emit('system', `New Art unlocked. Set it in a slot from the Calling menu.`));
     Events.on('rank', (r) => G.ui?.banner(`RANK ${r}`, 'Your standing in the Bureau has changed'));
   },
 
   // ---------------- Lifecycle ----------------
   start(save, isNew) {
     G.save = save; G.entities = []; this.boss = null; this.bossActive = false;
-    homeDefaults(save);
+    homeDefaults(save); bondDefaults(save); callingDefaults(save); Kindle.reset();
     Quests.refreshBounties();
     let map = save.map || 'town', entry = null, pos = save.pos;
     if (/^home_/.test(map) && map !== Base.homeMap() && map !== Base.bedMap()) { map = Base.homeMap(); pos = null; } // saved in a room the house no longer has
+    if (MAP_IDS.includes(map) && getMap(map).stage) { map = getMap(map).stage; pos = null; } // a place that is only ever seen in a staged scene
+    if (G.ui?.dialogue) for (const d of [...VILLAGERS.map((v) => [villagerId(v), v]), ...Object.entries(PASSERS)]) { const [id, v] = d; G.ui.dialogue.speakers[id] = { name: v.name, look: v.look, portrait: v.portrait }; } // so scenes can give them lines
     { // A map may have grown since this save was written: shift the saved position by however far its origin moved.
       const o = getMap(map).origin || [0, 0], was = (save.origins ||= {})[map] || [0, 0];
       if (pos && (o[0] !== was[0] || o[1] !== was[1])) pos = save.pos = [pos[0] + o[0] - was[0], pos[1] + o[1] - was[1]];
@@ -78,9 +87,10 @@ export const Game = {
     if (G.player) G.player.refreshLook();
     G.started = true; G.paused = false;
     this.updateMusic();
+    if (!isNew) setTimeout(() => { if (G.save === save && !this.busyFlow) Chapters.resume(); }, 1200); // a chapter opening or a dated quest this save is still owed
   },
 
-  loadMap(id, entry, { pos = null } = {}) {
+  loadMap(id, entry, { pos = null, quiet = false } = {}) { // quiet: no name banner (a staged scene coming back)
     if (Base.group) Base.unmount();
     for (const e of G.entities) e.remove?.();
     G.entities = []; this.boss = null; this.bossActive = false; this.inTrig.clear(); this.focus = null;
@@ -100,7 +110,7 @@ export const Game = {
     // Inhabitants
     if (id === 'town') {
       for (const [nid, def] of Object.entries(NPCS)) G.entities.push(new NPC(nid, def));
-      VILLAGERS.forEach((v) => { const n = new NPC('v_' + v.name.toLowerCase(), { ...v, look: { ...v.look } }, { villager: true }); n.setBubble(null); G.entities.push(n); });
+      VILLAGERS.forEach((v) => { const n = new NPC('v_' + villagerId(v), { ...v, look: { ...v.look } }, { villager: true }); n.setBubble(null); G.entities.push(n); });
       Base.mount();
     }
     if (id === 'forest' && Quests.active('q_rift') && !G.save.flags.warden_defeated) {
@@ -125,7 +135,9 @@ export const Game = {
     for (const dm of G.world.def.dummies || []) if (!dm.district || G.world.districtOpen(dm.district)) { this.spawnEnemy('dummy', dm.x, dm.z, 1); G.world.block(dm.x, dm.z); }
     Time.apply(0.016); G.world.update(0.016, G.elapsed);
     this.updateMusic();
+    if (quiet) this.mapBannerShown = id;
     if (this.mapBannerShown !== id) { this.mapBannerShown = id; setTimeout(() => G.ui?.mapName(G.world.def.name), 400); }
+    Events.emit('reach', { id: 'map:' + id }); // a quest may be waiting for you to stand here
   },
 
   spawnEnemy(type, x, z, lvl = 1) { const e = new Enemy(type, x, z, lvl); G.entities.push(e); return e; },
@@ -189,6 +201,8 @@ export const Game = {
         if (n.forestSable) { n.talking = true; n.faceToward(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); ui.dialogue.play([['sable', Quests.objectiveDone('q_rift', 0) ? 'The rift is behind me. Go in, or go home.' : 'Stop there.']], () => { n.talking = false; if (!Quests.objectiveDone('q_rift', 0)) this.onTrigger('rift_gate'); }); return; }
         if (n.villager) { // not bondable yet: a conversation without hearts or gifts (TALK_SYSTEM.md)
           n.talking = true; n.faceToward(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); ui.dialogue.speakers[n.id] = { name: n.def.name, look: n.def.look, portrait: n.def.portrait };
+          const hook = Quests.talkHook(talkId(n.id)); // quest business comes first, as with the cast
+          if (hook && !hook.offer && hook.scene) return ui.dialogue.play(hook.scene, () => { hook.onDone(); Talk.noteTalk(talkId(n.id)); n.talking = false; });
           return Bonds.converse(n, talkId(n.id), n.id, { bond: false });
         }
         Bonds.talk(n); return;
@@ -198,6 +212,8 @@ export const Game = {
       case 'building': {
         if (it.enter) { // a building you can walk into
           if (it.interact === 'bureau' && !Quests.done('q_register')) return ui.dialogue.play([['narrator', 'The Bureau doors are shut. The assessor\'s desk is outside, at the top of the terrace stairs.']]);
+          const shut = { academy: !s.flags.academy_open && CH2_TEXT.academyShut, auction: !s.flags.gaunt_arrived && CH2_TEXT.auctionShut, tower: !s.flags.ch2_done && (s.flags.ward_broken ? "ENCHANTER'S TOWER. The door stands open a crack. From somewhere inside: \"Not today.\"" : "ENCHANTER'S TOWER. The door is chalked with a ward. Whatever it says, it does not say welcome.") }[it.interact];
+          if (shut) return ui.dialogue.play([['narrator', shut]]);
           return this.transition(it.enter.map, it.enter.entry);
         }
         if (it.interact === 'bureau') return ui.panels.assay();
@@ -234,6 +250,7 @@ export const Game = {
           ] }]);
         }
         const shop = SHOPS[it.interact]; if (!shop) return;
+        if (it.interact === 'general' && G.story?.storeShut()) return ui.dialogue.play([['narrator', CH2_TEXT.storeShut]]);
         const h = Time.hour();
         if (h < shop.open[0] || h >= shop.open[1]) return ui.dialogue.play([['narrator', `${shop.name} is closed. Open ${shop.open[0]}:00 – ${shop.open[1]}:00.`]]);
         return ui.panels.shop(it.interact);
@@ -267,6 +284,7 @@ export const Game = {
         }
         if (it.kind === 'project') { // a shut district gate: pay for the works and it opens for good
           const dd = G.world.def.districts[it.district];
+          if (dd.shut?.(s)) return ui.dialogue.play(CH2_TEXT.leisureShut.map((l) => ['narrator', l])); // shut by order (Chapter 2)
           if (dd.rank) return ui.dialogue.play([['narrator', `${dd.name.toUpperCase()}. Sealed by order of the Bureau. The stone hums faintly under your hand.`], ['narrator', `The seal answers to registered Ascendants of Rank ${dd.rank} and above. You are Rank ${s.rank}.`]]);
           const { gold, ...mats } = dd.cost;
           const bill = [`${gold} gold`, ...Object.entries(mats).map(([k, n]) => `${n} ${ITEMS[k].name}`)].join(', ');
@@ -296,6 +314,7 @@ export const Game = {
           ] }]);
         }
         if (it.kind === 'fountain') {
+          if (G.story?.fountainDead()) return ui.dialogue.play(CH2_TEXT.fountainDead.map((l) => ['narrator', l])); // the cold's second morning
           if (s.flags.fountain === s.time.day) return ui.dialogue.play([['narrator', 'The water is cool and clear. You already drank today.']]);
           s.flags.fountain = s.time.day; const d = derived(); s.hp = d.maxHp; s.rp = d.maxRp; Audio.sfx('heal');
           G.world.particles.burst('heal', G.player.pos.x, G.player.pos.y, G.player.pos.z, 24, 0x9ad8ff); Events.emit('stats');
@@ -310,6 +329,11 @@ export const Game = {
         if (it.kind === 'chest') return ui.panels.chest(); // the Storage Chest, indoors
         if (it.kind === 'hearth') return this.hearth(); // cook, or warm your hands
         if (it.kind === 'supper') return Supper.table(); // the table: serve supper
+        if (it.kind === 'hatch') return Story2.hatch(); // Chapter 2: the cellar (systems/story2.js)
+        if (it.kind === 'ladder') return Story2.ladder();
+        if (it.kind === 'lantern') return Story2.lantern();
+        if (it.kind === 'chess') return Story2.takeChess();
+        if (it.kind === 'trade') { const shop = SHOPS[it.shop], h = Time.hour(); if (h < shop.open[0] || h >= shop.open[1]) return ui.dialogue.play([['narrator', `${shop.name} is closed. Open ${shop.open[0]}:00 – ${shop.open[1]}:00.`]]); return ui.panels.shop(it.shop); }
         if (it.kind === 'gate_chest') { const got = Gates.loot(it); return ui.dialogue.play([['narrator', `The chest gives up ${got.join(', ')}.`]]); }
         if (it.kind === 'gate_enter') { // an arch of the Gate Chamber
           const t = GATE_TIERS[it.gate];
@@ -388,10 +412,12 @@ export const Game = {
     const s = G.save, ui = G.ui, cook = s.home.built.kitchen;
     const look = () => ui.dialogue.play([...hearthLines(s, G.world.def.tier).map((l) => ['narrator', l]), ...(cook ? [] : [['narrator', 'There is nothing to hang a pot from. The Home Board lists a Hearth Kitchen.']])]);
     const cookAt = () => ui.panels.craft('cook', `${hearthSub(s, G.world.def.tier)} Meals heal more as your Cooking skill grows.`);
-    if (!this.coreInHand()) return cook ? cookAt() : look();
+    const fire = cook ? { label: 'Cook', fx: () => setTimeout(cookAt, 60) } : { label: 'Warm your hands', fx: () => setTimeout(look, 60) };
+    const calling = { label: 'Sit with your Calling', fx: () => setTimeout(() => ui.menu.showCalling(true), 60) }; // change your choices here (HERO_PLAN.md §3)
+    if (!this.coreInHand()) return ui.dialogue.play([['narrator', 'The fire settles as you sit down by it.'], { choice: [fire, calling, { label: 'Never mind' }] }]);
     ui.dialogue.play([['narrator', CORE.menu], { choice: [
       { label: "Take out the Warden's Core", fx: () => setTimeout(() => this.coreChoice(), 60) },
-      cook ? { label: 'Cook', fx: () => setTimeout(cookAt, 60) } : { label: 'Warm your hands', fx: () => setTimeout(look, 60) },
+      fire, calling,
       { label: 'Never mind' },
     ] }]);
   },
@@ -400,7 +426,7 @@ export const Game = {
   // 'hearth' here or 'blade' when the blade is made (base.js), for Chapter 2 to read.
   coreChoice() {
     let laid = false;
-    G.ui.dialogue.play([...CORE.intro, { choice: [
+    G.ui.dialogue.play([...(G.save.flags.bram_known ? CORE_KNOWN : CORE.intro), { choice: [
       { label: 'Lay it in the fire (it can never be forged)', then: CORE.lay, fx: () => { const h = G.save.home; Inv.remove('warden_core', 1); h.core = 'hearth'; (h.day ||= {}).core = true; laid = true; Audio.sfx('heal'); G.shake = 0.2; Events.emit('stats'); } },
       { label: 'Keep it, to forge', then: CORE.keep },
       { label: 'Not yet' },
@@ -453,6 +479,7 @@ export const Game = {
   newDay() {
     Supper.endDay(); // what last night's supper leaves for today, and who was stood up
     const s = G.save; s.time.day++; s.time.min = 6 * 60; Time.rollWeather();
+    Chapters.newDay(); // the story clock: the next chapter opens if its morning has come
     const sold = Base.newDay(s.time.weather === 'rain');
     Quests.refreshBounties();
     const d = derived(); s.hp = d.maxHp; s.rp = d.maxRp; s.buff = null;
@@ -479,10 +506,11 @@ export const Game = {
     G.cutscene = false; this.busyFlow = false;
     const lines = [];
     if (exhausted) lines.push(['system', 'You pushed past your limits and woke late. Sleep before 2:00 AM.']);
-    if (home) Events.emit('system', hearthMorning(s.home.level, s.time.day, did, s.home.core)); // the System's morning line about the hearth
+    if (home) Events.emit('system', hearthMorning(s.home.level, s.time.day, did, s.home.core, Chapters.current(), !!s.flags.bram_known)); // the System's morning line about the hearth
     else if (rested) lines.push(['system', 'Well rested. Maximum HP +10% and a quicker step until you sleep again.']);
     if (sold) lines.push(['system', `Shipping report: ${sold}g earned overnight.`]);
-    if (lines.length) G.ui.dialogue.play(lines);
+    const story = Chapters.wake(); lines.push(...story.lines); // a chapter opening this morning, and any quest whose day has come
+    if (lines.length) G.ui.dialogue.play(lines, story.then); else story.then();
   },
 
   async playerDown() {
@@ -529,6 +557,7 @@ export const Game = {
       G.shake = 0.6; Audio.sfx('rift');
       G.ui.banner('RIFT WARDEN', 'Guardian of the Crimson Rift', 'boss');
     }
+    if (id !== 'rift_gate' && id !== 'boss_arena') Events.emit('reach', { id }); // any other named place: a quest may want you there
   },
 
   async onWardenDown() {
@@ -547,7 +576,10 @@ export const Game = {
 
   // ---------------- Rank (Assay) ----------------
   nextRank() { const i = RANKS.indexOf(G.save.rank); return i >= 0 && i < RANKS.length - 1 ? RANKS[i + 1] : null; },
-  canRankUp() { const n = this.nextRank(); return !!n && !!G.save.flags.ch1_done && hearthPower() >= RANK_POWER[n]; },
+  // Once the story is past Chapter 1, each rank also waits for its chapter (story/main_story.md, "Rank and the story"):
+  // D after Chapter 3, C after 4, B after 5, A after 6, S after 7. Hearth Power keeps building while it waits.
+  rankWaits() { const n = this.nextRank(), ch = { D: 3, C: 4, B: 5, A: 6, S: 7 }[n]; return G.save.flags.ch2_started && ch && !G.save.flags[`ch${ch}_done`] ? ch : 0; },
+  canRankUp() { const n = this.nextRank(); return !!n && !!G.save.flags.ch1_done && !this.rankWaits() && hearthPower() >= RANK_POWER[n]; },
   rankUp() {
     if (!this.canRankUp()) return false;
     const n = this.nextRank(); G.save.rank = n; Audio.sfx('levelup');
@@ -576,6 +608,7 @@ export const Game = {
     // World, lighting, camera
     G.world.update(dt, G.elapsed);
     Trials.update(dt); Gates.update();
+    Voices.update(realDt); // barks and overheard exchanges (TALK_SYSTEM.md §10)
     Time.apply(dt);
     G.engine.setTarget(new THREE.Vector3(G.player.pos.x, G.player.pos.y, G.player.pos.z));
     SHARED.uPlayerPos.value.copy(G.player.pos);
@@ -587,6 +620,7 @@ export const Game = {
       SHARED.uPlayerScr.value.set((v.x * 0.5 + 0.5) * ds.x, (v.y * 0.5 + 0.5) * ds.y, dist, ppu * 1.15);
     }
     if (this.transitioning || this.busyFlow || G.paused) { this.focus = null; return; }
+    Story2.update(); // standing in a cold spot
     this.focus = G.cutscene ? null : this.findFocus();
     // Exits & triggers
     const p = G.player.pos;
@@ -600,6 +634,7 @@ export const Game = {
     if (this.bubbleT <= 0) {
       this.bubbleT = 0.4;
       for (const e of G.entities) if (e.kind === 'npc' && !e.villager) e.setBubble(Quests.bubbleFor(e.id) || (G.save.bonds[e.id].talked === G.save.time.day ? null : 'talk'));
+      else if (e.kind === 'npc' && !e.staged && !e.forestSable) e.setBubble(Quests.bubbleFor(talkId(e.id))); // a villager with quest business
     }
   },
 };

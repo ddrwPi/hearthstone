@@ -9,10 +9,42 @@ import { Inv } from './inventory.js';
 import { SCENES } from '../data/story.js';
 import { Talk } from './talk.js';
 import { Supper } from './supper.js';
+import { EVENTS } from '../data/talk/_events.js';
+import { passes } from './talk_schema.js';
 
 const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
+// A save written before somebody came to town has no bond with them. Give it one, as a new save has.
+// Heart events seen are kept as `events: { 3: day, 5: day, … }`; a save from before there were four only has
+// `eventDone`, which was the 3-heart scene.
+export function bondDefaults(save) {
+  // Someone who was a villager before they became bondable (Wren, Hollis, Pell) has been met if you have talked.
+  for (const k of Object.keys(NPCS)) (save.bonds ||= {})[k] ||= { pts: 0, talked: 0, gifted: 0, met: !!save.talk?.n?.[k], eventDone: false, events: {} };
+  for (const b of Object.values(save.bonds || {})) { b.events ||= {}; if (b.eventDone && !b.events[3]) b.events[3] = true; }
+}
+const HEARTS = (id) => [...new Set((EVENTS[id] || []).map((e) => e.hearts))];
 
 export const Bonds = {
+  // The heart event that plays the next time you talk to them, or null. Events go in heart order: the first not yet
+  // seen is the only candidate. It waits while you are short of its hearts, while its slot is locked (a later
+  // chapter writes it), or while none of its variants' `when` holds.
+  dueEvent(id) {
+    const b = G.save.bonds[id]; if (!b) return null;
+    b.events ||= {}; if (b.eventDone && !b.events[3]) b.events[3] = true;
+    const h = heartsOf(id); let f = null;
+    for (const hearts of HEARTS(id)) {
+      if (b.events[hearts]) continue;
+      if (h < hearts) return null;
+      return EVENTS[id].find((e) => e.hearts === hearts && !e.locked && (!e.when || passes(e.when, f ||= Talk.facts(id)))) || null;
+    }
+    return null;
+  },
+  // For the Bonds tab: how many heart stories there are and have been seen, and what the next one waits for.
+  eventStatus(id) {
+    const b = G.save.bonds[id] || {}, hs = HEARTS(id), seen = hs.filter((h) => b.events?.[h] || (h === 3 && b.eventDone)).length;
+    const next = hs.find((h) => !(b.events?.[h] || (h === 3 && b.eventDone)));
+    const locked = next != null && EVENTS[id].filter((e) => e.hearts === next).every((e) => e.locked);
+    return { total: hs.length, seen, next, locked };
+  },
   addPts(id, n, silent = false) {
     const b = G.save.bonds[id]; if (!b) return;
     const before = Math.floor(b.pts / 100);
@@ -43,14 +75,17 @@ export const Bonds = {
       return;
     }
     if (Supper.waiting(id)) return Supper.greet(npc); // at your gate or your table: a word, and supper is the conversation
-    if (def.event && !b.eventDone && heartsOf(id) >= def.event.hearts) {
-      b.eventDone = true; Talk.noteTalk(id);
-      ui.dialogue.play(def.event.lines, () => {
-        const r = def.event.reward || {};
+    const over = G.story?.talkOver?.(id); // the story has something else for them to say today (systems/story2.js)
+    if (over) { this.dailyTalk(id); Talk.noteTalk(id); ui.dialogue.play(over, end); return; }
+    const ev = this.dueEvent(id);
+    if (ev) {
+      b.events[ev.hearts] = G.save.time.day; b.eventDone = true; Talk.noteTalk(id);
+      ui.dialogue.play(ev.lines, () => {
+        const r = ev.reward || {};
         if (r.item) Inv.add(r.item, 1); if (r.items) for (const [k, n] of Object.entries(r.items)) Inv.add(k, n);
         if (r.gold) { G.save.gold += r.gold; Events.emit('gold', r.gold); }
         if (r.power) addPower(r.power);
-        Events.emit('toast', { text: `Heart event: ${def.name}`, kind: 'bond' });
+        Events.emit('toast', { text: `Heart event: ${def.name}`, kind: 'bond' }); Events.emit('heart_event', { npc: id, hearts: ev.hearts, id: ev.id });
         end();
       });
       return;

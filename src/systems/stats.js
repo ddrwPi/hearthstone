@@ -29,9 +29,13 @@ export const TRAITS = {
   angler: { name: 'Angler', desc: 'Rare fish bite more often. Earned at Fishing Lv 5.' },
 };
 
+// An Art with `calling` belongs to that Calling and comes with its rank (data/callings.js); one with `unlock`
+// belongs to no Calling and comes with your level.
 export const ARTS = {
-  rift_slash: { name: 'Rift Slash', desc: 'Dash forward, cutting through everything in your path.', rp: 10, cd: 1.2, unlock: 1 },
-  ember_bolt: { name: 'Ember Bolt', desc: 'Hurl a bolt of hearthfire. Scales with MATK.', rp: 8, cd: 0.6, unlock: 3 },
+  rift_slash: { name: 'Rift Slash', desc: 'Dash forward, cutting through everything in your path.', rp: 10, cd: 1.2, calling: 'ember' },
+  ember_bolt: { name: 'Ember Bolt', desc: 'Hurl a bolt of hearthfire. Scales with MATK.', rp: 8, cd: 0.6, calling: 'ember' },
+  watch_fire: { name: 'Watch-fire', desc: 'Plant a fire at your feet. Foes in it burn, and you take a quarter less harm standing in it.', rp: 18, cd: 8, calling: 'ember' },
+  ember_riposte: { name: 'Ember Riposte', desc: 'Raise your guard. A blow that lands in the next moment is turned aside and answered with a burning cut.', rp: 14, cd: 4, calling: 'ember' },
   hearth_ward: { name: 'Hearth Ward', desc: 'Heal 30% HP and halve damage taken for 4s.', rp: 22, cd: 10, unlock: 5 },
   cyclone: { name: 'Cyclone', desc: 'Spin, striking all enemies around you.', rp: 16, cd: 3, unlock: 7 },
 };
@@ -120,7 +124,7 @@ export function gainXP(n) {
     s.xp -= xpToNext(s.level); s.level++;
     const d = derived(); s.hp = d.maxHp; s.rp = d.maxRp;
     Events.emit('levelup', s.level);
-    for (const [id, a] of Object.entries(ARTS)) if (a.unlock === s.level && !s.unlockedArts.includes(id)) { s.unlockedArts.push(id); Events.emit('art_unlocked', id); if (!s.arts[1]) s.arts[1] = id; }
+    for (const [id, a] of Object.entries(ARTS)) if (a.unlock && a.unlock === s.level && !s.unlockedArts.includes(id)) { s.unlockedArts.push(id); Events.emit('art_unlocked', id); if (!s.arts[1]) s.arts[1] = id; }
   }
   Events.emit('stats');
 }

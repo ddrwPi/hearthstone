@@ -61,7 +61,7 @@ On the night of the Sundering it cracked. Afterwards the Council's crystal-cutte
 A crystal is a piece of a stone that was made to measure belonging. The Council's cutters taught it to read Grey instead. When a Grey-mark touches it, it glows by the width of the channel. When the Hearthmark touches it, it **remembers**: it flickers, and then reads whatever the bearer has built. Every crystal is still connected to the others through the stone they came from, which is why closing a rift in Emberhollow made the Crown Shard flicker in the capital.
 
 ### The System
-The window only you can see is the voice of the Hearth: every Keeper who ever tended or anchored a seal, the Seven among them, speaking as one to the one person who can hear them. It speaks in the Bureau's language at first because that is the language your head is full of. **"Host"** means the keeper of a house, the one who welcomes people in. Over the story its voice warms, loses its brackets and finally speaks in plain words (see `mysteries.md`).
+The window only you can see is the voice of the Hearth: every Keeper who ever tended or anchored a seal, the Seven among them, speaking as one to the one person who can hear them. It speaks in the Bureau's language at first because that is the language your head is full of. **"Host"** means the keeper of a house, the one who welcomes people in. Over the story its voice warms, loses its brackets and finally speaks in plain words (see `mysteries.md`). In Chapter 1 it also reports on your hearth each morning you wake at home, as a Bureau reading would: *Hearth status: LIT. Output: LOW. Steady through the night.*
 
 ### Creatures of the Grey
 The Grey has no imagination. Its creatures are what it remembers of things it has eaten, put back together wrong.
@@ -117,7 +117,7 @@ The town was founded in the year 3 of the Keeping by **Hollin**, the Ember Knigh
 
 | Place | Lore | Who | Changes |
 |---|---|---|---|
-| **Your homestead** | Bram Oakes's house, and the Ember hearth. When you repaired it, you relit the Ember seal's hearth. The house keeps the seal now: its level is the seal's strength. The cellar hides Bram's Keeper's lantern. | You | Grows with the story. |
+| **Your homestead** | Bram Oakes's house, and the Ember hearth. When you repaired it, you relit the Ember seal's hearth. The house keeps the seal now: its level is the seal's strength, which shows in the size of the fire and in how much Hearth Ward mends. The cellar hides Bram's Keeper's lantern, under a hatch by the west wall that has swollen shut. The house is described room by room under this table. | You | Grows with the story. |
 | **Grand Plaza and Knight Monument** | The statue is **Dame Elswyth Hollis**, the Ember Knight. Generations of people touched the plaque for luck until her name wore off. | — | Restored in Arc I (side story). |
 | **The fountain** | The **Singing Well**, the town's common hearth-water. It sang when every hearth in town was lit. It still restores you once a day, because it still remembers. | — | Hums after Lanternfall (Ch 6), sings on Highfire (Ch 10). |
 | **Bureau of Ascendancy** | Ground floor: registry and the **Hall of Records**. Basement: the **Mana Testing Chamber** with Emberhollow's Assay Crystal, a Heartstone shard. **Elite Lounge** (A-rank): quarters for visiting high ranks, where Sable stays. **Council Chamber** (S-rank): five seats, built so the Council could sit in the west. They never came. | Mira | In the best ending your five friends sit in those seats. |
@@ -128,10 +128,45 @@ The town was founded in the year 3 of the Keeping by **Hollin**, the Ember Knigh
 | **Artisan District** | The **Appraisal Office** (**Linnet Grey**, appraiser; she keeps a ledger of every relic's story), the Salvage Yard, the **Jeweller** (waiting for "the lapidary from the capital": Otti Brack, who arrives as a defector in Ch 4), and the **Enchanter's Tower**, whose chalked ward hides **Thessaly Wynd** from the Council. | Linnet, Otti, Thessaly | Tower opens in Ch 2, Jeweller in Ch 4. |
 | **Combat District** | Training yard, the trial ring and the **Combat Academy**. | Commander Ysra Calloway | Academy opens in Ch 2. |
 | **Gate Quarter** | The **Gate Chamber** with its E to B arches, the **Ascendant Hospital** (Healer **Bastian Moss**), and the empty foundations of the **Expedition Headquarters**. | Bureau wardens | Expedition HQ is built in Ch 5. |
-| **Leisure District** | The **Grand Tavern** (barkeep **Rusk**; the bard **Calder Strand** in the evenings; the mantel initials belong to the Kestrel Four), the **Theatre** (the Lantern Players last came two seasons before the game; somebody, Pell, drew the moustache), and the **Festival Grounds**, where the town's old communal hearth-circle lies buried under the lawn. | Rusk, Calder | Festivals return from Ch 2. Players return Summer 28. |
+| **Leisure District** | The **Grand Tavern** (barkeep **Rusk**; the bard **Calder Strand** in the evenings; the mantel initials belong to the Kestrel Four), the **Theatre** (the Lantern Players last came two seasons before the game; somebody, Pell, drew the moustache), and the **Festival Grounds**, where the town's old communal hearth-circle lies buried under the lawn. | Rusk, Calder | Shut by Lisle's order from the sinking of the grounds (Ch 2) until the Kindling. Festivals return through *The Board*. Players return Summer 28. |
 | **Gardens and Sanctuary** | The **Ancient Sanctuary** is a Keeper shrine. Its four blessings (Ember, Stone, Spring, Lantern) are gifts of the Seven still answering; more return as seals are mended. The **Arcane Library** holds the history of the first gates ("they did not close; they were closed"). The **Memorial Stone** holds the names of those the rifts took. Sable is the one leaving the flowers. | — | New blessings for Sun, Root, Gale and Star as those seals are restored. |
-| **Residential District** | The Adventurer's Inn (**Mother Agathe**), the Bathhouse, the Animal Shelter, and the cottage **TO LET**. The cat on its sill is **Soot**, Bram's cat, who has waited ten years for a house worth living in. | — | Sable rents the cottage in Ch 8, and Soot decides she'll do. |
+| **Residential District** | The Adventurer's Inn (**Mother Agathe**), the Bathhouse, the Animal Shelter, and the cottage **TO LET**. The cat on its sill is **Soot**, Bram's cat, who has waited ten years for a house worth living in. Once your house is mended the sill is empty about two days in five, because she is on your roof. | — | Sable rents the cottage in Ch 8, and Soot decides she'll do. |
 | **The main gate** | Barred. The watch lets nobody onto the south road, because the road leads to Kestrel Ford. | — | Opens in Ch 5. |
+
+### Your homestead, inside
+
+Added 2026-12-15 from what the game now shows and says (`src/data/hearth.js`, `src/data/keepsakes.js`, `src/data/talk/_supper.js`), so that later chapters agree with it. Chapter 1 never says who the Warden was, what the hearth keeps, or the cat's name; this page can.
+
+**The house.** It is one house, mended in place: the **Ruined Homestead** (four broken walls open to the sky, a bedroll, ten winters of leaves in the grate), the **Mended Cottage** (one room), the **Timber House** (a loft, where the bed goes) and the **Hearth Manor** (a great room, and upstairs your bedroom and a bed made up for a guest nobody has yet been). The hearth, Bram's chair, the table and the door are in the same places in all four. The hearth is on the north wall, and its stones are older than the walls. The window is beside it, also on the north wall.
+
+**The fire.** Cold in the ruin, then larger with each house. After dark it is the light of the room. "As Bram left it", the rooms are bare boards and plaster.
+
+**Bram's chair.** A high-backed chair turned to the fire, its seat worn to the shape of somebody. In the ruin it has stood ten winters in the rain. You have not sat in it. Tobin will not sit in it either, and Mira leaves it alone because it "looked spoken for". It is the game's planted answer to *Something inside remembers you*.
+
+**The cellar hatch.** In the boards by the west wall, with an iron ring, there from the Cottage on. The wood has swollen tight and it will not open. Chapter 2 opens it, once the house is a Timber House.
+
+**The cellar** (added with Chapter 2, `CHAPTER2_PLAN.md` §11). A room you climb down into. The hearth above stands on the old watch-fire ring of the Ember Knight, and its stones are down here. The Oakes keepers cut their names on the post, one under another. Bram's chessboard stood here with Tobin's move still on it until it came up to the house, and the old Keeper's lantern hung on its hook until you found it. Bram lit his storm lantern from it on the night of the Sundering and left it there. Now it is yours to carry.
+
+**The Warden's Core at the hearth.** In the game the choice comes in Chapter 1, before anyone can say whose the core was. Only the System speaks, and it says three things: it is an anchor; a person held it, for a long time; they have finished holding. Laid among the coals it does not burn. It settles, the beat inside it stops, and the fire turns a deeper gold and asks for very little wood. After that the seat of Bram's chair is warm, "as if somebody has only just got up". If the core is forged instead, you take to standing the blade in the corner beside the chair when you come in.
+
+**Soot at your house.** She is black. On her days she sits on the ridge of your roof, on the warm slates by the chimney, and never in the rain. If the core lies in your hearth she comes indoors instead, on those days and on wet ones, and sleeps on the hearthstone facing the chair. She is not to be picked up.
+
+**Supper.** People asked to supper come to your gate at six and wait until nine. Tobin came first, uninvited, with a turnip, the first evening the hearth could cook. He never comes on Hearth-day, which is his chess with Marten. Bram made a stew at this fire every Hearth-day; Tobin says it was terrible, and that he ate it for forty years and never told him. The first time each guest ate at your table they left something, and it stayed:
+
+| Who | What they left | Where it is |
+|---|---|---|
+| Tobin | A jar of pickled turnips, the lid sealed with wax and his thumbprint. "For the house, not the pot. Don't open it till you need it." | Mantel |
+| Lio | A moonpetal in a clay pot, grown in soil from your garden. It leans toward the hearth, not the window. | Windowsill |
+| Garrick | Fire irons on a stand, his mark stamped underneath where you would have to look for it. | Beside the hearth |
+| Mira | A green-shaded reading lamp, the kind the Bureau issues one to a desk, with its requisition tag still on: *Purpose: reading. Location: not the Bureau.* | By the bed |
+| Sable | A whetstone worn hollow by years of the same blade. She has not asked for it back. | Mantel |
+| Wren | An Old Kingdom coin, one of the nine in her collection, stood on its edge, with a slip under it that says *for the house*. | Mantel |
+| Hollis | An earthenware jug, broken once in three and stapled back together, turned so the mend faces the room. "It holds. I made sure." | Windowsill |
+| Pell | A charcoal drawing of your house from the lane, in a frame of four whittled sticks: the first one they've drawn *with smoke*. | Wall |
+| Percy | A pocket copy of the Ascendant Code, HOUSE LYLE stamped inside, its spine cracked white. "I know it by heart, so I don't need it." | Mantel |
+| Thessaly | A lumpy knitted tea cosy in three colours that do not agree, the twin of the one in her tower. | Mantel |
+
+**What the other keepsakes say about the town.** The Gate Chamber presses a stamped brass token on everybody who walks out of their first gate: proof, the guard says, for the day you stop believing it. The trial ring gives a pennant to whoever clears the last of its five trials, with a knot in its cord for each. Your rank certificate is entered by "M. Ashdown, Assessor". Linnet writes her appraisal tickets in a small, furious hand.
 
 ---
 
@@ -230,7 +265,7 @@ The default player name, Ash, is what F-ranks get called. Wearing it is a choice
 
 | Date | Festival | Old meaning | State at game start | Returns |
 |---|---|---|---|---|
-| Spring 10 | Seedfair | Seed swap and blessing of the fields | Lapsed | Ch 2 |
+| Spring 10 | Seedfair | Seed swap and blessing of the fields | Lapsed | *The Board* (the main story does not hold it) |
 | Spring 27 (a Hearthday in Year 1) | **Kindling** | Every hearth relit from one fire | Lapsed since 3 A.S. | Ch 3 · **Arc I climax** |
 | Summer 13 (a Sunday in Year 1) | **Highfire** | Bonfires on the hills and the summer names read | Replaced by the Council's **Great Assay**. The Sundering happened on Highfire night. | Ch 4 (the Great Assay). Restored in Emberhollow in Ch 10 · **Arc III climax** |
 | Summer 28 | Players' Night | The Lantern Players perform | Lapsed | Ch 4 |

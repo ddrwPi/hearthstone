@@ -1,6 +1,9 @@
 // Talk system rules shared by the game and tools/talk_lint.mjs: every fact a line may test, how a `when`
-// condition is read, and the fields a line may carry. No imports, so Node can load it. Spec: TALK_SYSTEM.md.
+// condition is read, and the fields a line may carry. Its only import, data/calendar.js, has none, so Node can
+// load it. Spec: TALK_SYSTEM.md.
 
+import { FESTIVALS } from '../data/calendar.js';
+export const FESTIVAL_IDS = Object.keys(FESTIVALS);
 export const WEEKDAYS = ['Sun', 'Moon', 'Ember', 'Root', 'Gale', 'Hearth', 'Star'];
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 export const MOODS = ['bright', 'fine', 'low', 'busy'];
@@ -16,7 +19,8 @@ export const FACTS = {
   'time.dayCount': { type: 'num', note: 'days since the game began; the first morning is 1' },
   'time.year': { type: 'num' },
   'time.weather': { type: 'str', values: ['sun', 'cloud', 'rain'] },
-  'time.festival': { type: 'str', note: 'festival id today; absent until the festival calendar is built' },
+  'time.festival': { type: 'str', values: FESTIVAL_IDS, note: 'the festival held today (data/calendar.js), or absent' },
+  'time.festivalDay': { type: 'str', values: FESTIVAL_IDS, note: "the festival whose date today is, held or not (a lapsed one people remember)" },
   'place.map': { type: 'str', note: "the speaker's map" },
   'place.spot': { type: 'str', note: "the speaker's current schedule spot (a waypoint name)" },
   'story.chapter': { type: 'num', note: 'highest chapter started: 1, or N once flag chN_started is set' },
@@ -30,7 +34,7 @@ export const FACTS = {
   'you.brought': { type: 'num', note: 'people recruited to live in town (0 until recruitment is built)' },
   'you.pet': { type: 'str', values: ['cat', 'dog', 'rabbit'], note: 'the animal walking with you, or absent' },
   'npc.hearts': { type: 'num', note: '0 to 10' },
-  'npc.mood': { type: 'str', values: MOODS, note: "today's mood; 'fine' until morning moods are rolled" },
+  'npc.mood': { type: 'str', values: MOODS, note: "today's mood, rolled each morning (systems/life.js)" },
   'npc.awayDays': { type: 'num', note: 'days since you last talked to them; absent if you never have' },
   'npc.beat': { type: 'str', note: 'their current story beat id, or absent' },
   'npc.met': { type: 'bool' },
@@ -46,6 +50,7 @@ export const PREFIX_FACTS = {
   'ss.': { type: 'num', note: 'side-story step reached (story/side_stories.md); 0 if not started' },
   'quest.': { type: 'str', values: ['active', 'done'], note: 'absent if never started' },
   'npc.knows.': { type: 'str', values: ['saw', 'heard'], note: 'the newest memory of that type from the last 14 days' },
+  'town.open.': { type: 'bool', note: 'a town district is open (market, artisan, gatequarter, gardens, residential, leisure, coach, combat)' },
 };
 
 export function factDef(key) {
@@ -101,9 +106,9 @@ export const specificity = (line) => (line.when ? Object.keys(line.when).length 
 
 // ---- Content shape ----
 export const LINE_FIELDS = ['id', 'when', 'say', 'then', 'more', 'once', 'cooldown', 'weight', 'sets', 'mood', 'group', 'who'];
-export const BEAT_FIELDS = ['id', 'opens', 'closes', 'gate', 'when', 'say', 'then', 'more', 'missed', 'bark', 'sets', 'size'];
+export const BEAT_FIELDS = ['id', 'opens', 'closes', 'gate', 'when', 'say', 'then', 'more', 'missed', 'bark', 'sets', 'size', 'feel'];
 export const EXCHANGE_FIELDS = ['id', 'who', 'where', 'when', 'lines', 'cooldown'];
-export const FILE_FIELDS = ['id', 'gossipDelay', 'gossipMinSize', 'beats', 'react', 'situational', 'greet', 'smalltalk', 'about', 'topicNames', 'barks'];
+export const FILE_FIELDS = ['id', 'gossipDelay', 'gossipMinSize', 'temper', 'beats', 'react', 'situational', 'greet', 'smalltalk', 'about', 'topicNames', 'barks'];
 export const LINE_GROUPS = ['react', 'situational', 'greet', 'smalltalk', 'barks'];
 export const MISSED_DAYS = 7; // a missed beat is told only in the week after its window closes; then it lapses
 export const COOLDOWN = { react: 0, situational: 7, greet: 7, smalltalk: 7, about: 7, barks: 2 };

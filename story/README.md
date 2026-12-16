@@ -2,7 +2,7 @@
 
 This folder is the canon for Hearthmark. Every line of dialogue, every item description, quest and festival should agree with it. When something here contradicts the game, one of them is wrong and should be fixed on purpose, not left to drift.
 
-It builds on what is already in the game: the intro, Chapter 1, the cast's lines and heart events, the signs, books and relics around Emberhollow, and the chapter outline in `GAME_DESIGN.md`. Most of the strange details already placed in the world (the blank plaque, the crossed-out initials, the fountain that used to sing, the struck-through villages) now have answers. `mysteries.md` lists each one, where it is seeded and when it pays off.
+It was built on what was in the game when it was written (the intro, Chapter 1, the cast's lines and first heart events, the signs, books and relics around Emberhollow), and the game has since been built from it: Chapter 2, the player's house, the talk system and the heart events at 3, 5, 7 and 10 hearts. `GAME_DESIGN.md` says what is in the game today. Most of the strange details already placed in the world (the blank plaque, the crossed-out initials, the fountain that used to sing, the struck-through villages) now have answers. `mysteries.md` lists each one, where it is seeded and when it pays off.
 
 ## The story in one paragraph
 
@@ -69,21 +69,27 @@ Six hundred years ago the world nearly came apart, and seven people held it toge
 | [townsfolk.md](townsfolk.md) | Everyone else in Emberhollow: ten more bondable characters and twenty townsfolk with routines, secrets and stories, how they're connected, birthdays, and the town's life season by season |
 | [side_stories.md](side_stories.md) | About 35 stories that run alongside the main arcs, when each one runs, and where the finale's embers come from |
 | [recruitment.md](recruitment.md) | Who runs every building, how each keeper is recruited, strays rescued from gates, who stays after each Return, housing, and companions |
+| [love_interests.md](love_interests.md) | Draft: every woman the player can court, the rules, eight new women with full lore and stories, and what courting each canon woman changes |
 | [mysteries.md](mysteries.md) | Every mystery with its seeds and payoff, how the System's voice changes, lore fragments, the backstory of each relic |
-| [../TALK_SYSTEM.md](../TALK_SYSTEM.md) | Not story: the build spec for the talk system that turns all of this into what people say |
+| [../TALK_SYSTEM.md](../TALK_SYSTEM.md) | Not story: how the talk system turns all of this into what people say, and the rules for writing lines for it (all six steps built) |
 | [expansion.md](expansion.md) | Open threads, three possible later arcs, rules any addition must keep, and templates for new arcs, Returns, townsfolk and side stories |
+
+## Decided since
+
+- **Romance** (Drew, 2026-12-15): more women, and every adult woman can be courted, 24 in all; nobody under eighteen is a love interest (Wren 17 and Pell 16 are kin only, always). The draft is `love_interests.md`; the rest of what it proposes is not yet agreed (`WORLD_PLAN.md` §11–12).
+- **Unnamed townsfolk** are drawn in the cast's style with the cast's animations, never with generated stand-ins (Drew, 2026-12-15).
+- **Text only.** The expansion has no voice-over for now. Only the Chapter 1 lines already recorded are voiced (`VOICE_CAST.md`); everything new is text, and voiced lines are never reworded.
 
 ## Decisions I made that you may want to change
 
-- **Three arcs, not one long year.** The old seven-chapter year is now ten chapters in three arcs, and the finale moved from Hearthnight in Year 1 to Highfire in Year 2. Arc II's climax became a siege on Hearthnight. If you'd rather keep the story to one year, Arc III can be compressed back into Winter.
-- **Gaunt is Arc I's villain.** He was a side character before. Now his scheme (stealing the town's buried hearthstone to grow a gate he can own) is what Arc I is about.
-- **Pronouns.** The game never sets them for Lio, Sable or Pell. I wrote Lio and Sable as *she*, to match the voices already cast (Laura and Lily), and Pell as *they*. Change any of these freely; nothing in the plot depends on them.
-- **Ten hearts and fifteen bondables.** Every bondable character has events at 3, 5, 7 and 10 hearts. At 10 there is an optional vow, the **Hearthbond**, which the player can make romantic or sworn kin. Anyone under eighteen, married or spoken for is kin only. Say if you want marriage proper, or no romance at all.
+- **Three arcs, not one long year.** The old seven-chapter year is now ten chapters in three arcs, and the finale moved from Hearthnight in Year 1 to Highfire in Year 2. Arc II's climax became a siege on Hearthnight. If you'd rather keep the story to one year, Arc III can be compressed back into Winter. The game now leans on the split: ranks D to S each wait for their chapter (D after Chapter 3, S after Chapter 7).
+- **Gaunt is Arc I's villain.** He was a side character before. Now his scheme (stealing the town's buried hearthstone to grow a gate he can own) is what Arc I is about. Chapter 2 brings him to town as built.
+- **Pronouns.** I wrote Lio and Sable as *she*, to match the voices already cast (Laura and Lily), and Pell as *they*. The game's text now uses these (supper, keepsakes, heart events), so changing one means a pass over `src/data/talk/`. Nothing in the plot depends on them.
+- **Ten hearts and the Hearthbond.** Every bondable character has events at 3, 5, 7 and 10 hearts (fifteen bondables here; `love_interests.md` would add more). At 10 there is an optional vow, the **Hearthbond**, romantic or sworn kin; anyone under eighteen, married or spoken for is kin only. In the game every 10-heart slot is locked until what a Hearthbond does is decided (`TALK_SYSTEM.md` §12).
 - **Tobin is old.** He gets ill in his first winter, through the siege, and recovers. I kept every main character alive in every good ending.
 - **Children.** Hearthbond partners move into the Manor after the story. Whether the player can have children, as in Rune Factory, is left open.
 - **Marten's fate is open.** He either lives to hear the fountain sing or hears it and dies that night. Both are written to work. Pick one.
 - **The bad ending exists** (you take the Council's offer and wear the Hollow Crown). It can be cut without touching anything else.
-- **New maps.** Arc I needs one new interior (the vault under the Auction House). Arc II needs the King's Road, Lumenhall, Kestrel Ford, the Fens and Moonmere, plus Emberhollow dressed for a siege. Arc III needs Larkspur and the Howling, the Heart Vault and the Sundermark. Each chapter in `main_story.md` lists what it needs.
-- **New art.** Twenty-odd townsfolk need sprites and portraits. `townsfolk.md` suggests an order based on when each one first appears.
-- **Text only.** The expansion has no voice-over for now. Only the Chapter 1 lines already recorded are voiced (`VOICE_CAST.md`); everything new is text.
-- **Names.** I named the capital (Lumenhall), the antagonists and about seventy others. All are placeholders until you say you like them.
+- **New maps.** Chapter 2's places are built (the cellar, Bram's house as it was, the coach stop, the Academy, the Auction House, Thessaly's tower). Arc I still needs the vault under the Auction House. Arc II needs the King's Road, Lumenhall, Kestrel Ford, the Fens and Moonmere, plus Emberhollow dressed for a siege. Arc III needs Larkspur and the Howling, the Heart Vault and the Sundermark. Each chapter in `main_story.md` lists what it needs.
+- **New art.** Twenty-odd townsfolk still need sprites and portraits; Chapter 2's arrivals, Bram and the coachman are drawn. `townsfolk.md` suggests an order based on when each one first appears.
+- **Names.** I named the capital (Lumenhall), the antagonists and about seventy others. All are placeholders until you say you like them, though Chapter 2's (Lisle, Percy, Calloway, Gaunt, Thessaly, Bram, Soot) are now in the live game.

@@ -6,6 +6,7 @@ export default {
   id: 'sable',
   gossipDelay: 3, // days before news reaches them (TALK_SYSTEM.md §9)
   gossipMinSize: 3, // hears only big news (TALK_SYSTEM.md §9)
+  temper: { bright: 1, fine: 5, low: 2, busy: 3, rain: 'bright' }, // morning mood (systems/life.js); rain keeps talkers off her gate
 
   beats: [
     { id: 'sable_how', gate: { 'flag.ch1_done': true },
@@ -24,6 +25,28 @@ export default {
       more: ["You didn't. It shows. It also works, which is irritating.",
         "Where did you— ...I've asked that. I know I asked that. Don't look at me like that."],
       bark: "Where did you learn to fight?" },
+    // ---- Chapter 2: the new arrivals, the order, the old woman from the tower
+    { id: 'sable_ch2_drawer', opens: { flag: 'reassayed', days: 0 }, closes: { days: 4 }, when: { 'story.chapter': '>=2' },
+      say: "A High Assessor, a Commander and a boy with very clean gloves. The Council's sent a whole drawer of itself.",
+      more: ["Lisle asked for my reports. All of them. She read the four lines about the rift and said “succinct”. I've been called worse.",
+        "Calloway and I were at the Spire the same years. Different floors. We nod. That's the arrangement."],
+      missed: "Your capital people. Three of them. I counted. It's my job. A whole drawer of the Council, and I'm the one who watches it.",
+      bark: "A whole drawer of the Council." },
+    { id: 'sable_ch2_lyle', gate: { 'story.chapter': '>=2', 'flag.reassayed': true, 'npc.hearts': '>=1' },
+      say: "The boy came to the gate and asked how I hold my blade at the guard. I told him. He wrote it down. Then he came back the next day and asked again.",
+      more: ["He's written to his mother about me. He told me so. I asked him to stop. He said he'd write and tell her I'd asked.",
+        "He stands the way I stood at nineteen. I'm not going to tell him that. Don't you."],
+      bark: "He wrote it down." },
+    { id: 'sable_ch2_fed', gate: { 'story.chapter': '>=2', 'quest.q2_cold': 'done' },
+      say: "Lisle means to feed it. That's doctrine. Rifts are fed, or they're starved. I told you so myself, once.",
+      more: ["...You closed one. I keep coming back to that. Like a tongue to a missing tooth.",
+        "She'll write to the Council. The Council will write to me. I'll read the first line."],
+      bark: "Fed, or starved." },
+    { id: 'sable_ch2_thinner', gate: { 'flag.ch2_done': true },
+      say: "The old woman from the tower walked to the gate, looked at me, and said “you're thinner than you should be”. Then she left.",
+      more: ["I don't know her. She talked as if she knew me.",
+        "I'm not thinner than I should be. I'm exactly as thin as I am."],
+      bark: "Thinner than I should be." },
   ],
   react: [
     { id: 'sable_react_rank', when: { 'npc.knows.rank': ['saw', 'heard'], 'you.rank': '!=E' },
@@ -31,6 +54,8 @@ export default {
     // Supper at the house (systems/supper.js). She hears only big news, so this plays only when she was a guest.
     { id: 'sable_react_supper_came', when: { 'npc.knows.supper': 'saw' }, cooldown: 6,
       say: "About supper. I've nothing to say about it. I'm saying so in case the silence was unclear." },
+    { id: 'sable_react_bram', when: { 'npc.knows.bram': ['saw', 'heard'] }, once: true,
+      say: "The Warden was a shopkeeper's chess partner. I stood at the edge of that rift for weeks writing “hostile entity”. ...I'll amend it. Nobody reads my amendments." },
   ],
   situational: [
     { id: 'sable_galeday', when: { 'time.weekday': 'Gale' },
@@ -43,12 +68,30 @@ export default {
     { id: 'sable_dusk', when: { 'time.hour': '>=18', 'time.weather': 'sun' },
       say: "The sky over the forest goes violet at dusk. The locals won't point at it. ...Don't point at it." },
     { id: 'sable_e_rank', when: { 'you.rank': 'E' }, say: "E-rank. One letter. Don't get comfortable. Letters are cheap." },
+    { id: 'sable_ch2_cold', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
+      say: "Cold. Not weather. I know the difference. So do you, I think." },
+    { id: 'sable_ch2_drills', when: { 'story.chapter': '>=2', 'quest.q2_lessons': ['active', 'done'], 'time.hour': '<18' },
+      say: "The Commander runs her drills where I can see them from the gate. She knows I can see them. I think it's a message. I think the message is “form”." },
+    { id: 'sable_ch2_galeday', when: { 'story.chapter': '>=2', 'flag.reassayed': true, 'time.weekday': 'Gale' },
+      say: "Gale-day. Twice the dispatches since the High Assessor came. I burn twice as many." },
+    { id: 'sable_ch2_patient', when: { 'flag.grounds_sank': true, 'flag.ch3_done': '!', 'time.hour': '>=18' },
+      say: "You can see it from the wall. The thing over the grounds. Same colour as the old one. Smaller. Patient." },
   ],
   greet: [
     { id: 'sable_greet_first', when: { 'npc.met': '!' }, say: "The F-rank. Still alive. Interesting." },
     { id: 'sable_greet_away', when: { 'npc.awayDays': '>=5' }, say: "You've been away. I noticed. That's my job. Don't flatter yourself." },
     { id: 'sable_greet_again_1', when: { 'npc.saidToday': true }, cooldown: 2, say: "Still here. Still watching. Still not your friend." },
     { id: 'sable_greet_again_2', when: { 'npc.saidToday': true }, cooldown: 2, say: "You again. The gate isn't interesting enough on its own, apparently." },
+    { id: 'sable_greet_ch2_late', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!', 'time.hour': '>=21' }, say: "You're out late in this. So am I. I'm paid to be." },
+    // Today's mood (TALK_SYSTEM.md §9). Weight 0.5 lets the first, away and "again" greetings win when they apply.
+    { id: 'sable_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "You. ...Good. I mean fine. You may stand there." },
+    { id: 'sable_greet_bright_2', mood: 'bright', weight: 0.5, cooldown: 3, say: "Quiet road. Don't spoil it. ...You can stay." },
+    { id: 'sable_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Not today. ...Fine. Go on." },
+    { id: 'sable_greet_low_2', mood: 'low', weight: 0.5, cooldown: 3, say: "Keep it short. I'm not in a talking mood. I'm rarely in one. Today, less." },
+    { id: 'sable_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Not now— cart on the road. ...Farmer. Fine. Go on." },
+    { id: 'sable_greet_busy_2', mood: 'busy', weight: 0.5, cooldown: 3, say: "Walking the wall. Keep up or keep quiet." },
+    { id: 'sable_greet_rain_1', when: { 'time.weather': 'rain' }, weight: 0.8, cooldown: 3, say: "You're dripping on my gate." },
+    { id: 'sable_greet_rain_2', when: { 'time.weather': 'rain' }, weight: 0.8, cooldown: 3, say: "Rain, and here you are. I'd call it devotion, if I thought you'd planned it." },
   ],
 
   smalltalk: [
@@ -58,6 +101,12 @@ export default {
     { id: 'sable_heart2_1', when: { 'npc.hearts': [2, 3] }, say: "You fight like someone with nothing to lose. You have a lot to lose. Fight like it." },
     { id: 'sable_heart4_1', when: { 'npc.hearts': [4, 5, 6] }, say: "The Council sent me to watch you. I haven't decided what to report." },
     { id: 'sable_heart7_1', when: { 'npc.hearts': '>=7' }, say: "My rank is A. I earned it killing things. You earned yours protecting them. I know which I'd rather have." },
+    { id: 'sable_ch2_arithmetic', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "Lisle has audited A-ranks. She's never once been afraid of one. That's either courage or arithmetic." },
+    { id: 'sable_ch2_watching', when: { 'story.chapter': '>=2', 'quest.q2_lessons': ['active', 'done'] }, say: "Calloway watches every bout. I watch Calloway. Nobody watches me. That's how I like it." },
+    { id: 'sable_ch2_pommel', when: { 'story.chapter': '>=2', 'flag.reassayed': true, 'npc.hearts': '>=2' }, say: "The boy asked me to sign his sword. Swords aren't signed. ...I scratched an S on the pommel. It stands for “stop asking”." },
+    { id: 'sable_ch2_paper', when: { 'story.chapter': '>=2', 'quest.q2_price': ['active', 'done'] }, say: "The Guildmaster offered me a price for my report. Not what's in it. The paper. I don't know what that means, and I don't like not knowing." },
+    { id: 'sable_low_1', mood: 'low', say: "The road's been empty for hours. I've counted the stones on it. A hundred and twelve. Nobody needed to know that.",
+      more: ["Some days just sit heavy. It isn't news, so don't make it news."] },
   ],
 
   about: {
@@ -66,6 +115,11 @@ export default {
     tobin: [{ id: 'sable_about_tobin', say: "The old man tried to give me a turnip. I declined. He left it on the gatepost. It's still there. It's watching me." }],
     hollis: [{ id: 'sable_about_hollis', say: "The porter carries a sword the Bureau says he shouldn't. I've decided not to notice." }],
     lio: [{ id: 'sable_about_lio', when: { 'npc.hearts': '>=1' }, say: "The herbalist left a tea at the gate. It was cold by the time I found it. I hate cold tea." }],
+    percy: [{ id: 'sable_about_percy', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "Lyle. Earnest. Loud. Afraid of horses. I've watched him walk all the way round the coach rather than past the front of it." }],
+    lisle: [{ id: 'sable_about_lisle', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "She's wrong about rank and right about nearly everything else. That makes her very tiring to argue with." }],
+    calloway: [{ id: 'sable_about_calloway', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "An honest officer. The Council keeps a few. It keeps them where it can see them." }],
+    gaunt: [{ id: 'sable_about_gaunt', when: { 'story.chapter': '>=2', 'quest.q2_price': ['active', 'done'] }, say: "He smiles at me as if he's pricing my boots." }],
+    thessaly: [{ id: 'sable_about_thessaly', when: { 'flag.ch2_done': true }, say: "Old. Rude. Right, I suspect, which is worse." }],
   },
 
   barks: [
@@ -73,5 +127,7 @@ export default {
     { id: 'sable_bark_friend', say: "Don't mistake this for friendship." },
     { id: 'sable_bark_eleven', say: "Watch ends at eleven." },
     { id: 'sable_bark_hm', say: "Hm." },
+    { id: 'sable_bark_ch2_cold', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' }, say: "Cold. Not weather." },
+    { id: 'sable_bark_ch2_lyle', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "No, Lyle." },
   ],
 };

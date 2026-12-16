@@ -1,0 +1,478 @@
+// Heart events (TALK_SYSTEM.md §12, step 6): the scenes a bond unlocks at 3, 5, 7 and 10 hearts. Played by
+// Bonds.talk (systems/bonds.js) ahead of everything but quest business; tools/talk_lint.mjs checks every one.
+//
+// A person's list is in heart order. Each event:
+//   id     : permanent (saves record it); `<person>_heart<n>`, or with a suffix for a variant
+//   hearts : 3, 5, 7 or 10
+//   when   : optional facts that must hold (TALK_SYSTEM.md §5); several events with the same hearts are variants,
+//            and the first whose `when` holds plays (e.g. before and after a chapter)
+//   lines  : the scene, in dialogue format ([speaker, text], choices allowed)
+//   reward : optional { item, items, gold, power }
+//   locked : instead of lines, what the slot waits for ('Chapter 4', 'hearthbond'): written with that part of the
+//            story. A bond waits at a locked slot; nothing after it plays first.
+// The 3-heart scenes of the first five were written with Chapter 1 and are voiced: never change their text.
+// Lines for Chapter 1 people at 3 hearts can play in Chapter 1, so the usual rules of what people know hold.
+
+// Sable at 3 hearts: the flowers, and the dare. Shared by both ways of finding her (below).
+// Percy is in town from the Gale-day coach in Chapter 2.
+const CH2_PERCY = { 'story.chapter': '>=2', 'flag.coach_arrived': true };
+const SABLE_STONE = [
+  ['sable', 'Well. Go on. Say something.'],
+  ['sable', 'Somebody leaves flowers at that stone every Moon-day, and half this town wonders who. Here\'s your answer, with frost on its knees. Say something clever.'],
+  { choice: [
+    { label: 'Who are they for?', then: [
+      ['sable', 'Nobody on the stone. The Bureau cuts a name when it\'s sure whose fault it wasn\'t.'],
+      ['sable', 'These are the others. People on the wrong side of an order, while I stood on the right side of it. Every time.'],
+    ] },
+    { label: 'Say nothing.', then: [
+      ['narrator', 'You say nothing. Neither does she, for a long moment.'],
+      ['sable', '...That\'s cheating. Silence was my move. They\'re for the ones who aren\'t on the stone. People I was ordered to leave.'],
+    ] },
+  ] },
+  ['sable', 'Rifts are fed, or they\'re starved. I told you that. I never told you what with.'],
+  ['sable', 'There\'s no stone for them. So: flowers, before anyone\'s up to ask. And now somebody\'s up. Wonderful.'],
+  ['sable', 'Tell nobody. Tell your assessor and she\'ll look at me the way she does, and I\'ll have to leave town.'],
+  ['narrator', 'She pushes something into your hand without looking at it: a charm on a cord, light as a feather.'],
+  ['sable', 'Spire issue. I\'ve never needed it. You\'re slow. Don\'t thank me. Don\'t come on Moon-days. ...If you come, bring the yellow ones from by the pond. They last.'],
+];
+
+export const EVENTS = {
+  mira: [
+    { id: 'mira_heart3', hearts: 3,
+      lines: [
+        ['mira', 'Oh — {name}. Sorry, I was... the capital sent new directives.'],
+        ['mira', '"Assessors are reminded that F-rank Awakened are not to be deployed to active rift sites." Signed by the Ascendant Council.'],
+        ['player', 'They\'re telling you to keep me away from the rifts?'],
+        ['mira', 'They\'re telling me you\'re not worth the risk. I don\'t believe that. I\'ve seen what you\'ve built here.'],
+        ['mira', 'Here. My mother\'s locket. It\'s silly, but... it always made me feel less alone. Keep it.'],
+        ['system', 'Received: Hearth Locket. The bond resonates — Hearth power rises.'],
+      ],
+      reward: { item: 'bond_locket', power: 15 },
+    },
+    { id: 'mira_heart5', hearts: 5,
+      lines: [
+        ['narrator', 'After supper, the fountain. Mira is sitting on the rim with a little book in her lap, bound in green cloth, its corners worn round.'],
+        ['mira', 'Oh— {name}. You came. I said the fountain was quiet after supper and you actually came. Usually I say it and then I sit here and tell the fountain.'],
+        ['mira', 'Can I show you something? It isn\'t Bureau property. That\'s the whole point of it.'],
+        ['narrator', 'She opens the book. Names in her small, careful hand, one to a line, page after page. A date by each, a letter, and a few words more.'],
+        ['mira', 'Everyone I\'ve ever assessed. The rank, yes. But mostly the rest. What they said. What they were holding.'],
+        ['mira', 'The Bureau\'s ledger says “F”. This one says “brought her grandson\'s wooden sword, so it could be measured too.” Somebody should write that down. Nobody was. So.'],
+        ['narrator', 'She turns to the last page with writing on it. Your name, and under it, underlined twice: crystal flickered.'],
+        ['mira', 'I wrote that the day you came in, before I\'d decided whether to put it in the real one. I did, in the end. With a footnote.'],
+        { choice: [
+          { label: 'Why show me?', then: [
+            ['mira', 'Because you\'re in it. And because I\'ve never shown anyone, and I wanted to know what it felt like.'],
+            ['mira', 'It feels like being caught. In a nice way. Mostly.'],
+          ] },
+          { label: 'What else does it say about me?', then: [
+            ['mira', 'No! Yes. Later. There\'s a line about your hair that was extremely unprofessional, and I stand by it.'],
+          ] },
+        ] },
+        ['mira', 'Please don\'t tell anyone. There\'s bound to be a regulation. There\'s a regulation for everything.'],
+        ['mira', 'Here. Honey cake. I told Nell it was for a colleague. You\'re the colleague now. Congratulations. I\'m sorry.'],
+      ],
+      reward: { item: 'honey_cake', power: 20 },
+    },
+    { id: 'mira_heart7', hearts: 7,
+      lines: [
+        ['narrator', 'Evening, by the fountain. Mira is halfway through a story about a misfiled goat when the locket at your neck clicks open by itself.'],
+        ['narrator', 'Inside, the little chip of stone is glowing: a small, steady gold, like a coal somebody has breathed on.'],
+        ['mira', '...Oh. It opened. The catch is stiff. I used to need a hairpin.'],
+        ['narrator', 'She looks at the locket. Then she looks at you, looking at it.'],
+        ['mira', '{name}. You\'re watching it as if it\'s doing something. To me it\'s a locket, open. That\'s all it is.'],
+        ['mira', 'I\'m going to be very calm about this. What do you see that I can\'t?'],
+        { choice: [
+          { label: 'It\'s glowing. Like a coal.', then: [
+            ['mira', 'Glowing.'],
+            ['narrator', 'She doesn\'t write it down. You have never once seen her not write something down.'],
+          ] },
+          { label: 'Nothing. It\'s fine.', then: [
+            ['mira', 'You\'re a terrible liar. It\'s one of the best things about you. Try again.'],
+            ['player', 'It\'s glowing. Like a coal.'],
+          ] },
+        ] },
+        ['mira', 'My mother gave it to me the spring before the sky cracked. I always thought the chip was glass. A bit of a bottle she was fond of.'],
+        ['mira', 'Six years I\'ve measured people with a crystal. I\'ve never once measured something I couldn\'t see. I\'d assumed there wasn\'t anything.'],
+        ['mira', 'If it does it again, will you tell me? Every time. I\'d like to be told. I\'d like to be the person who gets told.'],
+        ['narrator', 'When you close it, the locket is warm. It stays warm all the way home.'],
+      ],
+      reward: { power: 25 },
+    },
+    { id: 'mira_heart10', hearts: 10, locked: 'hearthbond' },
+  ],
+  garrick: [
+    { id: 'garrick_heart3', hearts: 3,
+      lines: [
+        ['garrick', '...Hah. Didn\'t hear you come in. Look at this.'],
+        ['garrick', 'Fragments from the rift at Kestrel Ford. Kept \'em ten years. They hum the same as your Mark does.'],
+        ['player', 'You think they\'re connected?'],
+        ['garrick', 'I think the Council knows more about Marks than it tells us. And I think you should be ready when it matters.'],
+        ['garrick', 'Take this. Iron Sword. On the house. Don\'t tell Tobin, he\'ll want a discount.'],
+      ],
+      reward: { item: 'iron_sword', power: 15 },
+    },
+    // Before Chapter 5 he tells only his own letters; whose the others are is Chapter 5's to answer.
+    { id: 'garrick_heart5', hearts: 5, when: { 'story.chapter': '<5' },
+      lines: [
+        ['narrator', 'Late. The forge is banked and the yard is dark, and Garrick is sitting on the anvil block, which he never does. He doesn\'t tell you to go home.'],
+        ['garrick', 'Sit. Or stand. Don\'t hover.'],
+        ['garrick', 'Tavern. Over the fire there\'s a mantel. Letters cut in it, and somebody\'s put a line through every one.'],
+        ['garrick', 'You\'ll have seen. Or you won\'t. Folk stop looking at a thing after a year.'],
+        ['garrick', 'One set\'s mine. G.V. Cut it myself, with a knife I\'d made that week. Proudest I\'d been of anything. Including the knife.'],
+        ['garrick', 'Week they struck my name off the registry, a Bureau clerk came out with a chisel and a list. Struck the wood as well. Thorough.'],
+        { choice: [
+          { label: 'Whose are the others?', then: [
+            ['garrick', 'Not mine to tell. Not yet. Ask me some year when I\'m braver. Don\'t hold your breath.'],
+          ] },
+          { label: 'Say nothing.', then: [
+            ['narrator', 'You say nothing. He nods, as if that was the right answer.'],
+          ] },
+        ] },
+        ['garrick', 'Ten years I\'ve not been through that door. Hollis thinks it\'s the singing.'],
+        ['garrick', 'First time I\'ve said that out loud. ...Sounds smaller out loud. Thought it would.'],
+        ['garrick', 'Go home. Elbow in. And don\'t thank me. I\'ll know.'],
+      ],
+      reward: { power: 20 },
+    },
+    { id: 'garrick_heart5_after', hearts: 5, when: { 'story.chapter': '>=5' }, locked: 'Chapter 5' },
+    // Before Chapter 5 he asks you to be there when he goes back to the ford; after it, he thanks you. Both are Chapter 5's.
+    { id: 'garrick_heart7', hearts: 7, when: { 'story.chapter': '<5' }, locked: 'Chapter 5' },
+    { id: 'garrick_heart7_after', hearts: 7, when: { 'story.chapter': '>=5' }, locked: 'Chapter 5' },
+    { id: 'garrick_heart10', hearts: 10, locked: 'hearthbond' },
+  ],
+  lio: [
+    { id: 'lio_heart3', hearts: 3,
+      lines: [
+        ['lio', '{name}! Look — I grew it! A moonpetal, in daylight!'],
+        ['lio', 'I used soil from your homestead. There\'s something in it. Something warm.'],
+        ['player', 'Warm?'],
+        ['lio', 'Like a hearth. Like... your Mark. I think your power soaks into the places you care about.'],
+        ['lio', 'Here, a recipe I\'ve been perfecting. And some tonics. For the brave fool who keeps going into the woods.'],
+      ],
+      reward: { items: { ether: 3, potion: 3 }, power: 15 },
+    },
+    { id: 'lio_heart5', hearts: 5,
+      lines: [
+        ['narrator', 'Root-day, before dawn. Somebody knocks very quietly at your door. It\'s Lio, with a lamp in each hand and a cup balanced on top of a flask.'],
+        ['lio', 'You\'re up! You\'re not up. You\'re up now. Sorry. Will you walk with me? It isn\'t far. It\'s a bit far. It\'s dark, is the thing.'],
+        ['narrator', 'She walks fast with both lamps held high, past the last fence and down to where the ground goes soft and the reeds begin. The Fens lie grey and flat beyond, further than you can see.'],
+        ['narrator', 'On a flat stone at the water\'s edge sits a cup with last week\'s rain in it, and a leaf. She tips it out, fills the fresh cup from the flask, and sets it down.'],
+        ['lio', 'Every Root-day. I make it too strong. My gran liked it too strong. She said weak tea was just hot water with an apology in it.'],
+        ['lio', 'The night the sky cracked she put me somewhere safe, and went out, and didn\'t come back. That\'s all I know about it. That\'s all anybody knows.'],
+        ['lio', 'So: in case. In case she\'s thirsty. In case it\'s far. It\'s silly. I know it\'s silly. I\'ve known for ten years.'],
+        { choice: [
+          { label: 'It isn\'t silly.', then: [
+            ['lio', '...Thank you. Don\'t say it again or I\'ll cry, and then the tea will be salty, and she\'d hate that.'],
+          ] },
+          { label: 'Top the cup up.', then: [
+            ['narrator', 'You take the flask and fill the cup to the brim. Lio makes a small sound and says nothing for a while, which for Lio is a very long time.'],
+          ] },
+        ] },
+        ['lio', 'I\'ve never brought anyone. I walk here in the dark with both lamps lit, and I\'m scared the whole way. Every single week.'],
+        ['narrator', 'The sky goes pale over the reeds. Lio blows out one lamp and hands you the other.'],
+        ['lio', 'You carry that one back. I don\'t need it now. ...I\'ll need it next week. Will you— no. Yes. Will you?'],
+      ],
+      reward: { items: { herb_tea: 2 }, power: 20 },
+    },
+    // Before Chapter 6 she asks you to come to the Fens; after it, she plants her gran's favourite flower by your door.
+    { id: 'lio_heart7', hearts: 7, when: { 'story.chapter': '<6' }, locked: 'Chapter 6' },
+    { id: 'lio_heart7_after', hearts: 7, when: { 'story.chapter': '>=6' }, locked: 'Chapter 6' },
+    { id: 'lio_heart10', hearts: 10, locked: 'hearthbond' },
+  ],
+  tobin: [
+    { id: 'tobin_heart3', hearts: 3,
+      lines: [
+        ['tobin', 'Ah, {name}. Sit. Have a turnip. No? Your loss.'],
+        ['tobin', 'My grandmother told a story. Before the Bureau, before ranks — the Hearthkeepers. They didn\'t fight rifts. They sealed them.'],
+        ['player', 'Sealed them... how?'],
+        ['tobin', 'By having something worth protecting, she said. Home. People. Roots. Silly old story. Here — some seeds and coin. Grow something.'],
+      ],
+      reward: { items: { moon_seed: 2, turnip_seed: 5 }, gold: 300, power: 15 },
+    },
+    // Bram's board, from the cellar (Chapter 2): it waits until you have brought it up and Tobin knows about Bram.
+    { id: 'tobin_heart5', hearts: 5, when: { 'flag.chess_taken': true, 'flag.lantern_returned': true },
+      lines: [
+        ['narrator', 'Hearth-day evening. Tobin comes up the hill to your door with a chessboard under one arm, his own, and a pot of stew in the other hand.'],
+        ['tobin', 'Marten says he\'s got a cold. He\'s got a losing streak. Let me in, this pot\'s hot.'],
+        ['narrator', 'He stops by Bram\'s chair. The old board stands on the little table where you set it, the game as it was left, and the slip in the lid: Your move, T.'],
+        ['tobin', 'Ten years he\'s left me on that move. I\'ll not make it tonight. Once I make it, it\'s over, and I\'m not done.'],
+        ['narrator', 'He sets his own board out on your table instead, and turns it so the white is yours.'],
+        ['tobin', 'Here. This is how he opened. Every game, forty years. King\'s pawn up two. Then that knight out, there, to mind it.'],
+        ['tobin', 'Then he\'d sit back like a hen on eggs and wait for you to do something daft. I always did something daft.'],
+        ['tobin', 'He always opened the same. Stubborn old goat.'],
+        ['narrator', 'You push the pawn up two, bring the knight out to mind it, and sit back.'],
+        ['tobin', '...Oh, don\'t. Don\'t sit like that. You\'ve got his sit.'],
+        ['tobin', 'Never once beat him fair, he said. Well. I beat him unfair a time or two, and he noticed every one.'],
+        ['tobin', 'Hearth-days, then. Here or the shop, I\'m not fussy. Marten can come and lose to the pair of us. Eat your stew.'],
+      ],
+      reward: { items: { turnip_stew: 2 }, power: 20 },
+    },
+    { id: 'tobin_heart7', hearts: 7, when: { 'flag.lantern_returned': true },
+      lines: [
+        ['narrator', 'Evening at the fountain. Garrick has gone home. Tobin hasn\'t, which isn\'t like him.'],
+        ['tobin', 'Sit down. I\'ve something to tell you, and I want it done before somebody with a ledger tells you first.'],
+        ['tobin', 'When Bram went, the Bureau put his place down for the tax. Ten years with nobody in it, it\'d have gone to the first fellow with a cart and a cousin in the capital.'],
+        ['tobin', 'So I paid it. Every quarter. Out of the till, and out of Maisie\'s button tin when the till was thin.'],
+        ['tobin', 'That\'s why there was a ruin up there for you to mend, and not some fellow\'s barn.'],
+        ['tobin', 'I told myself it was so the place\'d be there when he came back. And he did, in his way. Came back to his own hearth and found you in it.'],
+        ['narrator', 'He looks at you. You look at him.'],
+        ['tobin', 'Stop that. Stop looking at me like that. Like I\'m a nice old man. I\'m a stubborn old man with a bad head for sums. Ask Mira.'],
+        { choice: [
+          { label: 'Thank you, Tobin.', then: [
+            ['tobin', 'Don\'t. It was for him. ...Most of it. The last quarter, you\'d been here a week. That one wasn\'t for him.'],
+          ] },
+          { label: 'Keep looking at him like that.', then: [
+            ['narrator', 'You go on looking at him exactly like that.'],
+            ['tobin', 'Hmph. Stubborn. You\'ll do.'],
+          ] },
+        ] },
+      ],
+      reward: { power: 25 },
+    },
+    { id: 'tobin_heart10', hearts: 10, locked: 'hearthbond' },
+  ],
+  // Sable is bondable from the end of Chapter 1. The Memorial Stone is in the Gardens; if they aren't open yet you
+  // meet her coming back over the wall. The flowers are the early answer story/mysteries.md promises.
+  sable: [
+    { id: 'sable_heart3', hearts: 3, when: { 'town.open.gardens': true },
+      lines: [
+        ['narrator', 'Moon-day, before dawn. There is frost on the Gardens path, and one set of footprints in it, going to the Memorial Stone.'],
+        ['narrator', 'Sable is crouched at the stone with an armful of field flowers, laying them out one stem at a time. She does not look round.'],
+        ...SABLE_STONE,
+      ],
+      reward: { item: 'swift_charm', power: 15 },
+    },
+    { id: 'sable_heart3_wall', hearts: 3,
+      lines: [
+        ['narrator', 'Moon-day, before dawn. By the barred gate to the Gardens you meet Sable dropping down off the wall, frost on her knees and one flower left in her hand.'],
+        ['sable', 'The Memorial Stone\'s on the far side. Walls don\'t stop me. Nothing in this town stops me. Except, it turns out, you.'],
+        ...SABLE_STONE,
+      ],
+      reward: { item: 'swift_charm', power: 15 },
+    },
+    // Her gloves (5) and "If I forget this" (7) are about what is happening to her, which is Chapter 6's to tell.
+    { id: 'sable_heart5', hearts: 5, locked: 'Chapter 6' },
+    { id: 'sable_heart7', hearts: 7, locked: 'Chapter 6' },
+    { id: 'sable_heart10', hearts: 10, locked: 'hearthbond' },
+  ],
+  // ---------------------------------------------------------------- Wren, Hollis, Pell (bondable since step 6), Percy and Thessaly (Chapter 2)
+  wren: [
+    { id: 'wren_heart3', hearts: 3,
+      lines: [
+        ['narrator', 'Wren has flour to the elbows and a fat notebook held against her front. She shuts it when she sees you. Then she opens it again.'],
+        ['wren', "Okay. You can't tell anyone. Not Nell, not Pell, not the hens. Swear on a bun."],
+        ['player', 'I swear on a bun.'],
+        ['wren', 'This is the Book of Tremors. Every tremor since last winter. What time, how long, how strong, and where I was standing, because I think that matters.'],
+        ['wren', 'How strong is in cups. One cup rattles, two cups, the whole shelf. Nell\'s shelf is very scientific.'],
+        ['wren', 'I copy every page out neat and post it to the Bureau. No name on it. Mira pins them up behind her desk. She calls me “our correspondent”.'],
+        ['wren', "She doesn't know it's me. If she knew it was the bakery girl she'd still be kind about it. That's worse, somehow."],
+        ['wren', "The Bureau doesn't take the Unmarked. So I'm not a surveyor. I'm a girl with a notebook and very good handwriting."],
+        ['narrator', "She turns to a fresh page, writes today's date, and under it, in small careful letters: witness, {name}."],
+        ['wren', "There. Now it's official. Now there's two of us. Take some buns. They're yesterday's. Yesterday's buns are a secret too."],
+      ],
+      reward: { items: { bread: 3 }, power: 15 },
+    },
+    { id: 'wren_heart5_before', hearts: 5, when: { 'story.chapter': '<4' },
+      lines: [
+        ['narrator', "Wren has a letter in her hands. It's been folded so many times it's gone soft, like cloth."],
+        ['wren', "This is the last one Corrie sent. My brother. Three years ago. It says he's C-rank now, and very busy, and to kiss Mum for him."],
+        ['wren', 'He used to write every week. Then every month. Then this. Then nothing. Mum\'s stopped asking the coach. I haven\'t.'],
+        ['wren', 'He went to the capital to earn for us, after Dad. He held me on the cart the whole way from Kestrel Ford, Mum says. I slept through it. I sleep through all the important bits.'],
+        ['wren', "You're going to go places, {name}. Everybody can see it. One day you'll go to the capital. And when you do—"],
+        ['wren', "Would you look for him? Just look. Corrie Ashby. Tall, my nose, laughs like a door. If he's well, you don't have to say anything."],
+        { choice: [
+          { label: "I'll find him.", then: [
+            ['wren', "Don't say find. Say look. If you say find, I'll start waiting for it."],
+          ] },
+          { label: "What if he isn't well?", then: [
+            ['wren', "Then— then he needs it more. Hang on."],
+          ] },
+        ] },
+        ['wren', "I write him a letter every Gale-day and don't send it. This is the best one. Give it to him, if you look and he's there."],
+        ['narrator', 'She presses the letter into your hands, and a honey cake on top of it.'],
+        ['wren', "The cake's a bribe. The letter isn't. Don't mix them up."],
+      ],
+      reward: { item: 'honey_cake', power: 20 },
+    },
+    { id: 'wren_heart5_after', hearts: 5, locked: 'Chapter 4' }, // Corrie's first letter home in three years
+    { id: 'wren_heart7', hearts: 7, locked: 'Chapter 5' }, // she learns Garrick saved her family, and bakes him a cake
+    { id: 'wren_heart10', hearts: 10, locked: 'hearthbond' }, // an honorary Ashby, chores included
+  ],
+
+  hollis: [
+    { id: 'hollis_heart3', hearts: 3,
+      lines: [
+        ['narrator', "Hollis has his shield off his back and face-down across his knees, and he's oiling the straps with a rag."],
+        ['hollis', 'Look at this. Family piece. Older than the town, my dad said, which is a lie, because he said that about his boots.'],
+        ['narrator', 'He turns it over. In the middle of the face there\'s a round pale scar in the wood and four empty rivet holes, where something used to sit.'],
+        ['hollis', "That's where the boss went. The round bit in the middle. Stops a blade going through to your hand."],
+        ['hollis', 'Nobody knows where it went. My grandmother said it was “lent”. Lent to who? “Lent,” she said, and went back to her knitting.'],
+        ['player', 'Garrick could fit you a new one.'],
+        ['hollis', "He offered. I said no. Can't fill a hole if you don't know what shape it is. Might be waiting for something particular."],
+        ['hollis', "Daft, eh? Big daft porter. ...You didn't laugh. Thank you for not laughing."],
+        ['hollis', "Here. Bathhouse cider. The Soakers keep a crate. I'll tell Tobin you earned it. He won't believe me, which is half the fun."],
+      ],
+      reward: { items: { cider: 2 }, power: 15 },
+    },
+    { id: 'hollis_heart5', hearts: 5,
+      lines: [
+        ['narrator', "It's getting on for dark. Hollis is sitting with his back to the fountain and his face to the forest road, his sword across his knees."],
+        ['hollis', "You've noticed I don't go under the trees after dark. Everybody's noticed. Everybody's very polite about my knees."],
+        ['hollis', "It isn't the knees."],
+        ['hollis', 'Kestrel Ford. Ten years back. I was militia: a pike, a hat and a lot of opinions. The rift by the ford got bigger every night, and we held the lane while the carts went.'],
+        ['hollis', "One night the grey came up over the lane and then we were in it. Inside. You know what inside's like. Something stood up out of it. Tall. Very still. Like a tree that's decided something."],
+        ['hollis', "And I felt the Mark come, right then. A spark in my hand like I'd grabbed a cold kettle. F-rank. A little spark. And I stood there."],
+        ['hollis', "Couldn't lift my arms. Couldn't shout. My pike was on the ground and I don't remember dropping it. I just stood there and watched it come."],
+        ['hollis', "Garrick picked me up like a sack of meal and ran. He was bleeding from somewhere. Never told me where. Won't let me ask."],
+        ['hollis', "So I swore. Never again empty hands. That's what the sword's for. It's not for fighting. It's for not standing still."],
+        ['hollis', "And the trees at night stand just like that thing stood. That's all. That's the whole of it. Nobody's had the whole of it before."],
+        ['player', 'Thank you for telling me.'],
+        ['hollis', "Here. My old militia coat. Scales on leather. Been in a trunk ten years. Wear it into the woods for me, and come home before the trees get tall."],
+      ],
+      reward: { item: 'scale_coat', power: 20 },
+    },
+    { id: 'hollis_heart7', hearts: 7,
+      lines: [
+        ['narrator', 'Hollis is at the knight\'s statue in the plaza, rubbing the blank plaque with his thumb the way everybody does, without thinking.'],
+        ['hollis', "My grandmother had a song. A knight who kept a fire. I've got the second verse. Calder's got the tune and not the second verse. Between us we're one bad song."],
+        ['hollis', "My dad was Hollis. His dad was Hollis. Every first son, back as far as anybody wrote down, and nobody can tell me why."],
+        ['hollis', "A shield with a hole in it. A song with half missing. A name nobody chose. Three things my family's kept and forgotten the reason for."],
+        ['hollis', "I'm fifty. I'd like one of them back before I'm sixty. I'd like to know what I'm carrying."],
+        ['hollis', "You're good at finding things. Folk keep saying so. Will you help me look?"],
+        { choice: [
+          { label: 'Where do we start?', then: [
+            ['hollis', "Mira says the Library keeps the old founding records. I've never been in a library. I'll wipe my feet twice."],
+          ] },
+          { label: 'Of course I will.', then: [
+            ['hollis', "Just like that. No “why”. ...Mira says the Library keeps the old founding records. We'll start there. I'll wipe my feet twice."],
+          ] },
+        ] },
+        ['narrator', 'He takes his thumb off the plaque. There\'s a clean print where it was, in the brass, over nothing.'],
+        ['hollis', "Funny. Every time I touch it, it feels like somebody's touched it back. Don't tell the Soakers. They'll run a book on it."],
+      ],
+      reward: { power: 25 },
+    },
+    { id: 'hollis_heart10', hearts: 10, locked: 'hearthbond' }, // "Hollis line takes in strays. Always has."
+  ],
+
+  pell: [
+    { id: 'pell_heart3', hearts: 3,
+      lines: [
+        ['narrator', "Pell is at the fountain with the sketchbook open, and for once they don't close it when you sit down."],
+        ['pell', "Do you want to see? You don't have to. Then again, I've been wanting to show somebody for about a year."],
+        ['pell', "That's everybody. The whole town. Nell with her arms crossed. Garrick's nose, which he says isn't that big. Wren, eleven times. Twelve. I did one this morning."],
+        ['pell', "That's the knight off the statue. Grandpa remembered what the plaque used to say, sort of, and I drew what he remembered. He says the nose is wrong. He can't say how."],
+        ['narrator', "Near the back there's a page of you. Several of you. The first is you on your first day, standing by the fountain and looking at it like it's just a fountain."],
+        ['pell', 'That was the day you came. You looked like somebody waiting for a coach that had already gone.'],
+        ['narrator', "The last one is from this week. You're laughing at something off the edge of the page. You don't remember what."],
+        ['pell', "That's the one I like. You look like you live here. I couldn't draw that till you did."],
+        ['player', 'Can I have it?'],
+        ['pell', "No. They're people, they stay together. Then again— I'll draw you another. You can have the second-best you."],
+      ],
+      reward: { power: 15 },
+    },
+    // Pell first owns up to the board when it goes down with the grounds (pell_ch2_board), so this waits for that.
+    { id: 'pell_heart5', hearts: 5, when: { 'flag.grounds_sank': true },
+      lines: [
+        ['narrator', 'Pell is writing dates down the margin of a page in very small writing. Spring 10. Spring 27. Summer 13. Summer 28.'],
+        ['pell', "You were going to ask why I wrote the fairs back on the board. You didn't ask. You looked like you were going to."],
+        ['pell', "Mum and Dad went to the coast when I was ten. For work. I stayed for Grandpa. The day they left was the Harvest Weigh. Nobody held it. It was just a day with a cart in it."],
+        ['pell', "After that the days all went the same. Grandpa wakes up for a bell that isn't there. The town wakes up for nothing in particular."],
+        ['pell', "So I wrote the fairs back. If the board says Seedfair, then today's the Seedfair, a bit, even if it's only me and Grandpa and one seed."],
+        ['pell', "So somebody remembers what day it is. That's all. It isn't brave. It's chalk."],
+        ['pell', 'When the board went down the hole, I started keeping them in here instead.'],
+        ['narrator', 'They turn the book round. Under the last date, in the same careful hand, there\'s a new one: Spring 1. The day {name} came.'],
+        ['pell', "It's not a fair. It's a very small one. Two people. Like the Seedfair. Then again, I'd like it to be bigger. Then again—"],
+        ['pell', "No. No then again. It's on the list."],
+      ],
+      reward: { power: 20 },
+    },
+    { id: 'pell_heart7', hearts: 7,
+      lines: [
+        ['narrator', "Pell is sitting on the fountain's rim with their knees up, not drawing. They've been waiting for you."],
+        ['pell', "Grandpa gave me a verse. The first one. The fountain's song, from when he was a boy. He's never sung it to anybody but me and the fountain."],
+        ['pell', "He made me promise to sing it to somebody. He says a song with one listener is just a secret. I picked you. I hope that's all right. Then again—"],
+        ['pell', 'No. I picked you.'],
+        ['narrator', 'Pell sings it quietly, a little flat on the high part, with their eyes shut.'],
+        ['pell', '“Water on the old stone, and stone beneath the square; every road comes home again, and finds the water there. Lay your bucket by the brim and set your burden down; the stone remembers every hand that ever built the town.”'],
+        ['narrator', 'A sparrow on the rim stops pecking to listen. When it\'s over it goes back to the crumbs, as if it has heard it before.'],
+        ['pell', "That's all of it. One verse. Grandpa says there are more, and they come one a season, when he's ready. He's very slow on purpose."],
+        ['pell', "You're the second person who knows it. If I forget, you have to sing it back to me. Badly is fine. I did."],
+      ],
+      reward: { power: 25 },
+    },
+    { id: 'pell_heart10', hearts: 10, locked: 'hearthbond' }, // a drawing of you in a margin that has never had one
+  ],
+
+  percy: [
+    { id: 'percy_heart3', hearts: 3, when: CH2_PERCY,
+      lines: [
+        ['narrator', "Percy is holding a sword in two pieces, one in each hand, as if he's waiting for them to apologise."],
+        ['percy', 'Ah. Partner. You find me at a moment of— this is not what it looks like.'],
+        ['percy', 'It looks like a broken sword. It is a broken sword. But the circumstances are honourable.'],
+        ['percy', "Article Two of the Ascendant Code: an Ascendant's blade is an Ascendant's honour. Clean, keen and whole. The Code is quite firm on whole."],
+        ['percy', 'I broke it in the line of duty. Defending a civilian. From a threat.'],
+        ['player', 'What threat?'],
+        ['percy', "...A hen. Tobin's. The large one with opinions. It was going for Kit Whitlock's bun. I swung, the hen went left, and the fence post did not."],
+        ['percy', "Honour isn't winning, you see. Honour is telling the truth about the hen. I've only just decided that. I may write to the people who keep the Code."],
+        ['percy', "Garrick will mend it. He mended it last week. He says I hold it like a man carrying a fish."],
+        ['percy', "You won't put this in a— no, wait. I'm the one who writes reports on you. You can't report me. ...Can you?"],
+        ['percy', "Here. A fee. Not for your silence: for your witness. A witness is honourable. A bribe is not. This is a witness fee."],
+      ],
+      reward: { gold: 200, power: 15 },
+    },
+    // Before Chapter 4 he has never once doubted the crystal; nothing here says he should.
+    { id: 'percy_heart5_before', hearts: 5, when: { ...CH2_PERCY, 'story.arc': 1 },
+      lines: [
+        ['narrator', 'Percy is up before the bakery. His boots are not polished. That has never happened.'],
+        ['percy', "Partner. Good morning. I haven't slept. That isn't a complaint. It's a report."],
+        ['percy', "I had the dream again. The Assay. I've had it since I was twelve."],
+        ['percy', "The hall. The crystal on its stand. Mother in the front row in her grey gloves. Aurelian had his the year before. He lit the ceiling."],
+        ['percy', "In the dream I put my hand on it and nothing happens. Nothing at all. And everybody waits. Mother waits. They go on waiting, and I go on standing there with my hand out, like somebody waiting to be asked to dance."],
+        ['percy', "It isn't what happened. In the real one it read D, and Mother said “well”, and then we had lunch. It's a silly dream. I know it's a silly dream."],
+        { choice: [
+          { label: 'The crystal flickered for me, and said F.', then: [
+            ['percy', "...It did, didn't it. And you're— you. You closed a rift. Hm. I'm going to have to think about that. Possibly for years."],
+          ] },
+          { label: 'Nobody likes being measured.', then: [
+            ['percy', "Aurelian does. He'd be measured twice a day if they let him. ...But you're right. About everybody who isn't Aurelian."],
+          ] },
+        ] },
+        ['percy', "Don't tell Sable. Or anyone. Mainly Sable."],
+        ['narrator', 'He polishes one boot on the back of the other leg, badly, and looks better for it.'],
+      ],
+      reward: { power: 20 },
+    },
+    { id: 'percy_heart5_after', hearts: 5, locked: 'Chapter 4' }, // what the page in his pocket says about his rank
+    { id: 'percy_heart7', hearts: 7, when: CH2_PERCY,
+      lines: [
+        ['narrator', 'Percy has six sheets of paper laid out in a row and weighted down with stones, like a man drying fish.'],
+        ['percy', "It was Gale-day. I've missed the coach. I have never missed the coach. I couldn't choose."],
+        ['percy', "You may read them. I'd like you to. I'd like a witness. I seem to like witnesses lately."],
+        ['narrator', 'The first draft runs to three pages. Dear Mother: the western posting proceeds admirably. Drills, inspections, the Code observed in every particular, and a full account of a hen.'],
+        ['narrator', 'The second cuts the hen. The third cuts the drills, which were mostly Kit. The fourth says the town is cold and the people are kind, and then crosses out kind.'],
+        ['narrator', 'The fifth is one paragraph, about you. Your partner is unorthodox. Your partner is effective. Your partner shares bread without being asked.'],
+        ['narrator', 'The sixth is four lines. Dear Mother. I am well. I have a friend here. Yours, Percival.'],
+        ['percy', "That's the one I always end up with. The smallest. And then I don't send it, and I send the first, because the first is what she'd want."],
+        { choice: [
+          { label: 'Send the sixth.', then: [
+            ['percy', "She'll write back “noted”. ...She will, won't she. And it'll be you she's noted. All right. All right, the sixth."],
+          ] },
+          { label: 'Send all six.', then: [
+            ['percy', "All six? She'll think I've gone west and gone mad. ...She'll read every one, though. She reads everything. All right. All six."],
+          ] },
+        ] },
+        ['percy', "You're in every draft, you know. You're the only thing that's in all six. I hadn't noticed till now."],
+      ],
+      reward: { power: 25 },
+    },
+    { id: 'percy_heart10', hearts: 10, locked: 'hearthbond' }, // "Mother can keep the name. I'd rather have the town."
+  ],
+
+  thessaly: [
+    { id: 'thessaly_heart3', hearts: 3, locked: 'Chapter 4' }, // her list: penance for the lens; what happened to them stays Chapter 6
+    { id: 'thessaly_heart5', hearts: 5, locked: 'Chapter 4' }, // she tells Mira about her mother (if Mira's bond is 5+), otherwise you
+    { id: 'thessaly_heart7', hearts: 7, locked: 'Chapter 4' }, // she confesses about the lens
+    { id: 'thessaly_heart10', hearts: 10, locked: 'hearthbond' }, // her ward chalk
+  ],
+};

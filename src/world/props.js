@@ -4,7 +4,7 @@ import { GeoBuilder, surfaceMat, patchMaterial, SHARED, SPRITE_PPU, SPRITE_TILT 
 import { tex } from '../art/textures.js';
 import { spriteTexture } from '../art/pixel.js';
 import { drawnFlora } from '../art/sprites.js';
-import { RELIEF, reliefProp, reliefSize, contactShadow } from './relief.js';
+import { RELIEF, reliefProp, reliefSize, flatProp, contactShadow } from './relief.js';
 import { buildCharacterSheet, FRAME_W, FRAME_H, COLS, ROWS, CHAR_PPU } from '../art/characters.js';
 
 // An upright drawn sprite (public/sprites/flora, see tools/process_flora.py) standing at the prop's origin.
@@ -53,6 +53,27 @@ function scaleUV(geo, su, sv) { const uv = geo.attributes.uv; for (let i = 0; i 
 function lit(key, extra = {}) { const m = new THREE.MeshLambertMaterial({ map: tex(key), ...extra }); return m; }
 
 let lanternMat = null;
+// Frost for the cold spots (Chapter 2): white at the heart, thinning to nothing in a ragged edge, with fern-like
+// crystals scattered through it. Drawn once and shared.
+let FROST = null;
+function frostTex() {
+  if (FROST) return FROST;
+  const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
+  const g = x.createRadialGradient(n / 2, n / 2, 4, n / 2, n / 2, n / 2);
+  g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(0.45, 'rgba(240,248,255,0.4)'); g.addColorStop(0.8, 'rgba(230,242,255,0.12)'); g.addColorStop(1, 'rgba(230,242,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, n, n);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 0.8;
+  for (let i = 0; i < 70; i++) { // crystals: a short stroke with two barbs, thicker toward the middle
+    const a = rnd() * 6.28, d = Math.sqrt(rnd()) * n * 0.44, cx0 = n / 2 + Math.cos(a) * d, cy0 = n / 2 + Math.sin(a) * d, L = 3 + rnd() * 6, b = rnd() * 6.28;
+    x.globalAlpha = 1 - d / (n * 0.5); x.beginPath(); x.moveTo(cx0, cy0); x.lineTo(cx0 + Math.cos(b) * L, cy0 + Math.sin(b) * L);
+    for (const s2 of [-0.7, 0.7]) { const m = 0.5; x.moveTo(cx0 + Math.cos(b) * L * m, cy0 + Math.sin(b) * L * m); x.lineTo(cx0 + Math.cos(b) * L * m + Math.cos(b + s2) * L * 0.4, cy0 + Math.sin(b) * L * m + Math.sin(b + s2) * L * 0.4); }
+    x.stroke();
+  }
+  x.globalAlpha = 1;
+  FROST = new THREE.CanvasTexture(c); FROST.colorSpace = THREE.SRGBColorSpace; return FROST;
+}
+
 export function getLanternMat() { if (!lanternMat) lanternMat = new THREE.MeshLambertMaterial({ color: 0xffe0a0, emissive: 0xffa040, emissiveIntensity: 0.4 }); return lanternMat; }
 
 const swirlMats = [];
@@ -253,25 +274,34 @@ export function buildProp(p, y, ctx) {
       gb.box('wood', -0.11, 0, -0.11, 0.11, 0.95, 0.11, 1); gb.box('wood', -0.5, 0.6, -0.04, 0.5, 0.7, 0.04, 1); gb.box('wood', -0.04, 0.6, -0.5, 0.04, 0.7, 0.5, 1);
       gbMeshes(gb, g); break;
     }
-    case 'furniture': { // any drawn indoor piece, named by `art`; `lift` raises it off the floor: `rest` for a thing standing on a mantel or a sill, `wall` for a thing hung on the north wall
-      const art = drawnFlora(p.art, p.variant || 0), lift = p.lift || 0; let sp = null;
+    case 'furniture': { // any drawn indoor piece, named by `art`; `lift` raises it off the floor: `rest` for a thing standing on a mantel or a sill, `wall` for a thing hung on the north wall, `shelf` for one that is itself a shelf on that wall
+      const art = drawnFlora(p.art, p.variant || 0); let lift = p.lift || 0, sp = null;
+      if (p.lie) { // low things lying on the table named by `on`: flat on its top, wherever that picture puts it
+        const under = drawnFlora(p.on); lift = under && RELIEF[p.on] ? reliefSize(under, RELIEF[p.on]).rise + 0.012 : 0.76;
+        if (art) { sp = flatProp(art, lift); g.add(sp); }
+        break;
+      }
       if (!art) { // not drawn yet: a plain box, sized (and surfaced) by `box`, or a few of them: [width, height, depth, surface, up, forward]
         for (const [bw, bh, bd, mat = 'wood', up = 0, fwd = 0] of Array.isArray(p.box?.[0]) ? p.box : [p.box || [0.8, 0.9, 0.6]]) gb.box(mat, -bw / 2, lift + up, fwd - bd / 2, bw / 2, lift + up + bh, fwd + bd / 2, 1);
         gbMeshes(gb, g);
       }
       else {
-        const fold = !lift && p.flat !== true && RELIEF[p.art]; // a piece on the floor is given its depth (relief.js); one on a shelf or a wall stays a card
-        sp = fold ? reliefProp(art, fold) : spriteProp(art, { y: lift }); g.add(sp);
+        const fold = (!lift || p.shelf) && p.flat !== true && RELIEF[p.art]; // a piece on the floor is given its depth (relief.js); one on a shelf or a wall stays a card
+        sp = fold ? reliefProp(art, fold, { y: lift }) : spriteProp(art, { y: lift }); g.add(sp);
+        if (fold && lift) { // a shelf on the north wall (the window and its sill): its back is on the plaster, and the wall under it is in its shadow
+          const size = reliefSize(art, fold), sh = contactShadow(size.W + 0.1, 0.36, 0.45);
+          sp.position.z = size.depth / 2 + 0.02; sh.rotation.x = Math.PI / 2; sh.position.set(0, lift - 0.1, 0.012); g.add(sh);
+        }
         if (p.wall) { // hung on the north wall: upright, a finger off the plaster, with its shadow on the wall behind it
           sp.rotation.x = 0; sp.position.z = 0.035;
           const sh = new THREE.Mesh(sp.geometry, new THREE.MeshBasicMaterial({ map: sp.material.map, color: 0x000000, transparent: true, opacity: 0.36, alphaTest: 0.15, depthWrite: false }));
           sh.position.set(0.04, lift - 0.05, 0.012); g.add(sh);
         }
-        if (p.rest) { const w = art.width / (art.ppu || SPRITE_PPU), sh = contactShadow(w + 0.12, 0.17, 0.5); sh.position.y = lift + 0.004; g.add(sh); } // standing on a shelf or a sill: the soft shadow under it
+        if (p.rest) { const w = art.width / (art.ppu || SPRITE_PPU), sh = contactShadow(w + 0.12, p.restD || 0.17, 0.5); sh.position.y = lift + 0.004; g.add(sh); } // standing on a shelf or a sill: the soft shadow under it, `restD` deep
         if (p.tint) sp.material.color.set(p.tint); // darkened: a cold hearth, a chair left out in the rain
         if (p.scale) sp.scale.setScalar(p.scale);
         // the soft shadow under anything that stands on the floor
-        if (fold) { const size = reliefSize(art, fold), k = p.scale || 1; g.add(contactShadow((size.W * (1 - (fold.inset || 0) * 2) + 0.3) * k, (size.depth + 0.35) * k)); }
+        if (fold && !lift) { const size = reliefSize(art, fold), k = p.scale || 1; g.add(contactShadow((size.W * (1 - (fold.inset || 0) * 2) + 0.3) * k, (size.depth + 0.35) * k)); }
         else if (!lift && p.shade !== false) { const w = art.width / (art.ppu || SPRITE_PPU) * (p.scale || 1); g.add(contactShadow(w * 0.9 + 0.2, Math.min(0.7, w * 0.4) + 0.2, 0.38)); }
       }
       if (p.light) { const light = new THREE.PointLight(p.light, 0, 10, 1.6); light.position.set(p.lightAt?.[0] ?? 0, p.lightAt?.[1] ?? 1.8, p.lightAt?.[2] ?? 0.3); light.userData.power = p.lightI ?? 1; light.userData.reach = p.lightR ?? 10; light.userData.decay = p.lightD ?? 1.6; g.add(light); ctx.lamp(light); } // lit like a street lamp after dark; `lightI` scales it, `lightR` is how far it reaches and `lightD` how fast it falls away
@@ -294,13 +324,20 @@ export function buildProp(p, y, ctx) {
       const art = drawnFlora(p.art); let map; try { map = art ? spriteTexture(art) : tex(p.art); } catch { break; } // neither drawn nor generated: leave it out
       const rug = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.d).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
       rug.position.y = 0.02; rug.receiveShadow = true; g.add(rug);
+      if (art && !p.sunk) { // a drawn rug has some thickness: the dark line it throws on the boards along its near and right-hand edges
+        const sh = new THREE.Mesh(rug.geometry, new THREE.MeshBasicMaterial({ map, color: 0x000000, transparent: true, opacity: 0.34, alphaTest: 0.15, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        sh.position.set(0.045, 0.012, 0.06); g.add(sh);
+      }
       if (p.sunk) { const gap = new THREE.Mesh(new THREE.PlaneGeometry(p.w + 0.07, p.d + 0.07).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x120c08, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); gap.position.y = 0.012; g.add(gap); } // a hatch let into the boards: the dark gap round it
       break;
     }
-    case 'hanging': { // a woven hanging flat on the north wall, its foot `lift` above the floor, drawn from `art` as a rug is
-      const art = drawnFlora(p.art), map = art ? spriteTexture(art) : tex(p.art), w = p.w || 0.85, h = p.h || w * map.image.height / map.image.width;
-      const hang = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide }));
-      hang.position.set(0, (p.lift || 1.2) + h / 2, 0.03); g.add(hang);
+    case 'hanging': { // a woven hanging on the north wall, its foot `lift` above the floor, drawn from `art` as a rug is; it hangs a finger off the plaster and throws its shadow on it
+      const art = drawnFlora(p.art), map = art ? spriteTexture(art) : tex(p.art), w = p.w || (art ? art.width / (art.ppu || SPRITE_PPU) : 0.85), h = p.h || w * map.image.height / map.image.width;
+      const geo = new THREE.PlaneGeometry(w, h), cy = (p.lift || 1.2) + h / 2;
+      const hang = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide }));
+      hang.position.set(0, cy, 0.045); g.add(hang);
+      const sh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, color: 0x000000, transparent: true, opacity: 0.36, alphaTest: 0.15, depthWrite: false }));
+      sh.position.set(0.05, cy - 0.06, 0.014); g.add(sh);
       break;
     }
     case 'wallbanner': { // a banner hung flat on the north wall
@@ -334,6 +371,50 @@ export function buildProp(p, y, ctx) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 11), new THREE.MeshBasicMaterial({ map: shaftTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.16, side: THREE.DoubleSide, fog: false }));
       m.position.set(1.8, 4.2, -1.5); m.rotation.set(-0.15, 0.25, 0.42); g.add(m);
       ctx.shaft(m.material);
+      break;
+    }
+    // ---- Chapter 2 (CHAPTER2_PLAN.md §7)
+    case 'coldspot': { // a patch of frost in the open: soft-edged, speckled, lit like the ground under it, with a few cold motes
+      const r = p.r || 1.1, mat = new THREE.MeshLambertMaterial({ map: frostTex(), color: 0xe4f0ff, emissive: 0x1a2838, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      const disc = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.3, r * 2.3).rotateX(-Math.PI / 2), mat); disc.rotation.y = (p.x * 7.3) % 6.28; disc.position.y = 0.03; disc.renderOrder = 2; g.add(disc);
+      ctx.anim((t) => { mat.opacity = 0.78 + Math.sin(t * 0.9 + p.x) * 0.1; });
+      ctx.emitter({ kind: 'spark', x: p.x, y: y + 0.1, z: p.z, rate: 0.7, spread: r * 0.6 });
+      break;
+    }
+    case 'pit': { // the Festival Grounds gone down in one piece, and the inner rift turning over the hole
+      const rx = p.rx || 3.6, rz = p.rz || 1.7;
+      // The throat: black at the middle, earth-brown at the edge, so it reads as going down rather than painted on.
+      const c = document.createElement('canvas'); c.width = c.height = 64; const cx = c.getContext('2d'), gr = cx.createRadialGradient(32, 30, 2, 32, 32, 32);
+      gr.addColorStop(0, '#020103'); gr.addColorStop(0.55, '#0a0610'); gr.addColorStop(0.82, '#2a1c16'); gr.addColorStop(1, '#4a3628'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tx, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+      hole.scale.set(rx, 1, rz); hole.position.y = 0.03; g.add(hole);
+      // The far wall of the drop, seen over the near lip: a half-cylinder of earth going down into the dark.
+      const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.7, 1, 28, 1, true, Math.PI * 0.5, Math.PI), new THREE.MeshLambertMaterial({ color: 0x3a2a20, side: THREE.BackSide }));
+      wall.scale.set(rx * 0.97, 0.9, rz * 0.97); wall.position.y = -0.4; g.add(wall);
+      // The broken edge: slabs of the old paving tipped toward the hole, and loose stone, so the rim stands up.
+      const slab = new THREE.MeshLambertMaterial({ color: 0x9a8a78 }), rock = new THREE.MeshLambertMaterial({ color: 0x6a5a50 });
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2 + Math.sin(i * 7.3) * 0.08, ex = Math.cos(a) * rx, ez = Math.sin(a) * rz;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.55 + (i % 3) * 0.15, 0.12, 0.4), i % 4 === 3 ? rock : slab);
+        m.position.set(ex * 1.02, 0.06 + (i % 2) * 0.04, ez * 1.02); m.rotation.y = -a; m.rotation.z = (i % 2 ? 1 : -1) * 0.12; m.rotation.x = 0.35 * Math.sign(ez || 1); g.add(m);
+        if (i % 3 === 0) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16 + (i % 5) * 0.03), rock); r.position.set(ex * 1.15, 0.12, ez * 1.15); r.rotation.set(i, i * 2, 0); g.add(r); }
+      }
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(1.7, 36), swirlMaterial(0xc040ff, 0x2a0840, 1.3)); disc.position.y = 3.2; g.add(disc);
+      ctx.anim((t) => { disc.rotation.z = -t * 0.25; disc.scale.setScalar(1 + Math.sin(t * 0.7) * 0.05); });
+      ctx.light(new THREE.PointLight(0xb050ff, 9, 10, 1.6), g, 3.0);
+      ctx.emitter({ kind: 'chaos', x: p.x, y: y + 0.2, z: p.z, rate: 6, spread: rx * 0.7 });
+      break;
+    }
+    case 'chalk': { // a chalk circle on the boards, with marks round it (Thessaly's tower)
+      const r = p.r || 1.2, mat = new THREE.MeshBasicMaterial({ color: 0xece6da, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.94, r, 48, 1, 0.5, Math.PI * 2 - 0.9).rotateX(-Math.PI / 2), mat); ring.position.y = 0.02; g.add(ring); // one side scuffed out
+      const inner = new THREE.Mesh(new THREE.RingGeometry(r * 0.62, r * 0.66, 40).rotateX(-Math.PI / 2), mat); inner.position.y = 0.02; g.add(inner);
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, m = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.05).rotateX(-Math.PI / 2), mat); m.position.set(Math.cos(a) * r * 0.8, 0.021, Math.sin(a) * r * 0.8); m.rotation.y = -a; g.add(m); }
+      break;
+    }
+    case 'light': { // a light and nothing else: a fire's glow, a coloured window (staged scenes)
+      const l = new THREE.PointLight(p.color ?? 0xffb060, p.i ?? 2, p.reach ?? 8, 1.4); l.position.set(0, p.lift ?? 1.2, 0.2); g.add(l);
       break;
     }
     case 'crystal': {

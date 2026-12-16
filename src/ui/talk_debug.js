@@ -4,6 +4,7 @@ import { G } from '../core/state.js';
 import { Talk, talkId } from '../systems/talk.js';
 import { talkSave } from '../systems/memory.js';
 import { MOODS } from '../systems/talk_schema.js';
+import { Life } from '../systems/life.js';
 
 let root = null, target = null;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -48,8 +49,9 @@ function render() {
   const x = Talk.explain(target), f = x.facts;
   const picked = { main: x.next.main?.line.id, greet: x.next.greet?.line.id, bark: x.next.bark?.line.id };
   let h = `<h2>${esc(target)}</h2><div class="dim">day ${f['time.dayCount']} · ${f['time.weekday']} ${f['time.season']} ${f['time.day']} · ${f['time.hour']}:00 · ${f['time.weather']}</div>`;
-  h += `<div>mood <b>${esc(x.mood)}</b> · hearts <b>${f['npc.hearts']}</b> · away ${val(f['npc.awayDays'])} · talked today ${f['npc.saidToday'] ? 'yes' : 'no'} · beat <b>${esc(x.beat ?? '—')}</b>${x.hasMore ? ' · has more' : ''}</div>`;
-  h += `<div style="margin-top:6px"><button data-a="day">+1 day</button><button data-a="mood">Roll mood</button><button data-a="forget">Forget said lines</button><button data-a="refresh">Refresh</button></div>`;
+  const lw = Life.weights(target);
+  h += `<div>mood <b>${esc(x.mood)}</b> <span style="opacity:.6">(${MOODS.map((m) => m + ' ' + lw[m]).join(', ')})</span> · hearts <b>${f['npc.hearts']}</b> · away ${val(f['npc.awayDays'])} · talked today ${f['npc.saidToday'] ? 'yes' : 'no'} · beat <b>${esc(x.beat ?? '—')}</b>${x.hasMore ? ' · has more' : ''}</div>`;
+  h += `<div style="margin-top:6px"><button data-a="day">+1 day</button><button data-a="mood">Next mood</button><button data-a="forget">Forget said lines</button><button data-a="refresh">Refresh</button></div>`;
   h += `<h3>Next picks</h3><table>
     <tr><td>main</td><td>${x.next.main ? `<b>${esc(x.next.main.line.id)}</b> <span class="dim">(${x.next.main.group})</span> ${esc(short(x.next.main.line.say ?? '(scene)'))}` : '<span class="dim">nothing</span>'}</td></tr>
     <tr><td>greet</td><td>${x.next.greet ? `<b>${esc(x.next.greet.line.id)}</b> ${esc(short(x.next.greet.line.say))}` : '<span class="dim">none (skipped)</span>'}</td></tr>
@@ -73,7 +75,7 @@ function render() {
 function act(a, beat) {
   const t = talkSave();
   if (a === 'day') G.game.newDay();
-  else if (a === 'mood') t.mood[target] = MOODS[Math.floor(Math.random() * MOODS.length)];
+  else if (a === 'mood') t.mood[target] = MOODS[(MOODS.indexOf(t.mood[target] || 'fine') + 1) % MOODS.length]; // step through the four
   else if (a === 'forget') { for (const k of Object.keys(t.said)) if (k.startsWith(target + '_')) delete t.said[k]; }
   else if (a.startsWith('beat_')) {
     const b = (t.beats[target] ||= {});

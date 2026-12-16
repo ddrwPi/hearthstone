@@ -35,9 +35,19 @@ export class Enemy extends Actor {
     this.bar.position.y = this.h + 0.3; this.bar.rotation.x = -0.6; this.bar.renderOrder = 20; this.group.add(this.bar);
   }
 
-  hurt(dmg, dx, dz, knock) {
+  // flinch: false for fire that keeps burning (combat.js burnEnemy): it hurts without staggering or a moment of invulnerability.
+  hurt(dmg, dx, dz, knock, { flinch = true } = {}) {
     if (this.dead) return;
-    this.hp -= dmg; this.flash(0xffffff, 0.1); this.invuln = 0.08;
+    this.hp -= dmg;
+    if (!flinch) {
+      this.flash(0xff9a40, 0.06);
+      if (this.cfg.training) { this.hp = this.maxHp; return; }
+      this.bar.visible = !this.cfg.boss; this.barFg.scale.x = Math.max(0, this.hp / this.maxHp);
+      if (this.state === 'idle') this.state = 'chase';
+      if (this.hp <= 0) this.die();
+      return;
+    }
+    this.flash(0xffffff, 0.1); this.invuln = 0.08;
     if (this.cfg.training) { this.hp = this.maxHp; this.squash = 0.8; return; }
     if (!this.cfg.boss) { this.kv.set(dx * knock, dz * knock); if (this.state !== 'attack') { this.state = 'hurt'; this.stateT = 0; } }
     else this.kv.set(dx * knock * 0.15, dz * knock * 0.15);

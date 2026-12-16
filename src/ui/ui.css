@@ -45,6 +45,10 @@ button { font-family: inherit; }
 .bar.hp > i { background: linear-gradient(180deg, #ff8a96, var(--hp) 50%, #a83448); }
 .bar.rp > i { background: linear-gradient(180deg, #9ad0ff, var(--rp) 50%, #2f6aa8); }
 .bar.xp { height: 4px; margin-top: 6px; } .bar.xp > i { background: var(--xp); }
+/* Kindle (systems/kindle.js), in the colour of the Calling you wear (--kc, set on the HUD) */
+.bar.kd { height: 4px; margin-top: 4px; transition: box-shadow .3s, border-color .3s; } .bar.kd > i { background: var(--kc, #ff8a2a); transition: transform .12s; }
+.bar.kd.full { border-color: var(--kc, #ff8a2a); box-shadow: 0 0 8px var(--kc, #ff8a2a); } .bar.kd.full > i { animation: kdpulse .8s ease-in-out infinite; }
+@keyframes kdpulse { 50% { filter: brightness(1.7); } }
 .bar > span { position: absolute; right: 5px; top: -2px; font: 600 11px var(--tech); letter-spacing: .04em; text-shadow: 0 1px 2px #000; }
 .bar > b { position: absolute; left: 5px; top: -2px; font: 700 11px var(--tech); text-shadow: 0 1px 2px #000; opacity: .85; }
 .hud-bars { width: 210px; }
@@ -74,6 +78,10 @@ button { font-family: inherit; }
 .act .cd { position: absolute; inset: 0; background: rgba(0,0,0,.65); transform-origin: bottom; }
 .act .nm { position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%); font: 600 10px var(--tech); color: var(--ink-dim); white-space: nowrap; letter-spacing: .05em; }
 .act.dim .ico { opacity: .35; }
+.act.sig { display: none; } .act.sig.on { display: flex; border-color: var(--kc, #ff8a2a); animation: sigpulse 1s ease-in-out infinite; }
+.act.sig .ico { color: #ffe0b0; text-shadow: 0 0 10px var(--kc, #ff8a2a); }
+.hud-actions.kindled .act:nth-child(1), .hud-actions.kindled .act:nth-child(2) { box-shadow: 0 0 12px color-mix(in srgb, var(--kc, #ff8a2a) 60%, transparent); }
+@keyframes sigpulse { 50% { box-shadow: 0 0 18px var(--kc, #ff8a2a); } }
 .hud-help { position: absolute; left: 18px; bottom: 14px; font: 600 12px var(--tech); color: rgba(243,234,214,.6); letter-spacing: .04em; text-shadow: 0 1px 2px #000; }
 .hud-help b { color: var(--gold-hi); font-weight: 700; padding: 0 3px; border: 1px solid rgba(217,181,106,.4); border-radius: 2px; margin-right: 3px; font-size: 11px; }
 
@@ -88,10 +96,18 @@ button { font-family: inherit; }
 .bossbar .bar > i { background: linear-gradient(180deg, #ff8ad0, #c0309a 55%, #6a1050); }
 
 /* ---------- Floating text ---------- */
+/* Speech over people's heads: barks and overheard exchanges (systems/voices.js). Under the dialogue box. */
+.says { position: absolute; inset: 0; pointer-events: none; }
+.say { position: absolute; transform: translate(-50%, -100%); max-width: 230px; width: max-content; padding: 5px 10px 6px; border-radius: 9px;
+  background: rgba(16, 20, 34, 0.82); border: 1px solid rgba(217, 181, 106, 0.55); color: var(--ink); font: italic 15px/1.25 var(--serif);
+  text-align: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); opacity: 0; }
+.say::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 9px; height: 9px; margin-left: -5px; transform: rotate(45deg);
+  background: rgba(16, 20, 34, 0.82); border-right: 1px solid rgba(217, 181, 106, 0.55); border-bottom: 1px solid rgba(217, 181, 106, 0.55); }
 .dmg { position: absolute; font: 700 22px var(--tech); color: #fff; text-shadow: 0 2px 0 #301010, 0 0 6px rgba(0,0,0,.8); transform: translate(-50%, -50%); white-space: nowrap; }
 .dmg.crit { font-size: 30px; color: #ffd860; } .dmg.crit::after { content: '!'; }
 .dmg.player { color: #ff7080; } .dmg.heal { color: #8affb4; } .dmg.heal::before { content: '+'; }
 .dmg.gold { color: var(--gold-hi); font-size: 17px; }
+.dmg.burn { color: #ffb060; font-size: 15px; }
 
 .toasts { position: absolute; right: 18px; top: 126px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .toast { --tc: var(--gold); padding: 6px 14px 6px 12px; background: rgba(14, 16, 28, .88); border: 1px solid rgba(201, 164, 92, .28); border-radius: 2px; font-size: 15px; animation: tin .3s ease-out; max-width: 380px; }
@@ -332,6 +348,7 @@ html.touch {
 .touch .hud-lv { font-size: 11px; }
 .touch .hud .bar { height: 10px; margin-top: 3px; }
 .touch .hud .bar.xp { height: 3px; margin-top: 4px; }
+.touch .hud .bar.kd { height: 3px; margin-top: 3px; }
 .touch .hud .bar > span, .touch .hud .bar > b { font-size: 9px; top: -2px; }
 .touch .hud-clock { right: calc(var(--sr) + 50px); top: var(--st); min-width: 0; padding: 4px 10px 5px; display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: baseline; }
 .touch .hud-clock .date { grid-column: 1 / -1; font-size: 10px; }
@@ -353,6 +370,8 @@ html.touch {
 .touch .sys { font-size: 13px; padding: 5px 14px; } .touch .sys::before { font-size: 8px; }
 .touch .banner .t { font-size: min(54px, 6vw, 12vh); } .touch .banner .s { font-size: 15px; }
 .touch .mapname .t { font-size: min(34px, 5vw, 9vh); }
+.touch .say { font-size: 12px; max-width: 180px; padding: 3px 8px 4px; }
+.touch .dmg.burn { font-size: 12px; }
 .touch .dmg { font-size: 18px; } .touch .dmg.crit { font-size: 24px; } .touch .dmg.gold { font-size: 14px; }
 .touch .prompt { padding: 6px 12px; font-size: 13px; } .touch .prompt .k { display: none; }
 .touch .prompt .l { font-size: 12px; }
@@ -387,6 +406,7 @@ html.touch {
 .touch .hud-actions .act { width: 54px; height: 54px; }
 .touch .hud-actions .act:nth-child(1) { right: calc(var(--ax) + 79px); bottom: calc(var(--ay) + 79px); }
 .touch .hud-actions .act:nth-child(2) { right: calc(var(--ax) + 11px); bottom: calc(var(--ay) + 107px); }
+.touch .hud-actions .act.sig { width: 46px; height: 46px; right: calc(var(--ax) + 74px); bottom: calc(var(--ay) + 152px); }
 .touch .hud-actions .act:nth-child(3) { width: 46px; height: 46px; right: calc(var(--ax) + 174px); bottom: calc(var(--ay) + 13px); }
 .touch .hud-actions .act .key, .touch .hud-actions .act .nm { display: none; }
 .touch .hud-actions .act .ico { width: 28px; height: 28px; font-size: 22px; text-shadow: 0 1px 2px #000; } .touch .hud-actions .act .ico img { width: 26px; height: 26px; }
@@ -485,3 +505,20 @@ html.touch {
 @media (orientation: portrait) { .touch .row .price { width: 56px; } }
 /* Sideways in a browser with its bars showing, there is not the height for five choices in a column. */
 @media (orientation: landscape) and (max-height: 380px) { .touch .choices { display: grid; grid-template-columns: auto auto; justify-content: end; } .touch .choice { min-width: 200px; } }
+
+/* The Calling tab (ui/menu.js tabCalling) */
+.calling-head { display: flex; gap: 14px; align-items: center; }
+.calling-head .cg { font-size: 34px; text-shadow: 0 0 14px currentColor; }
+.calling-head .ct { font: 600 14px var(--tech); color: var(--ink-dim); margin-left: 6px; letter-spacing: .04em; }
+.calling-rank { margin: 4px 0 6px; } .calling-rank .cr b { font: 700 20px var(--tech); } .calling-rank .cr span { font: 600 13px var(--tech); color: var(--ink-dim); margin-left: 6px; }
+.calling-rank .bar.xp { height: 6px; max-width: 420px; margin: 4px 0 6px; }
+.forks { display: grid; gap: 6px; margin: 2px 0 12px 48px; }
+.fork-tier { display: grid; grid-template-columns: 22px 1fr 1fr; gap: 6px; }
+.fork-tier .fl { font: 700 12px var(--tech); color: var(--ink-faint); align-self: center; }
+.fork { text-align: left; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); color: var(--ink-dim); padding: 6px 9px; font: 13px var(--serif); cursor: default; }
+.fork b { display: block; color: var(--ink); font: 600 14px var(--tech); letter-spacing: .03em; }
+.fork.can { cursor: pointer; border-color: rgba(246,222,160,.45); } .fork.can:hover { background: rgba(217,181,106,.15); }
+.fork.on { border-color: var(--gold-hi); background: rgba(217,181,106,.22); color: var(--ink); }
+.fork:disabled { opacity: .42; }
+.row.dimrow { opacity: .5; }
+.touch .forks { margin-left: 0; } .touch .fork { padding: 5px 7px; font-size: 12px; } .touch .fork b { font-size: 13px; }

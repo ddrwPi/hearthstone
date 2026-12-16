@@ -124,7 +124,8 @@ const GEN = {
     for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) b.set(x, y, shade((x + y) % 8 === 0 || (x - y + 64) % 8 === 0 ? '#a83a36' : '#8e2c2c', 0.94 + r() * 0.1));
     return toTexture(b, { units: 1 });
   },
-  // Room styles for the house (data/rooms.js). All four surfaces are stand-ins until step 8 draws them.
+  // Room styles for the house (data/rooms.js). All four surfaces have drawn versions (art-src/tex_floor_pale.png and
+  // the like, through tools/process_texture.py); these are the fallbacks.
   floor_pale() { return boards(51, ['#cbb994', '#c4b18c', '#d1c09d', '#c8b590'], 0.74); },
   floor_oak() { return boards(52, ['#6e4a2c', '#664427', '#765031', '#613f25'], 0.55); },
   wall_white() { // limewash over rough plaster, brushed on, with a plain board along the foot of the wall

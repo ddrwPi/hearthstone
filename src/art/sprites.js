@@ -1,5 +1,5 @@
 // Procedural pixel sprites: flora, props, monsters, effects and item icons.
-import { PixelBuffer, rng, hex, shade, mix, noise2 } from './pixel.js';
+import { PixelBuffer, rng, hex, shade, noise2 } from './pixel.js';
 import { FLORA_SHEETS } from './flora_sheets.js';
 
 // Drawn flora: public/sprites/flora/<kind>_<n>.png, listed (with their measured shapes) in flora_sheets.js by
@@ -265,34 +265,11 @@ export function monsterSheet(kind) {
 }
 
 // ---------- Effects & UI sprites ----------
-export function slashSprite() {
-  return memo('slash', () => {
-    const s = 48, b = new PixelBuffer(s, s);
-    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-      const dx = x - s / 2, dy = y - s / 2, d = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx);
-      if (a < -Math.PI * 0.95 || a > Math.PI * 0.1) continue;
-      const t = (a + Math.PI * 0.95) / (Math.PI * 1.05);
-      const inner = 14 + (1 - t) * 6, outer = 22;
-      if (d > inner && d < outer) b.set(x, y, d > outer - 2.5 ? '#ffffff' : mix('#60e0ff', '#ffffff', t), Math.round(255 * Math.min(1, t * 1.6)));
-    }
-    return b.toCanvas();
-  });
-}
-
 export function shadowBlob() {
   return memo('blob', () => {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     const grd = g.createRadialGradient(32, 32, 2, 32, 32, 31); grd.addColorStop(0, 'rgba(0,0,0,0.55)'); grd.addColorStop(0.6, 'rgba(0,0,0,0.3)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = grd; g.fillRect(0, 0, 64, 64); return c;
-  });
-}
-
-export function glowSprite(color = '#ffffff') {
-  return memo('glow:' + color, () => {
-    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
-    const col = hex(color);
-    const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16); grd.addColorStop(0, `rgba(${col},1)`); grd.addColorStop(0.35, `rgba(${col},0.5)`); grd.addColorStop(1, `rgba(${col},0)`);
-    g.fillStyle = grd; g.fillRect(0, 0, 32, 32); return c;
   });
 }
 

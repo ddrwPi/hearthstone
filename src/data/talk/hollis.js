@@ -7,6 +7,7 @@
 export default {
   id: 'hollis',
   gossipDelay: 3, // days before news reaches them (TALK_SYSTEM.md §9)
+  temper: { bright: 1, fine: 6, low: 2, busy: 2 }, // the morning mood's leanings (systems/life.js, TALK_SYSTEM.md §9)
 
   beats: [
     { id: 'hollis_sword_club', gate: { 'npc.talks': '>=1' },
@@ -19,7 +20,7 @@ export default {
       more: ["They don't really get taller at night. They just feel it. You'll see.",
         "I don't go in after dark. Not any more. It's the knees. Mostly the knees."],
       bark: "Home before the trees get tall." },
-    { id: 'hollis_rift', opens: { flag: 'warden_defeated', days: 1 }, closes: { days: 4 },
+    { id: 'hollis_rift', size: 3, feel: 'bright', opens: { flag: 'warden_defeated', days: 1 }, closes: { days: 4 },
       say: "Rift's closed! I put down the trunk I was carrying and just stood there. Mira's trunk. She was very patient.",
       more: ["I was in a rift once, a long time ago. Somebody carried me out. I'm told I was very heavy.",
         "You go in, you come out. Lovely day for not being eaten, eh?"],
@@ -41,6 +42,18 @@ export default {
       more: ["I owe that man my life and he won't let me buy him a drink. Won't even let me say thank you. Tried it once. He walked into a door.",
         "I'll keep asking. One day he'll say yes, and I'll be so surprised I'll spill it."],
       bark: "One day he'll say yes." },
+    // ---- Chapter 2: the High Assessor's trunks, the order, the tavern shut
+    { id: 'hollis_ch2_trunks', opens: { flag: 'reassayed', days: 0 }, closes: { days: 2 }, when: { 'story.chapter': '>=2' },
+      say: "Carried the High Assessor's trunks up from the coach. Six. All ledgers. I've carried cows lighter. Once. Long story.",
+      more: ["She tipped me the exact rate, to the copper. Nobody's ever tipped me the exact rate. Felt very fair, and very small.",
+        "Percy offered to take one end of a trunk. I let him. Then I carried the trunk, and a bit of Percy."],
+      missed: "Those six trunks off the coach? The High Assessor's. All ledgers. I've carried lighter cows. My back's still telling me about it.",
+      bark: "Six trunks. All ledgers." },
+    { id: 'hollis_ch2_rope', gate: { 'quest.q2_cold': 'done', 'flag.ch3_done': '!' },
+      say: "They've shut the tavern. My corner table, back to the wall, eyes on the door. Ten years. ...I'll sit on the bench by the rope instead. Back to the rope. Eyes on the hole.",
+      more: ["The High Assessor asked me to set the post for her order. I did. Didn't like it. Set it straight, though. If you're going to do a thing.",
+        "Garrick says I can sit by his forge on Hearth-day. He said it like he was telling me off. That's how Garrick says nice things."],
+      bark: "Back to the rope." },
   ],
 
   react: [
@@ -63,6 +76,8 @@ export default {
     // Supper at the house (systems/supper.js): the town hears who came.
     { id: 'hollis_react_supper', when: { 'npc.knows.supper': 'heard' }, cooldown: 10,
       say: "Heard you had folk round to supper. That house wants noise in it. If you ever need chairs carrying, I've a cart." },
+    { id: 'hollis_react_bram', when: { 'npc.knows.bram': ['saw', 'heard'] }, once: true,
+      say: "Never knew Bram Oakes. Carried a lot of trunks past his empty house, though. Anything that house wants carrying now, it's free." },
   ],
 
   situational: [
@@ -70,12 +85,18 @@ export default {
       say: "Root-day! Bathhouse with the old boys this afternoon. Tobin sings. I sing louder, so nobody hears Tobin." },
     { id: 'hollis_hearthday', when: { 'time.weekday': 'Hearth' },
       say: "Hearth-day. Corner table at the tavern tonight, back to the wall, eyes on the door. Old habit. Good ale." },
-    { id: 'hollis_morning', when: { 'time.hour': '<12' },
+    { id: 'hollis_morning', when: { 'time.hour': '<12', 'time.weekday': '!=Sun' },
       say: "Trunks till noon. The Bureau's got more boxes than Ascendants." },
     { id: 'hollis_fixing', when: { 'time.hour': '>=12' },
       say: "Got anything broken? This time of day I'm fixing, not carrying. Chairs, carts, hinges. Not hearts. I'm a porter, not a poet." },
     { id: 'hollis_cloud', when: { 'time.weather': 'cloud' }, say: "Cloudy. Knee says no rain, though. Knee's usually right." },
     { id: 'hollis_hurt', when: { 'you.hpPct': '<0.35' }, say: "You're limping. I know a limp. Go and see Lio, and tell her Hollis sent you. She'll fuss less. She won't." },
+    { id: 'hollis_ch2_hearthday', when: { 'quest.q2_cold': 'done', 'flag.ch3_done': '!', 'time.weekday': 'Hearth' },
+      say: "Hearth-day, and the tavern's roped off. I'll find a wall to put my back to. There's always a wall." },
+    { id: 'hollis_ch2_knee', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
+      say: "Knee never clicked. Cold came anyway. First time it's ever been wrong. I'm taking it personally." },
+    { id: 'hollis_ch2_ledgers', when: { 'story.chapter': '>=2', 'flag.reassayed': true, 'flag.ch2_done': '!', 'time.hour': '<12' },
+      say: "Ledgers for the High Assessor every morning. Up the stairs, down the stairs. She reads them at the top. I'm getting very strong." },
   ],
 
   greet: [
@@ -84,6 +105,14 @@ export default {
     { id: 'hollis_greet_away', when: { 'npc.awayDays': '>=5' }, say: "There you are! Thought you'd been eaten. Glad you weren't. Lovely day for it." },
     { id: 'hollis_greet_again_1', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back again! Something need carrying? Something need fixing?" },
     { id: 'hollis_greet_again_2', when: { 'npc.saidToday': true }, cooldown: 2, say: "Twice in a day! Careful. People will say we're friends." },
+    { id: 'hollis_greet_ch2_cold', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!', 'time.hour': '<10' }, say: "Morning! Lovely day for not being frozen. Nearly lovely. Lovely-ish." },
+    // Today's mood (TALK_SYSTEM.md §9). Weight 0.5 lets the first, away and "again" greetings win when they apply.
+    { id: 'hollis_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "Lovely day for not being eaten! Lovelier than usual. I've checked." },
+    { id: 'hollis_greet_bright_2', mood: 'bright', weight: 0.5, cooldown: 3, say: "There you are! Everything I've fixed today has stayed fixed. Mark it down somewhere." },
+    { id: 'hollis_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Hello. Day's not quite lovely. I'm not quite eaten, either. Call it even." },
+    { id: 'hollis_greet_low_2', mood: 'low', weight: 0.5, cooldown: 3, say: "Ah. You. Good. I could do with a face that isn't a trunk." },
+    { id: 'hollis_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Mind your toes! Talk on the move. Trunks don't carry themselves. I've asked." },
+    { id: 'hollis_greet_busy_2', mood: 'busy', weight: 0.5, cooldown: 3, say: "Hold that end— no, I've got it. Go on. I'm a good listener with a hammer in my hand." },
   ],
 
   smalltalk: [
@@ -93,6 +122,11 @@ export default {
     { id: 'hollis_chat_soakers', say: "Root-days I soak with the old boys at the bathhouse. Tobin, Marten, Sully. I'm the young one. I'm fifty." },
     { id: 'hollis_chat_knee', say: "My knee clicks before rain. Lio says it isn't a real forecast. It's never once been wrong." },
     { id: 'hollis_chat_day', say: "Mornings it's Bureau trunks. Afternoons it's this end of the plaza, fixing whatever folk bring me. Evenings it's my feet up." },
+    { id: 'hollis_ch2_club', when: { 'story.chapter': '>=2', 'quest.q2_lessons': ['active', 'done'] }, say: "The Commander asked if I'd join Ember-day drills. At fifty. I said I'm in a club already. She asked which club. I said it's private." },
+    { id: 'hollis_ch2_sir', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "Percy asked me to call him “Ascendant Lyle”. I said I'd call him whatever he liked. He liked “sir”. I'm calling him Percy." },
+    { id: 'hollis_ch2_tower', when: { 'flag.ch2_done': true }, say: "Somebody lived in the Enchanter's Tower ten years and I never once carried her a trunk. Who carried her trunks? It's bothering me." },
+    { id: 'hollis_low_1', mood: 'low', say: "Fixed a chair today. Sat in it to test it. Sat there an hour. Chair was fine.",
+      more: ["Some days you just need a sit. Don't tell Kit. He'll steal the chair."] },
   ],
 
   about: {
@@ -101,6 +135,9 @@ export default {
     wren: [{ id: 'hollis_about_wren', say: "Wren knew I'd hurt my back before I did. She'd heard it from Nell, who'd heard me say “oof”." }],
     pell: [{ id: 'hollis_about_pell', say: "Pell drew me. Made me look like a hero. It's pinned up in the porter's shed. Don't tell them." }],
     mira: [{ id: 'hollis_about_mira', say: "Mira gives me the light trunks and says the heavy ones are “lost”. Then she carries them up herself, after hours." }],
+    percy: [{ id: 'hollis_about_percy', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "That lad's frightened of horses and won't say so. Same as me and the wood after dark. We should start a club. I'm in a lot of clubs." }],
+    lisle: [{ id: 'hollis_about_lisle', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "Asked me how many stairs up to her desk. I didn't know. She did. Fair's fair. Can't fault her. I've tried." }],
+    calloway: [{ id: 'hollis_about_calloway', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "A proper officer. Looks at you while you're talking. You don't get many of those." }],
   },
 
   barks: [
@@ -108,5 +145,7 @@ export default {
     { id: 'hollis_bark_fix', when: { 'time.hour': '>=12' }, say: "Anything need fixing?" },
     { id: 'hollis_bark_trunks', when: { 'time.hour': '<12' }, say: "Mind your toes. Trunk coming." },
     { id: 'hollis_bark_club', say: "Sword club, remember." },
+    { id: 'hollis_bark_ch2_rope', when: { 'quest.q2_cold': 'done', 'flag.ch3_done': '!' }, say: "Back of the rope, now." },
+    { id: 'hollis_bark_ch2_coat', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' }, say: "Lovely day for a coat!" },
   ],
 };

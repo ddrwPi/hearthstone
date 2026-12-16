@@ -106,6 +106,7 @@ function build() {
   wire(main, () => (mode === 'use' ? 'interact' : 'attack'), (on) => { atkHeld = on && mode !== 'use'; atkT = 0; });
   wire(dodge, 'dodge');
   ['skill1', 'skill2', 'item'].forEach((a, i) => wire(slots[i], a));
+  wire(ui.els.sig, 'signature'); // Kindled: spend it on the Calling's signature
   wire(prompt, 'interact'); bubble = prompt; // the bubble over whatever you are facing can be tapped too
   menu.addEventListener('click', () => { if (G.started && !G.cutscene && !ui.dialogue.active && !ui.panels.open) ui.menu.toggle(); });
   status.addEventListener('click', () => { if (G.touch && live) ui.menu.show(0); });

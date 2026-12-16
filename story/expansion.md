@@ -131,7 +131,7 @@ Reward:      an item, a recipe, a festival, an ember?
 
 ## Keeping it expandable in the code
 
-Structural suggestions for when the story is built. None of this is built yet.
+Structural suggestions for when the story is built. Partly built (2026-12-16): one talk file per person (`src/data/talk/`), a `story.arc` fact, and chapter files (`src/data/ch2.js`, per chapter rather than per arc). The rest is not.
 
 - **One file per arc** for quests and scenes (`src/data/story/arc1.js`, `arc2.js`…). A new arc is a new file, not an edit to the old ones.
 - **Gate quests on arc and flags, not chapter numbers alone:** `requires: { arc: 2, flags: ['ch4_done'] }`. Chapter numbers then never need renumbering.

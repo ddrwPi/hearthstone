@@ -65,12 +65,58 @@ export const KEEPSAKES = {
       'A whetstone, worn hollow down the middle by years of the same blade.',
       'Sable left it here the first night she ate at your table. She has not asked for it back. You have not offered.'],
   },
+  kingdom_coin: {
+    name: 'Old Kingdom Coin', spot: 'mantel', tier: 1, from: 'wren', earned: hosted('wren'), art: 'keep_coin', box: [0.1, 0.1, 0.03, 'metal'],
+    gift: [
+      ['narrator', 'Wren has been turning something over in her fingers under the table all evening. When she gets up to go, she stands it on its edge on the mantel and steps back to check it is straight.'],
+      ['wren', "It's an Old Kingdom coin. From my collection. I had nine. Now I've got eight. Don't say anything. I've decided, and if you say anything I'll un-decide."]],
+    lines: [
+      'An Old Kingdom coin, worn thin, stood on its edge on the mantel. One of the Gilded Kings, in profile, with a very silly nose.',
+      "A slip of paper is folded under it in Wren's quick hand: where she found it, the date, and, underlined twice, “for the house”."],
+  },
+  mended_jug: {
+    name: 'Mended Jug', spot: 'sill', tier: 1, from: 'hollis', earned: hosted('hollis'), art: 'keep_jug', box: [0.2, 0.28, 0.2, 'roof_red'],
+    gift: [
+      ['narrator', 'Hollis carried a jug up the road under one arm, the way other people carry a loaf. It has been broken: a seam of little iron staples runs right round its belly. He sets it on your windowsill and turns it so the mend faces the room.'],
+      ['hollis', "Somebody brought it me in three pieces and never came back for it. A jug wants a house. Fill it with something. It holds. I made sure."]],
+    lines: [
+      'An earthenware jug on the windowsill, broken once in three and put back together with a row of little iron staples.',
+      'Hollis turned it so the mend faces the room. He says a mended thing is the only kind you can trust: you know where it was weak.'],
+  },
+  house_drawing: {
+    name: 'Drawing of the House', spot: 'wall', tier: 1, from: 'pell', earned: hosted('pell'), art: 'keep_drawing', box: [0.42, 0.32, 0.03, 'timber'],
+    gift: [
+      ['narrator', 'Pell has had a flat parcel under their arm since the gate. Before they go, they unwrap it: a charcoal drawing of your house from the lane, with smoke coming out of the chimney.'],
+      ['pell', "I've drawn it a hundred times without the smoke. This is the first one with. I think it should live inside. Then again— no. It should."]],
+    lines: [
+      'A charcoal drawing of your house seen from the lane, in a frame Pell made from four whittled sticks and a bit of string.',
+      'There is smoke coming out of the chimney. In the corner, very small, Pell has written the date, and under it: “with smoke”.'],
+  },
+  // The two who come in Chapter 2 (their lines may say what Chapter 2 says)
+  pocket_code: {
+    name: 'Pocket Ascendant Code', spot: 'mantel', tier: 1, from: 'percy', earned: hosted('percy'), art: 'keep_codebook', box: [0.16, 0.22, 0.06, 'roof_teal'],
+    gift: [
+      ['narrator', "When he stands to go he pats every pocket, finds what he was looking for, and props it on the mantel: a small blue book, gilt-edged, its spine cracked white with use."],
+      ['percy', "The Ascendant Code. Pocket edition. I know it by heart, so I don't need it. That's the reason. That's the only reason. Goodnight!"]],
+    lines: [
+      "A pocket copy of the Ascendant Code, blue cloth, gilt edges, the spine cracked white. HOUSE LYLE is stamped inside the cover.",
+      "Some pages are underlined so hard the pencil went through. One margin, in a careful young hand: 'Ask Sable about this.' It has been crossed out, and written in again."],
+  },
+  tea_cosy: {
+    name: 'Knitted Tea Cosy', spot: 'mantel', tier: 1, from: 'thessaly', earned: hosted('thessaly'), art: 'keep_cosy', box: [0.22, 0.18, 0.18, 'cloth_red'],
+    gift: [
+      ['narrator', 'She finishes her tea, inspects your teapot with open contempt, and takes something out of her shawl: a knitted cosy, lumpy, in three colours of wool that do not agree. She jams it on the pot and puts the pot on the mantel.'],
+      ['thessaly', "Your pot was naked. Tea goes cold in a naked pot, and cold tea makes people stupid. Don't thank me. Keep it on."]],
+    lines: [
+      'A knitted tea cosy, lumpy, in three colours of wool that do not agree, pulled down over your teapot on the mantel.',
+      'It is the twin of the one on the pot in her tower. You suspect she knitted it a long time ago for somebody else, and that he never wore it either.'],
+  },
   // ---------------------------------------------------------------- earned out in the world
   rift_cinder: {
     name: 'Rift Cinder', spot: 'mantel', caseFrom: 3, tier: 1, earned: (s) => !!s.flags?.warden_defeated, art: 'keep_cinder', box: [0.18, 0.14, 0.16, 'chaos_glow'],
     lines: (s) => [
       s.home.level >= 3 ? 'Under the glass, on a square of red cloth of its own among the odds and ends: a cinder from the floor of the Crimson Rift, no bigger than your thumb.' : 'A cinder from the floor of the Crimson Rift, no bigger than your thumb.',
-      'It was warm when you picked it up, the day the rift closed. It is still warm. You have stopped checking.'],
+      s.flags?.bram_known ? 'It was warm when you picked it up, the day the rift closed. It is still warm. You know now whose rift it came from, and you have stopped wondering why.' : 'It was warm when you picked it up, the day the rift closed. It is still warm. You have stopped checking.'],
   },
   rank_cert: {
     name: 'Rank Certificate', spot: 'wall', tier: 1, earned: (s) => !!RANK_NAMES[s.rank], art: 'keep_cert', box: [0.5, 0.38, 0.04, 'timber'],
@@ -111,7 +157,7 @@ export const KEEPSAKES = {
 };
 
 // The places keepsakes share: what the look-at is called when more than one thing is there.
-export const SPOTS = { mantel: 'Mantel', wall: 'Keepsakes on the Wall' };
+export const SPOTS = { mantel: 'Mantel', wall: 'Keepsakes on the Wall', sill: 'Windowsill' };
 
 export const keepHas = (s, id) => !!s?.home?.keeps?.includes(id);
 export const keepIf = (id) => (s) => keepHas(s, id);

@@ -4,6 +4,8 @@ import { FLORA_SHEETS } from '../art/flora_sheets.js';
 import { INTERIORS } from './interiors.js';
 import { GATE_TIERS } from '../data/gates.js';
 import { sootAt, SILL } from '../data/hearth.js';
+import { CH2_TEXT, coldLevel } from '../data/ch2.js';
+import { G } from '../core/state.js';
 
 // --- Camera occlusion -------------------------------------------------------------------------------------------
 // The camera sits high to the south, so a sprite hides the ground *north* of its base: a point u units up a
@@ -178,6 +180,7 @@ export class MapBuilder {
   resource(kind, x, z) { this.resources.push({ id: `${this.id}:${kind}:${Math.floor(x)},${Math.floor(z)}`, kind, x: x + this.ox, z: z + this.oz }); this.block(x, z); } // the id keeps local coordinates, so saved harvests survive the map growing
   spawn(kind, x, z, n = 1, r = 2, lvl = 1) { this.spawns.push({ kind, x: x + this.ox, z: z + this.oz, n, r, lvl }); }
   done(extra) {
+    for (const p of this.props) if (p.clear) this.decor = this.decor.filter((q) => q.kind === 'tree' || ((q.x - p.x) / (p.rx + 0.6)) ** 2 + ((q.z - p.z) / (p.rz + 0.6)) ** 2 > 1); // nothing grows where the ground has gone
     const { ox, oz } = this, P = (q) => [q[0] + ox, q[1] + oz, ...q.slice(2)];
     const def = Object.assign({ id: this.id, w: this.w, d: this.d, origin: [ox, oz], tiles: this.tiles, decor: this.decor, props: this.props, buildings: this.buildings, resources: this.resources, spawns: this.spawns, waypoints: this.waypoints, entries: this.entries, exits: this.exits, triggers: this.triggers, slots: this.slots }, extra);
     if (ox || oz) { // everything assigned by hand in local coordinates moves to world coordinates here
@@ -253,6 +256,9 @@ function town() {
   // cottages' fenced back gardens between (ground nobody could be seen on, so nobody walks there).
   m.rect(49, 18, 53, 19, { t: 'cobble' }); m.rect(52, 20, 53, 41, { t: 'cobble' });
   m.rect(52, 29, 66, 30, { t: 'cobble' }); m.rect(52, 40, 66, 41, { t: 'cobble' });
+  // The coach stop (Chapter 2): the east road carried on past the Residential lane to a swept yard, where the
+  // capital's coach stands on Gale-days. Fenced off until the chapter begins.
+  m.rect(54, 14, 66, 20, { t: 'dirt' }); m.rect(54, 16, 66, 17, { t: 'cobble' }); // north of the Inn, whose roof would hide anything nearer it
   // Combat District: north of the gate at the end of the east road. A dirt training yard in front of the Academy,
   // and to its east the trial ring: a sand oval inside a ring of stakes, entered through a gap on its west side.
   m.rect(46, 2, 53, 10, { t: 'dirt' });
@@ -273,13 +279,13 @@ function town() {
   m.building({ id: 'apoth', name: 'Fen Apothecary', x: 4, z: 22, w: 5, d: 4, floors: 1, roof: 'roof_moss', ridge: 'x', door: 6.5, interact: 'apothecary' });
   m.building({ id: 'store', name: 'Tobin\'s Provisions', x: 39, z: 13, w: 6, d: 4, floors: 2, roof: 'roof_teal', ridge: 'z', door: 42, interact: 'general' });
   m.building({ id: 'mira_house', x: 40, z: 4, w: 5, d: 4, floors: 1, roof: 'roof_teal', ridge: 'x', door: 42.5, chimney: true });
-  m.building({ id: 'academy', name: 'Combat Academy', x: 46, z: -2, w: 7, d: 4, floors: 2, roof: 'roof_slate', ridge: 'x', door: 49.5, banners: true });
+  m.building({ id: 'academy', name: 'Combat Academy', x: 46, z: -2, w: 7, d: 4, floors: 2, roof: 'roof_slate', ridge: 'x', door: 49.5, banners: true, interact: 'academy', enter: { map: 'academy', entry: 'door' } }); // locked until Chapter 2 opens it (game.js)
   m.building({ id: 'bakery', name: 'Emberhollow Bakery', x: -9, z: -9, w: 5, d: 4, floors: 1, roof: 'roof_red', ridge: 'x', door: -6.5, interact: 'bakery', chimney: true });
   m.building({ id: 'tailor', x: -2, z: -9, w: 5, d: 4, floors: 2, roof: 'roof_teal', ridge: 'z', door: 0.5 });
-  m.building({ id: 'auction', x: 5, z: -9, w: 5, d: 4, floors: 2, roof: 'roof_slate', ridge: 'x', door: 7.5 });
+  m.building({ id: 'auction', name: 'Auction House', x: 5, z: -9, w: 5, d: 4, floors: 2, roof: 'roof_slate', ridge: 'x', door: 7.5, interact: 'auction', enter: { map: 'auction', entry: 'door' } });
   m.building({ id: 'appraisal', name: 'Appraisal Office', x: 0, z: 5, w: 4, d: 4, floors: 2, roof: 'roof_slate', ridge: 'z', door: 2, interact: 'appraisal', enter: { map: 'appraisal', entry: 'door' } });
   m.building({ id: 'jeweller', x: -7, z: 5, w: 5, d: 4, floors: 1, roof: 'roof_teal', ridge: 'x', door: -4.5 });
-  m.building({ id: 'enchanter', x: -13, z: 4, w: 4, d: 5, floors: 3, roof: 'roof_slate', ridge: 'z', door: -11 });
+  m.building({ id: 'enchanter', name: "Enchanter's Tower", x: -13, z: 4, w: 4, d: 5, floors: 3, roof: 'roof_slate', ridge: 'z', door: -11, interact: 'tower', enter: { map: 'tower', entry: 'door' } });
   m.building({ id: 'tavern', name: 'Grand Tavern', x: 14, z: 45, w: 8, d: 5, floors: 2, roof: 'roof_red', ridge: 'x', door: 18, interact: 'tavern', enter: { map: 'tavern', entry: 'door' }, chimney: true });
   m.building({ id: 'theatre', x: 27, z: 45, w: 7, d: 5, floors: 2, roof: 'roof_slate', ridge: 'x', door: 30.5, banners: true });
   m.building({ id: 'gate_chamber', name: 'Gate Chamber', x: 36, z: -9, w: 6, d: 5, floors: 2, roof: 'roof_slate', ridge: 'x', door: 39, interact: 'gate_chamber', enter: { map: 'gate_chamber', entry: 'door' }, banners: true });
@@ -310,6 +316,19 @@ function town() {
   for (let z = 17; z <= 21; z++) for (let x = 22; x <= 26; x++) if (Math.abs(x - 24) + Math.abs(z - 19) < 4) m.block(x, z);
   m.prop('barrel', 10.6, 15.5); m.prop('barrel', 10.6, 16.5); m.prop('anvil', 9.5, 18.2);
   m.prop('crate', 38.4, 16.6); m.prop('barrel', 45.6, 16.5); m.prop('crate', 45.6, 15.4);
+  m.prop('bench', 44.3, 17.45, { solid: false }); // Tobin's bench by his door
+  // ---- Chapter 2 (CHAPTER2_PLAN.md §7, §8)
+  // The forge gets a fire in front of it: of every fire in town, the one that never goes out.
+  m.prop('furniture', 5.2, 17.6, { art: 'brazier', glow: 0xff7a30, glowI: 0.6, spark: false, light: 0xff8040, lightAt: [0, 1.0], embers: 0.8, if: (s) => !!s?.flags?.ch2_started, read: { name: 'Forge Fire', label: 'Look', lines: CH2_TEXT.forgeFire, dz: 0.9 } });
+  // Cold spots: a few on the first cold day, more each day after (the second number is the day they appear).
+  for (const [x, z, lv] of [[20.5, 16.6, 1], [29.6, 23.0, 1], [16.4, 21.6, 1], [33.0, 19.6, 2], [26.8, 25.8, 2], [13.4, 19.6, 3], [28.0, 16.6, 3], [40.6, 19.0, 4], [24.5, 35.8, 4], [7.6, 23.6, 5]])
+    m.prop('coldspot', x, z, { r: 1.1, solid: false, if: (s) => coldLevel(s) >= lv, read: { name: 'Cold Spot', label: 'Look', lines: CH2_TEXT.coldSpot, dz: 0, r: 1.2 } });
+  // The coach stop, past the Residential lane. Fenced off in Chapter 1; the coach is there while it is expected.
+  for (let z = 14; z <= 21; z++) m.prop('fence', 54.5, z + 0.5, { axis: 'z', if: (s) => !s?.flags?.ch2_started });
+  m.prop('furniture', 60.6, 14.9, { art: 'coach', solid: false, box: [[2.6, 1.2, 1.2, 'wood', 0.5], [2.8, 0.14, 1.3, 'roof_red', 1.7], [0.16, 0.7, 0.7, 'barrel', 0, 0.62]], show: (s) => !!G.story?.coachShown(s), read: { name: 'Coach', label: 'Look', lines: CH2_TEXT.coach, dz: 1.4, r: 1.6 } });
+  m.prop('gatepost', 66.0, 15.2, { if: (s) => !!s?.flags?.ch2_started, read: { name: 'East Road', lines: CH2_TEXT.eastPost, dx: -0.9, dz: 0.9 } });
+  m.prop('gatepost', 66.0, 18.4, { if: (s) => !!s?.flags?.ch2_started });
+  m.triggers.push({ id: 'coach_stop', x: 57.6, z: 16.9, r: 1.8 }, { id: 'festival_rope', x: 24.5, z: 40.2, r: 1.6 });
   m.prop('sign', 2.4, 21.6, { text: 'West: Whisperwood' });
   // Plaza landmarks. North side, either side of the Bureau stairs: the stage and notice board, and the ranking
   // monument. The waypoint is in the south-west. The knight has a circle of its own on the south road, clear of the fountain.
@@ -336,7 +355,7 @@ function town() {
   m.prop('cart', -3.0, -5.3, { shop: 'pedlar' });
   m.prop('stall', 3.6, -4.9, { cloth: 'cloth_red' }); m.prop('stall', -9.6, -4.9, { cloth: 'cloth_blue' });
   m.prop('sign', 2.2, -4.5, { text: 'TAILOR. The shutters are closed and the mannequins in the window wear dust sheets.' });
-  m.prop('sign', 9.4, -4.5, { text: 'AUCTION HOUSE. A notice on the door: no sales until the hall has its licence.' });
+  m.prop('sign', 9.4, -4.5, { text: CH2_TEXT.auctionSign });
   m.prop('lamp', -7.5, -1.4); m.prop('lamp', 4.5, -1.4);
   m.prop('bench', -4.5, -1.3, { solid: false, flip: true }); m.prop('bench', 1.5, -1.3, { solid: false, flip: true });
   m.prop('urn', -10.4, -1.5); m.prop('urn', 8.6, -1.5); m.prop('barrel', -4.4, -5.6); m.prop('crate', 4.6, -5.7); m.prop('crate', -1.6, -5.6, { solid: false });
@@ -350,7 +369,7 @@ function town() {
   m.prop('furniture', -10.0, 13.6, { art: 'salvagebench', use: { kind: 'salvage', name: 'Salvage Yard', label: 'Dismantle', dz: 1.0, r: 1.4 } });
   m.prop('furniture', -4.4, 13.4, { art: 'grindstone' }); m.prop('barrel', -3.4, 12.6); m.prop('crate', -2.4, 14.6); m.prop('crate', -5.0, 15.2);
   m.prop('sign', -3.4, 9.3, { text: 'JEWELLER. A card in the window: closed until the lapidary arrives from the capital.' });
-  m.prop('sign', -9.2, 9.3, { text: "ENCHANTER'S TOWER. The door is chalked with a ward. Whatever it says, it does not say welcome." });
+  m.prop('sign', -9.2, 9.3, { text: (s) => s.flags.ward_broken ? "ENCHANTER'S TOWER. The ward chalked on the door has cracked from top to bottom." : "ENCHANTER'S TOWER. The door is chalked with a ward. Whatever it says, it does not say welcome." });
   m.prop('lamp', -8.5, 11.4); m.prop('lamp', 0.4, 12.5); m.prop('lamp', -15.5, 9.4);
   m.prop('bench', -15.6, 11.3, { solid: false }); m.prop('barrel', -8.6, 8.6); m.prop('crate', -1.5, 8.5); m.prop('urn', 3.4, 17.4);
   // Gate Quarter. Its gate is not opened by a project: the Bureau's seal answers to rank (see `districts`).
@@ -371,7 +390,8 @@ function town() {
   // Training yard and trial ring. Racks and targets stand against the Academy front; the ring's banners stand on its
   // far (north) side; the stakes are low, so the sand stays in view.
   m.prop('rack', 46.7, 2.5); m.prop('rack', 47.9, 2.5); m.prop('target', 51.5, 2.6); m.prop('target', 52.9, 2.6);
-  m.prop('sign', 48.6, 2.9, { text: 'COMBAT ACADEMY. Lessons have not begun; the yard and the trial ring are open to registered Ascendants.' });
+  m.prop('sign', 48.6, 2.9, { text: CH2_TEXT.academySign });
+  m.prop('standard', 58.2, -0.1, { solid: false, if: (s) => !!s?.flags?.academy_open }); // Commander Calloway's banner over the ring
   for (const [x, z] of stakes) m.prop('post', x + 0.5, z + 0.5, { solid: false });
   m.prop('standard', 56.5, 0.5); m.prop('standard', 60.0, -0.3); m.prop('standard', 63.5, 0.5);
   m.prop('gong', 55.5, 3.5); m.prop('bench', 51.4, 9.7, { solid: false }); m.prop('lamp', 52.6, 8.6);
@@ -385,7 +405,7 @@ function town() {
   m.prop('furniture', 54.5, 29.3, { art: 'innsign', solid: false }); m.prop('furniture', 61.3, 29.3, { art: 'bathsign', solid: false });
   m.prop('furniture', 61.5, 28.2, { art: 'tub' }); m.prop('furniture', 62.2, 40.4, { art: 'kennel' }); m.prop('furniture', 66.5, 40.4, { art: 'trough' });
   m.prop('sign', 55.6, 40.3, { text: 'TO LET. A furnished cottage with a back garden. Enquire at the Bureau.' });
-  m.prop('sign', 59.6, 40.3, { text: (s) => sootAt(s) ? SILL.empty : SILL.cat }); // on the days the cat is at your house, the sill is empty
+  m.prop('sign', 59.6, 40.3, { text: (s) => sootAt(s) ? SILL.empty : s.flags?.soot_named ? SILL.soot : SILL.cat }); // on the days the cat is at your house, the sill is empty
   m.prop('lamp', 54.4, 24.6); m.prop('lamp', 54.5, 39.5);
   m.prop('bench', 56.5, 31.0, { solid: false }); m.prop('bench', 63.5, 31.0, { solid: false }); m.prop('urn', 57.0, 29.2); m.prop('urn', 59.0, 29.2); m.prop('barrel', 60.6, 40.4);
   // Gardens and Sanctuary. Like the Leisure gate, this one is approached from the north.
@@ -416,12 +436,17 @@ function town() {
   for (const [x, z] of [[13.4, 50.2], [26.5, 50.2], [34.6, 50.2], [21.6, 44.6], [27.4, 44.6]]) m.prop('furniture', x, z, { art: 'lanternpole', glow: 0xff8a40, spark: false, light: 0xff9050, lightAt: [0.9, 1.9] });
   m.prop('sign', 27.5, 50.4, { text: 'THEATRE. The playbill by the door is two seasons old, and somebody has drawn a moustache on the lead.' });
   m.prop('sign', 22.4, 53.4, { text: 'FESTIVAL GROUNDS. A board lists the fairs of the season. Every line has been crossed out and written in again.' });
+  // Chapter 2: the grounds sink the morning after the first cold night, and Lisle has the road roped off.
+  m.prop('pit', 18, 54.5, { solid: false, rx: 3.6, rz: 1.7, clear: true, if: (s) => !!s?.flags?.grounds_sank });
+  for (const x of [22.6, 23.6, 25.4, 26.4]) m.prop('post', x, 40.9, { solid: false, if: (s) => !!s?.flags?.grounds_sank });
+  m.prop('sign', 21.5, 40.6, { text: CH2_TEXT.order[0], if: (s) => !!s?.flags?.grounds_sank });
   m.prop('bench', 15.0, 53.3, { solid: false, flip: true }); m.prop('bench', 21.0, 53.3, { solid: false, flip: true }); m.prop('bench', 30.5, 53.4, { solid: false, flip: true });
   m.prop('lamp', 13.5, 59.5); m.prop('lamp', 34.5, 59.5); m.prop('lamp', 22.3, 59.3); m.prop('lamp', 26.7, 59.3);
   m.prop('urn', 16.6, 50.3); m.prop('urn', 19.4, 50.3); m.prop('crate', 34.4, 53.5); m.prop('barrel', 33.4, 53.3);
   // Bureau forecourt: the door axis stays clear; the assessor's desk to the right, planters by the door, benches
   // under the windows and a balustrade along the terrace edge either side of the stairs.
   m.prop('desk', 31.3, 9.6); m.prop('urn', 18.5, 9.6);
+  m.prop('desk', 34.4, 9.6, { if: (s) => !!s?.flags?.coach_arrived }); // the High Assessor's, from the day she comes
   m.prop('urn', 22.9, 8.6); m.prop('urn', 26.1, 8.6);
   m.prop('bench', 20.5, 8.5, { solid: false }); m.prop('bench', 28.5, 8.5, { solid: false });
   for (let x = 14; x <= 35; x++) if (x < 22 || x > 26) m.prop('balustrade', x + 0.5, 11.86, { solid: false, pier: x % 2 === 0 || x === 27, end: x === 21 || x === 35 });
@@ -431,13 +456,13 @@ function town() {
   [[37.5, 39.5], [41.5, 39.6], [14.5, 34.5], [16.5, 37.5]].forEach(([x, z]) => m.resource('rock', x, z));
   [[27.5, 30.5], [30.5, 30.5]].forEach(([x, z]) => m.resource('berry', x, z));
   m.resource('herb', 19.5, 29.5);
-  m.entries = { start: [2.6, 19.6, 'right'], from_forest: [2.6, 19.6, 'right'], home: [42.5, 32.2, 'down'], market_gate: [11, 6.4, 'up'], combat_gate: [48, 9.3, 'up'], bureau_door: [24.5, 9.0, 'down'], artisan_gate: [2, 14.6, 'up'], appraisal_door: [2, 9.6, 'down'], leisure_gate: [24.5, 44.3, 'down'], tavern_door: [18, 50.6, 'down'], res_gate: [53, 24.6, 'down'], inn: [58, 29.7, 'down'], gardens_gate: [4, 44.4, 'down'], library_door: [-7.5, 50.6, 'down'], gq_gate: [39, 6.4, 'up'], chamber_door: [39, -3.3, 'down'], hospital: [33, -3.0, 'down'] };
+  m.entries = { academy_door: [49.5, 3.0, 'down'], auction_door: [7.5, -4.3, 'down'], tower_door: [-11, 9.8, 'down'], start: [2.6, 19.6, 'right'], from_forest: [2.6, 19.6, 'right'], home: [42.5, 32.2, 'down'], market_gate: [11, 6.4, 'up'], combat_gate: [48, 9.3, 'up'], bureau_door: [24.5, 9.0, 'down'], artisan_gate: [2, 14.6, 'up'], appraisal_door: [2, 9.6, 'down'], leisure_gate: [24.5, 44.3, 'down'], tavern_door: [18, 50.6, 'down'], res_gate: [53, 24.6, 'down'], inn: [58, 29.7, 'down'], gardens_gate: [4, 44.4, 'down'], library_door: [-7.5, 50.6, 'down'], gq_gate: [39, 6.4, 'up'], chamber_door: [39, -3.3, 'down'], hospital: [33, -3.0, 'down'] };
   // Trees: a solid border ring (tall only where it hides nothing) + hand-placed accents
   m.markKeep();
   for (let x = 31; x <= 45; x += 2) m.keep(x + 0.5, -2.5, 1.6); // the Gate Quarter's court stays in view
   // Beyond the town the land is forest: everything west, north and east of the first layout, except the districts.
   // The strip west of the north-west house is wooded too, so the Market District can only be entered through its gate.
-  const built = (x, z) => (x >= -11 && x <= 11 && z >= -10 && z <= -1) || (x >= 46 && x <= 67 && z >= -3 && z <= 11) || (x >= -17 && x <= 3 && z >= 5 && z <= 16) || (x >= 31 && x <= 45 && z >= -9 && z <= -2) || (x >= 38 && x <= 39 && z === -1) || (x >= -12 && x <= 11 && z >= 45 && z <= 60) || (x >= 54 && x <= 66 && z >= 24 && z <= 41);
+  const built = (x, z) => (x >= 54 && x <= 66 && z >= 14 && z <= 21) || (x >= -11 && x <= 11 && z >= -10 && z <= -1) || (x >= 46 && x <= 67 && z >= -3 && z <= 11) || (x >= -17 && x <= 3 && z >= 5 && z <= 16) || (x >= 31 && x <= 45 && z >= -9 && z <= -2) || (x >= 38 && x <= 39 && z === -1) || (x >= -12 && x <= 11 && z >= 45 && z <= 60) || (x >= 54 && x <= 66 && z >= 24 && z <= 41);
   // South of the plaza a wooded belt hides the backs of the Leisure District's buildings, which would otherwise stand
   // between the camera and the ground north of them; south of that everything but the district itself is forest.
   const leisure = (x, z) => (x >= 22 && x <= 26 && z >= 43) || (x >= 13 && x <= 35 && z >= 45 && z <= 60);
@@ -457,6 +482,13 @@ function town() {
   m.waypoints = {
     bureau_desk: [30.1, 9.8], plaza_n: [24.5, 14.6], plaza_s: [24.5, 23.6], plaza_w: [17.5, 19.5], plaza_e: [31.5, 19.5], fountain_side: [22.2, 22.2],
     forge_front: [8.6, 18.6], apoth_front: [8.4, 27], store_front: [40.2, 18.4], pond: [11.3, 29.6], gate_w: [4, 20.6], homestead_gate: [34.6, 32.2], mira_home: [43.6, 8.8],
+    // Chapter 2: Tobin's porch and who comes by, the arrivals' haunts, the coach stop
+    store_porch: [44.3, 17.95], porch_a: [45.6, 18.9], porch_b: [42.7, 18.9], lisle_desk: [33.3, 9.9], percy_bureau: [28.6, 10.4], inn_front: [56.4, 30.0],
+    academy_yard: [49.4, 3.6], ring_watch: [52.2, 8.2], auction_door: [6.2, -4.2], artisan_out: [3.6, 18.3], coach_stop: [58.2, 17.4],
+    // The week (npcs.js `week` and `fest`): the porter's post, the bakery and the pedlar's cart, the bathhouse, the
+    // tavern, the Library, the Sanctuary altar, the memorial by the water, the Enchanter's door, the Festival board
+    bureau_porter: [23.0, 10.2], bakery_front: [-6.5, -3.4], jory_cart: [-3.0, -3.6], bath_front: [64.5, 30.2], tavern_front: [18.0, 51.4],
+    library_front: [-7.5, 51.2], altar_front: [-4.0, 58.3], memorial_front: [8.0, 57.8], tower_front: [-11.0, 10.4], grounds_board: [23.4, 54.6],
   };
   m.exits = [{ x0: 0, z0: 17, x1: 0.6, z1: 22, to: 'forest', entry: 'from_town' }];
   // Districts open through town projects. Until one is paid for its gate stays shut and the camera keeps to the old
@@ -467,7 +499,8 @@ function town() {
     gatequarter: { name: 'Gate Quarter', rank: 'E', entry: 'gq_gate', bounds: { minX: 9, maxX: 42, minZ: -2, maxZ: 34 } }, // opened by rank, not by a project
     gardens: { name: 'Gardens and Sanctuary', cost: { gold: 400, stone: 16, herb: 8 }, entry: 'gardens_gate', bounds: { minX: -4, maxX: 42, minZ: 9, maxZ: 56 } },
     residential: { name: 'Residential District', cost: { gold: 450, wood: 24, stone: 12 }, entry: 'res_gate', bounds: { minX: 9, maxX: 58, minZ: 9, maxZ: 38 } },
-    leisure: { name: 'Leisure District', cost: { gold: 500, wood: 20, stone: 10 }, entry: 'leisure_gate', bounds: { minX: 9, maxX: 42, minZ: 9, maxZ: 54 } },
+    leisure: { name: 'Leisure District', cost: { gold: 500, wood: 20, stone: 10 }, entry: 'leisure_gate', bounds: { minX: 9, maxX: 42, minZ: 9, maxZ: 54 }, shut: (s) => !!s?.flags?.leisure_shut && !s.flags.ch3_done }, // shut by the High Assessor's order (Chapter 2)
+    coach: { name: 'Coach Stop', flag: 'ch2_started', bounds: { minX: 9, maxX: 61, minZ: 9, maxZ: 34 } }, // opened by the story, not a project
     combat: { name: 'Combat District', cost: { gold: 450, wood: 16, iron_ore: 6 }, entry: 'combat_gate', bounds: { minX: 9, maxX: 58, minZ: 4, maxZ: 34 } },
   };
   // Training dummies stand in the yard once the district is open; `arena` is the trial ring (see systems/trials.js).

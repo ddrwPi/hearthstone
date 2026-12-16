@@ -2,7 +2,7 @@
 
 You, the five main characters, the three villains and the people inside the rifts. Everyone else in Emberhollow, including the other bondable characters, is in `townsfolk.md`.
 
-For each main character: what everyone sees, what happened, what they hide, what they don't know, their week, their people, how they talk, what they go through in each arc, their heart events and where they end up. The 3-heart events already exist in `src/data/npcs.js` for everyone except Sable.
+For each main character: what everyone sees, what happened, what they hide, what they don't know, their week, their people, how they talk, what they go through in each arc, their heart events and where they end up. Heart events are in the game in `src/data/talk/_events.js`. Built so far: Mira 3, 5 and 7; Garrick 3 and 5; Lio 3 and 5; Tobin 3, 5 and 7; Sable 3. The rest are locked until their chapter, and every 10-heart Hearthbond is locked until what it does is decided.
 
 ---
 
@@ -77,7 +77,7 @@ For each main character: what everyone sees, what happened, what they hide, what
 **Arc II.** While you're in the capital he works the shrine fragments with your Hearth and makes the first **hearthsteel**, which won't cut anything alive. At Kestrel Ford he learns what Dane did and gets to say goodbye. He relights his forge with the shrine's embers (it keeps the Sun seal from then on) and reforges **Dawnbrand**. He delivers Tess's letters to Goldie himself. Then he walks into the tavern for the first time in ten years and carves the four initials back into the mantel. In the siege he holds the main gate.
 **Arc III.** He takes his first apprentice. It's **Kit Whitlock**, who is six and mostly sweeps.
 
-**Heart events.** **3** (exists): the Kestrel Ford fragments and the Iron Sword. **5:** the tavern mantel, the first time he's told anyone. **7:** before Chapter 5, he asks you to be there when he goes back to the ford. After it, he thanks you properly, and it visibly costs him. **10, Hearthbond:** a blade with your name stamped in it, the first name he's put on anything since his own was struck.
+**Heart events.** **3** (exists): the Kestrel Ford fragments and the Iron Sword. **5:** the tavern mantel, the first time he's told anyone. (As built, he tells it at the forge and speaks of the letters on the mantel: the tavern is shut until after Chapter 3.) **7:** before Chapter 5, he asks you to be there when he goes back to the ford. After it, he thanks you properly, and it visibly costs him. **10, Hearthbond:** a blade with your name stamped in it, the first name he's put on anything since his own was struck.
 
 **Ends as** Keeper of the Sun seal. In the Reclamation, Tess and Owen come home. He teaches, but only F-ranks and the Unmarked.
 
@@ -175,7 +175,7 @@ For each main character: what everyone sees, what happened, what they hide, what
 **Arc II.** In the capital she opens a door that should have stayed shut, and Vesper notices. Ordered back to the Spire, she stays in Emberhollow anyway. She is slipping: one evening she forgets your name. Lio's tea helps. On Hearthnight she refuses the Empty Seat in front of everyone: "I have a town now."
 **Arc III.** Larkspur. The Gale Warden knows her, and she remembers her mother's voice and her own name. At the Kindling she lights her own hearth for the first time, in the cottage, with Soot asleep in the window. Her door keeps the Gale seal. At the Sky Scar, to Vesper: "You taught me everything. You forgot this."
 
-**Heart events.** **3 (new; needs adding to npcs.js):** you find her at the memorial at dawn with flowers, and she dares you to say something. **5:** she takes off her gloves and lets you read them. **7:** "If I forget this, tell me again: I like the sound of your door." **10, Hearthbond:** she tells you her name. "Elin. Say it sometimes. So I don't lose it again."
+**Heart events.** **3** (exists; built in the talk system's step 6, `src/data/talk/_events.js`): you find her at the memorial at dawn with flowers, and she dares you to say something. If the Gardens aren't open yet, you meet her climbing back over the Gardens wall instead. **5:** she takes off her gloves and lets you read them. **7:** "If I forget this, tell me again: I like the sound of your door." **10, Hearthbond:** she tells you her name. "Elin. Say it sometimes. So I don't lose it again."
 
 **If her bond is low by Chapter 7,** she accepts the Seat, makes S-rank and hollows. At the Sky Scar she stands with Vesper as a Hollow Ascendant, and the fight with her is the saddest in the game. You can still release her the way you release a Warden, but afterwards she leaves Aurelith.
 

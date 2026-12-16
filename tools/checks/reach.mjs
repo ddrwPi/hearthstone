@@ -1,5 +1,5 @@
 const { getMap, OCCLUDE_K, treeShape } = await import(process.argv[2]);
-for (const id of ['town', 'forest', 'rift', 'home_0', 'home_1', 'home_2', 'home_2_up', 'home_3', 'home_3_up']) { // the house's rooms (HOUSE_PLAN.md)
+for (const id of ['town', 'forest', 'rift', 'home_0', 'home_1', 'home_2', 'home_2_up', 'home_3', 'home_3_up', 'cellar', 'academy', 'auction', 'tower']) { // the house's rooms (HOUSE_PLAN.md)
   const m = getMap(id), { w, d, tiles } = m, at = (x, z) => (x < 0 || z < 0 || x >= w || z >= d) ? null : tiles[z * w + x];
   const step = (a, b) => a.h === b.h || ((a.t === 'stairs' || b.t === 'stairs') && Math.abs(a.h - b.h) <= 1);
   const e = Object.values(m.entries)[0], seen = new Uint8Array(w * d), q = [[Math.floor(e[0]), Math.floor(e[1])]]; seen[q[0][1] * w + q[0][0]] = 1;

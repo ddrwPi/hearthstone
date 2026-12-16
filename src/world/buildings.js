@@ -32,7 +32,11 @@ function flowerBox(group, x, y, z) {
   m.position.set(x, y + 0.42, z + 0.16); group.add(m);
 }
 
-export function buildBuilding(def, baseY = 0, { ruined = false } = {}) {
+// A building whose windows stay dark after dark (the town going cold, Chapter 2).
+let darkWindowMat = null;
+const getDarkWindowMat = () => (darkWindowMat ||= surfaceMat('window', {}));
+
+export function buildBuilding(def, baseY = 0, { ruined = false, dark = false } = {}) {
   const group = new THREE.Group();
   const gb = new GeoBuilder();
   const x0 = def.x, x1 = def.x + def.w, z0 = def.z, z1 = def.z + def.d;
@@ -110,7 +114,7 @@ export function buildBuilding(def, baseY = 0, { ruined = false } = {}) {
     }
   }
 
-  const meshes = gb.build((key) => key === 'window' ? getWindowMat() : surfaceMat(key, { side: key.startsWith('roof') ? THREE.DoubleSide : THREE.FrontSide }));
+  const meshes = gb.build((key) => key === 'window' ? (dark ? getDarkWindowMat() : getWindowMat()) : surfaceMat(key, { side: key.startsWith('roof') ? THREE.DoubleSide : THREE.FrontSide }));
   meshes.forEach((m) => group.add(m));
 
   if (def.banners && !ruined) {

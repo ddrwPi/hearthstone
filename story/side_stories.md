@@ -33,7 +33,7 @@ The festival board in the plaza lists nine festivals. Eight of them are crossed 
 
 | Festival | Date | Restored by | Needs |
 |---|---|---|---|
-| **Seedfair** | Spring 10 | Ch 2 | Tobin's seed stall, Nell's bread, 5 townsfolk, one flower bed planted on the Festival Grounds |
+| **Seedfair** | Spring 10 | Ch 2 or later, through this story (the main story does not hold it) | Tobin's seed stall, Nell's bread, 5 townsfolk, one flower bed planted on the Festival Grounds |
 | **Kindling** | Spring 27 | Ch 3 (main story) | — |
 | **Highfire** | Summer 13 | Ch 10 (main story) | — |
 | **Players' Night** | Summer 28 | Ch 4 | The Players found and welcomed, Prue's costumes, the Leisure District cleared |
@@ -220,12 +220,12 @@ Marten is eighty-eight, and he's the last person alive who remembers the fountai
 ### Thessaly's Lessons
 **Thessaly · Opens Ch 2 · One lesson per seal kept**
 
-Thessaly teaches the **Hearth Arts**, one at a time, each after a seal is kept. The four Arts already in the game (Rift Slash, Ember Bolt, Hearth Ward, Cyclone) still unlock by level; her lessons add to them. Each lesson is a short trial in or around the tower, and she's rude throughout.
+Thessaly teaches the **Hearth Arts**, one at a time, each after a seal is kept. The Arts already in the game (Hearth Ward and Cyclone by level, and the Callings' Arts by Calling rank, `HERO_PLAN.md`) stay as they are; her lessons add to them. Each lesson is a short trial in or around the tower, and she's rude throughout.
 
 | Art | When | Trial | What it does |
 |---|---|---|---|
 | **Ward** | Ch 2 | Hold a ward around her teapot while she throws books at it | Widens the **Hearth Ward** you already have to cover others. In the siege, it's as wide as the town. |
-| **Kindle** | After Ch 3 | Relight a cold hearth without fire | Heals places: clears cold spots, revives dead crops |
+| **Kindle** | After Ch 3 | Relight a cold hearth without fire | Heals places: clears cold spots, revives dead crops. (The name now clashes with the hero's Kindle meter, `HERO_PLAN.md` §4; to be renamed.) |
 | **Dawnstrike** | After Ch 5 | Cut a candle flame without touching the wick | A light-based strike, strong against Grey creatures |
 | **Rootbind** | After Ch 6 (Fens) | Hold a sapling still in a gale | Roots enemies, holds ground |
 | **Lamplight** | After Ch 6 (Moonmere) | Find her in the dark tower without a lantern | Reveals hidden things, shows the way home |

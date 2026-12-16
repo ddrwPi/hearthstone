@@ -25,5 +25,25 @@ export const TEXTURE_SHEETS = {
   "file": "wall_in.png",
   "size": 192,
   "units": 3.0
+ },
+ "floor_pale": {
+  "file": "floor_pale.png",
+  "size": 256,
+  "units": 4
+ },
+ "floor_oak": {
+  "file": "floor_oak.png",
+  "size": 256,
+  "units": 4
+ },
+ "wall_white": {
+  "file": "wall_white.png",
+  "size": 192,
+  "units": 3.0
+ },
+ "wall_oak": {
+  "file": "wall_oak.png",
+  "size": 192,
+  "units": 3.0
  }
 };

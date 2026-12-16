@@ -1,15 +1,33 @@
-// Player controller: 8-way movement, sprint, 3-hit combo, dodge roll with i-frames, Arts, gathering, hit reactions.
+// Player controller: 8-way movement with weight, sprint, 3-hit combo, dodge roll with i-frames, Arts (with the
+// Calling's forks), Kindle and its signature, gathering, hit reactions.
+// Movement (HERO_PLAN.md §6): speed eases in and out; the walk advances by distance moved, so feet never slide;
+// the sprite bobs on each stride, leans into a run and back on a hard stop, shows the side pose for a moment when
+// it reverses, and crouches, stretches and lands on a roll. The lean is a shear of the sprite's quad, feet fixed.
 import * as THREE from 'three';
-import { G, Events } from '../core/state.js';
+import { G, Events, slowmo } from '../core/state.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Actor } from './actor.js';
 import { SPRITE_PPU } from '../world/geo.js';
-import { buildCharacterSheet, FRAME_W, FRAME_H, COLS, ROWS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, COMBO, ATTACK } from '../art/characters.js';
+import { buildCharacterSheet, FRAME_W, FRAME_H, COLS, ROWS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, COMBO, ATTACK, WINDUP, SLASH_WIDE, FINISHER } from '../art/characters.js';
 import { derived, hasTrait, skillXP, ARTS, wardPower } from '../systems/stats.js';
 import { hitEnemy, damageToPlayer } from '../systems/combat.js';
-import { spawnSlash, spawnProjectile } from './fx.js';
+import { Callings } from '../systems/callings.js';
+import { Kindle } from '../systems/kindle.js';
+import { spawnProjectile } from './fx.js';
+import { PAL, fxSlash, fxRiftDash, fxGhost, fxMuzzle, fxWard, fxCyclone, fxRing, fxFlare, fxExplosion, fxBeacon, fxGuard, fxAnswer } from './skillfx.js';
+import { groundFire, firesAt, ignite, fireTick } from './fire.js';
+import { Aura } from './aura.js';
 import { ITEMS } from '../data/items.js';
+
+const ACCEL = 0.1;    // seconds from standing to full speed
+const DECEL = 0.08;   // seconds from full speed to a stop
+const STRIDE = 0.55;  // world units per walk frame: the drawn cadence at walking speed (4.4 units/s at 8 frames/s)
+const PX = 0.0139;    // one sprite pixel, in world units
+const TURN = 0.08;    // seconds a reversal shows the in-between pose
+const OPP = { down: 'up', up: 'down', left: 'right', right: 'left' };
+const ROW = { down: 0, up: 1, left: 2, right: 3 };
+const frac = (x) => ((x % 1) + 1) % 1;
 
 export function playerLook() {
   const s = G.save; const armor = ITEMS[s.equip.armor];
@@ -20,12 +38,25 @@ export class Player extends Actor {
   constructor() {
     super({ canvas: buildCharacterSheet(playerLook()), cols: COLS, rows: ROWS, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, parent: G.engine.scene, shadow: 0.72, fine: true });
     this.kind = 'player'; this.state = 'move'; this.stateT = 0; this.combo = 0; this.comboT = 0;
-    this.invuln = 0; this.dodgeCd = 0; this.artCd = [0, 0]; this.animT = 0; this.stepT = 0; this.ward = 0;
+    this.invuln = 0; this.dodgeCd = 0; this.artCd = [0, 0]; this.animT = 0; this.idleT = 0; this.ward = 0;
     this.hitSet = new Set(); this.knock = new THREE.Vector2(); this.dodgeDir = new THREE.Vector2(); this.distAcc = 0;
+    this.vel2 = new THREE.Vector2(); this.lean = 0; this.leanTo = 0; this.turnT = 0; this.turnRow = 0; this.side = 'left';
+    this.settleT = 0; this.wasMoving = false; this.lastSpeed = 0; this.skidT = 0; this.pendingArt = null; this.freeDash = 0;
     this.radius = 0.28;
+    this.basePos = Float32Array.from(this.mesh.geometry.attributes.position.array); this.shear = 0;
+    this.aura = new Aura(this);
     Events.on('equip', () => this.refreshLook());
   }
   refreshLook() { this.tex.image = buildCharacterSheet(playerLook()); this.tex.needsUpdate = true; }
+
+  // Lean: shift the top of the quad sideways by s per unit of height. The feet stay where they are.
+  setShear(s) {
+    if (Math.abs(s - this.shear) < 1e-4) return;
+    this.shear = s;
+    const pa = this.mesh.geometry.attributes.position, b = this.basePos;
+    for (let i = 0; i < pa.count; i++) pa.array[i * 3] = b[i * 3] + b[i * 3 + 1] * s;
+    pa.needsUpdate = true;
+  }
 
   moveBy(dx, dz) {
     const [x, z] = G.world.move(this.pos.x, this.pos.z, dx, dz, this.radius);
@@ -46,35 +77,43 @@ export class Player extends Actor {
     }
     return best;
   }
+  foesWithin(r, front = false) {
+    return G.entities.filter((e) => {
+      if (e.kind !== 'enemy' || e.dead) return false;
+      const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz);
+      return d < r + e.radius && (!front || d < 0.5 || (dx * this.face.x + dz * this.face.y) / d > 0.1);
+    });
+  }
+  away(e) { const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
 
   update(dt) {
     const s = G.save, d = derived();
     this.invuln = Math.max(0, this.invuln - dt); this.dodgeCd -= dt; this.comboT -= dt; this.ward = Math.max(0, this.ward - dt);
-    this.artCd[0] -= dt; this.artCd[1] -= dt;
-    s.rp = Math.min(d.maxRp, s.rp + dt * 1.2 * (hasTrait('beloved') ? 1.3 : 1));
+    this.artCd[0] -= dt; this.artCd[1] -= dt; this.turnT -= dt; this.wantFlourish = Math.max(0, (this.wantFlourish || 0) - dt); this.skidT -= dt; this.settleT = Math.max(0, this.settleT - dt);
+    if (!G.world.coldAt(this.pos.x, this.pos.z)) s.rp = Math.min(d.maxRp, s.rp + dt * 1.2 * (hasTrait('beloved') ? 1.3 : 1)); // nothing comes back in a cold spot (Chapter 2)
     if (G.world.def.kind === 'town' && this.state === 'move') s.hp = Math.min(d.maxHp, s.hp + dt * 0.4);
-    if (G.paused || this.state === 'dead' || G.cutscene) { this.animate(G.paused || this.state === 'dead' ? 0 : dt, false); this.sync(dt); this.mesh.visible = true; return; }
+    if (G.paused || this.state === 'dead' || G.cutscene) {
+      this.vel2.set(0, 0); this.pendingArt = null; this.leanTo = 0;
+      if (this.state !== 'dead') this.animate(G.paused ? 0 : dt, false);
+      this.applyLean(G.paused ? 0 : dt); this.sync(dt); this.mesh.visible = true; this.aura.update(G.paused ? 0 : dt);
+      return;
+    }
+    Kindle.update(dt); fireTick(dt);
+    for (const f of firesAt(this.pos.x, this.pos.z)) if (f.heal) s.hp = Math.min(d.maxHp, s.hp + d.maxHp * f.heal * dt); // Warm Hearth
     const ax = Input.axis();
-    this.stateT += dt;
+    this.stateT += dt; this.leanTo = 0;
+    if (this.state === 'flourish' && (ax.active || Input.pressed('attack') || Input.pressed('dodge') || Input.pressed('skill1') || Input.pressed('skill2') || Input.pressed('signature'))) { this.state = 'move'; this.squash = 1; }
+    if (this.state !== 'move') this.pendingArt = null;
     switch (this.state) {
       case 'move': {
+        if (this.wantFlourish > 0 && !ax.active && Math.hypot(this.vel2.x, this.vel2.y) < 1.5) { this.wantFlourish = 0; this.state = 'flourish'; this.stateT = 0; this.flicked = false; this.setFrame(SLASH_WIDE, this.dirRow()); break; }
         if (Input.pressed('attack')) { this.startAttack(ax); break; }
         if (Input.pressed('dodge') && this.dodgeCd <= 0) { this.startDodge(ax); break; }
-        if (Input.pressed('skill1')) this.castArt(0); else if (Input.pressed('skill2')) this.castArt(1);
+        this.artInput(dt);
         if (this.state !== 'move') break;
         if (Input.pressed('interact')) { G.game.interact(); if (this.state !== 'move') break; }
         if (Input.pressed('item')) G.game.quickItem();
-        const sprint = Input.isDown('sprint');
-        if (ax.active) {
-          const sp = d.speed * (sprint ? 1.5 : 1);
-          const ox = this.pos.x, oz = this.pos.z;
-          this.moveBy(ax.x * sp * dt, ax.z * sp * dt); this.faceToward(ax.x, ax.z);
-          const moved = Math.hypot(this.pos.x - ox, this.pos.z - oz); this.distAcc += moved;
-          if (this.distAcc > (sprint ? 12 : 30)) { this.distAcc = 0; skillXP('athletics', 1); }
-          this.stepT -= dt * (sprint ? 1.5 : 1);
-          if (this.stepT <= 0 && moved > 0.001) { this.stepT = 0.3; Audio.sfx('step'); if (sprint) G.world.particles.spawn({ x: this.pos.x, y: this.pos.y + 0.1, z: this.pos.z, vy: 0.6, vx: -ax.x, vz: -ax.z, life: 0.5, size: 0.2, color: 0x8a7a60, alpha: 0.5 }); }
-        }
-        this.animate(dt, ax.active, sprint);
+        this.locomote(dt, ax, d);
         break;
       }
       case 'attack': {
@@ -90,35 +129,86 @@ export class Player extends Actor {
         for (const [frame, hold] of COMBO[this.combo] || []) { pose = frame; if (!hold || at < hold) break; at -= hold; }
         this.setFrame(pose, this.dirRow());
         this.squash = 1 - 0.1 * Math.max(0, 1 - this.stateT / 0.09);
+        this.leanTo = this.face.x * (this.stateT < this.cutAt ? -0.03 : 0.06); // back into the wind-up, through on the cut
         if (this.stateT >= dur) { this.squash = 1; this.combo = (this.combo + 1) % 3; this.comboT = 0.4; this.state = 'move'; if (this.queued) this.startAttack(ax); }
         break;
       }
       case 'dodge': {
-        const k = this.stateT / 0.3, sp = 12 * (1 - k) + 2;
-        this.moveBy(this.dodgeDir.x * sp * dt, this.dodgeDir.y * sp * dt);
-        this.squash = 0.8 + k * 0.2; this.setFrame(1, this.dirRow());
-        if (Math.random() < 0.5) G.world.particles.spawn({ x: this.pos.x, y: this.pos.y + 0.15, z: this.pos.z, vy: 0.5, life: 0.4, size: 0.22, color: 0xa89878, alpha: 0.5 });
-        if (this.stateT >= 0.3) { this.state = 'move'; this.squash = 1; }
+        // A crouch, then the roll stretched low along its line, then a landing with dust (and a settle, below).
+        const T = 0.3, C = 0.04, t = this.stateT, dir = this.dodgeDir;
+        const sp = t < C ? 4 : 14.5 * (1 - (t - C) / (T - C)) + 2.5;
+        this.moveBy(dir.x * sp * dt, dir.y * sp * dt);
+        if (t < C) { this.squash = 0.86; this.leanTo = -dir.x * 0.04; this.setFrame(0, this.dirRow()); }
+        else {
+          const k = (t - C) / (T - C);
+          this.squash = 0.8 + 0.12 * k; this.leanTo = dir.x * 0.16 * (1 - k); this.setFrame(1, this.dirRow());
+          if (Math.random() < 0.5) G.world.particles.spawn({ x: this.pos.x, y: this.pos.y + 0.15, z: this.pos.z, vy: 0.5, life: 0.4, size: 0.22, color: 0xa89878, alpha: 0.5 });
+          this.ghostT -= dt; if (this.ghostT <= 0 && dt > 0) { this.ghostT = 0.07; fxGhost(this, { color: 0xb8c8e0, alpha: 0.3, life: 0.18 }); }
+        }
+        if (t >= T) {
+          this.state = 'move'; this.squash = 1; this.settleT = 0.14;
+          this.vel2.set(dir.x * d.speed * 0.55, dir.y * d.speed * 0.55); // carry some of the roll into the run
+          for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; G.world.particles.spawn({ x: this.pos.x, y: this.pos.y + 0.06, z: this.pos.z, vx: Math.cos(a) * 2.2, vy: 0.3, vz: Math.sin(a) * 2.2, life: 0.45, size: 0.2, color: 0xa89878, alpha: 0.45, drag: 0.9 }); }
+          this.aura.step();
+        }
         break;
       }
       case 'slash': { // Rift Slash dash
         const sp = 24; this.invuln = Math.max(this.invuln, 0.05);
         const ox = this.pos.x, oz = this.pos.z;
         this.moveBy(this.face.x * sp * dt, this.face.y * sp * dt);
-        G.world.particles.spawn({ x: this.pos.x, y: this.pos.y + 0.65, z: this.pos.z, life: 0.35, size: 0.5, color: 0x60d0ff, alpha: 0.6, drag: 0.9 });
-        for (const e of G.entities) if (e.kind === 'enemy' && !e.dead && !this.hitSet.has(e) && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 1.3 + e.radius) { this.hitSet.add(e); hitEnemy(e, 1.7, this.face.x, this.face.y, { knock: 6, art: true }); }
-        this.setFrame(4, this.dirRow());
-        if (this.stateT >= 0.2 || (Math.hypot(this.pos.x - ox, this.pos.z - oz) < 0.01 && this.stateT > 0.04)) this.state = 'move';
+        const step = Math.hypot(this.pos.x - ox, this.pos.z - oz);
+        for (const e of G.entities) if (e.kind === 'enemy' && !e.dead && !this.hitSet.has(e) && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 1.3 + e.radius) { this.hitSet.add(e); hitEnemy(e, this.slashMult, this.face.x, this.face.y, { knock: 6, art: true, pal: PAL.rift, critAdd: this.slashCrit }); }
+        if (this.slashSear) { this.searAcc += step; if (this.searAcc > 0.6) { this.searAcc = 0; groundFire(this.pos.x, this.pos.z, { r: 0.55, dur: 2, mult: 0.25, every: 0.4 }); } }
+        this.setFrame(4, this.dirRow()); this.leanTo = this.face.x * 0.12;
+        if (this.stateT >= this.slashDur || (step < 0.01 && this.stateT > 0.04)) {
+          this.state = 'move';
+          if (Callings.hasFork('double_back') && !this.slashFree) this.freeDash = G.elapsed + 1.0; // Double Back: one more, free
+        }
         break;
       }
       case 'spin': {
         const rows = [0, 3, 1, 2]; this.setFrame(4, rows[Math.floor(this.stateT * 18) % 4]);
         if (!this.hitDone && this.stateT > 0.12) {
           this.hitDone = true;
-          for (const e of G.entities) if (e.kind === 'enemy' && !e.dead && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 2.7 + e.radius) { const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1; hitEnemy(e, 1.4, dx / l, dz / l, { knock: 7, art: true }); }
-          for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; G.world.particles.spawn({ x: this.pos.x + Math.cos(a) * 2.2, y: this.pos.y + 0.6, z: this.pos.z + Math.sin(a) * 2.2, vx: Math.cos(a + 1.6) * 4, vz: Math.sin(a + 1.6) * 4, life: 0.4, size: 0.25, color: 0x80e0ff, drag: 0.9 }); }
+          for (const e of G.entities) if (e.kind === 'enemy' && !e.dead && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 2.7 + e.radius) { const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1; hitEnemy(e, 1.4, dx / l, dz / l, { knock: 7, art: true, pal: PAL.wind }); }
         }
         if (this.stateT >= 0.45) this.state = 'move';
+        break;
+      }
+      case 'guard': { // Ember Riposte: waiting for the blow (takeHit turns it into 'answer')
+        this.setFrame(WINDUP, this.dirRow()); this.squash = 0.96; this.leanTo = -this.face.x * 0.04;
+        if (this.stateT >= this.guardDur) { this.state = 'move'; this.squash = 1; this.guardFx?.end(); }
+        break;
+      }
+      case 'answer': {
+        this.setFrame(this.stateT < 0.06 ? WINDUP : FINISHER, this.dirRow()); this.leanTo = this.face.x * 0.08;
+        this.squash = this.stateT < 0.06 ? 0.92 : 1;
+        if (this.stateT >= 0.34) { this.state = 'move'; this.settleT = 0.12; }
+        break;
+      }
+      case 'beacon': { // the Ember signature
+        const t = this.stateT;
+        this.setFrame(t < 0.1 ? WINDUP : FINISHER, this.dirRow()); this.squash = t < 0.1 ? 0.9 : 1;
+        if (!this.hitDone && t >= 0.1) {
+          this.hitDone = true;
+          const r = this.beaconR, m = this.beaconM;
+          for (const e of this.foesWithin(r)) { const [dx, dz] = this.away(e); hitEnemy(e, m ? 3.8 : 3.0, dx, dz, { magic: true, art: true, knock: 9, pal: PAL.ember }); ignite(e, 2.4, 0.25); }
+          groundFire(this.pos.x, this.pos.z, { r: r * 0.8, dur: 4, mult: 0.3, every: 0.5 });
+          if (m) { const heal = Math.round(d.maxHp * 0.15); s.hp = Math.min(d.maxHp, s.hp + heal); G.ui?.damage(this.pos.x, this.pos.y + 1.6, this.pos.z, heal, 'heal'); }
+          this.settleT = 0.14;
+        }
+        if (t >= 0.5) this.state = 'move';
+        break;
+      }
+      case 'flourish': { // the last foe is down: flick the blade clean
+        const t = this.stateT;
+        this.setFrame(t < 0.16 ? SLASH_WIDE : 0, this.dirRow());
+        if (!this.flicked && t >= 0.16) {
+          this.flicked = true; this.settleT = 0.16; Audio.sfx('shing');
+          fxFlare(this.pos.x + this.face.x * 0.6, this.pos.y + 0.85, this.pos.z + this.face.y * 0.6, { pal: PAL.steel, size: 0.9, dur: 0.2 });
+        }
+        if (t >= 0.75) this.state = 'move';
         break;
       }
       case 'busy': {
@@ -129,24 +219,80 @@ export class Player extends Actor {
       case 'hurt': {
         const k = Math.max(0, 1 - this.stateT / 0.25);
         this.moveBy(this.knock.x * k * dt, this.knock.y * k * dt);
-        this.setFrame(0, this.dirRow());
+        this.setFrame(0, this.dirRow()); this.leanTo = this.knock.x / 7 * 0.12 * k; // flinch away from the blow
         if (this.stateT >= 0.25) this.state = 'move';
         break;
       }
       default: break;
     }
-    if (this.ward > 0 && Math.random() < 0.4) { const a = Math.random() * 6.28; G.world.particles.spawn({ x: this.pos.x + Math.cos(a) * 0.7, y: this.pos.y + 0.2, z: this.pos.z + Math.sin(a) * 0.5, vy: 1.2, life: 0.6, size: 0.12, color: 0xffd070 }); }
+    if (this.state !== 'move' && this.state !== 'flourish') { this.wasMoving = false; this.lift = 0; }
+    if (this.settleT > 0 && (this.state === 'move' || this.state === 'flourish')) this.squash = 1 - 0.07 * Math.sin(Math.PI * this.settleT / 0.16);
+    this.applyLean(dt);
     this.sync(dt);
-    this.mesh.visible = this.invuln <= 0 || ['dodge', 'slash', 'attack', 'spin'].includes(this.state) || Math.floor(this.invuln * 22) % 2 === 0;
+    this.mesh.visible = this.invuln <= 0 || ['dodge', 'slash', 'attack', 'spin', 'answer', 'beacon'].includes(this.state) || Math.floor(this.invuln * 22) % 2 === 0;
+    this.aura.update(dt);
+  }
+
+  applyLean(dt) { this.lean += (this.leanTo - this.lean) * Math.min(1, dt * 14); this.setShear(this.lean); }
+
+  // Walking and running, with weight.
+  locomote(dt, ax, d) {
+    const sprint = Input.isDown('sprint'), top = d.speed * (sprint ? 1.5 : 1);
+    const tx = ax.active ? ax.x * top : 0, tz = ax.active ? ax.z * top : 0;
+    const v = this.vel2, dvx = tx - v.x, dvz = tz - v.y, dl = Math.hypot(dvx, dvz), was = Math.hypot(v.x, v.y);
+    const reverse = ax.active && was > 0.5 && v.x * tx + v.y * tz < 0;
+    const rate = (ax.active ? top / ACCEL * (reverse ? 1.7 : 1) : d.speed / DECEL) * dt;
+    if (dl <= rate) v.set(tx, tz); else { v.x += dvx / dl * rate; v.y += dvz / dl * rate; }
+    const speed = Math.hypot(v.x, v.y);
+    if (reverse && sprint && was > 0.55 * top && this.skidT <= 0) { // a skid
+      this.skidT = 0.3; Audio.sfx('step');
+      for (let i = 0; i < 6; i++) G.world.particles.spawn({ x: this.pos.x + (Math.random() - 0.5) * 0.3, y: this.pos.y + 0.08, z: this.pos.z + (Math.random() - 0.5) * 0.2, vx: v.x * 0.25 + (Math.random() - 0.5), vy: 0.4 + Math.random() * 0.4, vz: v.y * 0.25, life: 0.5, size: 0.22, color: 0x9a8a70, alpha: 0.5, drag: 0.92 });
+    }
+    const ox = this.pos.x, oz = this.pos.z;
+    if (speed > 0.001) this.moveBy(v.x * dt, v.y * dt);
+    const moved = Math.hypot(this.pos.x - ox, this.pos.z - oz); this.distAcc += moved;
+    if (dt > 0 && moved < speed * dt * 0.7) v.set((this.pos.x - ox) / dt, (this.pos.z - oz) / dt); // a wall took some of it: keep only the slide
+    if (this.distAcc > (sprint ? 12 : 30)) { this.distAcc = 0; skillXP('athletics', 1); }
+    if (ax.active) this.turnToward(ax.x, ax.z);
+    const moving = dt > 0 && moved > dt * 0.4; // pressing into a wall is standing, not walking on the spot
+    if (moving) {
+      const before = Math.floor(this.animT / 2); this.animT += moved / STRIDE;
+      if (Math.floor(this.animT / 2) !== before) { // a footfall
+        Audio.sfx('step'); this.aura.step();
+        if (sprint) G.world.particles.spawn({ x: this.pos.x, y: this.pos.y + 0.1, z: this.pos.z, vy: 0.6, vx: -v.x / top, vz: -v.y / top, life: 0.5, size: 0.2, color: 0x8a7a60, alpha: 0.5 });
+      }
+    }
+    // Lean into the run, and into any change of speed: forward as you set off, back as you pull up.
+    this.leanTo = (v.x / d.speed) * (sprint ? 0.06 : 0.03) + THREE.MathUtils.clamp(dvx / top, -1, 1) * 0.05;
+    if (this.wasMoving && !moving && this.lastSpeed > 0.5 * d.speed) this.settleT = 0.16; // plant and settle
+    this.wasMoving = moving; this.lastSpeed = speed;
+    this.animate(dt, moving, sprint);
+  }
+
+  // Face the way you are pushing; a full reversal passes through the side pose (or the front, for left and right).
+  turnToward(dx, dz) {
+    if (Math.abs(dx) > 0.3) this.side = dx < 0 ? 'left' : 'right';
+    const was = this.facing; this.faceToward(dx, dz);
+    if (this.facing === OPP[was]) { this.turnT = TURN; this.turnRow = (was === 'left' || was === 'right') ? ROW.down : ROW[this.side]; }
   }
 
   animate(dt, moving, sprint = false) {
-    if (moving) { this.idleT = 0; this.animT += dt * (sprint ? 12 : 8); this.setFrame(WALK_FRAMES[Math.floor(this.animT) % 4], this.dirRow()); }
-    else { this.animT = 0; this.idleT = (this.idleT || 0) + dt; this.setFrame(IDLE_FRAMES[Math.floor(this.idleT * 2.5) % 4], this.dirRow()); } // slow breath
+    const row = this.turnT > 0 ? this.turnRow : this.dirRow();
+    if (moving) {
+      this.idleT = 0;
+      this.setFrame(this.turnT > 0 ? 0 : WALK_FRAMES[Math.floor(this.animT) % 4], row);
+      this.lift = Math.sin(Math.PI * frac((this.animT - 0.5) / 2)) * PX * (sprint ? 2 : 1.2); // up on the passing pose
+      if (this.settleT <= 0) this.squash = 1;
+    } else {
+      this.animT = 0; this.lift = 0; this.idleT += dt;
+      const breath = Math.sin(this.idleT * 2.1); // an even breath, about three seconds long
+      this.setFrame(breath > -0.1 ? 0 : IDLE_FRAMES[1], row);
+      if (this.settleT <= 0) this.squash = 1 + 0.006 * breath;
+    }
   }
 
   startAttack(ax) {
-    this.state = 'attack'; this.stateT = 0; this.hitDone = false; this.queued = false; this.noLunge = false;
+    this.state = 'attack'; this.stateT = 0; this.hitDone = false; this.queued = false; this.noLunge = false; this.vel2.set(0, 0);
     if (this.comboT <= 0) this.combo = 0;
     const t = this.nearestEnemy(3.2);
     if (t) this.faceToward(t.pos.x - this.pos.x, t.pos.z - this.pos.z); else if (ax?.active) this.faceToward(ax.x, ax.z);
@@ -154,7 +300,7 @@ export class Player extends Actor {
     this.atkDur = finisher ? 0.42 : 0.28;
     const hit = this.combo;
     this.cutAt = COMBO[hit]?.[0]?.[1] || 0.04;
-    this.atkFx = () => spawnSlash(this.pos, this.facing, finisher ? 1.35 : 1, finisher ? 0x9ae8ff : 0xffffff, hit === 1);
+    this.atkFx = () => fxSlash(this.pos, this.face, { combo: hit, finisher });
     Audio.sfx('swing');
     this.atkHit = () => {
       for (const e of G.entities) {
@@ -162,48 +308,137 @@ export class Player extends Actor {
         const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, dist = Math.hypot(dx, dz);
         if (dist > 1.8 + e.radius) continue;
         if (dist > 0.5 && (dx * this.face.x + dz * this.face.y) / dist < 0.2) continue;
-        hitEnemy(e, finisher ? 1.5 : 1, this.face.x, this.face.y, { knock: finisher ? 8 : 3 });
+        if (hitEnemy(e, finisher ? 1.5 : 1, this.face.x, this.face.y, { knock: finisher ? 8 : 3, finisher }) && finisher && Callings.has('kindled_edge')) ignite(e); // Kindled Edge
       }
     };
   }
 
   startDodge(ax) {
-    this.state = 'dodge'; this.stateT = 0; this.invuln = 0.32;
+    this.state = 'dodge'; this.stateT = 0; this.invuln = 0.34; this.closeDone = false;
     if (ax.active) { this.dodgeDir.set(ax.x, ax.z); this.faceToward(ax.x, ax.z); } else this.dodgeDir.copy(this.face);
-    this.dodgeCd = hasTrait('swift') ? 0.4 : 0.6; Audio.sfx('dodge'); skillXP('athletics', 1);
+    const l = this.dodgeDir.length() || 1; this.dodgeDir.divideScalar(l);
+    this.ghostT = 0.04; this.dodgeCd = hasTrait('swift') ? 0.4 : 0.6; Audio.sfx('dodge'); skillXP('athletics', 1);
+  }
+
+  // A blow passed through the roll: nothing to spare. Time slows a breath and the Kindle jumps.
+  closeDodge() {
+    this.closeDone = true; this.invuln = Math.max(this.invuln, 0.35);
+    Kindle.add(15); Callings.gain(2);
+    slowmo(0.45, 0.3);
+    G.engine.gradePass.material.uniforms.flash.value.set(0.85, 0.92, 1, 0.22);
+    fxRing(this.pos.x, this.pos.y + 0.8, this.pos.z, { pal: PAL.wind, r0: 0.3, r1: 1.5, dur: 0.32, face: true, gain: 1.2, power: 6 });
+    fxGhost(this, { color: 0xffffff, alpha: 0.5, life: 0.35 });
+    Audio.sfx('close');
+  }
+
+  // K and L. With a full Kindle, a keyboard waits a tenth of a second after one of them, in case the other
+  // follows: both together spend the Kindle on the Calling's signature. A phone has its own circle for that.
+  artInput(dt) {
+    const k1 = Input.pressed('skill1'), k2 = Input.pressed('skill2'), p = this.pendingArt;
+    const chord = (k1 && (k2 || Input.isDown('skill2'))) || (k2 && Input.isDown('skill1')) || (p && ((k1 && p.slot === 1) || (k2 && p.slot === 0)));
+    if (Input.pressed('signature') || (Kindle.full && chord)) { this.pendingArt = null; this.signature(); return; }
+    if (k1 || k2) {
+      const slot = k1 ? 0 : 1;
+      if (Kindle.full && !G.touch) { this.pendingArt = { slot, t: 0.1 }; return; }
+      this.castArt(slot); return;
+    }
+    if (p) { p.t -= dt; if (p.t <= 0) { this.pendingArt = null; this.castArt(p.slot); } }
   }
 
   castArt(slot) {
-    const s = G.save, id = s.arts[slot]; if (!id) return;
-    const a = ARTS[id]; if (this.artCd[slot] > 0) return;
-    if (s.rp < a.rp) { Events.emit('toast', { text: 'Not enough RP', kind: 'warn' }); Audio.sfx('ui_back'); return; }
-    s.rp -= a.rp; this.artCd[slot] = a.cd; skillXP('arcana', 2); Audio.sfx('magic');
+    const s = G.save, id = s.arts[slot]; if (!id || !Callings.usable(id)) return;
+    const a = ARTS[id], fk = (f) => Callings.hasFork(f);
+    const free = id === 'rift_slash' && this.freeDash > G.elapsed;
+    if (this.artCd[slot] > 0 && !free) return;
+    const rp = free ? 0 : Callings.rp(id);
+    if (s.rp < rp) { Events.emit('toast', { text: 'Not enough RP', kind: 'warn' }); Audio.sfx('ui_back'); return; }
+    s.rp -= rp; this.artCd[slot] = free ? Math.max(this.artCd[slot], 0) : Callings.cd(id); if (free) this.freeDash = 0;
+    skillXP('arcana', 2); Audio.sfx('magic');
     Events.emit('art_cast', { slot, id });
     const t = this.nearestEnemy(9, true);
-    if (id === 'rift_slash') { if (t) this.faceToward(t.pos.x - this.pos.x, t.pos.z - this.pos.z); this.state = 'slash'; this.stateT = 0; this.hitSet.clear(); }
-    else if (id === 'ember_bolt') {
+    if (id === 'rift_slash') {
+      if (t) this.faceToward(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
+      this.state = 'slash'; this.stateT = 0; this.hitSet.clear(); this.slashFree = free;
+      this.slashDur = fk('long_cut') ? 0.28 : 0.2; this.slashMult = fk('rending') ? 1.7 * 1.45 : 1.7; this.slashCrit = fk('rending') ? 0.2 : 0;
+      this.slashSear = fk('searing_path'); this.searAcc = 0;
+      fxRiftDash(this);
+    } else if (id === 'ember_bolt') {
       let dx = this.face.x, dz = this.face.y;
       if (t) { const l = Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) || 1; dx = (t.pos.x - this.pos.x) / l; dz = (t.pos.z - this.pos.z) / l; this.faceToward(dx, dz); }
-      spawnProjectile({ x: this.pos.x + dx * 0.6, y: this.pos.y + 0.7, z: this.pos.z + dz * 0.6, dx, dz, speed: 13, color: '#ff8a3a', size: 1.0, onHit: (e, ddx, ddz) => hitEnemy(e, 1.9, ddx, ddz, { magic: true, art: true, knock: 5 }) });
-      this.state = 'attack'; this.stateT = 0; this.atkDur = 0.22; this.hitDone = true; this.noLunge = true; this.queued = false;
+      const split = fk('split'), heavy = fk('heavy_coal'), brand = fk('brand');
+      const mult = 1.9 * (split ? 0.55 : 1) * (heavy ? 1.6 : 1);
+      for (const da of split ? [-0.26, 0, 0.26] : [0]) {
+        const c = Math.cos(da), sn = Math.sin(da), bx = dx * c - dz * sn, bz = dx * sn + dz * c;
+        spawnProjectile({ x: this.pos.x + bx * 0.6, y: this.pos.y + 0.7, z: this.pos.z + bz * 0.6, dx: bx, dz: bz, speed: heavy ? 10 : 13, pal: PAL.ember, size: heavy ? 1.45 : split ? 0.75 : 1.0,
+          onHit: (e, ddx, ddz) => { hitEnemy(e, mult, ddx, ddz, { magic: true, art: true, knock: heavy ? 9 : 5 }); if (brand) groundFire(e.pos.x, e.pos.z, { r: 0.95, dur: 2.5, mult: 0.28, every: 0.45 }); } });
+      }
+      fxMuzzle(this.pos.x + dx * 0.6, this.pos.y + 0.7, this.pos.z + dz * 0.6);
+      this.pose(0.22);
+    } else if (id === 'watch_fire') {
+      const r = 1.7 * (fk('wide_fire') ? 1.4 : 1);
+      groundFire(this.pos.x, this.pos.z, { r, dur: fk('long_watch') ? 8 : 5, mult: 0.35, every: 0.5, guard: true, heal: fk('warm_hearth') ? 0.02 : 0 });
+      fxRing(this.pos.x, this.pos.y + 0.07, this.pos.z, { pal: PAL.ember, r0: 0.3, r1: r, dur: 0.4, gain: 1.3, power: 5 });
+      G.world.vfx.lights.flash(this.pos.x, this.pos.y + 0.8, this.pos.z, PAL.ember.mid, 8, 0.5);
+      if (fk('flare')) {
+        fxExplosion(this.pos.x, this.pos.y + 0.5, this.pos.z, { pal: PAL.ember, size: r / 1.7 });
+        for (const e of this.foesWithin(r)) { const [dx, dz] = this.away(e); hitEnemy(e, 1.6, dx, dz, { magic: true, art: true, knock: 7, pal: PAL.ember }); }
+      }
+      this.pose(0.25);
+    } else if (id === 'ember_riposte') {
+      this.state = 'guard'; this.stateT = 0; this.guardDur = fk('long_guard') ? 1.0 : 0.6;
+      this.guardFx = fxGuard(this); Audio.sfx('guard');
     } else if (id === 'hearth_ward') {
       const d = derived(), w = wardPower(), heal = Math.round(d.maxHp * w.heal); s.hp = Math.min(d.maxHp, s.hp + heal); this.ward = w.secs; // both grow with the house
-      G.world.particles.burst('heal', this.pos.x, this.pos.y, this.pos.z, 30, 0xffd070); Audio.sfx('heal');
+      fxWard(this, w.secs); G.world.particles.burst('heal', this.pos.x, this.pos.y, this.pos.z, 12, 0xffd070); Audio.sfx('heal');
       G.ui?.damage(this.pos.x, this.pos.y + 1.6, this.pos.z, heal, 'heal');
-    } else if (id === 'cyclone') { this.state = 'spin'; this.stateT = 0; this.hitDone = false; Audio.sfx('swing'); }
+    } else if (id === 'cyclone') { this.state = 'spin'; this.stateT = 0; this.hitDone = false; Audio.sfx('swing'); fxCyclone(this); }
+  }
+  // A short casting pose (the attack frame, no lunge) for Arts that leave the hand.
+  pose(dur) { this.state = 'attack'; this.stateT = 0; this.atkDur = dur; this.hitDone = true; this.noLunge = true; this.queued = false; this.atkFx = null; }
+
+  // Ember Riposte: the blow that met the guard is answered.
+  answer(dx, dz) {
+    this.guardFx?.end(); this.state = 'answer'; this.stateT = 0; this.invuln = Math.max(this.invuln, 0.5);
+    if (dx || dz) this.faceToward(-dx, -dz);
+    const wide = Callings.hasFork('wide_answer');
+    for (const e of this.foesWithin(wide ? 2.6 : 2.4, !wide)) { const [ex, ez] = this.away(e); hitEnemy(e, 2.4, ex, ez, { knock: 9, art: true, pal: PAL.ember }); ignite(e); }
+    fxAnswer(this, wide); Audio.sfx('answer');
+    slowmo(0.35, 0.25); G.hitstop = Math.max(G.hitstop, 0.08); G.shake = Math.max(G.shake, 0.35);
+    Kindle.add(Callings.hasFork('full_kindle') ? 100 : 25); Callings.gain(3);
   }
 
-  busy(t, done, anim = 'attack') { this.state = 'busy'; this.stateT = 0; this.busyT = t; this.busyDone = done; this.busyAnim = anim; }
+  // Spend a full Kindle on the Calling's signature (Ember: Beacon).
+  signature() {
+    if (!Kindle.full || this.state !== 'move') return false;
+    Kindle.spend();
+    const m = Callings.mastered(), r = m ? 4.0 : 3.2;
+    this.state = 'beacon'; this.stateT = 0; this.hitDone = false; this.invuln = Math.max(this.invuln, 0.6); this.beaconR = r; this.beaconM = m; this.vel2.set(0, 0);
+    Audio.sfx('beacon'); fxBeacon(this, r, PAL.ember);
+    G.shake = Math.max(G.shake, 0.5); slowmo(0.3, 0.4); G.engine.push(0.06, 0.5);
+    G.engine.gradePass.material.uniforms.flash.value.set(1, 0.7, 0.4, 0.3);
+    this.aura.flare(); Events.emit('signature', { id: Callings.cur().id });
+    return true;
+  }
+
+  // The last foe fell (systems/kindle.js). It usually falls mid-swing, so the flick waits for the swing to end:
+  // within the next 0.7 s of game time, the first moment you are back on your feet and not moving.
+  flourish() { this.wantFlourish = 0.7; }
+
+  busy(t, done, anim = 'attack') { this.state = 'busy'; this.stateT = 0; this.busyT = t; this.busyDone = done; this.busyAnim = anim; this.vel2.set(0, 0); }
 
   takeHit(raw, dx = 0, dz = 0, mult = 1) {
-    if (this.invuln > 0 || this.state === 'dead' || G.cutscene) return;
-    let dmg = damageToPlayer(raw, mult); if (this.ward > 0) dmg = Math.max(1, Math.round(dmg * 0.5));
+    if (this.state === 'dead' || G.cutscene) return;
+    if (this.state === 'guard') { this.answer(dx, dz); return; } // Ember Riposte
+    if (this.invuln > 0) { if (this.state === 'dodge' && !this.closeDone) this.closeDodge(); return; }
+    let dmg = damageToPlayer(raw, mult); if (this.ward > 0) { dmg = Math.max(1, Math.round(dmg * 0.5)); this.wardFx?.hit(); }
+    if (firesAt(this.pos.x, this.pos.z).some((f) => f.guard)) dmg = Math.max(1, Math.round(dmg * 0.75)); // standing in your Watch-fire
     const s = G.save; s.hp -= dmg;
     G.ui?.damage(this.pos.x, this.pos.y + 1.6, this.pos.z, dmg, 'player');
     this.flash(0xff3030, 0.15); Audio.sfx('hurt'); G.shake = Math.max(G.shake, 0.3); G.hitstop = Math.max(G.hitstop, 0.04);
     this.invuln = 0.9; this.state = 'hurt'; this.stateT = 0; const l = Math.hypot(dx, dz) || 1; this.knock.set(dx / l * 7, dz / l * 7);
+    this.vel2.set(0, 0); Kindle.lose(35);
     skillXP('endurance', 1);
     Events.emit('stats');
-    if (s.hp <= 0) { s.hp = 0; this.state = 'dead'; G.game.playerDown(); }
+    if (s.hp <= 0) { s.hp = 0; this.state = 'dead'; Kindle.reset(); G.game.playerDown(); }
   }
 }

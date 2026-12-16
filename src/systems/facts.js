@@ -5,6 +5,8 @@ import { Time } from './time.js';
 import { derived, heartsOf } from './stats.js';
 import { Memory, talkSave } from './memory.js';
 import { arcOf } from './talk_schema.js';
+import { Life } from './life.js';
+import { festivalOn, festivalDay } from '../data/calendar.js';
 
 // Highest chapter started. Chapter 1 starts with the game; later chapters set chN_started when they open.
 export function chapter() {
@@ -22,7 +24,7 @@ export const Facts = {
   // `file` is the person's talk file (for gossip speed).
   build(id, file = {}) {
     const s = G.save, t = talkSave(), today = s.time.day, b = s.bonds[id];
-    Memory.syncFlags();
+    Memory.syncFlags(); Life.ensure(); // today's moods, if this save hasn't rolled them yet
     const ch = chapter(), where = spotOf(id);
     const f = {
       'time.hour': Math.floor(s.time.min / 60),
@@ -32,7 +34,8 @@ export const Facts = {
       'time.dayCount': today,
       'time.year': Math.floor((today - 1) / 120) + 1,
       'time.weather': s.time.weather,
-      'time.festival': null,
+      'time.festival': festivalOn(s),
+      'time.festivalDay': festivalDay(s),
       'place.map': where.map,
       'place.spot': where.spot,
       'story.chapter': ch,
@@ -56,6 +59,7 @@ export const Facts = {
       'town.festivalsRestored': Object.keys(s.festivals || {}).length,
     };
     for (const [k, v] of Object.entries(s.flags || {})) f['flag.' + k] = v;
+    for (const d of ['market', 'artisan', 'gatequarter', 'gardens', 'residential', 'leisure', 'coach', 'combat']) f['town.open.' + d] = Life.districtOpen(d);
     for (const [k, v] of Object.entries(s.ss || {})) f['ss.' + k] = v;
     for (const q of Object.keys(s.quests?.active || {})) f['quest.' + q] = 'active';
     for (const q of s.quests?.completed || []) f['quest.' + q] = 'done';

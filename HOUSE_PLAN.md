@@ -2,10 +2,12 @@
 
 Written 2026-12-13. **Built so far:** step 1, the rooms; step 2, the hearth; step 3, Bram's things; step 4, the
 supper engine; step 5, the supper writing (all 2026-12-13); step 6, keepsakes; step 7, room styles (both 2026-12-14). Their
-shortcuts are in `REVISIT.md`. Step 8, art, is under way: three of four sheets (Home furniture, Home dressing, Keepsakes 1) are drawn and in
-the rooms, with the way drawn pieces are given depth (`src/world/relief.js`); two sheets and four textures remain.
-Step 9 is not built. The design it builds is in section 1; the code it
-touches was read on the same day and is named throughout.
+shortcuts are in `REVISIT.md`. Step 8, art, is done (2026-12-15): all four sheets (Home furniture, Home dressing, Keepsakes 1, Keepsakes 2 and styles) and
+the four textures are drawn and in the rooms, with the way drawn pieces are given depth (`src/world/relief.js`).
+Step 9, paperwork, is done (2026-12-15): the base section of `GAME_DESIGN.md`, the supper note in `TALK_SYSTEM.md`,
+the house in `story/world.md`, and a gathered house section at the head of the house notes in `REVISIT.md`.
+All nine steps are built. The design they build is in section 1; the code they
+touch was read on 2026-12-13 and is named throughout.
 
 ## 1. What was decided
 
@@ -167,6 +169,11 @@ waits and appears when the house reaches that tier.
 | Mounted koi | Catching a koi | Wall |
 | Curio shelf | Five finds identified at the Appraisal Office | Shelf (Timber House) |
 | Pet basket | Owning a pet | By the fire (Timber House) |
+| Pocket Ascendant Code | Percy's first supper (Chapter 2) | Mantel |
+| Knitted tea cosy | Thessaly's first supper (Chapter 2) | Mantel |
+| Old Kingdom coin, stood on its edge | Wren's first supper | Mantel |
+| Mended jug | Hollis's first supper | Windowsill |
+| Drawing of the house, with smoke | Pell's first supper | Wall |
 
 **Room styles.** A style is a floor, a wall, a rug and a wall hanging, applied to every room of the house.
 
@@ -245,7 +252,7 @@ whether it was served), `hosted` (who has come before). Old saves get defaults o
   for a max RP bonus and Soot.
 - **Home rest equals the Inn**, so the Inn stops being useful to you after the first repair. That fits the
   story (the Inn is for people without a home yet) but it is a change.
-- **Not in this build:** Tobin's 5-heart event (Bram's chessboard), which belongs in this room; heart events
-  at 5 are not built for anyone yet. The cellar and lantern. Partners moving in. More styles and the two shops
-  that sell them.
+- **Not in this build:** partners moving in; more styles and the two shops that sell them. *(Built since:
+  the cellar and Bram's lantern with Chapter 2, 2026-12-15; Tobin's 5-heart event at Bram's chessboard, with
+  talk system step 6, 2026-12-16.)*
 - **All numbers** (bond points, bonuses, costs) are first guesses to tune in play.

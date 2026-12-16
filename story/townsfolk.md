@@ -8,7 +8,9 @@ The town should feel like it would carry on without you. Everyone here has a job
 
 **The Hearthbond at 10 hearts** is romantic or sworn kin, the player's choice, except where marked **kin only**. Anyone under eighteen, anyone married and anyone in a relationship the story gives them is kin only.
 
-**Art.** Wren, Hollis and Pell have sprites already. Everyone else here needs a sheet and a portrait. The arrival column below suggests an order.
+**In the game** (`src/data/talk/_events.js`, 2026-12-16): Wren, Hollis, Pell, Percy and Thessaly are bondable. Built: Wren 3 and 5 (before Ch 4), Hollis 3, 5 and 7, Pell 3, 5 and 7, Percy 3, 5 (before Ch 4) and 7. Locked until their chapter: Wren 7 and her "after" 5, Percy's "after" 5, all of Thessaly's (Ch 4), and every 10-heart Hearthbond. Nobody else on this page is in the game yet.
+
+**Art.** Wren, Hollis, Pell, Percy, Thessaly and Calloway are drawn. Everyone else here needs a sheet and a portrait, in the cast's style with the cast's animations (decided 2026-12-15). The arrival column below suggests an order.
 
 ---
 
@@ -19,8 +21,8 @@ The town should feel like it would carry on without you. Everyone here has a job
 | **Wren Ashby** | 17 | Bakery, and the town's ears | Kin only | Start | ✓ |
 | **Hollis Brand** | 50 | Porter, F-rank, shield | Yes | Start | ✓ |
 | **Pell Crane** | 16 | Dreamer, keeper of the festival board | Kin only | Start | ✓ |
-| **Percy Lyle** | 19 | D-rank "partner" | Yes | Ch 2 | new |
-| **Thessaly Wynd** | 72 | The Enchanter | Kin only | Ch 2 | new |
+| **Percy Lyle** | 19 | D-rank "partner" | Yes | Ch 2 | ✓ |
+| **Thessaly Wynd** | 72 | The Enchanter | Kin only | Ch 2 | ✓ |
 | **Linnet Grey** | 34 | Appraiser, later runs the Exchange | Yes | Start | new |
 | **Goldie Moray** | 29 | Animal Shelter | Yes | Start | new |
 | **Calder Strand** | 50 | Bard | Kin only | Start | new |
@@ -35,7 +37,7 @@ The town should feel like it would carry on without you. Everyone here has a job
 | Prue Haskett | 54 | Tailor | — | Ch 3 | new |
 | Marten Crane | 88 | Pell's grandfather | — | Start | new |
 | Sully Brook | 68 | Bathhouse keeper | — | Start | new |
-| Commander Ysra Calloway | 44 | Combat Academy | — | Ch 2 | new |
+| Commander Ysra Calloway | 44 | Combat Academy | — | Ch 2 | ✓ |
 | Sergeant Brannock Hale | 31 | Captain of the gate wardens | — | Start | new |
 | Odessa Finch | 27 | Schoolteacher | — | Start | new |
 | The Whitlocks (Abe, Sunny, Tilly, Kit) | 34, 32, 9, 6 | F-rank homesteaders | — | Start | new |
@@ -115,7 +117,7 @@ More people move in through recruitment: Hob Marrow, Marigold Vance, Bryn Carrow
 
 **Their story.** "The Board" (every festival brought back) and "The Fountain Songs" (a verse from Marten each season) run through all three arcs. In the siege, Pell's lanterns are the signals. On Highfire, Pell sings at the well and the fountain answers. In the Reclamation they become Tobin's apprentice Hearth-caller, and forty years later they are the Hearth-caller. Pell never Awakens, and that's the point.
 
-**Heart events.** **3:** the sketchbook; they've drawn you. **5:** why they rewrite the fairs: "so somebody remembers what day it is." **7:** Marten's first verse, sung for you. **10 (kin):** they draw you in the margin of the Hearthroll, the first picture it has ever had.
+**Heart events.** **3:** the sketchbook; they've drawn you. **5:** why they rewrite the fairs: "so somebody remembers what day it is." (As built, it waits until the Festival Grounds sink in Chapter 2.) **7:** Marten's first verse, sung for you. **10 (kin):** they draw you in the margin of the Hearthroll, the first picture it has ever had.
 
 **Gifts.** Love Berry Jam, Moonpetals and Glazed Shards (the patterns). Like flowers, Honey Cake and cider. Dislike Iron Ore and Chaos Shards.
 

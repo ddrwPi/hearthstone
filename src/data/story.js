@@ -1,4 +1,6 @@
 // Chapter 1 — "Ashes and Hearth". Scenes are arrays of [speaker, text] or {choice}/{fx} objects.
+// Chapter 2's scenes after its opening are in data/ch2.js and are part of SCENES.
+import { SCENES2 } from './ch2.js';
 export const INTRO = [
   'Ten years ago, the sky over Aurelith cracked like glass.',
   'From the wound poured Chaos — and with it, the Rifts.',
@@ -92,9 +94,62 @@ export const SCENES = {
     ['tobin', 'Buy seeds from my shop, plant \'em in a garden bed, water each morning. Three days. Easy.'],
   ],
   turnip_done: [['tobin', 'Now THAT is a turnip. Here — honey, eggs and flour. Make yourself a honey cake. Mira loves \'em, by the by.']],
+
+  // ---------------------------------------------------------------- Chapter 2 (CHAPTER2_PLAN.md). Text only.
+  // The System is "still clinical, worried about temperatures" (story/mysteries.md). These three scenes say
+  // nothing of who the Warden was or what the house keeps: that is the lantern's to tell, later in the chapter.
+  ch2_open: [
+    ['system', 'CHAPTER 2 — EMBERS IN THE WALL.'],
+    ['system', 'Reading taken at dawn. Temperature across the settlement: falling. Rate: slow. Cause: not established.'],
+    ['narrator', 'A note has been pushed under the door, in a hand that apologises as it goes. Mira wants to see you. "At once" is underlined twice.'],
+  ],
+  ch2_letter: [
+    ['mira', "{name}. Good. Sit. No, don't sit, there's a ledger on it. Standing is fine. Standing is better."],
+    ['mira', "A letter came up from the regional office in the night. By rider. They don't send riders. They send the coach, and they send it late."],
+    ['narrator', 'She holds it out by one corner, the way you hold something you would like to have been addressed to somebody else.'],
+    ['mira', "I filed your re-assessment. Rank E, one rift closed, cause under review. I thought that was careful. I thought nobody read those."],
+    ['mira', "Somebody read it. The High Assessor is coming to audit this office. Corvina Lisle. In person. On the Gale-day coach."],
+    ['mira', "She doesn't travel. She has people who travel. There is a form for requesting her, and I have never once seen it approved."],
+    { choice: [
+      { label: 'Is this my fault?', then: [['mira', "Yes. No. It's the crystal's fault, and you can't audit a crystal, so it's going to be me."], ['mira', "That came out wrong. I'd file it the same way again. I want that said before she gets here and I stop being able to say it."]] },
+      { label: 'What does an audit mean?', then: [['mira', "She reads every ledger I have kept since I was posted here. Then she puts your hand on the crystal herself, and watches what it does."], ['mira', "And I'd file it the same way again. I want that said before she gets here and I stop being able to say it."]] },
+    ] },
+    ['mira', "One more thing. She audits the resettlement as well. Every homestead on my books, and yours is the only one anybody has done a thing with. She will want to see the house."],
+    ['mira', "All of it. I signed that house over to you with four walls missing and a note that said \"habitable\". If there is anything else about it I ought to know, I would like to know by Gale-day."],
+    ['mira', "Tobin knew old Bram better than anyone. Ask him. He'll talk for an hour, and some of it will be about the house."],
+  ],
+  // What Tobin says of the house depends on whether you have mended it: the ruin has no hatch to be stuck.
+  ch2_hatch: (s) => {
+    const mended = (s.home?.level || 0) >= 1;
+    return [
+      ['tobin', "An Assessor. A High one. Hmph. When I was a lad we'd the one clerk, and he was drunk, and the town ran lovely."],
+      ['tobin', mended ? "What's to know about Bram's house? It leaked. You saw to that. The soil's good. The chimney draws from the north, so mind your eyes in a north wind."
+        : "What's to know about Bram's house? It leaks. Still does, I see. The soil's good. The chimney draws from the north, when there's a fire to draw."],
+      ['player', mended ? 'There is a hatch in the floor, by the west wall. It will not open.' : 'Is there anything under that floor?'],
+      ['narrator', 'Tobin stops with a sack of seed halfway to the shelf.'],
+      ['tobin', "The cellar. Aye. I'd forgot the cellar."],
+      ['tobin', mended ? "It's not you, it's the floor. That frame went out of true the wet year, the year after he went. Boards swelled up tight as a drum. You could hitch an ox to that ring and not shift it."
+        : "There's a hatch under them leaves, by the west wall. Not that you'll shift it. The frame went out of true the wet year, the year after he went, and the boards swelled up tight as a drum."],
+      ['tobin', "Raise the house. A proper timber frame, square and true, and them boards will sit back where they belong. It'll lift with one hand."],
+      ['tobin', "He kept things down there. Never said what. He'd go down of an evening and come up quiet, and I never asked."],
+      ['tobin', "Forty years of chess, and I never asked. Go on with you. I've seed to shelve."],
+    ];
+  },
+  ...SCENES2,
 };
 
-// Quest definitions. Objective types: talk, have, build, kill, reach, flag, harvest.
+// The chapters after the first, and when each may open: once `after` is set and day `day` has come (the story
+// clock, src/systems/chapters.js). `scene` plays on waking that morning; `start` are the quests it begins.
+export const CHAPTERS = {
+  2: { title: 'Embers in the Wall', after: 'ch1_done', day: 8, scene: 'ch2_open', start: ['q2_word'] },
+};
+
+// Quest definitions. Objective types: talk, have, build, kill, reach, flag, and home ({ level }: the house is at
+// that level or above). `reach` takes a trigger's name, or `map:<id>` for standing in a map. A quest marked
+// `seq` shows and counts its objectives one at a time, in order. A scene named here may be a list of lines or
+// (save) => list. `opens: { ch, days?, weekday?, after?, gap? }` starts a quest by the story clock (chapters.js),
+// and `wake` names a scene played on the morning it starts. An objective's `ready: (save) => bool` holds it back
+// (not shown, not counted) until it passes. `trial_clear` with target '*' is any trial cleared.
 export const QUESTS = {
   q_register: {
     title: 'A Mark Without a Name', kind: 'main', desc: 'Report to the Bureau of Ascendancy on the north terrace of Emberhollow for assessment.',
@@ -133,6 +188,66 @@ export const QUESTS = {
     ],
     turnIn: { npc: 'mira', scene: 'rank_up' },
     rewards: { xp: 400, gold: 600, power: 30, rank: 'E', flag: 'ch1_done' },
+  },
+  // ---- Chapter 2 (CHAPTER2_PLAN.md §4)
+  q2_word: {
+    title: 'Word from the Capital', kind: 'main', seq: true, desc: 'A note under your door: Mira wants to see you at the Bureau, at once. "At once" is underlined twice.',
+    objectives: [
+      { type: 'talk', target: 'mira', scene: 'ch2_letter', text: 'See Mira at the Bureau' },
+      { type: 'talk', target: 'tobin', scene: 'ch2_hatch', text: "Ask Tobin about Bram's house" },
+    ],
+    rewards: { xp: 60 }, next: ['q2_kept'],
+  },
+  // Whenever you like: it waits on the house, not the calendar. The night is staged by systems/story2.js; telling
+  // Tobin takes the lantern off you until the next morning (`ready` holds an objective back until its test passes).
+  q2_kept: {
+    title: 'What Bram Kept', kind: 'main', seq: true, opens: { ch: 2, after: 'q2_word' }, desc: 'Bram kept something under the floor of your house. The hatch is stuck until the house stands on a true frame.',
+    objectives: [
+      { type: 'home', level: 2, text: 'Raise the house to a Timber House (Home Board)' },
+      { type: 'reach', target: 'map:cellar', text: 'Open the hatch by the west wall and go down' },
+      { type: 'flag', target: 'bram_known', text: 'Take down the lantern in the cellar' },
+      { type: 'talk', target: 'tobin', scene: 'ch2_tell', text: 'Take the lantern to Tobin' },
+      { type: 'talk', target: 'tobin', scene: 'ch2_back', text: 'Find Tobin in the morning', ready: (s) => s.time.day > (s.ch2?.porch ?? Infinity) },
+    ],
+    rewards: { xp: 150, items: { bram_lantern: 1 }, flag: 'lantern_returned' },
+  },
+  // The first Gale-day after the chapter's first morning. The coach waits at the stop until you come to meet it.
+  q2_coach: {
+    title: 'The Gale-day Coach', kind: 'main', seq: true, opens: { ch: 2, days: 1, weekday: 'Gale' }, wake: 'coach_wake', desc: 'The High Assessor comes in on the Gale-day coach, by the east road past Tobin\'s.',
+    objectives: [
+      { type: 'flag', target: 'coach_arrived', text: "Meet the coach at the east road, past Tobin's" },
+      { type: 'talk', target: 'mira', scene: 'ch2_audit', text: 'Go to the Bureau terrace for the audit' },
+    ],
+    rewards: { xp: 120, flag: 'reassayed' },
+  },
+  // One a day from the coach on (`gap` days after the quest named in `after` was finished).
+  q2_lessons: {
+    title: 'Lessons Have Begun', kind: 'main', seq: true, opens: { ch: 2, days: 5, after: 'q2_coach', gap: 1 }, wake: 'lessons_wake', desc: 'Commander Calloway has opened the Combat Academy, and wants to see you fight.',
+    objectives: [
+      { type: 'talk', target: 'calloway', scene: 'ch2_academy', text: 'See Commander Calloway in the Combat District' },
+      { type: 'trial_clear', target: '*', text: 'Clear a trial in the ring while she watches' },
+      { type: 'talk', target: 'calloway', scene: 'ch2_after_bout', text: 'Hear what the Commander thought' },
+      { type: 'talk', target: 'garrick', scene: 'ch2_garrick_no', text: 'Ask Garrick what he told her' },
+    ],
+    rewards: { xp: 150, gold: 200 },
+  },
+  q2_price: {
+    title: 'A Fair Price', kind: 'main', opens: { ch: 2, days: 6, after: 'q2_coach', gap: 2 }, wake: 'price_wake', desc: 'A Guildmaster has come to town with the Auction House licence, and he has asked after you by name.',
+    objectives: [{ type: 'talk', target: 'gaunt', scene: 'ch2_offer', text: 'Call on the Guildmaster at the Auction House (Market District)' }],
+    rewards: { xp: 80, flag: 'gaunt_offer' },
+  },
+  q2_cold: {
+    title: 'Cold Spots', kind: 'main', seq: true, opens: { ch: 2, days: 7, after: 'q2_coach', gap: 3 }, wake: 'cold_wake', desc: 'Fires are going out across town by themselves, and there is frost in the plaza, out of season.',
+    objectives: [
+      { type: 'reach', target: 'coldspot', text: 'Stand in one of the cold spots in the plaza' },
+      { type: 'flag', target: 'pit_seen', text: 'In the morning, see what has happened at the Festival Grounds' },
+    ],
+    rewards: { xp: 120 },
+  },
+  q2_grate: {
+    title: 'An Empty Grate', kind: 'main', opens: { ch: 2, days: 10, after: 'q2_cold', gap: 3 }, wake: 'grate_wake', desc: "The ward on the Enchanter's Tower has cracked, and whoever lives there has come out.",
+    objectives: [{ type: 'talk', target: 'thessaly', scene: 'ch2_grate', text: 'Speak to the woman from the tower, at the Artisan gate', ready: (s) => (s.inv || []).some((i) => i.id === 'bram_lantern') }],
+    rewards: { xp: 300, power: 20, flag: 'ch2_done' },
   },
   // Side quests (offered by NPCs once `requires` is met)
   sq_moon: {

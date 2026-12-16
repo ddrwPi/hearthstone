@@ -11,6 +11,7 @@ import { GeoBuilder, surfaceMat, patchMaterial, LEVEL, SPRITE_PPU, SPRITE_TILT, 
 import { buildBuilding, getWindowMat } from './buildings.js';
 import { buildProp, getLanternMat } from './props.js';
 import { Particles } from './particles.js';
+import { Vfx } from './vfx.js';
 import { tex } from '../art/textures.js';
 import { rng, spriteTexture } from '../art/pixel.js';
 import { treeSprite, bushSprite, floraVariants, flowerSprite, grassSprite, rockSprite, moonpetalSprite, stumpSprite } from '../art/sprites.js';
@@ -65,8 +66,8 @@ export class World {
     this.id = mapId; this.def = getMap(mapId);
     this.group = new THREE.Group(); G.engine.scene.add(this.group);
     this.lamps = []; this.anims = []; this.waterTex = []; this.shafts = []; this.emitters = []; this.lightCount = 0;
-    this.interactables = []; this.resources = []; this.extraBlocks = new Set(); this.treeBatches = [];
-    this.particles = new Particles(this.group);
+    this.interactables = []; this.resources = []; this.extraBlocks = new Set(); this.treeBatches = []; this.coldSpots = [];
+    this.particles = new Particles(this.group); this.vfx = new Vfx(this.group);
     this.prepStairs(); this.buildTerrain(); this.buildDecor(); this.buildBuildings(); this.buildProps(); this.buildResources();
     // The camera keeps to the base bounds until a district has been opened, then may follow you into it.
     const b = { ...this.def.bounds };
@@ -77,7 +78,10 @@ export class World {
 
   // ---------------- Queries ----------------
   // A district opens when its town project is paid for, or, if it names a rank, when you hold that rank.
-  districtOpen(id) { const dd = this.def.districts?.[id]; return dd?.rank ? RANKS.indexOf(G.save?.rank) >= RANKS.indexOf(dd.rank) : !!G.save?.town?.[id]; }
+  // `shut` closes one whatever was paid (by order, in Chapter 2); `flag` opens one when the story sets that flag.
+  districtOpen(id) { const dd = this.def.districts?.[id]; if (dd?.shut?.(G.save)) return false; if (dd?.flag) return !!G.save?.flags?.[dd.flag]; return dd?.rank ? RANKS.indexOf(G.save?.rank) >= RANKS.indexOf(dd.rank) : !!G.save?.town?.[id]; }
+  // Inside one of the cold spots in the plaza (Chapter 2)?
+  coldAt(x, z) { for (const [cx, cz, r] of this.coldSpots) if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) return true; return false; }
   // Shows whatever a map kept back (`hidden` props): the chest and way out of a cleared gate.
   revealHidden() { for (const h of this.hidden || []) { h.obj.visible = true; this.interactables.push(...h.its); } this.hidden = []; }
   tile(x, z) { const { w, d, tiles } = this.def; x = Math.floor(x); z = Math.floor(z); return (x < 0 || z < 0 || x >= w || z >= d) ? null : tiles[z * w + x]; }
@@ -276,7 +280,7 @@ export class World {
   buildBuildings() {
     for (const b of this.def.buildings) {
       const y = this.heightAt(b.x + 0.5, b.z + 0.5);
-      this.group.add(buildBuilding(b, y));
+      this.group.add(buildBuilding(b, y, { dark: !!G.story?.darkWindow?.(b.id) })); // in the cold, more windows dark each night
       if (b.interact) this.interactables.push({ type: 'building', id: b.id, enter: b.enter, interact: b.interact, name: b.name, x: b.door ?? b.x + b.w / 2, z: b.z + b.d + 0.4, r: 1.2 });
     }
   }
@@ -315,10 +319,11 @@ export class World {
         for (const [tx, tz] of p.tiles) this.block(tx, tz);
         this.interactables.push({ type: 'prop', kind: 'read', name: p.name, label: 'Inspect', lines: [`${p.name.toUpperCase()}.`, `The door does not move. A brass plate reads: Rank ${p.rank}${p.rank === 'S' ? '' : ' and above'}.`], x: p.x, z: p.z + 1.6, r: 1.4 });
       }
-      if (p.use) this.interactables.push({ type: 'prop', kind: p.use.kind, name: p.use.name, label: p.use.label, x: p.x + (p.use.dx || 0), z: p.z + (p.use.dz ?? 0.9), r: p.use.r || 1.3 });
+      if (p.use) this.interactables.push({ ...p.use, type: 'prop', kind: p.use.kind, name: p.use.name, label: p.use.label, x: p.x + (p.use.dx || 0), z: p.z + (p.use.dz ?? 0.9), r: p.use.r || 1.3 });
       if (p.shop) this.interactables.push({ type: 'building', id: p.shop, interact: p.shop, name: SHOPS[p.shop].name, x: p.x, z: p.z + 0.9, r: 1.3 });
       const obj = buildProp(p, y, ctx);
       this.group.add(obj);
+      if (p.kind === 'coldspot') this.coldSpots.push([p.x, p.z, p.r || 1.1]);
       if (p.kind === 'rift_gate') { this.riftGate = obj; if (G.save?.flags?.warden_defeated) { obj.visible = false; } }
       if (p.kind === 'board') this.interactables.push({ type: 'prop', kind: 'bounty', name: 'Notice Board', x: p.x, z: p.z + 0.7, r: 1.3 });
       if (p.kind === 'gong') this.interactables.push({ type: 'prop', kind: 'trial', name: 'Trial Gong', label: 'Strike', x: p.x, z: p.z + 0.9, r: 1.4 });
@@ -330,6 +335,11 @@ export class World {
       if (p.kind === 'rift_gate') this.interactables.push({ type: 'prop', kind: 'rift_gate', name: 'The Crimson Rift', x: p.x, z: p.z + 1.6, r: 2.2 });
       if (p.kind === 'portal') this.interactables.push({ type: 'prop', kind: 'portal', name: this.def.gate ? 'Way Out' : 'Rift Exit', x: p.x, z: p.z + 1.2, r: 2.0 });
       if (p.kind === 'fountain') this.interactables.push({ type: 'prop', kind: 'fountain', name: 'Fountain', x: p.x, z: p.z + 0.7 + 1.75 * (p.scale || 1), r: 1.3 });
+      if (p.show) { // there all along, seen (and used) only while its test passes: the table laid while guests sit at it
+        const shown = p.show, its = this.interactables.slice(first); let on = true;
+        const set = (v) => { obj.visible = v; if (v === on) return; on = v; for (const it of its) if (v) this.interactables.push(it); else this.removeInteractable(it); };
+        set(!!shown(G.save)); this.anims.push(() => set(!!shown(G.save)));
+      }
       if (p.hidden) { obj.visible = false; (this.hidden ||= []).push({ obj, its: this.interactables.splice(first) }); } // kept back until revealHidden()
     }
   }
@@ -439,7 +449,7 @@ export class World {
         P.spawn({ ambient: true, x: pl.pos.x + (Math.random() - 0.5) * 30, y: pl.pos.y + 0.3 + Math.random() * 4, z: pl.pos.z + (Math.random() - 0.65) * 26, life: 4 + Math.random() * 5, size: fire ? 0.13 : kind === 'rift' ? 0.12 : 0.07, color: col, wander: fire ? 1.2 : 0.25, twinkle: fire ? 3 : 0.8, alpha: fire ? 1 : kind === 'rift' ? 0.8 : 0.45 * (1 - n * 0.6), drag: 0.99 });
       }
     }
-    P.update(dt, t);
+    P.update(dt, t); this.vfx.update(dt);
     const eng = G.engine; const hpx = eng.renderer.getDrawingBufferSize(new THREE.Vector2()).y;
     P.mat.uniforms.uScale.value = hpx / (2 * Math.tan(THREE.MathUtils.degToRad(eng.camera.fov / 2)));
   }

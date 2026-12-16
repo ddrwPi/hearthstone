@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TALK, EXCHANGES, TOWN } from '../src/data/talk/index.js';
-import { NPCS, VILLAGERS } from '../src/data/npcs.js';
+import { FESTIVALS, parseDate } from '../src/data/calendar.js';
+import { EVENTS } from '../src/data/talk/_events.js';
+import { NPCS, VILLAGERS, villagerId } from '../src/data/npcs.js';
 import { QUESTS } from '../src/data/story.js';
 import { NEWS_TYPES } from '../src/systems/memory.js';
 import { SUPPER } from '../src/data/talk/_supper.js';
@@ -13,7 +15,7 @@ import { KEEPSAKES, SPOTS, CASE_EMPTY, KEEP_TOAST } from '../src/data/keepsakes.
 import { STYLES, DEFAULT_STYLE, styleOf } from '../src/data/rooms.js';
 import { ITEMS } from '../src/data/items.js';
 import {
-  factDef, parseCond, FUTURE_FLAGS, REVEALS, LINE_FIELDS, BEAT_FIELDS, EXCHANGE_FIELDS, FILE_FIELDS,
+  factDef, parseCond, passes, FUTURE_FLAGS, REVEALS, LINE_FIELDS, BEAT_FIELDS, EXCHANGE_FIELDS, FILE_FIELDS,
   LINE_GROUPS, MOODS, WEEKDAYS, arcOf,
 } from '../src/systems/talk_schema.js';
 
@@ -25,11 +27,36 @@ const warn = (where, msg) => warnings.push(`${where}: ${msg}`);
 // ---- What the game knows about ----
 const people = new Set(Object.keys(TALK));
 const waypointsUsed = new Set();
-const schedules = {};
-for (const [id, d] of Object.entries(NPCS)) schedules[id] = d.schedule.filter(Array.isArray);
-for (const v of VILLAGERS) schedules[v.name.toLowerCase()] = [[0, v.at]];
+const schedules = {}, walkers = {}; // walkers: id -> { week, villager, allWeather, hideUntilFlag }
+for (const [id, d] of Object.entries(NPCS)) { schedules[id] = d.schedule.filter(Array.isArray); walkers[id] = d; }
+for (const v of VILLAGERS) { schedules[villagerId(v)] = v.schedule || [[0, v.at]]; walkers[villagerId(v)] = { ...v, villager: true }; }
+// A weekday or festival entry is a schedule ([hour, spot] pairs), or { when, at }, or a list of those (life.js).
+const routineAlts = (e) => (Array.isArray(e) && Array.isArray(e[0]) ? [{ at: e }] : Array.isArray(e) ? e : [e]);
+for (const d of [...Object.values(NPCS), ...VILLAGERS]) for (const e of [...Object.values(d.week || {}), ...Object.values(d.fest || {})]) for (const a of routineAlts(e)) for (const [, w] of a.at || []) waypointsUsed.add(w); // weekday and festival schedules
 for (const s of Object.values(schedules)) for (const [, w] of s) waypointsUsed.add(w);
-const spotAt = (id, h) => { const s = schedules[id]; if (!s) return null; let w = s[0][1]; for (const [hr, x] of s) if (h % 24 >= hr) w = x; return w; }; // as npc.js does
+// Where someone stands at an hour on a weekday, as npc.js does: that day's `week` schedule if they have one. The
+// story's own moves (story2.js spotFor) and a supper invitation are left out: they are one-off days.
+const spotAt = (id, h, day) => { const wk = walkers[id]?.week?.[day], s = (wk && routineAlts(wk).find((a) => !a.when)?.at) || schedules[id]; if (!s) return null; let w = s[0][1]; for (const [hr, x] of s) if (h % 24 >= hr) w = x; return w; };
+// Out and about, as npc.js shouldBeVisible: townsfolk from 06:00 to 22:00, Sable at her gate from 16:00 to 23:00;
+// villagers go indoors in the rain unless they're `allWeather`.
+const outAt = (id, h, weather) => (id === 'sable' ? h >= 16 && h < 23 : h >= 6 && h < 22) && !(weather === 'rain' && (walkers[id]?.villager || walkers[id]?.rainIndoors) && !walkers[id].allWeather);
+// People kept away until a flag is set (`hideUntilFlag`), and what in a `when` makes sure it has been: the flag
+// itself, or one the story only sets later (story.js and story2.js: the coach comes before the Academy, the
+// Guildmaster, the cold and the cracked ward; the chapter's end comes after all of them).
+const LATER_CH2 = ['coach_arrived', 'reassayed', 'academy_open', 'gaunt_arrived', 'cold_began', 'ward_broken', 'ch2_done'];
+const ARRIVES = {
+  ch1_done: { ch: 2, flags: ['ch1_done', ...LATER_CH2, 'bram_known', 'lantern_returned'], quests: ['q2_word', 'q2_kept', 'q2_coach', 'q2_lessons', 'q2_price', 'q2_cold', 'q2_grate'] },
+  coach_arrived: { ch: 3, flags: LATER_CH2, quests: ['q2_lessons', 'q2_price', 'q2_cold', 'q2_grate'] },
+  gaunt_arrived: { ch: 3, flags: ['gaunt_arrived', 'ch2_done'], quests: ['q2_price'] },
+  ward_broken: { ch: 3, flags: ['ward_broken', 'ch2_done'], quests: ['q2_grate'] },
+};
+function arrivedBy(when, flag) {
+  const a = ARRIVES[flag]; if (!a) return when?.[`flag.${flag}`] === true;
+  if (gateChapter(when) >= a.ch) return true;
+  if (a.flags.some((f) => when?.[`flag.${f}`] === true)) return true;
+  return a.quests.some((q) => { const v = when?.[`quest.${q}`]; return v != null && (Array.isArray(v) ? v : [v]).every((x) => x === 'active' || x === 'done'); });
+}
+const keptOut = (when, flag) => { const v = when?.[`flag.${flag}`]; return v === '!' || v === false; };
 
 // Flags the game sets: scanned from the source, plus quest rewards and lines' own `sets`.
 const flagsSet = new Set();
@@ -140,13 +167,45 @@ function checkLine(where, l, person, fields = LINE_FIELDS) {
   checkText(where, l);
 }
 
+// ---- Routines (npcs.js `schedule`, `week`, `fest`; read by systems/life.js) ----
+{
+  const mapSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/world/maps.js'), 'utf8');
+  const block = mapSrc.slice(mapSrc.indexOf('m.waypoints = {'), mapSrc.indexOf('};', mapSrc.indexOf('m.waypoints = {')));
+  const spots = new Set([...block.matchAll(/(\w+): \[/g)].map((m) => m[1]));
+  const checkSched = (where, sch) => {
+    if (!Array.isArray(sch) || !sch.length || sch.some((x) => !Array.isArray(x) || x.length !== 2)) return err(where, 'a schedule is a list of [hour, spot]');
+    sch.forEach(([h, w], i) => {
+      if (!spots.has(w)) err(where, `${w} isn't a town waypoint (m.waypoints in maps.js)`);
+      if (i && h <= sch[i - 1][0]) err(where, 'hours must go up');
+    });
+  };
+  const checkEntry = (where, e, id) => routineAlts(e).forEach((a, i) => {
+    if (a.when) checkWhen(`${where}[${i}].when`, a.when, id);
+    checkSched(`${where}[${i}]`, a.at);
+  });
+  for (const [id, d] of [...Object.entries(NPCS), ...VILLAGERS.map((v) => [villagerId(v), v])]) {
+    if (d.schedule) checkSched(`npcs.js ${id}.schedule`, d.schedule.filter(Array.isArray));
+    for (const [day, e] of Object.entries(d.week || {})) { if (!WEEKDAYS.includes(day)) err(`npcs.js ${id}.week`, `${day} is not a weekday`); checkEntry(`npcs.js ${id}.week.${day}`, e, id); }
+    for (const [f, e] of Object.entries(d.fest || {})) { if (!FESTIVALS[f]) err(`npcs.js ${id}.fest`, `${f} is not a festival (data/calendar.js)`); checkEntry(`npcs.js ${id}.fest.${f}`, e, id); }
+  }
+}
+
 // ---- Per person ----
 const coverage = [];
 for (const [key, file] of Object.entries(TALK)) {
   const W = `${key}.js`;
   if (file.id !== key) err(W, `id is ${file.id}, expected ${key}`);
   for (const k of Object.keys(file)) if (!FILE_FIELDS.includes(k)) err(W, `unknown top-level field ${k}`);
-  if (!NPCS[key] && !VILLAGERS.some((v) => v.name.toLowerCase() === key)) warn(W, `${key} isn't in npcs.js, so nobody can talk to them yet`);
+  if (file.temper) { // the morning mood's leanings (systems/life.js)
+    const tp = file.temper;
+    for (const [k, v] of Object.entries(tp)) {
+      if (MOODS.includes(k)) { if (!(typeof v === 'number' && v >= 0)) err(`${W} temper`, `${k} is a weight of 0 or more`); }
+      else if (['rain', 'cloud', 'sun'].includes(k)) { if (!MOODS.includes(v)) err(`${W} temper`, `${k} leans toward a mood: ${MOODS.join(', ')}`); }
+      else err(`${W} temper`, `unknown key ${k}`);
+    }
+    if (!MOODS.some((m) => tp[m] > 0)) err(`${W} temper`, 'needs at least one mood with weight');
+  } else warn(W, 'no temper: their mood is rolled from the town default');
+  if (!NPCS[key] && !VILLAGERS.some((v) => villagerId(v) === key)) warn(W, `${key} isn't in npcs.js, so nobody can talk to them yet`);
   const row = { who: key, lines: 0, beats: 0, byCh: {} };
   for (const g of LINE_GROUPS) {
     const list = file[g] ?? [];
@@ -167,12 +226,16 @@ for (const [key, file] of Object.entries(TALK)) {
     const where = `${W} beat ${b.id || '?'}`;
     checkId(where, b, key + '_');
     for (const k of Object.keys(b)) if (!BEAT_FIELDS.includes(k)) err(where, `unknown field ${k}`);
+    if (b.feel != null && !MOODS.includes(b.feel)) err(where, `feel (the mood the beat leans them toward) must be one of ${MOODS.join(', ')}`);
     if (!b.opens && !b.gate) err(where, 'a beat needs `opens` (clock) or `gate` (waits for you)');
     if (b.opens && b.gate) err(where, 'a beat has `opens` or `gate`, not both');
     if (b.opens) {
       const o = b.opens;
       if (o.flag != null && !flagKnown(o.flag)) err(where, `opens on flag ${o.flag}, which nothing sets (and isn't a future chapter flag)`);
-      if (o.flag == null && o.day == null && o.quest == null) err(where, '`opens` needs a flag, a quest or a day');
+      if (o.flag == null && o.day == null && o.quest == null && o.yearly == null) err(where, '`opens` needs a flag, a quest, a day or a yearly date');
+      if (o.yearly != null && !parseDate(o.yearly)) err(where, `yearly date ${o.yearly} must read like 'Spring 14'`);
+      if (o.yearly != null && (o.flag != null || o.day != null || o.quest != null)) err(where, 'a yearly beat opens on its date alone');
+      if ((b.size || 1) >= 3 && o.yearly) warn(where, 'a big yearly beat will slide off its date on a crowded day');
       if (o.quest != null && !QUESTS[o.quest]) err(where, `opens after quest ${o.quest}, which doesn't exist`);
       if (!b.missed) warn(where, 'clock beats need a `missed` line, told if you weren\'t around');
       if (b.closes?.flag && !flagKnown(b.closes.flag)) err(where, `closes on flag ${b.closes.flag}, which nothing sets`);
@@ -207,11 +270,55 @@ for (const x of EXCHANGES) {
   if (!Array.isArray(x.lines) || x.lines.length < 2 || x.lines.length > 4) err(where, 'two to four lines');
   for (const L of x.lines || []) if (!x.who.includes(L[0])) err(where, `${L[0]} speaks but isn't in \`who\``);
   checkWhen(where, x.when, null); checkText(where, x); checkSpoilers(where, x, x.when);
-  const hourOk = (h) => { const c = x.when?.['time.hour']; if (c == null) return true; const conds = (Array.isArray(c) ? c : [c]).map(parseCond); return conds.some((cc) => ({ '=': h === cc.val, '!=': h !== cc.val, '>=': h >= cc.val, '<=': h <= cc.val, '>': h > cc.val, '<': h < cc.val })[cc.op]); };
+  // Do they really meet there? Try every weekday, hour (the day runs to 25:00) and weather the `when` allows.
+  const clock = Object.fromEntries(Object.entries(x.when || {}).filter(([k]) => ['time.hour', 'time.weekday', 'time.weather'].includes(k)));
   let meet = false;
-  // Townsfolk are out from 06:00 to 22:00.
-  for (let h = 6; h <= 21 && !meet; h++) if (hourOk(h) && x.who.every((w) => spotAt(w, h) === x.where)) meet = true;
+  for (const day of WEEKDAYS) for (let h = 6; h <= 25 && !meet; h++) for (const weather of ['sun', 'cloud', 'rain']) {
+    if (meet || !passes(clock, { 'time.hour': h, 'time.weekday': day, 'time.weather': weather })) continue;
+    if (x.who.every((w) => outAt(w, h, weather) && spotAt(w, h, day) === x.where)) meet = true;
+  }
   if (!meet) err(where, `${x.who.join(' and ')} are never at ${x.where} together at those hours`);
+  // Someone who only comes with a flag: the exchange must wait for it, or it is tested in saves they aren't in yet.
+  for (const w of x.who) {
+    const f = walkers[w]?.hideUntilFlag; if (!f) continue;
+    if (keptOut(x.when, f)) err(where, `${w} isn't in town until flag ${f}, which this exchange rules out`);
+    else if (!arrivedBy(x.when, f)) err(where, `${w} isn't in town until flag ${f}; gate the exchange on flag.${f} (or a later flag or quest)`);
+  }
+}
+
+// ---- Heart events (src/data/talk/_events.js, played by Bonds.talk) ----
+const events = { n: 0, lines: 0, locked: 0 };
+{
+  const SLOTS = [3, 5, 7, 10], seenIds = new Set();
+  const people = new Set([...Object.keys(NPCS), ...VILLAGERS.map(villagerId), 'player', 'narrator', 'system']);
+  // Every [speaker, text] in a scene, choices included.
+  const flat = (arr, out = []) => { for (const L of arr || []) { if (Array.isArray(L)) out.push(L); else if (L?.choice) for (const c of L.choice) flat(c.then, out); } return out; };
+  for (const [id, list] of Object.entries(EVENTS)) {
+    const W = `_events.js ${id}`;
+    if (!NPCS[id]) err(W, `${id} isn't a bondable person in npcs.js`);
+    if (!Array.isArray(list)) { err(W, 'a list of events'); continue; }
+    let last = 0;
+    for (const e of list) {
+      const where = `${W} ${e.id}`; events.n++;
+      for (const k of Object.keys(e)) if (!['id', 'hearts', 'when', 'lines', 'reward', 'locked'].includes(k)) err(where, `unknown field ${k}`);
+      if (!e.id || seenIds.has(e.id)) err(where, 'needs a unique id'); seenIds.add(e.id);
+      if (!String(e.id).startsWith(`${id}_heart${e.hearts}`)) err(where, `ids are ${id}_heart${e.hearts}[...]`);
+      if (!SLOTS.includes(e.hearts)) err(where, 'hearts is 3, 5, 7 or 10');
+      if (e.hearts < last) err(where, 'events go in heart order'); last = e.hearts;
+      if (e.locked != null) { events.locked++; if (typeof e.locked !== 'string') err(where, '`locked` says what the slot waits for'); if (e.lines) err(where, 'a locked slot has no lines yet'); continue; }
+      const scene = flat(e.lines);
+      if (!Array.isArray(e.lines) || !scene.length) { err(where, 'needs `lines` (or `locked`)'); continue; }
+      for (const L of scene) { if (L.length !== 2 || typeof L[1] !== 'string') err(where, 'a line is [speaker, text]'); else if (!people.has(L[0])) err(where, `${L[0]} isn't someone who can speak`); }
+      if (!scene.some((L) => L[0] === id)) warn(where, `${id} never speaks in their own heart event`);
+      events.lines += scene.length;
+      if (e.when) checkWhen(`${where}.when`, e.when, id);
+      checkText(where, { lines: scene }); checkSpoilers(where, { lines: scene }, e.when, NPCS[id]?.hideUntilFlag ? { [`flag.${NPCS[id].hideUntilFlag}`]: true } : null);
+      const r = e.reward || {};
+      for (const it of [r.item, ...Object.keys(r.items || {})].filter(Boolean)) if (!ITEMS[it]) err(`${where}.reward`, `${it} isn't an item`);
+    }
+    for (const h of SLOTS) if (!list.some((e) => e.hearts === h)) warn(W, `no slot at ${h} hearts`);
+  }
+  for (const id of Object.keys(NPCS)) if (!EVENTS[id]) warn('_events.js', `${id} has no heart events`);
 }
 
 // ---- Supper (src/data/talk/_supper.js, played by src/systems/supper.js) ----
@@ -336,6 +443,7 @@ for (const r of coverage) console.log(`${r.who.padEnd(11)} ${String(r.lines).pad
 console.log(`\n${Object.keys(TALK).length} people, ${ids.size} ids, ${TOWN.length} town lines, ${EXCHANGES.length} exchanges.`);
 console.log(`Supper: ${supper.lines} lines; ${supper.people.length} people with their own lines (${supper.people.join(', ')}); ${supper.pairs} pairs.`);
 console.log(`Keepsakes: ${keeps.n}, with ${keeps.lines} lines.`);
+console.log(`Heart events: ${events.n} slots, ${events.locked} locked; ${events.lines} lines.`);
 console.log(`Room styles: ${Object.keys(STYLES).length} (${Object.values(STYLES).map((x) => x.name).join('; ')}).`);
 const noBeats = coverage.filter((r) => !r.beats).map((r) => r.who);
 if (noBeats.length) console.log(`No story beats yet: ${noBeats.join(', ')}.`);

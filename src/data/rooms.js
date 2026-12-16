@@ -2,8 +2,8 @@
 // The house's own tile types take their textures from the style in use (TOP and SIDE in world.js); the rug and the
 // hanging are props that are only there when the style has them (interiors.js). A style is made once at the
 // Workbench (Base.makeStyle) and you switch between the ones you own on the Rooms tab of the Home Board.
-// `floor` and `wall` are texture names; `rug` and `hanging` are the art they are drawn from, with a plain woven
-// texture of the same name standing in until step 8 draws them.
+// `floor` and `wall` are texture names; `rug` and `hanging` are the art they are drawn from: a drawn sprite of that
+// name (art-src/home_keepsakes2.png), or the plain woven texture of the same name if the picture is missing.
 export const STYLES = {
   bram: {
     name: 'As Bram Left It', desc: 'Bare boards and plaster. The room as it was.',

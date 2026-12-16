@@ -1,26 +1,12 @@
-// Transient effect entities: slash arcs, ground telegraphs, projectiles, item pickups.
+// Transient effect entities: ground telegraphs, projectiles, item pickups. Blows and Arts are in skillfx.js.
 import * as THREE from 'three';
 import { G, Events } from '../core/state.js';
-import { spriteTexture } from '../art/pixel.js';
-import { slashSprite, glowSprite } from '../art/sprites.js';
 import { iconURL } from '../art/sprites.js';
 import { ITEMS } from '../data/items.js';
 import { SPRITE_TILT } from '../world/geo.js';
 import { Inv } from '../systems/inventory.js';
 import { Audio } from '../core/audio.js';
-
-let slashTex = null;
-export function spawnSlash(pos, facing, scale = 1, color = 0xffffff, flip = false) {
-  if (!slashTex) slashTex = spriteTexture(slashSprite());
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4 * scale, 2.4 * scale), new THREE.MeshBasicMaterial({ map: slashTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color, side: THREE.DoubleSide }));
-  const off = { down: [0, 0.6, 0.6, Math.PI * 0.5], up: [0, 1.0, -0.6, -Math.PI * 0.5], left: [-0.8, 0.7, 0, Math.PI], right: [0.8, 0.7, 0, 0] }[facing];
-  m.position.set(pos.x + off[0], pos.y + off[1], pos.z + off[2]); m.rotation.set(SPRITE_TILT, 0, off[3] + (facing === 'left' ? 0 : 0));
-  if (facing === 'left') m.scale.x = -1, m.rotation.z = 0;
-  const sy = flip ? -1 : 1; m.scale.y = sy; // a flipped arc sweeps the other way, for the second combo hit
-  m.renderOrder = 10;
-  G.world.group.add(m);
-  G.entities.push({ kind: 'fx', t: 0, update(dt) { this.t += dt; m.material.opacity = Math.max(0, 1 - this.t / 0.16); m.scale.y = sy * (1 + this.t * 2); return this.t < 0.16; }, remove() { G.world.group.remove(m); m.geometry.dispose(); m.material.dispose(); } });
-}
+import { fxBolt, fxExplosion, palFrom } from './skillfx.js';
 
 let ringTex = null;
 function ringTexture() {
@@ -42,26 +28,24 @@ export function spawnTelegraph(x, z, radius, time, onFire, color = 0xff3050) {
   }, remove() { G.world.group.remove(m); m.geometry.dispose(); m.material.dispose(); } });
 }
 
-const glowTex = {};
-export function spawnProjectile({ x, y, z, dx, dz, speed = 10, color = '#ff8040', size = 0.9, hostile = false, damage, life = 1.6, onHit }) {
-  if (!glowTex[color]) glowTex[color] = new THREE.CanvasTexture(glowSprite(color));
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: glowTex[color], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(color).multiplyScalar(2.5) }));
-  m.rotation.x = SPRITE_TILT; m.renderOrder = 9; G.world.group.add(m);
+// A shot in flight. `pal` is its colour ramp (a player's Art passes its own; otherwise one is made from `color`).
+export function spawnProjectile({ x, y, z, dx, dz, speed = 10, color = '#ff8040', pal = palFrom(color), size = 0.9, hostile = false, damage, life = 1.6, onHit }) {
+  const bolt = fxBolt(dx, dz, { pal, size });
   const p = { kind: 'proj', x, y, z, dx, dz, t: 0, hostile };
+  const burst = (k = 1) => fxExplosion(p.x, p.y, p.z, { pal, size: size * k });
   p.update = (dt) => {
     p.t += dt; p.x += dx * speed * dt; p.z += dz * speed * dt;
-    m.position.set(p.x, p.y, p.z);
-    if (Math.random() < 0.6) G.world.particles.spawn({ x: p.x, y: p.y, z: p.z, life: 0.3, size: 0.12, color, drag: 0.9 });
-    if (p.t > life || G.world.blocked(p.x, p.z) && G.world.tile(p.x, p.z)?.t !== 'water' && G.world.tile(p.x, p.z)?.t !== 'void') { G.world.particles.burst('ember', p.x, p.y, p.z, 8, color); return false; }
+    if (dt > 0) bolt.set(p.x, p.y, p.z, p.t);
+    if (p.t > life || G.world.blocked(p.x, p.z) && G.world.tile(p.x, p.z)?.t !== 'water' && G.world.tile(p.x, p.z)?.t !== 'void') { burst(0.6); return false; }
     if (hostile) {
-      const pl = G.player; if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < 0.6) { pl.takeHit(damage, dx, dz); G.world.particles.burst('ember', p.x, p.y, p.z, 10, color); return false; }
+      const pl = G.player; if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < 0.6) { pl.takeHit(damage, dx, dz); burst(0.75); return false; }
     } else {
-      for (const e of G.entities) if (e.kind === 'enemy' && e.alive && !e.dead && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 0.8 + e.radius) { onHit(e, dx, dz); G.world.particles.burst('ember', p.x, p.y, p.z, 14, color); return false; }
+      for (const e of G.entities) if (e.kind === 'enemy' && e.alive && !e.dead && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 0.8 + e.radius) { onHit(e, dx, dz); burst(1.1); return false; }
     }
     return true;
   };
-  p.remove = () => { G.world.group.remove(m); m.geometry.dispose(); m.material.dispose(); };
-  G.entities.push(p);
+  p.remove = () => bolt.remove();
+  bolt.set(x, y, z, 0); G.entities.push(p);
   return p;
 }
 

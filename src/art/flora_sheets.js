@@ -1431,5 +1431,280 @@ export const FLORA_SHEETS = {
    "u1": 0.46,
    "hw": 0.44
   }
+ ],
+ "keep_pennant": [
+  {
+   "file": "keep_pennant_0.png",
+   "w": 26,
+   "h": 38,
+   "ppu": 48,
+   "u0": 0.48,
+   "u1": 0.79,
+   "hw": 0.27
+  }
+ ],
+ "keep_token": [
+  {
+   "file": "keep_token_0.png",
+   "w": 16,
+   "h": 27,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.56,
+   "hw": 0.17
+  }
+ ],
+ "rug_rush": [
+  {
+   "file": "rug_rush_0.png",
+   "w": 214,
+   "h": 125,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 2.6,
+   "hw": 2.23
+  }
+ ],
+ "rug_red": [
+  {
+   "file": "rug_red_0.png",
+   "w": 224,
+   "h": 125,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 2.6,
+   "hw": 2.33
+  }
+ ],
+ "hanging_plain": [
+  {
+   "file": "hanging_plain_0.png",
+   "w": 42,
+   "h": 67,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 1.4,
+   "hw": 0.35
+  }
+ ],
+ "hanging_red": [
+  {
+   "file": "hanging_red_0.png",
+   "w": 42,
+   "h": 67,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 1.4,
+   "hw": 0.35
+  }
+ ],
+ "tablelaid": [
+  {
+   "file": "tablelaid_0.png",
+   "w": 56,
+   "h": 25,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.52,
+   "hw": 0.58
+  }
+ ],
+ "windowsill": [
+  {
+   "file": "windowsill_0.png",
+   "w": 48,
+   "h": 48,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 1.0,
+   "hw": 0.48
+  }
+ ],
+ "cellarladder": [
+  {
+   "file": "cellarladder_0.png",
+   "w": 62,
+   "h": 130,
+   "ppu": 48,
+   "u0": 0.17,
+   "u1": 2.71,
+   "hw": 0.62
+  }
+ ],
+ "hearthfoot": [
+  {
+   "file": "hearthfoot_0.png",
+   "w": 98,
+   "h": 120,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 2.5,
+   "hw": 0.98
+  }
+ ],
+ "keeperlantern": [
+  {
+   "file": "keeperlantern_0.png",
+   "w": 12,
+   "h": 22,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.46,
+   "hw": 0.12
+  }
+ ],
+ "cellarshelf": [
+  {
+   "file": "cellarshelf_0.png",
+   "w": 76,
+   "h": 91,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 1.9,
+   "hw": 0.77
+  }
+ ],
+ "cellarpost": [
+  {
+   "file": "cellarpost_0.png",
+   "w": 36,
+   "h": 130,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 2.71,
+   "hw": 0.38
+  }
+ ],
+ "trunk": [
+  {
+   "file": "trunk_0.png",
+   "w": 46,
+   "h": 38,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.79,
+   "hw": 0.47
+  }
+ ],
+ "chessbox": [
+  {
+   "file": "chessbox_0.png",
+   "w": 38,
+   "h": 41,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.85,
+   "hw": 0.4
+  }
+ ],
+ "lanternpost": [
+  {
+   "file": "lanternpost_0.png",
+   "w": 64,
+   "h": 82,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 1.71,
+   "hw": 0.65
+  }
+ ],
+ "coach": [
+  {
+   "file": "coach_0.png",
+   "w": 170,
+   "h": 120,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 2.5,
+   "hw": 1.73
+  }
+ ],
+ "covered": [
+  {
+   "file": "covered_0.png",
+   "w": 60,
+   "h": 55,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 1.15,
+   "hw": 0.58
+  }
+ ],
+ "chesstable": [
+  {
+   "file": "chesstable_0.png",
+   "w": 36,
+   "h": 43,
+   "ppu": 48,
+   "u0": 0.4,
+   "u1": 0.9,
+   "hw": 0.38
+  }
+ ],
+ "candle": [
+  {
+   "file": "candle_0.png",
+   "w": 14,
+   "h": 15,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.31,
+   "hw": 0.15
+  }
+ ],
+ "keep_codebook": [
+  {
+   "file": "keep_codebook_0.png",
+   "w": 12,
+   "h": 16,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.33,
+   "hw": 0.12
+  }
+ ],
+ "keep_cosy": [
+  {
+   "file": "keep_cosy_0.png",
+   "w": 20,
+   "h": 18,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.38,
+   "hw": 0.21
+  }
+ ],
+ "keep_coin": [
+  {
+   "file": "keep_coin_0.png",
+   "w": 12,
+   "h": 11,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.23,
+   "hw": 0.12
+  }
+ ],
+ "keep_jug": [
+  {
+   "file": "keep_jug_0.png",
+   "w": 14,
+   "h": 14,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.29,
+   "hw": 0.15
+  }
+ ],
+ "keep_drawing": [
+  {
+   "file": "keep_drawing_0.png",
+   "w": 20,
+   "h": 21,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.44,
+   "hw": 0.21
+  }
  ]
 };

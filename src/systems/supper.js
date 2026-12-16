@@ -11,6 +11,7 @@ import { Inv } from './inventory.js';
 import { derived, heartsOf, skillXP } from './stats.js';
 import { Time } from './time.js';
 import { talkSave } from './memory.js';
+import { Life } from './life.js';
 import { Bonds } from './bonds.js';
 import { Keeps } from './keeps.js';
 
@@ -48,6 +49,7 @@ export const Supper = {
   ask(id) {
     const routine = SUPPER.routine[id]?.[Time.weekday()];
     if (routine) return { ok: false, line: routine[G.save.time.day % routine.length] };
+    Life.ensure();
     if (talkSave().mood[id] === 'busy') return { ok: false, line: say(id, 'busy') };
     this.plan().guests.push(id);
     Events.emit('toast', { text: `${NPCS[id].name} will be at your gate at six.`, kind: 'bond' });

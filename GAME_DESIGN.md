@@ -2,7 +2,7 @@
 
 A small-town action RPG and life sim in an HD-2D diorama style: pixel-art characters and foliage standing in a lit 3D world, with tilt-shift depth of field and bloom. You farm, fish, cook, craft, rebuild a homestead and befriend the village. Then you take a sword into the rifts that broke the world.
 
-Built with **Three.js + Vite**. All art, music and sound are generated procedurally in code today, so the game runs with no asset files. Every part has a hook for real assets (see *Asset pipeline*).
+Built with **Three.js + Vite**. The cast, the heroes, their portraits, the trees and bushes, the house's furniture and keepsakes and the main ground and wall textures are drawn art in `public/` (see *Asset pipeline*). Everything else is still generated in code, and so is any drawn piece whose file is missing. Music and sound are synthesised in code. Chapter 1's key lines are voiced; everything written since is text only.
 
 ---
 
@@ -13,9 +13,12 @@ cd hearthmark
 npm install
 npm run dev        # http://localhost:5199
 npm run build      # static build in dist/ (relative paths, host anywhere)
+npm run lint:talk  # checks every talk line (tools/talk_lint.mjs)
+npm run serve      # build, then serve it with the save-sync server (server/server.mjs)
+npm run deploy     # pull and rebuild on the server (after a push)
 ```
 
-Saves go to `localStorage`. The title screen has Continue, New Game and Erase Save.
+The game is live at **https://hearthmark.techpal.store**. Saves go to `localStorage`; a sync code (System menu) carries a save between devices through the server. The title screen has Continue, New Game and Erase Save.
 
 ## Controls
 
@@ -25,11 +28,15 @@ Saves go to `localStorage`. The title screen has Continue, New Game and Erase Sa
 | J / Left click | Attack (3-hit combo) |
 | Space | Dodge roll (invulnerable frames) |
 | K / L | Use the Art in slot K / L (costs RP) |
+| K + L | While Kindled: spend the Kindle on your Calling's signature |
 | E / Enter | Talk, interact, gather, fish, advance dialogue |
 | Q | Use quick item (Mending Draught) |
 | Tab / I | Menu (←/→ switch tabs) |
 | Esc | Close the top window, or open System |
 | Mouse wheel | Zoom camera |
+| F8 | Dev server only: the talk overlay for whoever you face |
+
+On a phone or tablet a touch layer replaces the keys: a stick, action buttons and a glowing circle for the signature (`src/ui/touch.js`, only on touchscreens; the desktop game is unchanged). Test it on the dev server with `?touch=1`.
 
 ---
 
@@ -52,6 +59,16 @@ Your Mark is the **Hearthmark**. It grows from everything you build: your level 
 5. **Rift Warden** boss fight, a two-phase arena battle. Sealing the rift is something "only S-ranks can do".
 6. **Rank Up**: the crystal moves to E. Crystals don't move. In the capital, a Council crystal flickers.
 
+### Chapter 2 — Embers in the Wall (implemented)
+Opens on the first morning from Spring 8 once Chapter 1 is done; the quests come on the story clock, so a late player gets the same spacing (`src/systems/chapters.js`, quests in `src/data/story.js`, scenes in `src/data/ch2.js`, run time in `src/systems/story2.js`).
+1. **Word from the Capital**: the High Assessor is coming to audit Mira.
+2. **What Bram Kept** (any time once the house is a Timber House): the hatch opens on the cellar. Bram's lantern plays his last night in the house as it was; Bram Oakes was the Keeper of this house and the Warden you killed. Tell Tobin; he keeps the lantern a day on his bench, gives it back and names the cat Soot. The chessboard comes home.
+3. **The Gale-day Coach**: Corvina Lisle, Percy Lyle and Commander Calloway arrive at the new coach stop; Lisle audits Mira and re-assays you.
+4. **Lessons Have Begun**: Calloway opens the Combat Academy and watches you fight a trial; Garrick will not teach.
+5. **A Fair Price**: Guildmaster Gaunt opens the Auction House and offers to buy your Mark. He buys finds and chaos shards at 60%.
+6. **Cold Spots**: fires go out by themselves, windows go dark, frost in the plaza stops Rune Power coming back; the Festival Grounds sink into a pit with a rift over it, and Lisle shuts the Leisure District.
+7. **An Empty Grate**: the tower's ward cracks and Thessaly Wynd, with the lantern in your hands, tells you what Keepers were.
+
 ### Cast
 | Character | Role | Hook |
 | --- | --- | --- |
@@ -60,9 +77,15 @@ Your Mark is the **Hearthmark**. It grows from everything you build: your level 
 | **Lio Fen** | Herbalist | Studies how Chaos changes plants. Senses your Mark "soaking into" places. |
 | **Old Tobin** | Provisioner | Remembers when the valley was all farms. "Rank didn't put bread on tables. Turnips did." |
 | **Sable** | A-Rank Ascendant | Cold, overworked rift-hunter. Rival first, maybe ally later. |
-| Villagers | Wren, Hollis, Pell… | Ambient barks about ranks, tremors and life in the village. |
+| **Wren Ashby** | Town gossip, 17 | First with the news. Kin only. Bondable. |
+| **Hollis Brand** | Bureau porter, F-rank | Big, jolly, carries a shield he shouldn't. Bondable. |
+| **Pell Crane** | Keeper of the board, 16, they/them | Unmarked daydreamer by the fountain. Kin only. Bondable. |
+| Townsfolk not yet in the game | Nell, Jory, Agathe, Marten… | Named in what people say, and in `story/townsfolk.md`. They have no sprites yet; `WORLD_PLAN.md` covers drawing them. |
+| **Percy Lyle** | D-Rank Ascendant (Chapter 2) | Sent to watch you. Pompous, frightened of horses, kind underneath. Bondable. |
+| **Thessaly Wynd** | The Enchanter (Chapter 2) | Seventy-two, rude, throws things. Knows what a Keeper is. Bondable. |
+| Corvina Lisle, Ysra Calloway, Marcellus Gaunt | High Assessor, Commander, Guildmaster (Chapter 2) | Villagers you can talk to; no hearts. |
 
-Mira, Garrick, Lio and Tobin each have a **3-heart story event** (Sable's is written in `story/characters.md` but not built), plus gift tastes that you learn as you give gifts. The full cast, thirty-odd townsfolk and every bondable's heart events are in `story/`.
+Every bondable has **heart events at 3, 5, 7 and 10 hearts** (`src/data/talk/_events.js`), plus gift tastes that you learn as you give gifts. The ones the story so far can tell are written; the rest wait, locked, for the chapter that tells them, and a bond waits there with them. The 10-heart Hearthbond is locked for everyone until what it does is decided (`TALK_SYSTEM.md` §12). The full cast, thirty-odd townsfolk and every bondable's heart events are in `story/`.
 
 ### Where it goes next
 The story canon is in `story/` (start with `story/README.md`). In short: three main arcs, then an open-ended post-game.
@@ -84,39 +107,59 @@ Side stories run alongside (`story/side_stories.md`), and `story/expansion.md` c
 - **Level & stats**: STR, VIT, INT, AGI drive ATK, DEF, MATK, HP, RP, crit and speed. Every stat rises on level-up.
 - **Skills (10)**: Swordplay, Arcana, Endurance, Athletics, Foraging, Fishing, Gardening, Cooking, Crafting and Charm. Each levels **by use** (Rune Factory style) and feeds a stat.
 - **Traits**: pick one at character creation (Iron Will, Silver Tongue, Green Thumb, Night Owl, Swift, Scholar). More are earned in play: **Rift-Touched** (seal a rift), **Beloved** (5 hearts with anyone), **Homemaker** (Timber House) and **Angler** (Fishing Lv 5).
-- **Arts**: active skills unlocked by level and slotted to K/L. Rift Slash, Ember Bolt, Hearth Ward and Cyclone.
-- **Equipment**: weapon, armor and accessory, bought at the forge or crafted.
+- **Callings** (`HERO_PLAN.md`, steps 1–3 built): the ways of the Seven Keepers, which only the Hearthmark can learn. You wear one at a time. A Calling ranks 1–10 by doing its kind of thing: Arts at ranks 1, 3, 5 and 8, passives at 2, 4, 6 and 9, and a signature spent from a full Kindle. Each Art upgrades twice, and each upgrade is a fork between two. Some ranks are lessons that wait on something in the world. Only **Ember** (the Watch) is playable: Rift Slash, Ember Bolt, Watch-fire and Ember Riposte, the signature Beacon, and lessons taught by your own hearth (a Mended Cottage for rank 4, a Timber House for rank 8). The other six are listed in the hearth's Calling panel, each with the person who may one day teach it (`src/data/callings.js`). Old saves start at Ember rank = level, up to 5.
+- **Arts**: active skills slotted to K/L. Ember's four come with its ranks; **Hearth Ward** (level 5) and **Cyclone** (level 7) belong to no Calling.
+- **Kindle** (`src/systems/kindle.js`): a meter that fills when you fight cleanly (blows, finishers, close dodges, kills) and empties when you are hit. Half full, motes drift off you; full, you are Kindled, with the Calling's light round you and its signature ready. A close dodge and the last foe of a fight slow time for a moment (a switch in System → Graphics turns it off). Kindle is not saved.
+- **Equipment**: weapon, armor and accessory, bought at the forge or crafted. Relics drop unidentified and are appraised in the Artisan District.
 - **Appearance**: the creator asks for a name and one of six drawn heroes (`src/data/heroes.js`); the portrait is cut from the chosen hero's sheet. Drawn heroes look the same whatever armour is equipped. Saves from before the hero picker keep their generated look, where body armour still changes the outfit cut (Hound-hide Vest gives a vest, Iron Mail gives plate with pauldrons).
 
 ### Hearth Power & Rank
-**Hearth Power** = Level + Attributes + Bonds + Home + Skills + Deeds. The Assay panel at the Bureau shows the breakdown. Story gates plus power thresholds unlock rank-ups: F 0, E 150, D 320, C 560, B 900, A 1400, S 2200. The HUD rank badge recolours per rank.
+**Hearth Power** = Level + Attributes + Bonds + Home + Skills + Deeds. The Assay panel at the Bureau shows the breakdown. Story gates plus power thresholds unlock rank-ups: F 0, E 150, D 320, C 560, B 900, A 1400, S 2200. Once Chapter 2 has begun, each rank also waits for its chapter (D after Chapter 3, C after 4, B after 5, A after 6, S after 7; `Game.rankWaits`), as `story/main_story.md` asks. The HUD rank badge recolours per rank.
 
 ### Base progression (the homestead, east of the plaza)
-- **House levels**: Ruined Homestead → Mended Cottage → Timber House → Hearth Manor. Each costs wood, stone, iron and gold, adds garden beds and feeds Hearth Power.
-- **Facilities**: Workbench (crafting), Kitchen (cooking), Garden beds, Shipping Bin, Storage Chest (60 slots), Training Dummy, Lanterns.
-- Build everything from the **Home Board** next to the house.
+The house is Bram's house, upgraded in place and built round its hearth. The build plan is `HOUSE_PLAN.md` and all nine of its steps are built; the shortcuts taken are in `REVISIT.md`.
+
+- **House levels**: Ruined Homestead → Mended Cottage → Timber House → Hearth Manor. Each upgrade costs materials (and gold from the Timber House on), adds garden beds and feeds Hearth Power.
+- **Rooms**: every level is a room you walk into. The ruin is four broken walls and a bedroll, open to the weather. The Cottage is one room. The Timber House has a loft, where the bed goes. The Manor has a great room and two bedrooms upstairs, one made up for a guest. The same things are in the same places at every level: the hearth and Bram's chair to the west, the table in the middle, the door to the south. The bed, the Storage Chest and a cellar hatch (it opens in Chapter 2, at the Timber House, on Bram's cellar) are indoors.
+- **The hearth**: cold in the ruin, then a bigger and brighter fire at each level. After dark it is the light of the house. Once the Hearth Kitchen is fitted you cook at it. A night in a mended house gives what a night at the Inn gives (max HP +10% and move speed +5% for the day), free. **Hearth Ward** grows with the house: it heals 30 / 35 / 40 / 45% and lasts 4 / 4.5 / 5 / 5.5 seconds by level. Each morning you wake at home the System gives one line about the hearth.
+- **The Warden's Core**: with the core in your pack, the hearth offers a choice. Lay it in the fire (permanent: the fire turns gold, a night at home also gives max RP +10%, a black cat takes to sleeping by the fire, and the Riftsteel Blade can never be made), or keep it to forge the blade. The choice is saved as `save.home.core`; it changes the line before Bram's last words in Chapter 2, and Soot is named there.
+- **Supper**: before six, anyone at 3 hearts or more can be asked to supper. Guests wait at the homestead gate from six and sit at the table when you come in (two seats at the Cottage, three at the Timber House, four at the Manor). You serve one cooked dish, a portion for each person. One guest is a private evening (60 bond points, and a scene chosen by hearts); several are company (30 points each, and scenes between the guests). Each guest reacts to the dish by their gift tastes. The dish's ATK or DEF bonus lasts all of the next day, and with company max RP is +10% that day too. The town hears about it. Tobin invites himself to the first one. You can also eat alone.
+- **Keepsakes**: seventeen things that come to stay in the house, each in its own fixed spot with a look-at line. Ten are brought by guests to their first supper (one from each bondable); the other seven are earned out in the world (sealing the rift, a rank, the trials, a first gate, a moon koi, five appraised finds, a pet). The list is `src/data/keepsakes.js`.
+- **Room styles**: a style is a floor, a wall, a rug and a wall hanging for every room. "As Bram Left It" is the default; "Whitewash and Rush Matting" and "Oak Panelling and Red Wool" are made once at the Workbench and switched on the Home Board. Looks only.
+- **Facilities**: Workbench (crafting), Hearth Kitchen (fitted to the hearth indoors; cooking), Garden Beds, Shipping Bin, Storage Chest (60 slots, indoors), Training Dummy, Hearth Lanterns (Timber House on).
+- Build everything from the **Home Board** next to the house. It has two tabs: Homestead (upgrades and facilities) and Rooms (styles).
 
 ### Relationships
-Talk daily and give gifts (loved, liked, neutral or disliked). Hearts raise Hearth Power, unlock story events and can earn the Beloved trait. The Bonds tab tracks the gift reactions you've learned.
+Talk daily and give gifts (loved, liked, neutral or disliked). Hearts raise Hearth Power, unlock heart events and can earn the Beloved trait. The Bonds tab tracks the gift reactions you've learned and how many of each person's heart stories you've seen. From 3 hearts you can also ask someone to supper at your house (see the homestead, above); a dish they taste there is learned the same way.
 
-**In progress:** the talk system that makes NPCs react to what you do, gossip, keep their own story going between visits and talk to each other. The build spec is `TALK_SYSTEM.md`. Step 1, the engine, is built: every conversation goes through it, and each person's lines live in `src/data/talk/`. Step 2 is built too: the main five, Wren, Hollis and Pell have their own news, birthdays, reactions and opinions through Chapter 1 and the weeks after.
+**The talk system** (`TALK_SYSTEM.md`, all six steps built) is what makes the town feel lived in. Every conversation goes through one selector over what the person knows and feels today; the lines are data in `src/data/talk/`.
+- **Their own stories.** Each person has beats that move on whether or not you visit. Some have a window, and if you miss it you hear about it afterwards, in the past tense. Birthdays, and the date of the lapsed Seedfair, come round every year.
+- **News and gossip.** People react to what you do (a rank, a dice win, a supper, a fall in a gate) once they've heard. Those who saw it know the same day; the rest hear after a delay that depends on who they talk to.
+- **Moods.** Each morning everyone wakes bright, fine, low or busy, by their temper, the weather and what happened lately. It shows only in what they say.
+- **Out loud.** People say things as you walk past, and two who stand together talk to each other (the fountain regulars at 20:00, the Moon-day lanterns).
+- **The week.** Everyone has a weekly routine: the Sun-day market, the Root-day Soakers, Hearth-day chess on Tobin's porch, Star-day stories. Festival days change it (`src/data/calendar.js`; Harvest Weigh, Lanternfall and Quiet Day are held, the rest wait to be brought back). At most one big piece of news reaches the town a day.
+- **Heart events** at 3, 5, 7 and 10 hearts (`src/data/talk/_events.js`). The ones Chapters 1 and 2 can tell are written; the rest are locked and name their chapter, and the 10-heart Hearthbond is locked for everyone until what it does is decided.
+
+The lines written since Chapter 1 are text only. `npm run lint:talk` checks them all, spoilers included.
 
 ### Life sim
 - **Time**: 1 real second = 1.5 game minutes, so a 6 AM–2 AM day lasts about 13 real minutes. Day/night lighting, weather, and shop hours. Staying out past 2 AM makes you pass out.
 - **Farming**: plant, water, wait, harvest. Rain waters the crops for you.
 - **Fishing**: a timing mini-game. Catches depend on time of day, Fishing level and the Angler trait.
 - **Gathering**: trees, rocks, ore, herbs and berries respawn daily.
-- **Cooking & crafting**: recipes use gathered and bought ingredients.
+- **Cooking & crafting**: recipes use gathered and bought ingredients. You cook at the hearth in your house and craft at the Workbench in the yard.
 - **Shipping bin**: sells overnight, with a morning report.
 - **Bounty board**: three daily jobs (hunt, gather, deliver) for gold, XP and Hearth Power.
+- **Around town**: the bakery and the pedlar's cart; the tavern (menu, a true rumour a day, the Three Embers dice table; shut with the Leisure District from the middle of Chapter 2 until Chapter 3 ends); the Inn (wake rested) and the Bathhouse (full recovery); a pet from the Animal Shelter that walks with you; a blessing a day at the Sanctuary altar and a skill studied a day at the Arcane Library; appraisal and salvage in the Artisan District; the Auction House buys finds and chaos shards (Chapter 2).
 
 ### Combat
-Real-time action: a 3-hit sword combo (each hit has its own poses: a quick coil into a close cut, a wide swing back the other way, then a longer wind-up into an overhead finisher; timings live in `COMBO` in `src/art/characters.js`), dodge roll with i-frames, Arts on cooldowns with an RP cost, hitstop, knockback, damage numbers and crits. Enemies are Chaos Mote, Rift Hound, Thornling and Rift Wisp. The **Rift Warden** boss has telegraphed slams and sweeps, enrages at low HP and summons Motes. If you fall, a hunter carries you home and you lose 10% of your gold.
+Real-time action: a 3-hit sword combo (each hit has its own poses: a quick coil into a close cut, a wide swing back the other way, then a longer wind-up into an overhead finisher; timings live in `COMBO` in `src/art/characters.js`), dodge roll with i-frames, Arts on cooldowns with an RP cost, burning, hitstop, knockback, damage numbers and crits. What the blows and Arts look like is under *Skill effects* in the visual pipeline. Movement eases in and out, leans into a sprint and settles on a stop. Kindle and the Calling's signature sit on top (see *Character progression*). Enemies are Chaos Mote, Rift Hound, Thornling and Rift Wisp. The **Rift Warden** boss has telegraphed slams and sweeps, enrages at low HP and summons Motes. Five **trials** in the Combat District send waves at you for a purse, and four **gates** (E, D, C, B) in the Gate Quarter are once-a-day dungeons with a guardian and a chest. If you fall, a hunter carries you home and you lose 10% of your gold; fall in a gate and you wake at the Hospital.
 
 ### World
-- **Emberhollow**: the town, plaza, shops, Bureau, pond and your homestead.
+- **Emberhollow**: a Grand Plaza with the Bureau to the north and seven districts round it, each opened by a town project you pay for (the Gate Quarter opens at Rank E instead): Market, Combat, Artisan, Leisure, Gate Quarter, Gardens and Sanctuary, and Residential. Walk-in interiors: the Bureau's four floors, the Appraisal Office, the tavern, the Gate Chamber, the Arcane Library, and from Chapter 2 the Combat Academy, the Auction House and Thessaly's tower. Your house is east of the plaza, with a room for every tier and Bram's cellar under the Timber House. The shortcuts and what's still empty are in `REVISIT.md`.
 - **The Whisperwood**: a forest with roaming monsters, gatherables and the rift clearing.
 - **The Crimson Rift**: a floating chaos island with the boss arena.
+- **The gates**: four fixed island chains, one per rank (`src/data/gates.js`).
 
 ---
 
@@ -131,15 +174,41 @@ Real-time action: a 3-hit sword combo (each hit has its own poses: a quick coil 
 - Time-of-day lighting, fog, fireflies, lamps that light at dusk, and per-area moods (forest canopy, rift violet).
 - DoF and bloom can be turned off in Menu → System for slower machines.
 
+### Skill effects
+Blows, Arts, shots in flight and the Calling's lights are all made one way (`src/world/vfx.js` is the toolkit; `src/entities/skillfx.js` has one function per skill, with every colour in `PAL` at the top).
+- **Shapes in the world.** An effect is a few simple meshes standing in the diorama: a flat arc, a strip, an open tube, a dome, a ball, a teardrop, a disc on the ground. Seen from the tilted camera they have depth, which a card facing the camera does not.
+- **One shader for all of them.** Two samples of a tiling noise texture scroll across the mesh and are multiplied by a mask that gives the shape (a crescent, a ring, a streak, a rim). The effect is then **eroded**: a threshold rises over its life and eats it away into streaks and flakes, so nothing simply fades out. What is left is coloured by a three-step ramp: a deep edge, a saturated body and a white core.
+- **The core feeds the bloom.** Only the core is written brighter than white, and it is kept small. Most of the body covers what is behind it instead of adding light to it, which is what keeps the colour on sunlit stone and grass.
+- **Sparks** are quads drawn back along their own velocity, so a fast one is a streak and a slow one a dot.
+- **Light.** Two point lights wait dark in every map and are lent to effects, so a bolt lights the ground it crosses and a burst lights the sprites round it. The number of lights never changes mid-fight, so nothing stalls.
+- **Hit-stop holds effects too.** They run on the game clock, so a cut hangs in the air for the same beat the blow does.
+- **What each one is.**
+  - *Sword combo*: a streaked blue crescent with a white edge, swept flat in front of the hero and leaning to one side. The second hit sweeps the other way; the finisher is wider and sends a ring across the ground.
+  - *Rift Slash*: a blade of light dragged behind the dash, copies of the hero left where he passed, a jagged violet crack along the ground that outlasts the rest, and a wide cut where the dash ends.
+  - *Ember Bolt*: a burning teardrop with a white core, sparks shed behind it and a light travelling with it; a flash at the hand, and a burst of fire with a ground ring where it lands.
+  - *Hearth Ward*: a circle of marks opens underfoot, a column of light goes up through it and a gold dome closes over the hero. The circle and the dome stay for as long as the ward holds, and flare when it turns a blow.
+  - *Cyclone*: two blades of wind chasing each other in a wide flat ring, inside thin streaks of rising air.
+  - *A blow landing*: a star of light and sparks thrown the way the blow was going; a critical adds a ring and a flash of light. The colour is the Art's own.
+  - *The dodge* leaves a few pale copies of the hero behind.
+  - *Enemy shots* are the same teardrop as Ember Bolt in the enemy's colour.
+  - Watch-fire, Ember Riposte, Beacon, burning ground and the Kindle light are built from the same pieces.
+- **Making a new one.** Layer it the way the others are: a shaped body of noise, a thin white line or core inside it, a mark on the ground, sparks, a light. Then turn `gain` (overall brightness), `hot` (how far past white the core goes), `occlude` (how much it covers what is behind) and the erosion timing until it reads at midday, which is the hardest light for it.
+- Enemy deaths, the Warden's ground warnings, level-up and healing still use the older round particles (`src/world/particles.js`). Open questions, including that none of this has been seen on the phone, are in `REVISIT.md` under *Skill effects*.
+
 ---
 
-## Asset pipeline (swap procedural → real assets)
+## Asset pipeline (drawn art over a procedural fallback)
 
-The game ships fully procedural. Each hook below lets you drop in generated assets with no engine changes.
+Everything has a procedural version in code, and drawn art replaces it piece by piece with no engine changes: if a drawn file is missing, the game falls back to the generated one. The drawn art so far comes from one image-generation chat and is processed by the scripts in `tools/` (needs Pillow). Drawn props must read as solid objects seen from above at an angle, not flat cards.
 
-### Portraits (ChatGPT Images / Higgsfield / Midjourney)
-Add `portrait: 'portraits/mira.png'` to an NPC in `src/data/npcs.js`. `portraitURL()` uses it instead of the generated pixel bust. Put the files in `public/portraits/`. Use relative paths so the build works from any folder.
-*Prompt tip:* "HD-2D JRPG character portrait, bust, painterly anime, soft rim light, transparent background, 512×512", plus the character's look and personality from the cast table.
+### Portraits
+Add `portrait: 'portraits/mira.png'` to an NPC in `src/data/npcs.js`. `portraitURL()` uses it instead of the generated pixel bust. Put the files in `public/portraits/`. Use relative paths so the build works from any folder. Everyone with a name in the game so far has one: the main five, Wren, Hollis, Pell, the heroes, Bram, the Chapter 2 arrivals and the coachman.
+
+### Trees, bushes, furniture and keepsakes
+`tools/process_flora.py` cuts a generated sheet into sprites in `public/sprites/flora/` and writes their measured shapes to `src/art/flora_sheets.js` (its docstring has the exact command for every sheet so far). House furniture and keepsakes go through the same script. `src/world/relief.js` then wraps a drawn piece over the planes it really has (a front, a top, legs) so it takes light and shadow like a solid thing.
+
+### Textures
+`tools/process_texture.py` turns a seamless image into `public/textures/<key>.png` and records it in `src/art/texture_sheets.js`. Drawn so far: the plaza, cobble, stone, three floors and three walls.
 
 ### Character & monster sprites (PixelLab, Retro Diffusion, Aseprite)
 Characters use an **80×120 frame grid with 11 columns** (stand, walk1, walk2, walk3, attack, idle1, idle2, idle3, wind-up, wide slash, finisher) **× 4 rows** (down, up, left, right), drawn at 72 px per world unit. Shapes are authored in a 40×60 design space and painted at `RES` = 2 fine pixels per unit; everything below the hips is stretched by `LEG` for longer legs. Walking plays `WALK_FRAMES` (1, 2, 3, 0) and standing still plays `IDLE_FRAMES` (0, 5, 6, 7), a slow breath. See `src/art/characters.js` (`FRAME_W`, `FRAME_H`, `COLS`, `ROWS`, `CHAR_PPU`). The generator paints each frame from shapes, so a character is just a `look`:
@@ -162,7 +231,7 @@ Dialogue lines accept an optional third element: `['mira', 'Rank... F.', 'vo/mir
 // e.g. in main.js after createUI()
 G.ui.dialogue.voiceResolver = (speaker, text) => VO_INDEX[`${speaker}:${text}`] ?? null;
 ```
-A clip plays when the line appears and stops when the next line appears. While a voice is playing, the typing blip is muted. A good workflow is to export every line from `src/data/story.js` and `npcs.js` to CSV, batch it through ElevenLabs with one voice per character, and build `VO_INDEX` from the CSV.
+A clip plays when the line appears and stops when the next line appears. While a voice is playing, the typing blip is muted. Chapter 1's narration, System lines, key cast lines and the 3-heart scenes of Mira, Garrick, Lio and Tobin are voiced with ElevenLabs: the cast is in `VOICE_CAST.md`, the clips are in `public/vo/`, and `node tools/build_vo_index.mjs` rebuilds `src/data/vo_index.js` from them. Never change the text of a voiced line. Everything written after Chapter 1 is text only for now.
 
 ### Music & SFX (Suno, ElevenLabs Music / SFX, Udio)
 `src/core/audio.js` synthesises ambient tracks per area (town day/night, forest, rift, boss) and all SFX. To use recorded tracks, swap `Audio.music(name)` to stream a file with `Audio.playFile(url)` and a looping `<audio>` element.
@@ -172,19 +241,22 @@ A clip plays when the line appears and stops when the next line appears. While a
 ## Code map
 ```
 src/core/       engine (renderer, post FX, camera), input, audio, global state
-src/art/        procedural pixel art: characters, monsters, foliage, icons, textures
-src/world/      maps (layout data), world builder, buildings, props, particles, shared shaders
-src/entities/   actor base, player, NPCs, enemies (incl. boss), effects
-src/systems/    game orchestrator, time/weather, stats/ranks, combat, inventory, quests, bonds, base, save
-src/data/       items, recipes, shops, NPCs & gifts, quests, scenes, bounties
-src/ui/         HUD, dialogue, panels (shops/craft/build/fishing/assay), menu, title & creator
+src/art/        pixel art: the character generator, monsters, foliage, icons, textures, and the tables of drawn sheets (flora_sheets, texture_sheets)
+src/world/      maps (layout data), interiors (incl. the house's rooms), world builder, buildings, props, relief (drawn furniture given depth), particles, vfx (the skill-effect shader, sparks and effect lights), shared shaders
+src/entities/   actor base, player, NPCs, enemies (incl. boss), pets, fire, the Kindle aura, skill effects
+src/systems/    game orchestrator, time/weather, stats/ranks, combat, Callings and Kindle, inventory, quests, chapters (the story clock), staged scenes (stage), Chapter 2's run time (story2), bonds, talk, memory, facts, life (moods, routines, festivals), voices (barks and exchanges), base, supper, keepsakes, trials, gates, tavern, save, cloud sync
+src/data/       items, recipes, shops, NPCs & gifts & weekly routines, quests, scenes (Chapter 2's in ch2), bounties, Callings, the calendar, gates, talk lines (talk/, heart events in talk/_events.js), the house's words (hearth), keepsakes, room styles (rooms), the voice index
+src/ui/         HUD, dialogue, panels (shops/craft/build/fishing/assay), menu, title & creator, touch controls, sync, the dev talk overlay
+server/         the static server and the save-sync API for the hosted game
+tools/          art processing (process_sheet, process_flora, process_texture), talk_lint, build_vo_index, checks/
 ```
-Content is data-driven. You can add a quest, scene, item, recipe or NPC by editing the files in `src/data/` without touching engine code.
+Content is data-driven. You can add a quest, scene, item, recipe, NPC or line of talk by editing the files in `src/data/` without touching engine code.
 
-## Roadmap ideas
-- Chapters 2–3 (Arc I) need no new outdoor maps, only the vault under the Auction House. Arc II brings the capital. More rifts with rank-gated difficulty.
-- Seasons with crop rotation, festivals (the calendar is in `story/world.md`) and seasonal bounties.
-- The **Hearthbond** at 10 hearts (romantic or sworn kin; see `story/README.md`), with the partner moving into the Manor.
-- A dungeon floor generator for repeatable rifts.
-- Mobile and touch controls, gamepad support.
-- Swap in generated portraits and VO for the main cast first: they deliver the most for the effort.
+## Plans and where things stand
+- **`REVISIT.md`**: every shortcut, guess and placeholder, by build phase. Open items are `[ ]`.
+- **Chapter 3** (the end of Arc I) needs no new outdoor maps, only the vault under the Auction House. When a chapter is built, its talk lines and its locked heart events (`_events.js`) are written with it.
+- **`WORLD_PLAN.md`**: the land outside town, the RPG loop, unnamed townsfolk, a team of Awakened and the love interests (`story/love_interests.md`). Drew's decisions so far are in its last section; the rest is a proposal.
+- **`HERO_PLAN.md`**: steps 1–3 are built; the rest (looks in layers, a wardrobe and barber, new drawn frames, the other Callings) is not agreed yet.
+- **The Hearthbond** at 10 hearts: what it does is undecided, and it overlaps the love interests draft.
+- Festivals other than Harvest Weigh, Lanternfall and Quiet Day wait for the Board side story. Seasons with crop rotation and seasonal bounties are not built.
+- A dungeon floor generator for repeatable rifts; gamepad support.

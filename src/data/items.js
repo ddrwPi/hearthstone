@@ -11,6 +11,9 @@ export const ITEMS = {
   hound_fang: { name: 'Rift Fang', icon: 'fang', type: 'material', price: 25, desc: 'A fang that hums when rifts are near.' },
   thornbud: { name: 'Thornbud', icon: 'leaf', color: '#8ac850', type: 'material', price: 18, tags: ['herb'], desc: 'Prickly bud from a Thornling.' },
   warden_core: { name: "Warden's Core", icon: 'core', color: '#ff50d0', type: 'key', price: 0, desc: 'The still-beating heart of a Rift Warden.' },
+  // Chapter 2: what was under the floor (CHAPTER2_PLAN.md §6)
+  bram_lantern: { name: "Bram's Lantern", icon: 'jar', color: '#ffc060', type: 'key', price: 0, desc: 'The old lantern of the Oakes line. It lit in your hand and has not gone out.' },
+  bram_chess: { name: "Bram's Chessboard", icon: 'box', color: '#c8a070', type: 'key', price: 0, desc: 'A board in its box, with a slip of paper recording a game half played. It is Tobin\'s move.' },
   // Fish
   minnow: { name: 'Silver Minnow', icon: 'fish', color: '#a8b8c8', type: 'fish', price: 14, tags: ['fish'], desc: 'Small, quick and plentiful.' },
   trout: { name: 'Ember Trout', icon: 'fish', color: '#d87850', type: 'fish', price: 40, tags: ['fish'], desc: 'Its scales shimmer like coals.' },
@@ -120,6 +123,11 @@ export const SHOPS = {
   tavern: { name: 'Grand Tavern', keeper: { name: 'The barkeep', line: 'The kitchen is open as long as the fire is.' }, open: [6, 27], stock: ['ale', 'cider', 'bread', 'grilled_fish', 'turnip_stew', 'hearth_pie'] },
   greenhouse: { name: 'Botanical Greenhouse', keeper: { name: 'The gardener', line: 'Everything in here wants watering. So do you, by the look of it.' }, open: [7, 19], stock: ['herb_seed', 'turnip_seed', 'moon_seed', 'herb', 'thornbud', 'moonpetal', 'berry'] },
   bakery: { name: 'Emberhollow Bakery', keeper: { name: 'The baker', line: 'Still warm. Mind your fingers.' }, open: [6, 18], stock: ['bread', 'honey_cake', 'hearth_pie', 'berry_jam', 'herb_tea', 'flour', 'egg', 'honey'] },
+  // Chapter 2: Gaunt's Auction House. Nothing for sale; he buys finds and chaos shards at a fifth over what a shop
+  // pays, and the game remembers what you sold him (save.gaunt), for Chapter 3 (CHAPTER2_PLAN.md §11).
+  auction: { name: 'Auction House', keeper: { name: 'Marcellus Gaunt', line: 'Friend. I pay better than anybody in the valley, and I remember who sold me what.' }, open: [8, 18], stock: [],
+    buys: (id) => ITEMS[id].type === 'treasure' || ITEMS[id].rarity || id === 'chaos_shard', pays: 0.6, foot: 'Gaunt pays a fifth over what a shop pays, and remembers. ',
+    sold: (s, id, n, gold) => { const g = (s.gaunt ||= { gold: 0, items: {} }); g.gold += gold; g.items[id] = (g.items[id] || 0) + n; } },
   pedlar: { name: "Pedlar's Cart", keeper: { name: 'The pedlar', line: 'Different every day. Gone tomorrow.' }, open: [8, 18], discount: 0.8,
     stock: (day) => { const pool = ['iron_ore', 'moonpetal', 'moon_seed', 'ether', 'potion', 'hound_fang', 'slime_gel', 'honey', 'trout', 'thornbud', 'wood', 'stone']; return [0, 1, 2, 3].map((i) => pool[(day * 5 + i * 7) % pool.length]).filter((v, i, a) => a.indexOf(v) === i); } },
 };

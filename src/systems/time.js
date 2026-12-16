@@ -28,6 +28,10 @@ function byHour(h) {
   for (let i = 0; i < KEYS.length - 1; i++) if (h >= KEYS[i][0] && h < KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
   return mix(a[1], b[1], (h - a[0]) / (b[0] - a[0]));
 }
+// A map can ask for its own light (`lightAs`): 'night' is the house after dark, at any hour (Bram's last night);
+// 'cellar' is the cellar, near black until the lantern in it has been lit, then lit by it.
+const CELLAR = { sun: C('#3a4058'), sunI: 0.15, sky: C('#2a3048'), ground: C('#0c0c14'), hemiI: 0.35, fog: C('#050508'), night: 1, exp: 1.0 };
+const CELLAR_LIT = { sun: C('#ffcc90'), sunI: 0.5, sky: C('#c8a888'), ground: C('#3a2a20'), hemiI: 0.75, fog: C('#07060a'), night: 1, exp: 1.0 };
 const RIFT = { sun: C('#ff7ccc'), sunI: 2.1, sky: C('#b07ae8'), ground: C('#4a1c58'), hemiI: 1.3, fog: C('#2e1244'), night: 1, exp: 1.15 };
 
 let rain = null;
@@ -60,6 +64,7 @@ export const Time = {
     let k;
     const indoor = !!G.world?.def.indoor;
     if (kind === 'rift') k = RIFT;
+    else if (G.world?.def.lightAs) k = G.world.def.lightAs === 'night' ? mix(INDOOR, HOME_NIGHT, 1) : G.save.flags.lantern_lifted ? mix(CELLAR_LIT, CELLAR_LIT, 0) : mix(CELLAR, CELLAR, 0);
     else if (indoor) k = G.world.def.home ? mix(INDOOR, HOME_NIGHT, byHour(this.hour()).night) : INDOOR;
     else {
       k = byHour(this.hour());

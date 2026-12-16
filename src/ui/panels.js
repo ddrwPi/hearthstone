@@ -78,8 +78,9 @@ export class Panels {
     const face = shop.owner ? `<img class="pix" src="${portraitURL(shop.owner)}" style="width:28px;height:28px;vertical-align:-8px;margin-right:6px">` : '';
     const line = shop.keeper?.line || (id === 'forge' ? 'Steel for silver. Fair trade.' : id === 'apothecary' ? 'Careful with the green ones!' : 'Fresh stock, every morning!');
     this.openPanel({ title: shop.name, sub: `${face}${esc(owner.name)}: “${line}”`, render: (st) => {
-      this.tabs(st, ['Buy', 'Sell']);
-      if (st.tab === 0) {
+      const tabs = stock.length ? ['Buy', 'Sell'] : ['Sell']; // a dealer who only buys (Gaunt) has no Buy tab
+      this.tabs(st, tabs);
+      if (tabs[st.tab] === 'Buy') {
         for (const iid of stock) {
           const it = ITEMS[iid], price = Math.max(1, Math.round(it.price * cut));
           st.body.appendChild(this.row(`<div class="ic">${iconImg(iid)}</div><div class="main"><div class="t1">${esc(it.name)}</div><div class="t2">${esc(it.desc)} <span class="statl">${statLine(it) || useLine(it)}</span></div></div><div class="price">${fmt(price)}g</div>`, 'Buy', (e) => {
@@ -90,15 +91,15 @@ export class Panels {
         }
         this.goldFoot(st, G.touch ? 'Hold Buy to buy 5' : 'Shift-click to buy 5');
       } else {
-        const list = G.save.inv.filter(sellable);
-        if (!list.length) st.body.appendChild(el('div', 'sub', 'Nothing to sell.'));
+        const list = G.save.inv.filter((q) => sellable(q) && (!shop.buys || shop.buys(q.id))); // a dealer buys only what he deals in
+        if (!list.length) st.body.appendChild(el('div', 'sub', shop.buys ? 'Nothing he wants.' : 'Nothing to sell.'));
         for (const s of list) {
-          const it = ITEMS[s.id], price = Math.max(1, Math.floor(it.price * 0.5));
+          const it = ITEMS[s.id], price = Math.max(1, Math.floor(it.price * (shop.pays || 0.5)));
           st.body.appendChild(this.row(`<div class="ic">${iconImg(s.id)}</div><div class="main"><div class="t1">${esc(it.name)} <span class="t2">×${s.n}</span></div><div class="t2">${esc(it.desc)}</div></div><div class="price">${fmt(price)}g</div>`, 'Sell', (e) => {
-            const n = e.shiftKey ? Inv.count(s.id) : 1; Inv.remove(s.id, n); G.save.gold += price * n; Audio.sfx('coin'); Events.emit('gold', price * n); st.refresh();
+            const n = e.shiftKey ? Inv.count(s.id) : 1; Inv.remove(s.id, n); G.save.gold += price * n; Audio.sfx('coin'); Events.emit('gold', price * n); shop.sold?.(G.save, s.id, n, price * n); st.refresh();
           }));
         }
-        this.goldFoot(st, 'Shops pay half. Your Shipping Bin pays full price overnight. ' + (G.touch ? 'Hold Sell to sell the stack.' : 'Shift-click sells the stack.'));
+        this.goldFoot(st, (shop.foot || 'Shops pay half. Your Shipping Bin pays full price overnight. ') + (G.touch ? 'Hold Sell to sell the stack.' : 'Shift-click sells the stack.'));
       }
     } });
   }
@@ -262,7 +263,8 @@ export class Panels {
       const ok = G.game.canRankUp();
       const b = el('button', 'btn', 'Place your hand on the crystal'); b.disabled = !ok;
       b.addEventListener('click', () => { this.close(true); G.game.rankUp(); G.ui.dialogue.play([['narrator', 'The crystal drinks in the light of your Mark... and blazes.'], ['system', `Re-assessment complete. RANK ${G.save.rank}.`]]); });
-      st.foot.innerHTML = `<span>${!s.flags.ch1_done ? 'Re-assessment is closed to unproven F-ranks. (Complete Chapter 1.)' : ok ? 'The crystal hums. It is ready to read you again.' : next ? 'Not enough Hearth Power yet.' : ''}</span>`;
+      const waits = G.game.rankWaits();
+      st.foot.innerHTML = `<span>${!s.flags.ch1_done ? 'Re-assessment is closed to unproven F-ranks. (Complete Chapter 1.)' : waits ? (waits === 3 ? 'Re-assessment is suspended while the High Assessor\'s fault stands against your record. (Chapter 3.)' : `The crystal will not read you higher yet. (Chapter ${waits}.)`) : ok ? 'The crystal hums. It is ready to read you again.' : next ? 'Not enough Hearth Power yet.' : ''}</span>`;
       st.foot.appendChild(b);
     } });
   }

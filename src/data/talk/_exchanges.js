@@ -1,7 +1,25 @@
-// Two to four lines between townsfolk standing together (TALK_SYSTEM.md §6, §10). They play as speech above
-// their heads once step 4 of the build order is built; until then they're checked by the lint script only.
-// Where people already meet: the fountain from 19:00 (Garrick and Pell) and 20:00 (Tobin too); the fountain at
-// noon (Mira and Pell); the west end of the plaza at noon (Garrick and Hollis).
+// Two to four lines between townsfolk standing together (TALK_SYSTEM.md §6, §10). They play as speech above their
+// heads (src/systems/voices.js) when everyone who speaks is standing at `where`, `when` holds (tested against the
+// first speaker's facts) and you are within 6 tiles: one exchange per pair a day, each with a cooldown (default 5
+// days, field `cooldown`); the most specific `when` wins. The lint checks that the schedules in npcs.js (and `week`)
+// really put them there at those hours, and that anyone who comes with a flag (`hideUntilFlag`) is waited for.
+// Where people meet. Chapter 1: the fountain from 19:00 (Garrick and Pell) and 20:00 (Tobin too); the fountain at
+// noon (Mira and Pell); the west end of the plaza at noon (Garrick and Hollis). Chapter 2 adds: the fountain at noon
+// (Lisle daily; Percy on Sun-, Moon- and Root-day, and Gale-day from ten); the east plaza at noon (Tobin and Gaunt);
+// Percy's Hearth-day round (Tobin's at ten, the forge at one, the apothecary at three); the Academy yard on
+// Ember-day (Percy and Calloway); the inn front at dawn and from six (Percy, Lisle, Calloway, Gaunt). Thessaly, at
+// the Artisan gate, shares her spot with nobody yet. The week (npcs.js `week`) adds: the pond at eight on Hearth-day
+// (Garrick and Lio); the plaza market on Sun-day (Tobin all day, Garrick at eleven, Wren from one); the Bureau desk at
+// eleven on Gale-day (Wren and Mira); Wren and Pell's lantern round on Moon-day nights (the west plaza at seven with
+// Hollis, the south plaza at eight, Tobin's at nine); Tobin's at ten on Hearth-day (Pell); the south plaza at one on
+// Hearth-day (Mira and Lio); Tobin's porch on Star-day from seven (Pell); the pond on Root-day afternoons while the
+// bathhouse is shut (Tobin and Hollis); the west gate at dusk on Moon-day (Lio and Sable). Meetings inside a district
+// (the bathhouse, the tavern, Jory's cart, the coach) wait for it to open, and the lint only counts the fallback.
+const COACH = { 'story.chapter': '>=2', 'flag.coach_arrived': true }; // Percy, Lisle and Calloway have come
+const GAUNT = { 'story.chapter': '>=2', 'flag.gaunt_arrived': true }; // and the Guildmaster
+const ACADEMY = ['active', 'done']; // quest.q2_lessons: the Academy has opened
+const BRAM = ['saw', 'heard']; // npc.knows.bram: the news of who the Warden was has reached the first speaker
+
 export default [
   // Garrick and Tobin, the fountain, 20:00
   { id: 'x_fountain_eaten', who: ['garrick', 'tobin'], where: 'fountain_side', when: { 'time.hour': '>=20' },
@@ -36,4 +54,81 @@ export default [
     lines: [['hollis', "Garrick! Did I ever thank you for—"], ['garrick', "Yes."], ['hollis', "Properly, though?"], ['garrick', "Every day. Stop."]] },
   { id: 'x_plaza_hinge', who: ['hollis', 'garrick'], where: 'plaza_w', when: { 'time.hour': 12 },
     lines: [['hollis', "Hinge for you. Squeaks."], ['garrick', "Everything squeaks. You've oiled nothing in ten years."], ['hollis', "I've been busy being grateful."], ['garrick', "Hmph. Leave it."]] },
+  // ---- Chapter 2 ----
+  // Mira and Lisle, the fountain at noon (luncheon)
+  { id: 'x_fountain_pen', who: ['lisle', 'mira'], where: 'fountain_side', when: { ...COACH, 'time.hour': 12 },
+    lines: [['lisle', "We agreed not to discuss work, Ashdown."], ['mira', "I haven't said a word."], ['lisle', "You've been holding your pen for nine minutes."], ['mira', "...It's a lunch pen."]] },
+  { id: 'x_fountain_egg', who: ['mira', 'lisle'], where: 'fountain_side', when: { ...COACH, 'time.hour': 12 },
+    lines: [['mira', "Is it the same egg every day?"], ['lisle', "A different egg. The same size. That's what I like about eggs."], ['mira', "That's the most I've ever heard you like anything."], ['lisle', "Don't put it in a footnote."]] },
+  // Lisle and Pell, the fountain at noon
+  { id: 'x_fountain_stairs', who: ['pell', 'lisle'], where: 'fountain_side', when: { ...COACH, 'time.hour': 12 },
+    lines: [['pell', "Is it true you haven't got a Mark?"], ['lisle', "None. The crystal stayed dark, and I went up the stairs anyway."], ['pell', "All the way up?"], ['lisle', "Four hundred and twelve of them. I counted."]] },
+  // Mira and Percy, the fountain at noon (his Sun-, Moon- and Root-days)
+  { id: 'x_fountain_motto', who: ['percy', 'mira'], where: 'fountain_side', when: { ...COACH, 'time.hour': 12 },
+    lines: [['percy', "Assessor! I've had the family motto translated. House Lyle's."], ['mira', "Oh! What does it say?"], ['percy', "Roughly, I'm told, “mind the step”."], ['mira', "That's a good motto. Honestly. More people should mind the step."]] },
+  { id: 'x_fountain_gap', who: ['percy', 'mira'], where: 'fountain_side', when: { ...COACH, 'flag.lantern_returned': true, 'npc.knows.bram': BRAM, 'time.hour': 12 },
+    lines: [['percy', "I've left a gap in my report. Where the Warden was. I didn't know what to put."], ['mira', "His file said “absent”. I crossed it out."], ['percy', "What did you put instead?"], ['mira', "“Here.” It isn't a Bureau word. I don't care."]] },
+  // Percy and Pell, the fountain on Gale-day morning (the letter home)
+  { id: 'x_fountain_drafts', who: ['pell', 'percy'], where: 'fountain_side', when: { ...COACH, 'time.weekday': 'Gale', 'time.hour': '<12' },
+    lines: [['pell', "What are you writing?"], ['percy', "A letter to Mother. Fourth draft. It says I'm doing well."], ['pell', "What did the first three say?"], ['percy', "The same. Bigger."]] },
+  // Percy's Hearth-day inspection: Tobin's at ten, the forge at one, the apothecary at three
+  { id: 'x_store_ink', who: ['percy', 'tobin'], where: 'store_front', when: { ...COACH, 'time.weekday': 'Hearth', 'time.hour': 10 },
+    lines: [['percy', "Hearth-day inspection. Your turnips are noted, sir. Unfavourably. In ink."], ['tobin', "Ink's boiled turnip, you know."], ['percy', "It is not."], ['tobin', "Then why's my pot purple at the bottom?"]] },
+  { id: 'x_forge_post', who: ['percy', 'garrick'], where: 'forge_front', when: { ...COACH, 'time.weekday': 'Hearth', 'time.hour': 13 },
+    lines: [['percy', "A very small chip. Hardly worth your time."], ['garrick', "What'd you hit?"], ['percy', "A fence post. It moved."], ['garrick', "Posts don't move. Leave it on the bench. Elbow in."]] },
+  { id: 'x_apoth_honey', who: ['lio', 'percy'], where: 'apoth_front', when: { ...COACH, 'time.weekday': 'Hearth', 'time.hour': 15 },
+    lines: [['lio', "Inspection! Oh— tea? It's mostly honey. Don't ask what the rest is."], ['percy', "What's the rest?"], ['lio', "I said don't ask! Mendleaf. And a bit of— it's fine. You'll be very calm."], ['percy', "I'm calm now. I've been calm all day. Officially."]] },
+  // Tobin and Gaunt, the east plaza at noon (market)
+  { id: 'x_plaza_barrow', who: ['gaunt', 'tobin'], where: 'plaza_e', when: { ...GAUNT, 'time.hour': 12 },
+    lines: [['gaunt', "Friend! What for the whole barrow? Turnips and all."], ['tobin', "Not for sale."], ['gaunt', "Everything's for sale, Mr Reed."], ['tobin', "Then buy yourself a “no”. I've plenty."]] },
+  { id: 'x_plaza_goat', who: ['tobin', 'gaunt'], where: 'plaza_e', when: { ...GAUNT, 'time.weekday': 'Sun', 'time.hour': 12 },
+    lines: [['tobin', "That your goat?"], ['gaunt', "Since this morning, friend. I don't need a goat. I like to be part of things."], ['tobin', "She's eating your hat."], ['gaunt', "Then she's part of things too."]] },
+  // Percy and Calloway, the Academy yard on Ember-day (drills, then her letter)
+  { id: 'x_academy_feet', who: ['calloway', 'percy'], where: 'academy_yard', when: { ...COACH, 'quest.q2_lessons': ACADEMY, 'time.weekday': 'Ember', 'time.hour': '<12' },
+    lines: [['calloway', "Lyle. Feet."], ['percy', "They're both here, Commander."], ['calloway', "That's the trouble. One of them goes forward."], ['percy', "...Which one?"]] },
+  { id: 'x_academy_letter', who: ['percy', 'calloway'], where: 'academy_yard', when: { ...COACH, 'quest.q2_lessons': ACADEMY, 'time.weekday': 'Ember', 'time.hour': '>=12' },
+    lines: [['percy', "Commander, is that a letter from—"], ['calloway', "Laps."], ['percy', "I only meant, if she's well—"], ['calloway', "She's well. ...Thank you. Laps."]] },
+  // The inn front in the evening: the lodgers
+  { id: 'x_inn_bowl', who: ['gaunt', 'percy'], where: 'inn_front', when: { ...GAUNT, 'time.hour': '>=18' },
+    lines: [['gaunt', "Young Lyle! Did Mother Agathe give you the large bowl?"], ['percy', "Two of them. She says I'm peaky."], ['gaunt', "I offered her a silver for the large bowl. She said it wasn't for sale."], ['percy', "Perhaps try being peaky."]] },
+  { id: 'x_inn_column', who: ['calloway', 'lisle'], where: 'inn_front', when: { ...COACH, 'npc.knows.bram': BRAM, 'time.hour': '>=18' },
+    lines: [['calloway', "The Warden. A local man, they say."], ['lisle', "Bram Oakes, householder. I've ruled a column for him."], ['calloway', "What's in it?"], ['lisle', "Ten years. I didn't know what else to write."]] },
+  // The old hands on the new arrivals: the fountain at 20:00, the west plaza at noon
+  { id: 'x_fountain_bread', who: ['tobin', 'garrick'], where: 'fountain_side', when: { ...COACH, 'time.hour': '>=20' },
+    lines: [['tobin', "Three new mouths in town, and not one'll eat a turnip."], ['garrick', "The boy ate one."], ['tobin', "He never!"], ['garrick', "In your bread. Saw his face."]] },
+  { id: 'x_plaza_asking', who: ['hollis', 'garrick'], where: 'plaza_w', when: { ...COACH, 'quest.q2_lessons': ACADEMY, 'time.hour': 12 },
+    lines: [['hollis', "The Commander was asking after you again."], ['garrick', "No."], ['hollis', "She hadn't asked anything yet."], ['garrick', "She will. No."]] },
+  // ---- The week ----
+  // Hearth-day: Garrick fishing, Lio at the pond at dawn
+  { id: 'x_pond_whisper', who: ['lio', 'garrick'], where: 'pond', when: { 'time.weekday': 'Hearth', 'time.hour': 8 },
+    lines: [['lio', "Morning! Anything biting?"], ['garrick', "Not with you narrating."], ['lio', "Fish can't hear. ...Can they? I'll whisper."], ['garrick', "Whisper further off."]] },
+  // Root-day: the Soakers, with the bathhouse shut
+  { id: 'x_pond_soakers', who: ['hollis', 'tobin'], where: 'pond', when: { 'time.weekday': 'Root', 'time.hour': '>=14' },
+    lines: [['hollis', "Sully not coming?"], ['tobin', "Says a pond's beneath a bathhouse keeper."], ['hollis', "There's a frog on my foot."], ['tobin', "Then it's a Soaker now. Hush and soak."]] },
+  // Sun-day: the plaza market
+  { id: 'x_market_ore', who: ['tobin', 'garrick'], where: 'plaza_e', when: { 'time.weekday': 'Sun', 'time.hour': 11 },
+    lines: [['tobin', "Get your ore off Jory?"], ['garrick', "He wanted double."], ['tobin', "And you knocked him down to single."], ['garrick', "Paid double. His wheel's cracked. Not a word."]] },
+  { id: 'x_market_news', who: ['wren', 'tobin'], where: 'plaza_e', when: { 'time.weekday': 'Sun', 'time.hour': '>=13' },
+    lines: [['wren', "Did you hear?"], ['tobin', "Probably."], ['wren', "You didn't. Sit down."], ['tobin', "I'm seventy-four, girl. I'm always sitting down."]] },
+  // Gale-day: the post, sorted at the Bureau desk
+  { id: 'x_bureau_ashby', who: ['wren', 'mira'], where: 'bureau_desk', when: { 'time.weekday': 'Gale', 'time.hour': 11 },
+    lines: [['wren', "Anything for Ashby?"], ['mira', "No. Sorry. No. I looked twice."], ['wren', "He's busy. The capital's very busy."], ['mira', "...I'll look a third time. Letters stick together."]] },
+  // Moon-day night: Wren and Pell light the window lanterns
+  { id: 'x_plaza_ladder', who: ['wren', 'hollis', 'pell'], where: 'plaza_w', when: { 'time.weekday': 'Moon', 'time.hour': 19 },
+    lines: [['wren', "Hollis! Hold the ladder?"], ['hollis', "I'll hold it. I won't go up it."], ['pell', "Nobody asked you to go up it."], ['hollis', "Good. Lovely lantern. From down here."]] },
+  { id: 'x_plaza_lanterns', who: ['pell', 'wren'], where: 'plaza_s', when: { 'time.weekday': 'Moon', 'time.hour': 20 },
+    lines: [['pell', "Why do we light them, really?"], ['wren', "So people can find their way home."], ['pell', "Everyone's already home."], ['wren', "Then it's working."]] },
+  { id: 'x_store_window', who: ['wren', 'tobin', 'pell'], where: 'store_front', when: { 'time.weekday': 'Moon', 'time.hour': 21 },
+    lines: [['wren', "Your window, Tobin. Top or bottom?"], ['tobin', "Top. Maisie's. She liked to see the plaza."], ['pell', "We always do the top one."], ['tobin', "I know. I've noticed. Go on."]] },
+  // Hearth-day: Pell shopping for Grandpa's supper; Mira's baking, read about in the plaza
+  { id: 'x_store_supper', who: ['pell', 'tobin'], where: 'store_front', when: { 'time.weekday': 'Hearth', 'time.hour': 10 },
+    lines: [['pell', "What can I cook Grandpa that can't go wrong?"], ['tobin', "Turnip."], ['pell', "I've gone wrong with turnip."], ['tobin', "Nobody's gone wrong with turnip. ...Show me what you did."]] },
+  { id: 'x_plaza_loaf', who: ['lio', 'mira'], where: 'plaza_s', when: { 'time.weekday': 'Hearth', 'time.hour': 13 },
+    lines: [['lio', "Is that... bread?"], ['mira', "It was. It's a loaf of good intentions now."], ['lio', "Can I have some? For the birds! And me. Mostly me."], ['mira', "Take it all. I'm reading. Reading never made its own decisions."]] },
+  // Star-day: stories on Tobin's porch
+  { id: 'x_porch_doors', who: ['pell', 'tobin'], where: 'store_porch', when: { 'time.weekday': 'Star', 'time.hour': '>=19' },
+    lines: [['pell', "Tell the one with the three doors."], ['tobin', "Told it last Star-day."], ['pell', "Tell it worse, then. I'll draw it."], ['tobin', "Worse I can do. Sit down."]] },
+  // Moon-day dusk: Lio out foraging past Sable's gate (Chapter 2)
+  { id: 'x_gate_goat', who: ['sable', 'lio'], where: 'gate_w', when: { 'story.chapter': '>=2', 'time.weekday': 'Moon', 'time.hour': [17, 18] },
+    lines: [['sable', "Basket. Again."], ['lio', "Moonpetals open at dusk! I'll be back before dark. I always am!"], ['sable', "I know. You crash about like a lost goat. I listen for it."], ['lio', "...That's nearly nice."]] },
 ];

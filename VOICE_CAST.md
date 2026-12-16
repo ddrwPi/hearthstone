@@ -24,7 +24,10 @@ the clips and tell me which to swap.
 
 ## Not voiced
 - 8 lines containing `{name}` (the player's chosen name), e.g. Mira's "Welcome ... You must be {name}". Playing them would need either a recorded name or a generic version.
-- Player lines, bond-level idle lines in `npcs.js` (`lines`), ambient villager barks, and shop or UI text.
+- Player lines, everyday talk (now in `src/data/talk/`), barks, and shop or UI text.
+- Everything written after Chapter 1: Chapter 2, the talk system's lines, supper, and every heart event other
+  than the four voiced 3-heart scenes (Mira, Garrick, Lio, Tobin). New writing is text only for now. Never change
+  the text of a voiced line: the index matches clips by their exact text.
 
 ## Regenerating or adding clips
 Name a clip `<speaker>_<scene>_<NN>.mp3` (NN is the line's index in the scene array; see the header of

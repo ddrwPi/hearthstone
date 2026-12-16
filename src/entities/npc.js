@@ -8,8 +8,10 @@ import { spriteTexture } from '../art/pixel.js';
 import { SPRITE_TILT, SPRITE_PPU } from '../world/geo.js';
 import { Time } from '../systems/time.js';
 import { Supper } from '../systems/supper.js';
+import { Life } from '../systems/life.js';
 
 const bubbleTex = {};
+const SLOTS = [[0, 0], [0.95, 0.3], [-0.95, 0.3], [0, 0.95], [0.85, -0.7], [-0.85, -0.7], [1.6, 0.9], [-1.6, 0.9]];
 function bubbleMat(kind) {
   if (!bubbleTex[kind]) bubbleTex[kind] = spriteTexture(bubbleSprite(kind));
   return new THREE.MeshBasicMaterial({ map: bubbleTex[kind], alphaTest: 0.5, side: THREE.DoubleSide, fog: false });
@@ -33,32 +35,54 @@ export class NPC extends Actor {
     this.bubble.visible = true; this.bubble.material = bubbleMat(kind);
   }
   scheduleWaypoint() {
-    if (this.villager) return this.def.at;
+    const over = G.story?.spotFor?.(this.id.replace(/^v_/, '')); if (over) return over; // the story has them somewhere today (systems/story2.js)
+    if (this.villager && !this.def.schedule) return this.def.at;
     if (Supper.waiting(this.id)) return 'homestead_gate'; // asked to supper: at your gate from six
-    const h = Time.hour(); let wp = this.def.schedule[0][1];
-    for (const [hr, w] of this.def.schedule) if (h >= hr) wp = w;
+    const sch = Life.schedule(this.def, this.id), h = Time.hour(); let wp = sch[0][1]; // today's: a festival's, the weekday's or the everyday one (systems/life.js)
+    for (const [hr, w] of sch) if (h >= hr) wp = w;
     return wp;
+  }
+  // In a staged scene (systems/stage.js): walk straight to the mark, through anything, then stand.
+  stagedUpdate(dt) {
+    let moving = false;
+    if (this.target) {
+      const dx = this.target.x - this.pos.x, dz = this.target.y - this.pos.z, d = Math.hypot(dx, dz), sp = (this.stageSpeed || 1.7) * dt;
+      if (d > 0.05) { this.pos.x += dx / d * Math.min(sp, d); this.pos.z += dz / d * Math.min(sp, d); this.faceToward(dx, dz); moving = true; }
+      else { this.target = null; const r = this.arrived; this.arrived = null; r?.(); }
+    }
+    if (moving) { this.animT += dt * 6; this.setFrame(WALK_FRAMES[Math.floor(this.animT) % 4], this.dirRow()); } else this.breathe(dt);
+    this.sync(dt); return true;
   }
   placeAtSchedule(snap) {
     const wp = this.scheduleWaypoint(); const p = G.world.def.waypoints[wp];
     if (!p) return;
-    const o = wp === 'homestead_gate' && Supper.waiting(this.id) ? Supper.gateOffset(this.id) : [0, 0]; // guests stand apart
+    const o = wp === 'homestead_gate' && Supper.waiting(this.id) ? Supper.gateOffset(this.id) : this.slotAt(wp, p); // guests stand apart
     this.wp = wp; this.spot = [p[0] + o[0], p[1] + o[1]]; this.target = new THREE.Vector2(...this.spot);
     if (snap) { this.pos.set(p[0] + o[0], 0, p[1] + o[1]); this.sync(0, true); }
+  }
+  // People who share a spot stand around it, not on top of each other: the first there takes the middle, the rest
+  // the free places around it (not inside a wall or the fountain). Kept until they move on.
+  slotAt(wp, p) {
+    if (this.wp === wp && this.slot != null) return SLOTS[this.slot];
+    const taken = new Set(G.entities.filter((e) => e !== this && e.kind === 'npc' && e.wp === wp && e.slot != null).map((e) => e.slot));
+    let k = 0; while (k < SLOTS.length - 1 && (taken.has(k) || (k && G.world.blocked?.(p[0] + SLOTS[k][0], p[1] + SLOTS[k][1])))) k++;
+    this.slot = k; return SLOTS[k];
   }
   shouldBeVisible() {
     const h = Time.hour();
     if (this.alwaysVisible) return true;
     if (this.def.hideUntilFlag && !G.save.flags[this.def.hideUntilFlag]) return false;
+    if (G.story?.hidden?.(this.id.replace(/^v_/, ''))) return false; // somewhere the story has put them out of sight
     if (this.id === 'sable') return h >= 16 && h < 23;
-    return h >= 6 && h < 22 && !(Time.t.weather === 'rain' && this.villager);
+    return h >= 6 && h < 22 && !(Time.t.weather === 'rain' && (this.villager || this.def.rainIndoors) && !this.def.allWeather);
   }
   update(dt) {
+    if (this.staged) return this.stagedUpdate(dt);
     if (this.seat) { if (!G.paused) this.breathe(dt); this.sync(dt); return true; } // a guest at your table stays in their seat
     const vis = this.shouldBeVisible();
     if (vis !== this.visibleNow) { this.visibleNow = vis; this.group.visible = vis; if (vis) this.placeAtSchedule(true); }
     if (!vis) return true;
-    if (this.talking || G.paused) { if (!G.paused) this.breathe(dt); this.sync(dt); return true; }
+    if (this.talking || this.chatting || G.paused) { if (!G.paused) this.breathe(dt); this.sync(dt); return true; } // chatting: in an exchange (systems/voices.js)
     const wp = this.scheduleWaypoint();
     if (wp !== this.wp) this.placeAtSchedule(false);
     let moving = false;

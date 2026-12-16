@@ -162,6 +162,7 @@ export function createEngine(container) {
   const target = new THREE.Vector3();
   const camTarget = new THREE.Vector3();
   let zoom = G.touch ? PHONE_ZOOM : 1; // a phone is a small window held close: start nearer
+  let push = 0, pushTo = 0, pushUntil = 0; // a short lean in on a moment (the last foe falling), on top of the zoom
 
   function syncDepthSizes() {
     for (const r of [composer.renderTarget1, composer.renderTarget2]) {
@@ -193,6 +194,8 @@ export function createEngine(container) {
     resize,
     get zoom() { return zoom; }, set zoom(v) { zoom = v; }, // pinch on a phone (src/ui/touch.js); the wheel keeps its own limits
     setTarget(v, snap = false) { target.copy(v); if (snap) camTarget.copy(v); },
+    // Lean the camera in by `amount` (0.1 is a tenth nearer) for `secs` real seconds, then ease back out.
+    push(amount, secs) { pushTo = amount; pushUntil = G.elapsed + secs; },
     update(dt) {
       // Smooth follow with clamped bounds so map edges stay hidden.
       const k = 1 - Math.pow(0.0015, dt);
@@ -200,7 +203,9 @@ export function createEngine(container) {
       const b = engine.bounds;
       const t = camTarget.clone();
       const upright = G.touch && camera.aspect < 1;
-      const off = CAM_OFFSET.clone().multiplyScalar(upright ? zoom * UPRIGHT_BACK : zoom);
+      if (pushTo && G.elapsed > pushUntil) pushTo = 0;
+      push += (pushTo - push) * Math.min(1, dt * (pushTo ? 7 : 2.5));
+      const off = CAM_OFFSET.clone().multiplyScalar((upright ? zoom * UPRIGHT_BACK : zoom) * (1 - push));
       if (b && upright) {
         const half = VIEW_HALF_H * zoom * UPRIGHT_BACK, sx = Math.max(0, VIEW_HALF_W - half * camera.aspect), sz = Math.max(0, half - VIEW_HALF_H), mz = (b.minZ + b.maxZ) / 2;
         t.x = THREE.MathUtils.clamp(t.x, b.minX - sx, b.maxX + sx); t.z = THREE.MathUtils.clamp(t.z, Math.min(b.minZ + sz, mz), Math.max(b.maxZ - sz, mz));

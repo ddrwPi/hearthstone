@@ -19,6 +19,7 @@ const NEWS = {
   appraise: (d) => (['rare', 'legendary'].includes(d?.rarity) ? ['find', 2] : null),
   adopt: () => ['pet', 2],
   supper: (d) => (d?.guests?.length ? ['supper', 2] : null),             // supper at the house, with company; the guests saw it
+  bram: () => ['bram', 3],                                             // you told Tobin what became of Bram (Chapter 2); the town has it within the week
   quest_done: () => ['quest_done', 1],
   festival: () => ['festival', 3],                                     // not emitted yet: no festivals
   story: () => ['story', 2],                                           // not emitted yet: no side stories
@@ -26,7 +27,7 @@ const NEWS = {
 };
 // Every kind of news, for the lint script.
 export const NEWS_TYPES = ['kill', 'rank', 'levelup', 'home', 'build', 'collapse', 'faint', 'koi', 'catch', 'gift',
-  'dice_win', 'dice_loss', 'trial', 'gate', 'find', 'pet', 'supper', 'quest_done', 'festival', 'story', 'recruit'];
+  'dice_win', 'dice_loss', 'trial', 'gate', 'find', 'pet', 'supper', 'bram', 'quest_done', 'festival', 'story', 'recruit'];
 const CAP = 200, KEEP_BIG_DAYS = 30, SEEN_RANGE = 8;
 export const FRESH_DAYS = 14; // older news is no longer something to bring up
 

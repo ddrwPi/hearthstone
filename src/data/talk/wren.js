@@ -7,26 +7,27 @@
 export default {
   id: 'wren',
   gossipDelay: 1, // days before news reaches them (TALK_SYSTEM.md §9)
+  temper: { bright: 6, fine: 3, low: 1, busy: 0, rain: 'low' }, // morning mood (systems/life.js); rain keeps the gossip indoors
 
   beats: [
-    { id: 'wren_nell_birthday', opens: { day: 2 }, closes: { days: 1 },
-      say: "It's Nell's birthday! She's forty, and she's baking her own cake because nobody else does it right. She's right. Don't tell her.",
+    { id: 'wren_nell_birthday', opens: { yearly: 'Spring 2' }, closes: { days: 1 },
+      say: "It's Nell's birthday! She's baking her own cake because nobody else does it right. She's right. Don't tell her.",
       more: ["She let me ice one corner. One corner. I've been promoted.",
         "Rusk from the tavern came in for a bun and stood there for ages and then bought a bun. That's all. Bought a bun. Hm."],
-      missed: "You missed Nell's birthday! Forty. She baked her own cake and then sold slices of it. That's Nell.",
-      bark: "Nell's forty! Shh!" },
+      missed: "You missed Nell's birthday! She baked her own cake and then sold slices of it. That's Nell.",
+      bark: "Nell's birthday! Shh!" },
     { id: 'wren_tremor_times', gate: { 'quest.q_faces': 'done', 'flag.warden_defeated': '!' },
       say: "Last night's tremor was at eleven minutes past two. It lasted about as long as saying “oh no” three times.",
       more: ["How do I know? I just know! I'm awake a lot. Bakery hours.",
         "That's the fourth this week. No, fifth. The fifth was small. Small ones count."],
       bark: "Eleven past two!" },
-    { id: 'wren_birthday', opens: { day: 6 }, closes: { days: 1 },
+    { id: 'wren_birthday', opens: { yearly: 'Spring 6' }, closes: { days: 1 }, feel: 'bright',
       say: "It's my birthday! Nell gave me the morning off, which means I came in at seven instead of six.",
       more: ["Supper at the inn with my mother tonight. My brother's in the capital. C-rank. Very busy. Letters from the capital are slow.",
         "You don't have to get me anything. Old coins are nice. I'm just saying things. I say a lot of things."],
       missed: "It was my birthday while you were off! Nothing came on the coach. It's fine. The coach is slow.",
       bark: "Birthday! Bring buns!" },
-    { id: 'wren_rift_closed', opens: { flag: 'warden_defeated', days: 0 }, closes: { days: 3 },
+    { id: 'wren_rift_closed', size: 3, feel: 'bright', opens: { flag: 'warden_defeated', days: 0 }, closes: { days: 3 },
       say: "Did you hear— you were THERE. Okay. Tell me everything. Start with the bit where it closed. Then the rest. Then that bit again.",
       more: ["The whole town knew within the hour. I'm very proud of the hour.",
         "No more tremors. I still wake up at two anyway, waiting for one. Like a clock that stopped and I didn't."],
@@ -42,6 +43,34 @@ export default {
       more: ["The Bureau doesn't take the Unmarked. I asked. They have a form for saying no. Mira was very kind about the form.",
         "So I measure things anyway. For nobody. It's practice, for nobody."],
       bark: "Maps! Someday." },
+    // ---- Chapter 2: the High Assessor, the coach, the tavern fire, the dark windows, the tower
+    { id: 'wren_ch2_assessor', opens: { flag: 'ch2_started', days: 0 }, closes: { days: 2 },
+      say: "Did you hear? A High Assessor! From the capital! On the coach! To audit MIRA! ...You knew. Of course you knew. You're why.",
+      more: ["The coach is going to stop past Tobin's now, on the old east road. There's going to be a stop. I've been to look at where it'll be. It's a good where.",
+        "I'm not going to meet the coach. I'm just going to be standing where it stops, by coincidence, for an hour."],
+      missed: "I was going to tell you about the High Assessor first and you weren't THERE. Everybody knows now. It's ruined.",
+      bark: "A High Assessor! Here!" },
+    { id: 'wren_ch2_coach', opens: { flag: 'reassayed', days: 0 }, closes: { days: 2 },
+      say: "I saw them get down! A Commander in a red cloak, a lady in grey who looked at Tobin's hens as if they were behind on their rent, and a boy who was very frightened of a hen.",
+      more: ["The lady in grey is staying at the inn. She takes her tea at seven exactly. My mother says she says thank you for it. Every time.",
+        "The boy carried his own bag, and then Hollis carried it for him because he was carrying it wrong."],
+      missed: "I've been waiting DAYS to compare notes about the coach. You were there. I was MORE there. A Commander, a High Assessor, and a boy who's scared of hens.",
+      bark: "Scared of a hen!" },
+    { id: 'wren_ch2_tavern_fire', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
+      say: "The tavern fire went out at midnight on the full moon. By itself. Room full of people. Rusk lit it three times. It went out three times. I was there. I wasn't supposed to be there. I was there.",
+      more: ["Calder stopped singing. Calder never stops singing. That's how you know it was bad.",
+        "On the way home I counted the dark windows. Seven. I've made a list. Lists help."],
+      bark: "Three times! By itself!" },
+    { id: 'wren_ch2_windows', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!', 'npc.talks': '>=3' },
+      say: "I'm keeping a list of the windows that go dark. A few more every night. The tavern first, then the theatre, then the house on the corner.",
+      more: ["Mira's asked for a copy. For the record. I'm in the record! My list is.",
+        "The forge never goes dark. Or the Bureau. Or your house. I've written that down too, with a question mark."],
+      bark: "Dark windows. I'm counting." },
+    { id: 'wren_ch2_quietly', gate: { 'flag.grounds_sank': true, 'flag.ch3_done': '!', 'npc.talks': '>=4' },
+      say: "Last winter there were wagons by the Festival Grounds at night, with no lamps. I told the watch. Now the grounds have gone down a hole.",
+      more: ["I'm not saying anything. I'm saying it very quietly.",
+        "Nobody listens to the bakery girl. That's fine. The bakery girl writes everything down."],
+      bark: "Very quietly." },
   ],
 
   react: [
@@ -70,6 +99,8 @@ export default {
     // Supper at the house (systems/supper.js): the town hears who came.
     { id: 'wren_react_supper', when: { 'npc.knows.supper': 'heard' }, cooldown: 10,
       say: "Supper at your place! I knew who was going before they did. Who sat where? Don't tell me. Tell me." },
+    { id: 'wren_react_bram', when: { 'npc.knows.bram': ['saw', 'heard'] }, once: true,
+      say: "I didn't tell anyone. About Bram. Tobin told the Soakers and the Soakers told the bathhouse and I just... didn't. Some news you don't run with. You walk it." },
   ],
 
   situational: [
@@ -82,6 +113,14 @@ export default {
       say: "Supper with my mother at the inn tonight. She cooks for everyone all week, so on Hearth-day I cut the bread. Badly." },
     { id: 'wren_early', when: { 'time.hour': '<9' }, say: "I've been up since five. Bakery. I'm awake, I'm just awake in a floury way." },
     { id: 'wren_cloud', when: { 'time.weather': 'cloud' }, say: "Cloudy. Good for gossip. People stand closer under clouds." },
+    { id: 'wren_ch2_galeday', when: { 'story.chapter': '>=2', 'flag.reassayed': true, 'time.weekday': 'Gale' },
+      say: "Gale-day! The coach comes in past Tobin's now. I've moved where I happen to be standing." },
+    { id: 'wren_ch2_ovens', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!', 'time.hour': '<10' },
+      say: "The ovens took twice as long to heat this morning. Nell shouted at them. They listened. Nothing else in town would've." },
+    { id: 'wren_ch2_inspected', when: { 'story.chapter': '>=2', 'flag.reassayed': true, 'time.weekday': 'Hearth' }, once: true,
+      say: "Percy inspected the bakery! He asked to see our papers. Nell gave him a bun. He wrote down “papers: bun”." },
+    { id: 'wren_ch2_lanterns', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!', 'time.weekday': 'Moon', 'time.hour': '>=15' },
+      say: "Lantern night, and half the windows won't stay lit. Pell and I lit them twice. We'll light them three times. We've got matches." },
   ],
 
   greet: [
@@ -90,6 +129,12 @@ export default {
     { id: 'wren_greet_away', when: { 'npc.awayDays': '>=5' }, say: "Where've you BEEN? No, don't tell me. I'll find out. I always find out." },
     { id: 'wren_greet_again_1', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back already? Good. Something's happened since. Probably. Give me a minute." },
     { id: 'wren_greet_again_2', when: { 'npc.saidToday': true }, cooldown: 2, say: "Hello again! Nothing new. Nothing new in a whole hour. It's unbearable." },
+    { id: 'wren_greet_ch2_away', when: { 'story.chapter': '>=2', 'npc.awayDays': '>=3' }, say: "Where've you BEEN? Do you know how much has HAPPENED? Sit down. No, stand. It's quicker." },
+    // Today's mood (TALK_SYSTEM.md §9). Weight 0.5 lets the first, away and "again" greetings win when they apply.
+    { id: 'wren_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "{name}! Guess what. No, don't guess, you'll get it wrong. Actually, guess." },
+    { id: 'wren_greet_bright_2', mood: 'bright', weight: 0.5, cooldown: 3, say: "Hi! I've got three bits of news and a bun. You can have two of the bits. The bun's mine." },
+    { id: 'wren_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Oh. Hi. No news today. None I feel like telling, anyway." },
+    { id: 'wren_greet_low_2', mood: 'low', weight: 0.5, cooldown: 3, say: "Hi. Don't mind me. I'm just quiet. Everyone keeps asking if I'm ill. I'm just quiet." },
   ],
 
   smalltalk: [
@@ -100,6 +145,12 @@ export default {
     { id: 'wren_chat_kestrel', say: "My family came from Kestrel Ford. On the last cart out. I was seven and asleep, so I missed the exciting part." },
     { id: 'wren_chat_nell', say: "Nell says gossip is just news that hasn't put its boots on yet. I say that's the best kind." },
     { id: 'wren_chat_room7', say: "Agathe's inn has a Room 7 that nobody's ever allowed to stay in. I've asked. Everyone's asked." },
+    { id: 'wren_ch2_egg', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "The High Assessor eats a boiled egg at noon exactly. I checked three days running. Accuracy matters." },
+    { id: 'wren_ch2_silver', when: { 'story.chapter': '>=2', 'quest.q2_price': ['active', 'done'] }, say: "The Guildmaster tipped me a whole silver for a bun. Then he asked who buys the most buns. I didn't tell him. I told him a bit." },
+    { id: 'wren_ch2_letters', when: { 'story.chapter': '>=2', 'quest.q2_lessons': ['active', 'done'] }, say: "The Commander's daughter writes to her every week. The letters come on the coach. They're very thick. I didn't ask. I listened very hard." },
+    { id: 'wren_ch2_tower', when: { 'flag.ch2_done': true }, say: "Somebody's lived in that tower the whole time, and I didn't know. ME. I'm taking it very well. I'm not." },
+    { id: 'wren_low_1', mood: 'low', say: "No letter on the coach again. I didn't expect one. I just happened to be standing where it stops.",
+      more: ["It's fine. My brother's busy. The capital's very busy. Everybody says so."] },
   ],
 
   about: {
@@ -108,6 +159,10 @@ export default {
     mira: [{ id: 'wren_about_mira', say: "Mira's lovely. She apologises to the post. I've seen her do it." }],
     tobin: [{ id: 'wren_about_tobin', say: "Tobin gives me the bruised apples free and says they're “for the pigs”. He hasn't got pigs." }],
     hollis: [{ id: 'wren_about_hollis', say: "Hollis carried my mother's trunk all the way from the coach and wouldn't take a coin. He took a bun. He took four buns." }],
+    percy: [{ id: 'wren_about_percy', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "Percy's lovely. He's scared of everything except being wrong. He's never once been scared of that." }],
+    lisle: [{ id: 'wren_about_lisle', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "She asked me where I get my news. I said everywhere. She wrote “everywhere” down. I've been quoted by the High Assessor." }],
+    gaunt: [{ id: 'wren_about_gaunt', when: { 'story.chapter': '>=2', 'quest.q2_price': ['active', 'done'] }, say: "He never asks what happened. Only who was there. I've started saying “nobody”. It's very hard for me." }],
+    thessaly: [{ id: 'wren_about_thessaly', when: { 'flag.ch2_done': true }, say: "Thessaly Wynd. Seventy-two. Throws things. That's all I've got. I've never had so little on anybody." }],
   },
 
   barks: [
@@ -115,5 +170,8 @@ export default {
     { id: 'wren_bark_buns', when: { 'time.hour': '<11' }, say: "Buns at six! Gone by seven!" },
     { id: 'wren_bark_coach', when: { 'time.weekday': 'Gale' }, say: "Coach at noon. Not that I'm waiting." },
     { id: 'wren_bark_know', say: "I know something you don't." },
+    { id: 'wren_bark_ch2_coach', when: { 'story.chapter': '>=2', 'flag.reassayed': true, 'time.weekday': 'Gale' }, say: "Coach comes past Tobin's now!" },
+    { id: 'wren_bark_ch2_windows', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' }, say: "Seven dark! No, eight!" },
+    { id: 'wren_bark_ch2_tower', when: { 'flag.ch2_done': true }, say: "Somebody lived in the tower!" },
   ],
 };

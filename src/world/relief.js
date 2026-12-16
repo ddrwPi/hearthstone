@@ -38,6 +38,16 @@ export const RELIEF = {
   keep_basket: { front: 0.45, top: 0.95, inset: 0.05 },
   // art-src/home_keepsakes1.png: the reading lamp is drawn standing on its bedside table
   keep_lamp: { front: 0.35, top: 0.61, inset: 0.03 },
+  // art-src/home_keepsakes2.png: the window stands on the wall and its sill is a real shelf (`shelf` in props.js)
+  windowsill: { front: 0.146, top: 0.25 },
+  // art-src/cellar_props.png (Chapter 2): the boxy pieces; the ladder, the hearth foot and the peg post stand as cards against walls
+  trunk: { front: 0.58, top: 0.97, inset: 0.02 },
+  chessbox: { front: 0.62, top: 0.97, inset: 0.03 },
+  cellarshelf: { front: 0.90, top: 0.99, inset: 0.02 },
+  cellarpost: { front: 0.95, top: 0.995, inset: 0.04 },
+  // art-src/halls_props.png: the coach (drawn side-on from above, its roof the top) and the chess table on its pedestal
+  coach: { front: 0.70, top: 0.90, inset: 0.06 },
+  chesstable: { front: 0.47, top: 0.95, legs: true },
 };
 
 function quad(out, x0, x1, a, b, v0, v1, n) { // a, b: [y, z] of the near and far edge; picture rows v0 .. v1
@@ -77,6 +87,15 @@ export function reliefProp(canvas, spec, { y = 0 } = {}) {
   const m = new THREE.Mesh(geo, patchMaterial(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }), { fade: false })); // solid: it does not dissolve when you stand behind it, it hides your feet
   m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
   m.position.y = y; m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+// A picture of low things lying on a table (a cloth, bowls, a loaf), laid flat at height `y`. It was drawn from
+// the camera's angle, so lying down it is as deep as the picture is tall seen from there, and shows as drawn.
+export function flatProp(canvas, y) {
+  const t = spriteTexture(canvas), ppu = canvas.ppu || SPRITE_PPU;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(canvas.width / ppu, canvas.height / ppu / SIN).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  m.position.y = y; m.receiveShadow = true;
   return m;
 }
 

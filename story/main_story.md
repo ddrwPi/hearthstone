@@ -57,10 +57,10 @@ An F-rank arrives in a dying village. A System only you can see, a ruined homest
 - The homestead is **Bram Oakes's**. Repairing it relit the Ember seal's hearth, which is why you could close the Crimson Rift.
 - "Something inside remembers you": the Warden was Bram, and he recognised his own fire in you.
 - "The rift remembers home, and lets go": Bram remembered and stopped holding on. Your house keeps the Ember seal now. Its level is the seal's strength.
-- The **Warden's Core** is Bram's anchor. The Riftsteel recipe already uses it. Make that a choice: forge it (a piece of him fights beside you) or lay it in your hearth (he rests). It changes his last words in Chapter 2.
+- The **Warden's Core** is Bram's anchor. The game offers that choice in Chapter 1: forge it into the Riftsteel Blade (a piece of him fights beside you) or lay it in your hearth (he rests). It changes the line before his last words in Chapter 2.
 - The Crown Shard flickers in the capital, and the Council starts paying attention.
 
-## Chapter 2 — Embers in the Wall
+## Chapter 2 — Embers in the Wall *(built)*
 
 **Spring 8 to about 18. E.**
 
@@ -70,6 +70,8 @@ An F-rank arrives in a dying village. A System only you can see, a ruined homest
 4. **Bram's lantern.** Clearing the homestead cellar (tied to a house upgrade) turns up a Keeper's lantern. Holding it, the System replays Bram's last night. You have to tell Tobin. He takes the lantern to his porch and sits with it all day.
 5. **The town goes cold.** Hearths go out by themselves, cold spots hang in the plaza, and the fountain fails to heal you for a day. Then the Festival Grounds sink: an **inner rift** opens over the empty pit where something used to be buried. Lisle orders the Leisure District evacuated so the rift can be "fed".
 6. **The tower ward breaks.** The tremor cracks the chalk on the Enchanter's Tower and **Thessaly Wynd** comes out, furious at being found. She explains Keepers and cold hearths. She shows Mira the first half of her mother's journal. And she gives you the line that turns the arc: "It's not a wound, you fool. It's an empty grate. Somebody took the stone out of it."
+
+**As built** (`CHAPTER2_PLAN.md`; the plan's section 11 lists every choice): the cellar opens at the Timber House and is a room you climb down into, with the keepers' names cut in its post. The night is shown, in the house as it was, and Bram's last words are "Mind the roof. Feed the cat. Tell Tobin he never once beat me fair.", with a line before them that changes with the Warden's Core. Tobin gets the lantern back the next morning ("a lantern's for carrying") and names the cat **Soot**; Bram's chessboard comes home with Tobin's move still on it. The coach stops at a new yard on the east road past Tobin's. Thessaly will only speak to you if you bring the lantern. Gaunt buys finds and chaos shards and remembers what you sold him. The Leisure District, the tavern with it, stays shut by Lisle's order until Chapter 3 ends. The Seedfair is not held in Chapter 2: it stays lapsed until *The Board* brings it back. If you haven't paid for them, the Council opens the Combat District for Calloway and Gaunt pays for the Market works.
 
 ## Chapter 3 — The Kindling
 
@@ -82,7 +84,7 @@ An F-rank arrives in a dying village. A System only you can see, a ruined homest
    - Rusk confesses his debt.
    - Jory saw a great round stone loaded onto a Compact wagon at the Gate Quarter.
    - The trail ends under the **Auction House**.
-2. **Bringing the town back.** Pell's board becomes the plan. The **Seedfair** on Spring 10 was the rehearsal. Now everything the Kindling needs:
+2. **Bringing the town back.** Pell's board becomes the plan. If *The Board* has brought the **Seedfair** back, Spring 10 was the rehearsal; if not, Pell's board itself is. Now everything the Kindling needs:
    - Lio's flowers, Garrick's forge fire for the first flame, and the "old tax book" Tobin finds in his attic (the Hearthroll).
    - Prue comes home once you've broken her lease, and sews the banners.
    - Hollis restores the knight's name (optional).
@@ -272,7 +274,7 @@ Letter ranks stop at S. Mira's new assay reads what you've built, and shows it a
 | I | 2,600 | The Mend held (Ch 10) | Arts cost less RP |
 | II | 3,000 | One Return brought home | Hearth Ward also heals whoever stands in it |
 | III | 3,500 | Every festival held in one year | A second Art slot pair (four Arts at once) |
-| IV | 4,000 | Three Returns home | Kindle heals a whole field of crops in one cast |
+| IV | 4,000 | Three Returns home | Kindle heals a whole field of crops in one cast (the Art's name now clashes with the hero's Kindle meter, `HERO_PLAN.md` §4; to be renamed) |
 | V | 4,600 | 30 people you've brought to live in town (`recruitment.md`) | Your gear gains a Hearth slot for an ember stone |
 | VI | 5,300 | Five Returns home | Galestep carries you over water and gaps |
 | VII | 6,000 | Every bondable at 5+ hearts | Welcome works on Hollow Ascendants in battle |
@@ -327,7 +329,7 @@ Hearthbond partners move into the Manor. Townsfolk marry and have children, and 
 - **The Hollow Crown** has no post-game.
 
 ### Rank and the story (a rule for building)
-In the current build, every rank from D to S needs only Hearth Power once Chapter 1 is done, because no later chapters exist. When the arcs are built, each rank should also wait for its chapter: D after Ch 3, C after Ch 4, B after Ch 5, A after Ch 6, S after Ch 7, and the flames after Ch 10. Hearth Power keeps building up while the rank waits, so nothing a player does early is wasted.
+In the current build, every rank from D to S needs only Hearth Power once Chapter 1 is done, until Chapter 2 begins; from then on each rank also waits for its chapter (built 2026-12-15, `Game.rankWaits`): D after Ch 3, C after Ch 4, B after Ch 5, A after Ch 6, S after Ch 7, and the flames after Ch 10. Hearth Power keeps building up while the rank waits, so nothing a player does early is wasted.
 
 ---
 

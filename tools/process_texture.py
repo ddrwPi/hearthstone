@@ -13,6 +13,10 @@ usage: python3 -I tools/process_texture.py <image.png> <key> [--size 256] [--uni
   stone:  python3 -I tools/process_texture.py art-src/tex_stone.png stone --size 128 --units 2
   floor:  python3 -I tools/process_texture.py art-src/tex_floor_wood.png floor_wood --sat 0.8 --val 0.92
   wall:   python3 -I tools/process_texture.py art-src/tex_wall_in.png wall_in --size 192 --units 3 --sat 0.85   (3 units = one wall height)
+  house styles: python3 -I tools/process_texture.py art-src/tex_floor_pale.png floor_pale --sat 0.9 --val 0.9
+                python3 -I tools/process_texture.py art-src/tex_floor_oak.png floor_oak --sat 0.9
+                python3 -I tools/process_texture.py art-src/tex_wall_white.png wall_white --size 192 --units 3 --sat 0.85
+                python3 -I tools/process_texture.py art-src/tex_wall_oak.png wall_oak --size 192 --units 3 --sat 0.85
 (needs Pillow and numpy)
 """
 import sys, argparse, site, os, json

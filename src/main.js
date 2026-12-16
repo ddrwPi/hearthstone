@@ -13,13 +13,13 @@ import { Title } from './ui/title.js';
 import { preloadSheets } from './art/characters.js';
 import { preloadFlora } from './art/sprites.js';
 import { preloadTextures } from './art/textures.js';
-import { NPCS, VILLAGERS } from './data/npcs.js';
+import { NPCS, VILLAGERS, PASSERS } from './data/npcs.js';
 import { HEROES } from './data/heroes.js';
 
 try { Object.assign(G.settings, JSON.parse(localStorage.getItem('hearthmark.settings') || '{}')); } catch { /* defaults */ }
 
 // Drawn character sheets (public/sprites/*.png) must be in memory before any character is built.
-await preloadSheets([...HEROES.map((h) => ({ sheet: h.id })), ...[...Object.values(NPCS), ...VILLAGERS].map((n) => n.look)]);
+await preloadSheets([...HEROES.map((h) => ({ sheet: h.id })), ...[...Object.values(NPCS), ...VILLAGERS, ...Object.values(PASSERS)].map((n) => n.look)]);
 await preloadFlora();
 await preloadTextures();
 
@@ -38,6 +38,7 @@ function frame() {
   G.elapsed += realDt;
   let dt = realDt;
   if (G.hitstop > 0) { G.hitstop -= realDt; dt = 0; }
+  if (G.slowT > 0) { G.slowT -= realDt; dt *= G.slowScale; if (G.slowT <= 0) G.slowScale = 1; } // slow motion (core/state.js slowmo)
   Touch.frame(realDt);
   Game.update(dt, realDt);
   if (!G.started) Title.update(realDt);
@@ -57,6 +58,8 @@ document.addEventListener('visibilitychange', () => {
 // Debug handle for the browser console (dev builds only).
 if (import.meta.env.DEV) {
   import('./ui/talk_debug.js').then((m) => m.install()); // F8: why someone says what they say
+  import('./systems/kindle.js').then((m) => { window.HM.Kindle = m.Kindle; }); // the same copies the game uses (an import from the console can get a second one)
+  import('./systems/callings.js').then((m) => { window.HM.Callings = m.Callings; });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   window.HM = {
     G, Game, sleep,

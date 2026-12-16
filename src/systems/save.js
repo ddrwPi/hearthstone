@@ -23,7 +23,7 @@ export function newSave({ name, look, trait }) {
     quick: 'potion',
     time: { day: 1, min: 8 * 60, weather: 'sun' },
     map: 'town', entry: 'start',
-    bonds: Object.fromEntries(Object.keys(NPCS).map((k) => [k, { pts: 0, talked: 0, gifted: 0, met: false, eventDone: false }])),
+    bonds: Object.fromEntries(Object.keys(NPCS).map((k) => [k, { pts: 0, talked: 0, gifted: 0, met: false, eventDone: false, events: {} }])),
     quests: { active: {}, completed: [] },
     flags: {}, resources: {},
     home: { level: 0, built: {}, beds: [], chest: [], shipping: [], style: 'bram', styles: ['bram'], keeps: [], hosted: {}, core: null, supper: null, day: {} },

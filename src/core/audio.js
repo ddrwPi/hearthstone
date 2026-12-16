@@ -68,6 +68,12 @@ const SFX = {
   magic: () => { tone(400, 0.35, { type: 'sawtooth', vol: 0.08, slide: 1600, wet: 0.5 }); noise(0.3, { freq: 2500, slide: 6000, vol: 0.12 }); },
   heal: () => { [659, 880, 1319].forEach((f, i) => tone(f, 0.6, { type: 'sine', vol: 0.16, delay: i * 0.1, wet: 0.8 })); },
   dodge: () => noise(0.18, { freq: 1500, slide: 500, vol: 0.18 }),
+  close: () => { tone(1760, 0.5, { type: 'triangle', vol: 0.12, slide: 880, wet: 0.7 }); noise(0.25, { freq: 4000, slide: 900, vol: 0.12 }); }, // a dodge with nothing to spare
+  kindle: () => { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.7, { type: 'triangle', vol: 0.12, delay: i * 0.05, wet: 0.8 })); noise(0.6, { freq: 700, slide: 2600, vol: 0.1, attack: 0.1 }); }, // Kindle full
+  beacon: () => { tone(70, 0.9, { type: 'sine', vol: 0.55, slide: 35 }); noise(0.9, { freq: 300, slide: 3400, vol: 0.35, attack: 0.02 }); tone(523, 0.9, { type: 'triangle', vol: 0.12, slide: 1046, delay: 0.05, wet: 0.8 }); },
+  shing: () => { tone(2637, 0.35, { type: 'triangle', vol: 0.07, wet: 0.6 }); noise(0.12, { freq: 6000, vol: 0.06 }); }, // a blade flicked clean
+  guard: () => { tone(660, 0.14, { type: 'square', vol: 0.06 }); noise(0.12, { freq: 3000, vol: 0.1 }); },
+  answer: () => { tone(1320, 0.4, { type: 'triangle', vol: 0.16, wet: 0.6 }); noise(0.2, { freq: 900, slide: 4000, vol: 0.3 }); tone(120, 0.3, { type: 'square', vol: 0.16, slide: 50 }); },
   quest: () => { [587, 740, 880, 1175].forEach((f, i) => tone(f, 0.7, { type: 'triangle', vol: 0.14, delay: i * 0.11, wet: 0.7 })); },
   bond: () => { [784, 988, 1175].forEach((f, i) => tone(f, 0.5, { type: 'sine', vol: 0.16, delay: i * 0.09, wet: 0.8 })); },
   build: () => { for (let i = 0; i < 4; i++) { noise(0.07, { freq: 400, vol: 0.4, type: 'lowpass', delay: i * 0.13 }); tone(160, 0.08, { type: 'triangle', vol: 0.2, delay: i * 0.13 }); } },

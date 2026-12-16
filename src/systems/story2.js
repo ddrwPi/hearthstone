@@ -1,0 +1,212 @@
+// Chapter 2 at run time (CHAPTER2_PLAN.md): what the quests in data/story.js cannot say by themselves. The cellar
+// and Bram's last night, Tobin's day on his porch, the coach and the pit as staged scenes, the town going cold, and
+// where people stand on the days the story moves them. Everything it remembers is in save.ch2 and save.flags, so a
+// reload finds the same day. Its words are in data/ch2.js.
+import * as THREE from 'three';
+import { G, Events } from '../core/state.js';
+import { Audio } from '../core/audio.js';
+import { SCENES } from '../data/story.js';
+import { CH2_TEXT, coldLevel } from '../data/ch2.js';
+import { Quests } from './quests.js';
+import { Inv } from './inventory.js';
+import { Stage } from './stage.js';
+import { Time } from './time.js';
+import { Base } from './base.js';
+
+const sc = (k) => { const v = SCENES[k]; return typeof v === 'function' ? v(G.save) : v; };
+const st = () => (G.save.ch2 ||= {});
+const today = () => G.save.time.day;
+const hour = () => Math.floor(G.save.time.min / 60) % 24;
+const play = (lines, done) => G.ui.dialogue.play(lines, done);
+const raise = (id) => Events.emit('flag', { id }); // after a flag is set: quests and the talk system hear of it
+
+// Windows that go dark, a few more each night of the cold. The forge and the Bureau never do.
+const DARK_ORDER = ['tavern', 'theatre', 'house_nw', 'cottage_a', 'bathhouse', 'tailor', 'jeweller', 'library', 'bakery', 'mira_house', 'appraisal', 'cottage_b', 'greenhouse', 'shelter', 'inn', 'hospital', 'gate_chamber', 'store'];
+
+export const Story2 = {
+  init() {
+    G.story = this;
+    Events.on('reach', (d) => this.onReach(d?.id));
+    Events.on('quest_start', (d) => this.onQuestStart(d.id));
+    Events.on('objective', (d) => this.onObjective(d.id, d.i));
+    Events.on('quest_done', (d) => this.onQuestDone(d.id));
+  },
+
+  // ---------------------------------------------------------------- the quests' side of things
+  onQuestStart(id) {
+    const s = G.save, f = s.flags;
+    if (id === 'q2_lessons') { // the ring becomes the Academy's; the Council pays for the gate if the town has not
+      if (!s.town?.combat) { (s.town ||= {}).combat = true; G.save.flags.combat_by_order = true; }
+      G.save.flags.academy_open = true; raise('academy_open');
+    }
+    if (id === 'q2_price') { // Gaunt pays for the Market works himself, if nobody has
+      if (!s.town?.market) { (s.town ||= {}).market = true; G.save.flags.market_by_gaunt = true; }
+      G.save.flags.gaunt_arrived = true; raise('gaunt_arrived');
+    }
+    if (id === 'q2_cold') { st().cold = today(); G.save.flags.cold_began = true; raise('cold_began'); }
+    if (id === 'q2_grate') { G.save.flags.ward_broken = true; raise('ward_broken'); }
+  },
+  onObjective(id, i) {
+    const s = G.save, f = s.flags;
+    if (id === 'q2_kept' && i === 3) { // Tobin has the lantern until the morning, and the town will know within the week
+      Inv.remove('bram_lantern', 1); st().porch = today();
+      G.save.flags.tobin_told = true; raise('tobin_told');
+      Events.emit('bram', {});
+    }
+  },
+  onQuestDone(id) {
+    const s = G.save, f = s.flags;
+    if (id === 'q2_kept') { G.save.flags.soot_named = true; raise('soot_named'); }
+    if (id === 'q2_grate') { G.save.flags.lesson_offered = true; setTimeout(() => G.ui?.banner('CHAPTER 2 COMPLETE', 'Embers in the Wall'), 400); }
+  },
+  onReach(id) {
+    if (Stage.active || !G.save) return;
+    const f = G.save.flags;
+    if (id === 'coach_stop' && Quests.active('q2_coach') && !f.coach_arrived) this.coachScene();
+    if (id === 'festival_rope' && Quests.active('q2_cold') && f.grounds_sank && !f.pit_seen) this.pitScene();
+  },
+
+  // ---------------------------------------------------------------- where people are
+  // A waypoint for this person now, or null to follow their schedule. Ids are talk ids (no v_).
+  spotFor(id) {
+    const s = G.save; if (!s?.ch2 && !s?.flags?.coach_arrived) return null;
+    const c = st(), h = hour();
+    if (c.porch === today() && h >= 6 && h < 22) { // Tobin's day on his porch, and who comes by
+      if (id === 'tobin') return 'store_porch';
+      if (id === 'garrick' && h === 12) return 'porch_a';
+      if (id === 'lio' && h === 15) return 'porch_b';
+      if (id === 'mira' && h === 18) return 'porch_a';
+    }
+    if (Quests.active('q2_coach') && s.flags.coach_arrived) { // the audit: Lisle at her desk, Percy beside it, until you come
+      if (id === 'lisle') return 'lisle_desk';
+      if (id === 'percy') return 'percy_bureau';
+      if (id === 'mira' && h >= 8 && h < 20) return 'bureau_desk';
+    }
+    if (id === 'calloway' && Quests.active('q2_lessons') && h >= 7 && h < 20) return Quests.objectiveDone('q2_lessons', 0) ? 'ring_watch' : 'academy_yard';
+    return null;
+  },
+  hidden() { return false; },
+  // What somebody says instead of their usual talk, today. Quest business is still first (Bonds.talk).
+  talkOver(id) {
+    const s = G.save;
+    if (id === 'tobin' && s.ch2?.porch === today()) return sc('porch');
+    if (id === 'thessaly' && Quests.active('q2_grate') && !Inv.count('bram_lantern')) return sc('thessaly_no');
+    return null;
+  },
+  storeShut() { return G.save.ch2?.porch === today(); },
+  coachShown(s) { if (!s?.quests?.active || !s.flags) return false; return !!(Stage.flags.coach || (Quests.active('q2_coach') && !s.flags.coach_arrived) || (s.flags.coach_arrived && Time.weekday() === 'Gale' && hour() < 16)); },
+
+  // ---------------------------------------------------------------- the cold (§7)
+  coldLevel() { return coldLevel(G.save); },
+  // The cold wears on people (life.js): from the third cold day until the grate is mended, everyone leans low.
+  moodLean() { const n = this.coldLevel(); return n >= 3 && !G.save.flags.ch2_done ? { low: n >= 6 ? 3 : 2 } : null; },
+  darkWindow(id) { const n = this.coldLevel(); if (!n) return false; const k = DARK_ORDER.indexOf(id); return k >= 0 && k < 2 + n * 2; },
+  fountainDead() { const c = G.save.ch2?.cold; return c != null && today() === c + 1; },
+  // The System's report on waking, once a morning: the grounds sinking the day after the first cold night, then the
+  // readings. The first cold morning has its own (the quest's `wake` scene).
+  morning() {
+    const s = G.save; if (!s.ch2 || s.ch2.morn === today()) return [];
+    const c = st(); c.morn = today(); const n = this.coldLevel();
+    if (Quests.active('q2_cold') && c.cold != null && today() > c.cold && !s.flags.grounds_sank) { s.flags.grounds_sank = true; raise('grounds_sank'); return sc('sank_wake'); }
+    if (n >= 3) {
+      const fires = Math.max(9, 26 - n * 3);
+      return [['system', `Overnight readings. Fires burning at dawn: ${fires}. Temperature in the plaza: lower than yesterday.${s.flags.bram_known ? ' This house: holding.' : ''}`]];
+    }
+    return [];
+  },
+  // Standing in a cold spot: RP stops coming back (player.js), and the first time it counts for "Cold Spots".
+  update() {
+    const p = G.player?.pos, w = G.world; if (!p || !w?.coldSpots?.length) return;
+    const inside = w.coldAt(p.x, p.z);
+    if (inside && !this.inCold) Events.emit('reach', { id: 'coldspot' });
+    this.inCold = inside;
+  },
+
+  // ---------------------------------------------------------------- the cellar (§6)
+  hatch() {
+    const s = G.save;
+    if (!s.flags.ch2_started || s.home.level < 2) return play(CH2_TEXT.hatchCottage.map((l) => ['narrator', l]));
+    const go = () => G.game.transition('cellar', 'ladder');
+    if (s.flags.seen_cellar) return go();
+    play(sc('cellar_open'), go);
+  },
+  ladder() { G.game.transition(Base.homeMap(), 'from_cellar'); },
+  takeChess() {
+    const f = G.save.flags; if (f.chess_taken) return;
+    play(CH2_TEXT.chessTake.map((l) => ['narrator', l]), () => { G.save.flags.chess_taken = true; raise('chess_taken'); Inv.add('bram_chess', 1); G.game.rebuild(); });
+  },
+  // Bram's last night: the lantern lights, the record plays in the house as it was, and he speaks through it.
+  lantern() {
+    if (Stage.active) return;
+    const f = G.save.flags, at = [G.player.pos.x, G.player.pos.z, 'up'];
+    play(sc('lantern_lift'), () => {
+      G.save.flags.lantern_lifted = true;
+      const snow = () => { const P = G.world.particles; G.world.anims.push(() => { if (Stage.flags.snow && Math.random() < 0.35) P.spawn({ x: 4.5 + (Math.random() - 0.5) * 1.6, y: 2.4, z: 7.0 + Math.random() * 0.5, vx: (Math.random() - 0.5) * 0.3, vy: -0.5, vz: -0.6 - Math.random() * 0.6, life: 3.2, size: 0.07, color: 0xf2f6ff, alpha: 0.85, wander: 0.3 }); }); };
+      Stage.run([
+        { fade: 1, t: 1.0 },
+        { go: 'past_cottage', at: [4.8, 3.9, 'up'], hide: true }, { grade: 'past' }, { fx: snow },
+        { put: 'bram', at: [3.4, 2.5, 'up'] },
+        { fade: 0, t: 1.4 },
+        { say: sc('night_1') },
+        { wait: 0.6 }, { say: sc('night_2') },
+        { walk: 'bram', to: [6.5, 3.75] }, { face: 'bram', dir: 'down' }, { wait: 0.8 }, { fx: () => Audio.sfx('ui_ok') },
+        { say: sc('night_3') },
+        { walk: 'bram', to: [5.5, 2.5] }, { face: 'bram', dir: 'up' }, { set: 'violet' }, { fx: () => Audio.sfx('rift') },
+        { wait: 1.2 }, { say: sc('night_4') },
+        { walk: 'bram', to: [1.6, 4.1] }, { leave: 'bram' },
+        { say: sc('night_5') }, { wait: 1.6 },
+        { put: 'bram', at: [1.6, 4.1, 'right'] }, { light: 'bram', color: 0xffb050 }, { wait: 0.6 },
+        { walk: 'bram', to: [4.3, 3.0] }, { face: 'bram', dir: 'up' },
+        { say: sc('night_6') },
+        { walk: 'bram', to: [4.5, 6.8] }, { walk: 'bram', to: [4.5, 8.8] }, { leave: 'bram' }, { set: 'doorOpen' },
+        { say: sc('night_7') }, { wait: 1.2 },
+        { set: 'fireDown' }, { set: 'violet', to: false }, { wait: 0.8 }, { say: sc('night_8') },
+        { set: 'snow' }, { wait: 1.4 }, { say: sc('night_9') },
+        { fx: () => { G.shake = 0.7; Audio.sfx('slam'); } }, { set: 'catGone' }, { wait: 0.6 }, { say: sc('night_10') },
+        { fade: 1, t: 1.4 }, { grade: null },
+        { go: 'cellar', at, quiet: true },
+        { fade: 0, t: 1.0 },
+        { say: sc('night_end') },
+      ], () => {
+        G.save.flags.bram_known = true; raise('bram_known');
+        Inv.add('bram_lantern', 1); G.ui?.banner("BRAM'S LANTERN", 'It lit in your hand, and it has not gone out');
+      });
+    });
+  },
+
+  // ---------------------------------------------------------------- the coach (§4, step 5)
+  coachScene() {
+    const f = G.save.flags;
+    Stage.run([
+      { set: 'coach' }, { player: [56.4, 17.1, 'right'] },
+      { put: 'coachman', at: [61.8, 15.9, 'down'] },
+      { wait: 0.4 }, { say: sc('coach_arrive_1') },
+      { put: 'percy', at: [59.8, 15.9, 'down'] }, { walk: 'percy', to: [59.0, 16.9] },
+      { say: sc('coach_arrive_2') },
+      { put: 'calloway', at: [59.8, 15.9, 'down'] }, { walk: 'calloway', to: [60.4, 17.2] },
+      { say: sc('coach_arrive_3') },
+      { put: 'lisle', at: [59.8, 15.9, 'down'] }, { walk: 'lisle', to: [57.8, 17.2] }, { face: 'lisle', dir: 'left' },
+      { say: sc('coach_arrive_4') },
+      { walk: 'lisle', to: [52, 17.2] }, { walk: 'lisle', to: [46, 19.2], wait: false }, { wait: 0.3 }, { walk: 'calloway', to: [52, 16.7] }, { walk: 'calloway', to: [46, 18.7], wait: false }, { wait: 0.5 },
+      { walk: 'percy', to: [52, 17.5] }, { walk: 'percy', to: [47, 19.5] },
+    ], () => { G.save.flags.coach_arrived = true; raise('coach_arrived'); });
+  },
+
+  // ---------------------------------------------------------------- the pit (§7, step 8)
+  pitScene() {
+    const f = G.save.flags;
+    Stage.run([
+      { player: [24.5, 40.2, 'down'] },
+      { look: [18.4, 52.6] }, { wait: 1.2 },
+      { say: sc('pit_1') },
+      { put: 'lisle', at: [22.4, 50.6, 'left'] }, { put: 'percy', at: [21.2, 51.0, 'left'] },
+      { say: sc('pit_2') },
+      { look: null }, { put: 'gaunt', at: [26.4, 40.0, 'left'] }, { wait: 0.6 },
+      { say: sc('pit_3') },
+      { walk: 'gaunt', to: [24.6, 33.0] },
+    ], () => {
+      G.save.flags.pit_seen = true; G.save.flags.leisure_shut = true; raise('leisure_shut'); raise('pit_seen');
+      G.game.rebuild(); // the gate shuts behind the order
+    });
+  },
+};
