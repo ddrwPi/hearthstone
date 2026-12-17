@@ -1,6 +1,7 @@
 // Timber-framed buildings with stone bases, shingle roofs, glowing windows and flower boxes.
 import * as THREE from 'three';
 import { GeoBuilder, surfaceMat } from './geo.js';
+import { tex } from '../art/textures.js';
 import { flowerSprite } from '../art/sprites.js';
 import { spriteTexture } from '../art/pixel.js';
 
@@ -31,7 +32,9 @@ function roofMat(key) {
   return m;
 }
 
-function slope(gb, key, a, b, c, d, units = 1) {
+// A roof slope, its tiles running in rows up from the eave. The texture says how many world units one repeat of it
+// covers (the drawn roofs are 8 rows over 2.5 units; the generated fallback is 4 rows a unit).
+function slope(gb, key, a, b, c, d, units = tex(key).userData.units) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), D = new THREE.Vector3(...d), C = new THREE.Vector3(...c);
   const ab = B.clone().sub(A).normalize();
   const ad = D.clone().sub(A); const up = ad.clone().sub(ab.clone().multiplyScalar(ad.dot(ab))).normalize();

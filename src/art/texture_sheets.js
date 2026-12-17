@@ -45,5 +45,25 @@ export const TEXTURE_SHEETS = {
   "file": "wall_oak.png",
   "size": 192,
   "units": 3.0
+ },
+ "roof_teal": {
+  "file": "roof_teal.png",
+  "size": 160,
+  "units": 2.5
+ },
+ "roof_red": {
+  "file": "roof_red.png",
+  "size": 160,
+  "units": 2.5
+ },
+ "roof_slate": {
+  "file": "roof_slate.png",
+  "size": 160,
+  "units": 2.5
+ },
+ "roof_moss": {
+  "file": "roof_moss.png",
+  "size": 160,
+  "units": 2.5
  }
 };
