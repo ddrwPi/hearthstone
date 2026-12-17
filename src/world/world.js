@@ -13,7 +13,7 @@ import { PRIVATE } from '../systems/whereabouts.js';
 import { Time } from '../systems/time.js';
 let SMOKE_TEX = null, SMOKE_GEO = null;
 import { GeoBuilder, surfaceMat, patchMaterial, LEVEL, SPRITE_PPU, SPRITE_TILT, SHARED } from './geo.js';
-import { buildBuilding, getWindowMat } from './buildings.js';
+import { buildBuilding, getWindowMat, setRoofSheen } from './buildings.js';
 import { buildProp, getLanternMat } from './props.js';
 import { Particles } from './particles.js';
 import { Vfx } from './vfx.js';
@@ -435,6 +435,7 @@ export class World {
   setNight(n) {
     if (Math.abs(n - this.night) < 0.01) return; this.night = n;
     getWindowMat().emissiveIntensity = n * 2.6;
+    setRoofSheen(n);
     getLanternMat().emissiveIntensity = 0.3 + n * 4 * (this.def.lampGain ?? 1);
     for (const s of this.shafts) s.opacity = 0.16 * (1 - n);
     for (const r of this.resources) if (r.res.kind === 'moonpetal') r.mat.emissiveIntensity = 0.3 + n * 2.5;

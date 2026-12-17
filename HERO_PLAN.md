@@ -6,8 +6,16 @@ that changes his look; aura farming and haircuts; more fluid movement.
 
 This is a proposal. Drew agreed to build steps 1 to 3 (section 11); the rest is not yet agreed, and section 10
 lists what still needs his call. Steps 1 to 3 were built on 2026-12-16; their caveats are in `REVISIT.md`.
+Outside these steps, on 2026-12-17: diagonal movement, three-quarter walk rows for the Wanderer and the Sentinel,
+and a four-frame walk (a step, passing, the other step, passing, each held about 150 ms at a walk), with new drawn frames
+for the Wanderer; an eight-frame walk was tried and dropped (`REVISIT.md`, "Diagonal movement" to "Eight-frame
+walk").
 
 ## 1. Where it stands
+
+*As drafted on 2026-12-16, before steps 1 to 3 and the movement work. Since then the player eases in and out of
+a walk and moves on diagonals, the Wanderer and the Sentinel face eight ways (their sheets are 8 rows tall), and
+the hero grows through the Callings. Armour still changes nothing you can see.*
 
 - **One drawn sheet, one look.** The hero is a drawn sheet in `public/sprites/hero*.png`: 11 columns by 4
   rows of 80×120 frames (stand, three walk, attack, three idle, wind-up, wide slash, finisher; down, up,

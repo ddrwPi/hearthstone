@@ -10,6 +10,27 @@ export function getWindowMat() {
   return windowMat;
 }
 
+// After dark the only light on a roof is the moon's, which is blue, and blue light on a green or red roof is all
+// but black (the cobbles, being grey, keep theirs). So building roofs carry a faint sheen in their own colour after
+// dark, strongest toward the ridge where the moon would catch them (the slopes' vertex shade runs from 0.8 at the
+// eave to 1.05 at the ridge). The world sets it with the windows (`World.setNight`).
+export const ROOF_SHEEN = 0.5;
+const roofMats = new Set();
+export function setRoofSheen(n) { for (const m of roofMats) m.emissiveIntensity = n * ROOF_SHEEN; }
+function roofMat(key) {
+  const m = surfaceMat(key, { side: THREE.DoubleSide, emissiveMap: key, emissive: 0xb8c8ec, emissiveIntensity: 0 });
+  if (roofMats.has(m)) return m;
+  roofMats.add(m);
+  const base = m.onBeforeCompile, baseKey = m.customProgramCacheKey;
+  m.onBeforeCompile = (shader, renderer) => {
+    base(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance *= clamp((vColor.r - 0.72) / 0.33, 0.2, 1.0);`);
+  };
+  m.customProgramCacheKey = () => `${baseKey()}:roof`;
+  return m;
+}
+
 function slope(gb, key, a, b, c, d, units = 1) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), D = new THREE.Vector3(...d), C = new THREE.Vector3(...c);
   const ab = B.clone().sub(A).normalize();
@@ -138,7 +159,7 @@ export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, wi
     }
   }
 
-  const meshes = gb.build((key) => key === 'window' ? (dark ? getDarkWindowMat() : windowMat || getWindowMat()) : surfaceMat(key, { side: key.startsWith('roof') ? THREE.DoubleSide : THREE.FrontSide }));
+  const meshes = gb.build((key) => key === 'window' ? (dark ? getDarkWindowMat() : windowMat || getWindowMat()) : key.startsWith('roof') ? roofMat(key) : surfaceMat(key));
   meshes.forEach((m) => group.add(m));
 
   if (def.banners && !ruined) {

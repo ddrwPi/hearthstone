@@ -579,7 +579,8 @@ what she will and will not say about the man who broke the sky for her. **10:** 
 # How it fits the rest
 
 - **Where they live.** Each new woman needs a bed, as `recruitment.md` requires of everyone. Jessamy has her
-  father's house (the north-west house on the plaza road, empty in the game today). Rhea and Cressida
+  father's house (the north-west house on the plaza road; in the game it is Pell's and Marten's since step 4a,
+  and her home is off the map in the Gate Quarter). Rhea and Cressida
   start at the inn, which Agathe notices. Idony, Saffi and Kerensa have their own roofs out in the
   land. Elowen sleeps in the Library and pretends not to.
 - **Who knows whom.** New ties added to `townsfolk.md`'s table when this is approved: Jessamy and Agathe (a

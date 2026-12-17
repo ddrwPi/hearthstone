@@ -1,7 +1,7 @@
 # Hearthmark voice cast
 
 Generated 2026-12-10 with the ElevenLabs connector, model `eleven_v4`, one take per line. Every line was then regenerated with v4 emotion tags (`[nervous]`, `[whispers]`, `[pause]` and so on, stacked and with CAPS emphasis). The tags are only in the text sent to ElevenLabs, not in the game's dialogue text. The connector has no stability ("Creative") slider, so tags and punctuation are the only expression controls.
-Clips are in `public/vo/` (68 MP3s, 7 MB). `src/data/vo_index.js` maps `"speaker:text"` to each clip
+Clips are in `public/vo/` (68 MP3s, 8 MB). `src/data/vo_index.js` maps `"speaker:text"` to each clip
 and is hooked in at `src/main.js` (dialogue) and `src/ui/title.js` (opening narration).
 
 I picked voices from each premade voice's name and description. I cannot hear them, so audition

@@ -30,14 +30,14 @@ story outside `love_interests.md`, and three of them overlap people who already 
 
 Raise each one to a full talk set before step 4g: **Linnet, Goldie, Odessa, Nell, Maddy, Jessamy, Rhea**.
 "Full" means around Sable's size: her week, people she talks about, reactions to story beats, and
-heart events 3 and 5.
+heart events 3 and 5. *Done with step 4g (2026-12-17; `WORLD_PLAN.md` §10, "Deepened").*
 
 ## What it comes to
 
 - Romanceable women: **24 → 23**. 11 are in the game, but only 7 can be bonded with there today (Mira, Lio,
   Sable, Linnet, Goldie, Jessamy, Rhea). Odessa, Nell, Maddy and Calloway are in town as villagers with no
   hearts yet; making them bondable is part of 4g. The other 12 come one or two at a time with their chapters
-  and maps.
+  and maps. *Step 4g was built on 2026-12-17: all 11 are bondable and on the romance road.*
 - Step 4g covers only the women in the game when it is built, not all 24 at once.
 - Cleanup (done): fold Delphine into Cressida in `love_interests.md`, `WORLD_PLAN.md`,
   `WORLD_HANDOFF.md` and `CHAPTER2_PLAN.md`. Remove the rivals from `src/data/team.js`.

@@ -321,7 +321,7 @@ The Mend has to be tended. Every Highfire the town lights bonfires on the hills 
 Every Return brings people, and people need places. The buildings from the original town plan that were never built (Carpenter's Workshop, Artificer Workshop, Restaurant, Gaming House, Music Hall, Cooking School) open one at a time, each run by somebody who came back. Old Ember's carpenters, a Saltmarsh cook, a Brackenford potter. A new district, the **Returned Quarter**, grows out of the Festival Grounds. Who runs what, and how you bring them, is in `recruitment.md`. Linnet's Exchange opens trade routes to each returned village, with their own goods and prices.
 
 ### 7. Life goes on
-Hearthbond partners move into the Manor. Townsfolk marry and have children, and the Ash Quarter kids grow up over the years (Nib apprentices to Mira). Whether the player has children is left open (`README.md`, decisions).
+Hearthbond partners live in your house (from the vow, once it has room: decided 2026-12-17). Townsfolk marry and have children, and the Ash Quarter kids grow up over the years (Nib apprentices to Mira). Whether the player has children is left open (`README.md`, decisions).
 
 ### After each ending
 - **The Kept Hearth and the Shared Watch** go straight into all of the above.

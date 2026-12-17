@@ -103,7 +103,7 @@ chapter can be built and tested first.
 |---|---|---|---|
 | **Corvina Lisle**, High Assessor, Unmarked | A second desk at the Bureau; lodges at the inn | The audit, the re-assay, the order to feed the rift. Wrong for decent reasons. | None |
 | **Percy Lyle**, D-rank, 19 | The inn; the Academy on Ember-day; the Bureau on Star-day; "inspecting" the town on Hearth-day | Sent to watch you. Comedy and disaster. | Bondable, with the canon's gifts. Heart events came with the talk system's step 6 (2026-12-16). |
-| **Ysra Calloway**, Commander, A-rank | The Academy and the trial ring | Opens the Academy, watches the ring, reads her daughter's letters on Ember-day | None yet |
+| **Ysra Calloway**, Commander, A-rank | The Academy and the trial ring | Opens the Academy, watches the ring, reads her daughter's letters on Ember-day | None yet. *Bondable since world plan step 4g (2026-12-17).* |
 | **Marcellus Gaunt**, Guildmaster | The Auction House | The offer, twice. Calls everyone "friend". | None |
 | **Thessaly Wynd**, the Enchanter, 72 | The tower | The last scene; then rude, and in | Kin only, as the canon has it. Heart events later. |
 | **Bram Oakes** | The past | Seen once, on his last night | None |
@@ -219,7 +219,8 @@ A state for the town, by the day, that the chapter moves and Chapter 3 will end.
   ones that belong to later chapters are locked slots.*
 - **The Seedfair** (Spring 10). See section 11.
 - **The women drafted in `story/love_interests.md`** who arrive in Chapter 2 (section 10).
-- **What the lantern does** as a tool, the East Road beyond the gate, Fen Edge and Watch Hill.
+- **What the lantern does** as a tool, the East Road beyond the gate, Fen Edge and Watch Hill. *The lantern as
+  a tool was built with world plan step 2 (2026-12-16).*
 - **Anything of Chapter 3:** the investigation, the vault, the Kindling, both bosses.
 
 ## 10. Where this meets the world plan
@@ -228,11 +229,11 @@ A state for the town, by the day, that the chapter moves and Chapter 3 will end.
 
 | World plan | This plan | Note |
 |---|---|---|
-| Step 2, "Lantern and map": the lantern as a tool | Section 6 puts the lantern in your hands | The world plan lists its step 2 before Chapter 2. The tool cannot exist before the cellar does, so one of the two orders has to move. |
+| Step 2, "Lantern and map": the lantern as a tool | Section 6 puts the lantern in your hands | The world plan lists its step 2 before Chapter 2. The tool cannot exist before the cellar does, so one of the two orders has to move. *Settled: Chapter 2 was built first (2026-12-15), the tool on 2026-12-16.* |
 | Step 5, East Road, "where the Gale-day coach comes in" | An east gate and a coach stop only | If the East Road is built first, the coach comes in along it and this plan's gate is its town end. |
 | Step 4a: people indoors, house lights | Steps 3 and 8 below need both | Build once, in whichever plan comes first. |
 | "Scenes you cannot lose" (decided) | Every dated moment here waits for you or is counted from the chapter's start | Agrees. |
-| *(Trimmed 2026-12-17, `story/roster_trim.md`: none of the new women arrive in Ch 2 now; Delphine folded into Cressida, who arrives in Ch 3; Idony, Saffi and Kerensa with their maps.)* Love interests arriving in Chapter 2: Idony Cobb, Cressida Montrose, Delphine Astor, Saffi Withy, Kerensa Laity; Jessamy and the Festival Grounds keys; Elowen at the tower door; Calloway bondable | Not built. Room is left: Cressida and Delphine would come with Gaunt, Elowen stands in the last scene, Jessamy carries out Lisle's order | They are marked "yours to decide" in the world plan and are not agreed. |
+| *(Trimmed 2026-12-17, `story/roster_trim.md`: none of the new women arrive in Ch 2 now; Delphine folded into Cressida, who arrives in Ch 3; Idony, Saffi and Kerensa with their maps. Since then Calloway is bondable (step 4g), and Jessamy has Chapter 2 lines (three from the audit, more and a 7-heart variant from step 4g); no item is given.)* Love interests arriving in Chapter 2: Idony Cobb, Cressida Montrose, Delphine Astor, Saffi Withy, Kerensa Laity; Jessamy and the Festival Grounds keys; Elowen at the tower door; Calloway bondable | Not built. Room is left: Cressida and Delphine would come with Gaunt, Elowen stands in the last scene, Jessamy carries out Lisle's order | They are marked "yours to decide" in the world plan and are not agreed. |
 
 ## 11. Choices I made that you may want to change
 

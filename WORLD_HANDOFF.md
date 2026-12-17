@@ -1,7 +1,8 @@
 # Handoff: the world, the people in it, the team and the love interests
 
 Written 2026-12-15 for a new session that will start building what was planned that day. §5 and §8 were
-brought up to date on 2026-12-17, after steps 0 to 4f and the audit.
+brought up to date on 2026-12-17, after steps 0 to 4g and the audit, and §1, §3 to §6 and §8 again on
+2026-12-18, after the town's re-lay, the movement work and the townsfolk fix.
 
 **What Drew asked for, in their own words, in the order they said it:**
 
@@ -31,8 +32,8 @@ plan itself is in two other files, listed next.
 
 | File | What it is | State |
 |---|---|---|
-| `WORLD_PLAN.md` (project root) | The plan: 12 sections. Land and the "hold the land" loop (2 to 5), a living world and NPCs (6), the Awakened team and love interests as systems (7), depth (8), walkability (9), an order of work (10), open choices (11), a table of what Drew decided (12) | Draft. Nothing in it has been built |
-| `story/love_interests.md` | 24 romanceable women: rules, roster, full lore for eight new women, courting notes for the canon six, heart events for ten townsfolk who had no hearts | Draft. Listed in `story/README.md` as a draft |
+| `WORLD_PLAN.md` (project root) | The plan: 12 sections. Land and the "hold the land" loop (2 to 5), a living world and NPCs (6), the Awakened team and love interests as systems (7), depth (8), walkability (9), an order of work (10), open choices (11), a table of what Drew decided (12) | Draft. Steps 0 to 4g of §10 are built (2026-12-16 and 17) |
+| `story/love_interests.md` | 24 romanceable women: rules, roster, full lore for eight new women, courting notes for the canon six, heart events for ten townsfolk who had no hearts | Draft. Listed in `story/README.md` as a draft. 23 women since the trim of 2026-12-17 (`story/roster_trim.md`) |
 
 Small edits made alongside: one cross-reference in `TALK_SYSTEM.md` §17 (missed scenes), one row in the
 files table of `story/README.md`.
@@ -66,11 +67,13 @@ objected, and has not said yes to each either:
 - The order of work in `WORLD_PLAN.md` §10.
 - How companions grow (footing, drill, moves, breakthrough, steadiness) and the figure "about half the
   player's strength".
-- The courting road (a turn at 5 hearts, courting from 6 to 9, one romantic Hearthbond, no jealousy).
+- The courting road (a turn at 5 hearts, courting from 6 to 9, one romantic Hearthbond, no jealousy). *Built in
+  step 4g; Drew settled three points on 2026-12-17 (`WORLD_PLAN.md` §12).*
 - The eight new women, their names and their stories.
 - Which women were left out of romance: those with a living husband (Sunny, Merriel, Agathe), Bryn,
   Thessaly, Seraphine Ault. Drew's words were "all other women".
-- Forks added to three canon stories: Nell and Rusk, Odessa and Hale, Prue and Hollis.
+- Forks added to three canon stories: Nell and Rusk, Odessa and Hale, Prue and Hollis. *Drew approved Nell's and
+  Odessa's on 2026-12-17; both are built.*
 - For dated events (a proposal, a wedding): happening on their day with a companion scene recurring until
   seen.
 - Recolouring twelve drawn bodies into more unnamed townsfolk.
@@ -90,18 +93,19 @@ of Emberhollow.
 *Updated 2026-12-16. Built since this handoff was written: Chapter 2 in full (`CHAPTER2_PLAN.md`), the talk
 system's steps 3 to 6 (moods, barks and overheard exchanges, weekly routines and festivals, heart events at
 3/5/7/10 with Wren, Hollis and Pell bondable), and the hero's steps 1 to 3 (`HERO_PLAN.md`: movement, Kindle,
-Callings). Nothing in `WORLD_PLAN.md` has been built yet.*
+Callings). Of `WORLD_PLAN.md`, steps 0 to 4g were built on 2026-12-16 and 17 (§5). On 2026-12-17 the player
+gained diagonal movement and a four-frame walk, with three-quarter rows for the Wanderer and the Sentinel.*
 
 - **Story in the game:** Chapters 1 and 2 (`src/data/story.js`, `src/data/ch2.js`, `src/systems/story2.js`),
-  and three side requests.
+  three side requests, *The Ember Knight's Name* and eleven favours.
 - **Story on paper:** three arcs, ten chapters and a post-game in `story/`. Start with `story/README.md`.
-- **Outdoor maps:** the town (90 × 82 tiles, eight districts), the Whisperwood (62 × 52), the Crimson Rift,
-  and four gate dungeons. All are built in `src/world/maps.js`.
+- **Outdoor maps:** the town (90 × 82 tiles, eight districts), the Whisperwood (62 × 52), the Deepwood
+  (56 × 44), the Crimson Rift, and four gate dungeons. All are built in `src/world/maps.js`.
 - **Walk-in interiors:** Bureau (four floors), Appraisal Office, Grand Tavern, Gate Chamber, Arcane Library,
   the player's house (see `HOUSE_PLAN.md`) with Bram's cellar, and from Chapter 2 the Combat Academy, the
   Auction House and Thessaly's tower.
-- **People:** ten bondable characters (the main five, Wren, Hollis, Pell, Percy, Thessaly) and three
-  villagers from Chapter 2 (Lisle, Calloway, Gaunt) have sprites, portraits and lines.
+- **People:** 19 bondable characters and 13 villagers have sprites, portraits and lines; 16 unnamed
+  townsfolk walk the town (§5).
 - **Played on** desktop and an iPhone 16 Pro (touch layer gated on `G.touch`).
 - **Hosted** at hearthmark.techpal.store; `npm run deploy` publishes it.
 
@@ -119,7 +123,7 @@ Callings). Nothing in `WORLD_PLAN.md` has been built yet.*
 | `story/characters.md`, `story/townsfolk.md` | The cast: weeks, secrets, heart events, who is close to whom, the season table |
 | `story/side_stories.md` | About 35 side stories, including *The Whitlock Farm*, *The Hearth Fragments*, *The Struck-through Villages* |
 | `story/recruitment.md` | Keepers for every building, strays, housing, and the canon's companion rules (lines 152 to 176) |
-| `story/mysteries.md` | Planted clues; the 49 Hearth Fragments (line 90) |
+| `story/mysteries.md` | Planted clues; the 49 Hearth Fragments (line 92) |
 | `TALK_SYSTEM.md` | The talk system's spec. All six steps are built (§15) |
 | `HOUSE_PLAN.md` | The house: what was decided and its build status (all nine steps built) |
 | `CHAPTER2_PLAN.md`, `HERO_PLAN.md` | Chapter 2 (built) and the hero (steps 1 to 3 built) |
@@ -130,19 +134,24 @@ Callings). Nothing in `WORLD_PLAN.md` has been built yet.*
 
 ## 5. What exists in the game today, by part of the plan
 
-*Rewritten on 2026-12-17, after steps 0 to 4f and the audit fixes. What each step built is in `WORLD_PLAN.md`
-§10 ("Step N as built", "Audit fixes"); its shortcuts are in `REVISIT.md`. The 2026-12-17 audit is in
-`AUDIT_2026-12-17.md`.*
+*Rewritten on 2026-12-17, after steps 0 to 4g and the audit fixes; line numbers and the re-lay, movement and
+townsfolk notes checked on 2026-12-18. What each step built is in `WORLD_PLAN.md` §10 ("Step N as built", "Audit
+fixes"); its shortcuts are in `REVISIT.md`. The 2026-12-17 audit is in `AUDIT_2026-12-17.md`.*
 
 ### Land, trees and stairs (`WORLD_PLAN.md` §3, §4, §9)
 
-- `src/world/maps.js`: `KEY_TILES` (26), `MapBuilder` (29) with `keepPoints()` (161), `markKeep()` (162),
-  `treeFits()` (177), `forest()` (193) and `thickets()` (208); the map functions `town` (335), `forest` (656,
-  the Whisperwood), `deepwood` (750), `rift` (802) and `gateMap` (828).
-- Stairs: `src/world/steps.js` holds the stair apron and lane rules (step 0). `prepStairs()` (140) and
+- `src/world/maps.js`: `roofAt()` (30) and `shadowOf()` (36), `KEY_TILES` (52), `MapBuilder` (55) with
+  `hedge()` (165), `keepPoints()` (196), `markKeep()` (197), `treeFits()` (212), `forest()` (228) and
+  `thickets()` (243); the map functions `town` (370), `forest` (717, the Whisperwood), `deepwood` (811), `rift`
+  (863) and `gateMap` (889).
+- Stairs: `src/world/steps.js` holds the stair apron and lane rules (step 0). `prepStairs()` (147) and
   `canStep()` (111) are in `src/world/world.js`.
-- `tools/checks/maps.mjs` checks every map (flights, aprons, unreachable tiles) and runs before every build
-  (`npm run check:maps`). All 27 maps pass. `tools/checks/reach.mjs` was removed in step 0.
+- `tools/checks/maps.mjs` checks every map (flights, aprons, unreachable tiles, and since 2026-12-17 any street,
+  stair, door step or routine spot hidden behind a building) and runs before every build (`npm run check:maps`).
+  All 27 maps pass. `tools/checks/reach.mjs` was removed in step 0.
+- The town was re-laid on 2026-12-17 so no building hides a street (`WORLD_PLAN.md` §9 rule 6): the Fen
+  Apothecary, the Market District, Pell's and Mira's houses and two district gates moved, roofs whose ridge runs
+  along the street got dormers, and ground in a building's shadow is hedged or shut.
 - Land: `src/data/land.js` (`AREAS`: the Whisperwood and the Deepwood) and `src/systems/land.js`. An area is
   thin, kept (hearth lit) or held (rift closed and every name read). Names on trees can only be read by Bram's
   lantern, a Chapter 2 reward, so in Chapter 1 an area reaches kept at most. Held land is the seventh line of
@@ -157,14 +166,17 @@ Callings). Nothing in `WORLD_PLAN.md` has been built yet.*
 
 ### People (`WORLD_PLAN.md` §6)
 
-- `src/data/npcs.js`: `NPCS` holds the 15 bondable people (the main five, Wren, Hollis, Pell, Percy, Thessaly,
-  Linnet, Goldie, Calder, Jessamy, Rhea). `VILLAGERS` holds 17 with lines and no hearts (among them Lisle,
-  Calloway, Gaunt, Nell, Rusk, Agathe, Maddy, Odessa, Hale). `src/data/townsfolk.js` holds 16 unnamed
-  townsfolk drawn from 15 sheets.
+- `src/data/npcs.js`: `NPCS` holds the 19 bondable people (the main five, Wren, Hollis, Pell, Percy, Thessaly,
+  Linnet, Goldie, Calder, Jessamy, Rhea, and Odessa, Nell, Maddy and Calloway since step 4g). `VILLAGERS` holds
+  13 with lines and no hearts (Lisle, Gaunt, Rusk, Agathe, Bastian, Jory, Marten, Sully, Hale and the four
+  Whitlocks). `src/data/townsfolk.js` holds 16 unnamed townsfolk drawn from 15 sheets.
 - Whereabouts: `src/systems/whereabouts.js` (`Where.now`), routines in `src/systems/life.js`
   (`Life.schedule`, cached per whole hour), people indoors and on the land maps, benches and work poses
   (`src/data/spots.js`), scenes (`src/systems/scenes.js`), favours and the post, visitors and company on the
   road (`src/systems/outings.js`).
+- Walking (2026-12-18, this branch): people keep apart, a stuck walker never jumps while on screen, and someone
+  behind a shut district gate passes it like a door (`src/world/room.js`; `keepApart`, `unstick` and `viaGate`
+  in `src/entities/npc.js`).
 - Talk: all six steps of `TALK_SYSTEM.md`. Kill news (`systems/memory.js`) is only the Rift Warden.
 
 ### Team (`WORLD_PLAN.md` §7)
@@ -178,14 +190,18 @@ Callings). Nothing in `WORLD_PLAN.md` has been built yet.*
 ### Bonds and romance (`WORLD_PLAN.md` §7, `story/love_interests.md`)
 
 - `src/systems/bonds.js`: 0 to 1000 points, 100 a heart. Heart events at 3, 5, 7 and 10 for the bondable
-  people are in `src/data/talk/_events.js`, later chapters locked. No turn at 5, courting or vow yet (step 4g).
-- `story/love_interests.md` lists 24 romanceable women; 7 can be bonded with in the game today (Mira, Lio,
-  Sable, Linnet, Goldie, Jessamy, Rhea). `story/roster_trim.md` is an unapproved proposal to trim the roster.
+  people are in `src/data/talk/_events.js`, later chapters locked.
+- `src/systems/romance.js` (step 4g): the turn at 5, courting (walking out, supper for two, fairs, a keepsake),
+  the vow at 10, moving in. Each woman's events and courting lines are in `src/data/talk/hearts/<id>.js`.
+- `story/love_interests.md` lists 23 romanceable women after the trim (`story/roster_trim.md`, approved
+  2026-12-17); 11 are on the road in the game (Mira, Lio, Sable, Linnet, Goldie, Jessamy, Rhea, Odessa, Nell,
+  Maddy, Calloway).
 
 ### Chapter 2 and the new women
 
 Chapter 2 (`CHAPTER2_PLAN.md`) was built without the women in `story/love_interests.md`. Since the audit,
-Jessamy has three Chapter 2 lines (the coach, Lisle's order with the keys, the cold); nothing is handed over.
+Jessamy has three Chapter 2 lines (the coach, Lisle's order with the keys, the cold); step 4g gave her more,
+and a 7-heart variant for while the Leisure District is shut. No item is given.
 
 ---
 
@@ -195,7 +211,9 @@ Jessamy has three Chapter 2 lines (the coach, Lisle's order with the keys, the c
   `tools/`. Characters: `tools/process_sheet.py` (a 4 × 3 pose grid, or 5 columns with an attack pose).
   Props and plants: `tools/process_flora.py`. Ground and wall textures: `tools/process_texture.py`.
 - Character sheets that exist: six heroes; the 34 named people in `public/sprites` (the cast, the 17 townsfolk
-  of step 4e, Jessamy and Rhea, Bram and the coachman); 15 unnamed townsfolk sheets (`tf_*`).
+  of step 4e, Jessamy and Rhea, Bram and the coachman); 15 unnamed townsfolk sheets (`tf_*`). The Wanderer's
+  and the Sentinel's sheets have three-quarter rows (8 rows); the Wanderer's also has a drawn walk for each
+  facing (19 columns), of which the game plays four frames. Prompts are in `art-src/heroes/PROMPTS.md`.
 - Drew said on 2026-12-14 that drawn props must read as 2.5D or 3D, not as a flat image. The house's
   furniture was asked for from the front and about 40 degrees above, and folded in `relief.js`.
 - The story expansion has no voice-over; only Chapter 1's recorded lines are voiced.
@@ -230,11 +248,14 @@ npm run lint:talk    # checks the talk files
 
 ---
 
-## 8. State of the repository on 2026-12-17
+## 8. State of the repository on 2026-12-18
 
-- Branch `main`. The last commit is `c26a6c3`: Chapter 2, the talk system's steps 3 to 6, the hero's Callings
-  and Kindle, the house art, and the planning documents.
-- Everything since is uncommitted: world plan steps 0 to 4f, their art, the audit fixes and these notes.
+- Commits on `main` since this handoff was written: `62e6d85` (world plan steps 0 to 4f, the audit fixes and
+  notes), `b5db36a` (step 4g and the roster trim), `862c975` (the town re-laid), `60c87a3` (diagonal movement),
+  `968a323` and `3cb7516` (the hero's three-quarter rows and four-frame walk), joined in `1913a8b`. `main` is now
+  at `8107a63`, which adds `0f9ce73` (roofs keep their colour at night) and `cdaae60` (Rusk and Hale redrawn).
+- Branch `claude/npc-collision-issues-aaee0d` added `be709bb` (the townsfolk fix), `cd00731` (this review of the
+  notes) and `73d6144` (the tavern bar's ends solid again). It was merged into `main` on 2026-12-18.
 
 ---
 

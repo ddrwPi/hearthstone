@@ -8,9 +8,9 @@ The town should feel like it would carry on without you. Everyone here has a job
 
 **The Hearthbond at 10 hearts** is romantic or sworn kin, the player's choice, except where marked **kin only**. Anyone under eighteen, anyone married and anyone in a relationship the story gives them is kin only.
 
-**In the game** (`src/data/talk/_events.js`, 2026-12-16): Wren, Hollis, Pell, Percy and Thessaly are bondable. Built: Wren 3 and 5 (before Ch 4), Hollis 3, 5 and 7, Pell 3, 5 and 7, Percy 3, 5 (before Ch 4) and 7. Locked until their chapter: Wren 7 and her "after" 5, Percy's "after" 5, all of Thessaly's (Ch 4), and every 10-heart Hearthbond. Nobody else on this page is in the game yet.
+**In the game** (`src/data/talk/_events.js`, 2026-12-16): Wren, Hollis, Pell, Percy and Thessaly are bondable. Built: Wren 3 and 5 (before Ch 4), Hollis 3, 5 and 7, Pell 3, 5 and 7, Percy 3, 5 (before Ch 4) and 7. Locked until their chapter: Wren 7 and her "after" 5, Percy's "after" 5, all of Thessaly's (Ch 4), and every 10-heart Hearthbond. Since then (steps 4e to 4g, 2026-12-17) Linnet, Goldie, Calder, Odessa, Nell, Maddy and Calloway are bondable too; the women among them are on the romance road, their 10-heart vow written (`src/data/talk/hearts/`), and Calder's heart events are all locked. Rusk, Agathe, Bastian, Jory, Marten, Sully, Hale and the Whitlocks are in town as villagers, with talk and no hearts.
 
-**Art.** Wren, Hollis, Pell, Percy, Thessaly and Calloway are drawn. Everyone else here needs a sheet and a portrait, in the cast's style with the cast's animations (decided 2026-12-15). The arrival column below suggests an order.
+**Art.** Wren, Hollis, Pell, Percy, Thessaly and Calloway are drawn, and since step 4e (2026-12-17) the seventeen townsfolk who arrive at the start (✓ below). Everyone else here needs a sheet and a portrait, in the cast's style with the cast's animations (decided 2026-12-15). The arrival column below suggests an order.
 
 ---
 
@@ -23,24 +23,24 @@ The town should feel like it would carry on without you. Everyone here has a job
 | **Pell Crane** | 16 | Dreamer, keeper of the festival board | Kin only | Start | ✓ |
 | **Percy Lyle** | 19 | D-rank "partner" | Yes | Ch 2 | ✓ |
 | **Thessaly Wynd** | 72 | The Enchanter | Kin only | Ch 2 | ✓ |
-| **Linnet Grey** | 34 | Appraiser, later runs the Exchange | Yes | Start | new |
-| **Goldie Moray** | 29 | Animal Shelter | Yes | Start | new |
-| **Calder Strand** | 50 | Bard | Kin only | Start | new |
+| **Linnet Grey** | 34 | Appraiser, later runs the Exchange | Yes | Start | ✓ |
+| **Goldie Moray** | 29 | Animal Shelter | Yes | Start | ✓ |
+| **Calder Strand** | 50 | Bard | Kin only | Start | ✓ |
 | **Otti Brack** | 38 | Lapidary, the Jeweller | Yes | Ch 4 | new |
 | **Corrie Ashby** | 21 | Wren's brother | Yes | Ch 4–6 | new |
-| Nell Wicker | 40 | Baker | — | Start | new |
-| Rusk Marlow | 45 | Barkeep | — | Start | new |
-| Mother Agathe Penny | 63 | Innkeeper | — | Start | new |
-| Maddy Ashby | 42 | Cook at the inn; Wren's mother | — | Start | new |
-| Bastian Moss | 35 | Healer, Ascendant Hospital | — | Start | new |
-| Jory Tallow | 28 | Pedlar | — | Start | new |
+| Nell Wicker | 40 | Baker | — | Start | ✓ |
+| Rusk Marlow | 45 | Barkeep | — | Start | ✓ |
+| Mother Agathe Penny | 63 | Innkeeper | — | Start | ✓ |
+| Maddy Ashby | 42 | Cook at the inn; Wren's mother | — | Start | ✓ |
+| Bastian Moss | 35 | Healer, Ascendant Hospital | — | Start | ✓ |
+| Jory Tallow | 28 | Pedlar | — | Start | ✓ |
 | Prue Haskett | 54 | Tailor | — | Ch 3 | new |
-| Marten Crane | 88 | Pell's grandfather | — | Start | new |
-| Sully Brook | 68 | Bathhouse keeper | — | Start | new |
+| Marten Crane | 88 | Pell's grandfather | — | Start | ✓ |
+| Sully Brook | 68 | Bathhouse keeper | — | Start | ✓ |
 | Commander Ysra Calloway | 44 | Combat Academy | — | Ch 2 | ✓ |
-| Sergeant Brannock Hale | 31 | Captain of the gate wardens | — | Start | new |
-| Odessa Finch | 27 | Schoolteacher | — | Start | new |
-| The Whitlocks (Abe, Sunny, Tilly, Kit) | 34, 32, 9, 6 | F-rank homesteaders | — | Start | new |
+| Sergeant Brannock Hale | 31 | Captain of the gate wardens | — | Start | ✓ |
+| Odessa Finch | 27 | Schoolteacher | — | Start | ✓ |
+| The Whitlocks (Abe, Sunny, Tilly, Kit) | 34, 32, 9, 6 | F-rank homesteaders | — | Start | ✓ |
 | Edmund Ashdown | 55 | Archivist; Mira's father | — | Ch 4; moves west after Ch 7 | new |
 | Surveyor Aldo Penhallow | 41 | Expedition HQ | — | Ch 5 | new |
 | The Lantern Players | — | Theatre troupe | — | Every Summer 25 | new |

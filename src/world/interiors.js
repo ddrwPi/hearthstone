@@ -122,7 +122,7 @@ function tavern() {
   const evening = [17, 27], day = [0, 17];
   piece(m, 'hearth', 3.0, 1.5, { glow: 0xff7a30, spark: false, light: 0xff8040, lightAt: [0, 0.8], read: { name: 'Hearth', label: 'Warm up', dz: 1.2, lines: ['The fire is banked high. Somebody has carved initials into the mantel, and somebody else has crossed them out.'] },
     dyn: (s) => coldLevel(s) >= 1 ? { glow: 0, light: 0, tint: 0x8a8a96, read: { name: 'Hearth', label: 'Look', dz: 1.2, lines: CH2_TEXT.tavernCold } } : null }); m.block(2, 1); // out since the first cold night (Chapter 2)
-  piece(m, 'barcounter', 11.0, 2.9, { use: { kind: 'tavern_bar', name: 'Bar', label: 'Order', dz: 1.1, r: 1.6 } }); // Rusk works its end, at `tap` m.block(10, 2); m.block(12, 2);
+  piece(m, 'barcounter', 11.0, 2.9, { use: { kind: 'tavern_bar', name: 'Bar', label: 'Order', dz: 1.1, r: 1.6 } }); m.block(10, 2); m.block(12, 2); // Rusk works its end, at `tap`
   piece(m, 'kegs', 13.4, 1.6); piece(m, 'kegs', 8.6, 1.6);
   piece(m, 'dicetable', 3.6, 5.2, { use: { kind: 'dice', name: 'Dice Table', label: 'Play', dz: 1.1, r: 1.4 } });
   for (const [x, z] of [[10.6, 5.6], [12.6, 7.4], [5.2, 7.6]]) { piece(m, 'patrons', x, z, { hours: evening }); piece(m, 'table', x, z, { hours: day }); }
