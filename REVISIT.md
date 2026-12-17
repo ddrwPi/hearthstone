@@ -1659,3 +1659,17 @@ Rhea's health across maps, her fall, the map's Deepwood tab, the old-save notice
 - [ ] **Canon contradictions are untouched** (audit items 16–25): Drew to choose. In-game lines that follow one side
       (Thessaly's years with Bram, Marten and the fountain, the "winter" Bram left) wait on that choice.
 
+
+## Hero three-quarter rows (`art-src/heroes/PROMPTS.md`, 2026-12-17)
+- [ ] **No art yet.** Nothing changes in play until a hero's 8-row sheet is made from the prompts. The code was tried
+      only with a stand-in sheet (Wanderer's front and back frames in the new rows), with keys in the pane; the hold
+      band for the phone stick was checked by sweeping the angle in code, not on the iPhone.
+- [ ] **Drawn facing left, not right** as first asked: it keeps sword, braid and scarf on the same side as the side row,
+      so they jump sides at 2 of the 8 turns (down/down-right, up/up-right) instead of 6. `--diag-right` takes a grid
+      facing right.
+- [ ] **The right-hand diagonals are mirrors**, like the right row: sword hip, braid, scarf and ribbons swap sides there.
+- [ ] **No three-quarter attack poses.** A swing from a diagonal plays on the straight row the hero already faces, then
+      the hero is back on the diagonal.
+- [ ] **Turning right round on a diagonal** shows the front three-quarter pose for 0.08 s (as left and right show the front).
+- [ ] **Each frame stands on its lowest pixel**, as in the other rows; a three-quarter stride may bob a little more than
+      the straight ones. Look at the `--debug` preview when the first grid comes in.

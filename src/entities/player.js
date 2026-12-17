@@ -9,7 +9,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Actor } from './actor.js';
 import { SPRITE_PPU } from '../world/geo.js';
-import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS, ROWS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, COMBO, ATTACK, WINDUP, SLASH_WIDE, FINISHER } from '../art/characters.js';
+import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, COMBO, ATTACK, WINDUP, SLASH_WIDE, FINISHER, DIAG_ROWS, ROW3Q } from '../art/characters.js';
 import { derived, hasTrait, skillXP, ARTS, wardPower } from '../systems/stats.js';
 import { hitEnemy, damageToPlayer } from '../systems/combat.js';
 import { Callings } from '../systems/callings.js';
@@ -29,6 +29,9 @@ const TURN = 0.08;    // seconds a reversal shows the in-between pose
 const OPP = { down: 'up', up: 'down', left: 'right', right: 'left' };
 const ROW = { down: 0, up: 1, left: 2, right: 3 };
 const frac = (x) => ((x % 1) + 1) % 1;
+// Eight facings (see walkRow). Eighths of a turn from +x toward +z: right, down-right, down, ... up-right.
+const HOLD8 = 0.1;    // radians past 22.5 degrees an eighth is kept, so a thumb near a stick's boundary doesn't flicker it
+const OCT_ROW = [null, ROW3Q.downright, null, ROW3Q.downleft, null, ROW3Q.upleft, null, ROW3Q.upright];
 
 export function playerLook() {
   const s = G.save; const armor = ITEMS[s.equip.armor];
@@ -37,7 +40,8 @@ export function playerLook() {
 
 export class Player extends Actor {
   constructor() {
-    super({ canvas: buildCharacterSheet(playerLook()), cols: POSED_COLS, rows: ROWS, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, parent: G.engine.scene, shadow: 0.72, fine: true });
+    const sheet = buildCharacterSheet(playerLook()); // 4 rows, or DIAG_ROWS for a hero drawn with three-quarter rows
+    super({ canvas: sheet, cols: POSED_COLS, rows: sheet.height / FRAME_H, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, parent: G.engine.scene, shadow: 0.72, fine: true });
     this.kind = 'player'; this.state = 'move'; this.stateT = 0; this.combo = 0; this.comboT = 0;
     this.invuln = 0; this.dodgeCd = 0; this.artCd = [0, 0]; this.animT = 0; this.idleT = 0; this.ward = 0;
     this.hitSet = new Set(); this.knock = new THREE.Vector2(); this.dodgeDir = new THREE.Vector2(); this.distAcc = 0;
@@ -46,9 +50,16 @@ export class Player extends Actor {
     this.radius = 0.28;
     this.basePos = Float32Array.from(this.mesh.geometry.attributes.position.array); this.shear = 0;
     this.aura = new Aura(this);
+    this.threeQ = this.rows >= DIAG_ROWS; this.oct = 2;
     Events.on('equip', () => this.refreshLook());
   }
-  refreshLook() { this.tex.image = buildCharacterSheet(playerLook()); this.tex.needsUpdate = true; }
+  refreshLook() {
+    const sheet = buildCharacterSheet(playerLook());
+    if (sheet.height !== this.tex.image.height) { // another hero's sheet, with or without the three-quarter rows
+      this.tex.dispose(); this.rows = sheet.height / FRAME_H; this.tex.repeat.set(1 / this.cols, 1 / this.rows); this.threeQ = this.rows >= DIAG_ROWS;
+    }
+    this.tex.image = sheet; this.tex.needsUpdate = true;
+  }
 
   // Lean: shift the top of the quad sideways by s per unit of height. The feet stay where they are.
   setShear(s) {
@@ -140,10 +151,10 @@ export class Player extends Actor {
         const T = 0.3, C = 0.04, t = this.stateT, dir = this.dodgeDir;
         const sp = t < C ? 4 : 14.5 * (1 - (t - C) / (T - C)) + 2.5;
         this.moveBy(dir.x * sp * dt, dir.y * sp * dt);
-        if (t < C) { this.squash = 0.86; this.leanTo = -dir.x * 0.04; this.setFrame(0, this.dirRow()); }
+        if (t < C) { this.squash = 0.86; this.leanTo = -dir.x * 0.04; this.setFrame(0, this.walkRow()); }
         else {
           const k = (t - C) / (T - C);
-          this.squash = 0.8 + 0.12 * k; this.leanTo = dir.x * 0.16 * (1 - k); this.setFrame(1, this.dirRow());
+          this.squash = 0.8 + 0.12 * k; this.leanTo = dir.x * 0.16 * (1 - k); this.setFrame(1, this.walkRow());
           if (Math.random() < 0.5) G.world.particles.spawn({ x: this.pos.x, y: this.pos.y + 0.15, z: this.pos.z, vy: 0.5, life: 0.4, size: 0.22, color: 0xa89878, alpha: 0.5 });
           this.ghostT -= dt; if (this.ghostT <= 0 && dt > 0) { this.ghostT = 0.07; fxGhost(this, { color: 0xb8c8e0, alpha: 0.3, life: 0.18 }); }
         }
@@ -205,7 +216,7 @@ export class Player extends Actor {
       }
       case 'flourish': { // the last foe is down: flick the blade clean
         const t = this.stateT;
-        this.setFrame(t < 0.16 ? SLASH_WIDE : 0, this.dirRow());
+        this.setFrame(t < 0.16 ? SLASH_WIDE : 0, t < 0.16 ? this.dirRow() : this.walkRow());
         if (!this.flicked && t >= 0.16) {
           this.flicked = true; this.settleT = 0.16; Audio.sfx('shing');
           fxFlare(this.pos.x + this.face.x * 0.6, this.pos.y + 0.85, this.pos.z + this.face.y * 0.6, { pal: PAL.steel, size: 0.9, dur: 0.2 });
@@ -214,14 +225,14 @@ export class Player extends Actor {
         break;
       }
       case 'busy': {
-        this.setFrame(this.busyAnim === 'attack' && Math.floor(this.stateT * 6) % 2 === 0 ? 4 : 0, this.dirRow());
+        const chop = this.busyAnim === 'attack'; this.setFrame(chop && Math.floor(this.stateT * 6) % 2 === 0 ? 4 : 0, chop ? this.dirRow() : this.walkRow());
         if (this.stateT >= this.busyT) { this.state = 'move'; const f = this.busyDone; this.busyDone = null; f?.(); }
         break;
       }
       case 'hurt': {
         const k = Math.max(0, 1 - this.stateT / 0.25);
         this.moveBy(this.knock.x * k * dt, this.knock.y * k * dt);
-        this.setFrame(0, this.dirRow()); this.leanTo = this.knock.x / 7 * 0.12 * k; // flinch away from the blow
+        this.setFrame(0, this.walkRow()); this.leanTo = this.knock.x / 7 * 0.12 * k; // flinch away from the blow
         if (this.stateT >= 0.25) this.state = 'move';
         break;
       }
@@ -279,7 +290,7 @@ export class Player extends Actor {
   }
 
   animate(dt, moving, sprint = false) {
-    const row = this.turnT > 0 ? this.turnRow : this.dirRow();
+    const row = this.walkRow(true);
     if (moving) {
       this.idleT = 0;
       this.setFrame(this.turnT > 0 ? 0 : WALK_FRAMES[Math.floor(this.animT) % 4], row);
@@ -291,6 +302,25 @@ export class Player extends Actor {
       this.setFrame(breath > -0.1 ? 0 : IDLE_FRAMES[1], row);
       if (this.settleT <= 0) this.squash = 1 + 0.006 * breath;
     }
+  }
+
+  // The row to stand, walk, roll and flinch on. A hero whose sheet has the three-quarter rows gets eight facings here:
+  // the eighth of a turn they face is kept until the way they face (this.face) is more than 22.5 degrees + HOLD8 from
+  // it, and on a diagonal eighth the three-quarter row is shown. Straight eighths, and every hero without the rows,
+  // use the four-way facing as before. Attacks and Arts always use dirRow(): only the four straight rows have them drawn.
+  // `turning` (walking and standing only) shows the in-between pose of a reversal.
+  walkRow(turning = false) {
+    if (this.threeQ) this.aim8(turning);
+    if (turning && this.turnT > 0) return this.turnRow;
+    return this.threeQ && this.oct % 2 ? OCT_ROW[this.oct] : this.dirRow();
+  }
+  aim8(turning) {
+    const q = Math.PI / 4, a = Math.atan2(this.face.y, this.face.x), was = this.oct;
+    let off = Math.abs(a - was * q) % (2 * Math.PI); if (off > Math.PI) off = 2 * Math.PI - off;
+    if (off <= q / 2 + HOLD8) return;
+    this.oct = (Math.round(a / q) + 8) % 8;
+    // Turning right round on a diagonal passes through the front three-quarter pose between, as left and right pass through the front.
+    if (turning && this.oct % 2 && (this.oct - was + 8) % 8 === 4) { this.turnT = TURN; this.turnRow = OCT_ROW[this.oct === 1 || this.oct === 5 ? 3 : 1]; }
   }
 
   startAttack(ax) {
