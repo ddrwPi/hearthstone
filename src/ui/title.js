@@ -10,7 +10,7 @@ import { Quests } from '../systems/quests.js';
 import { TRAITS } from '../systems/stats.js';
 import { INTRO } from '../data/story.js';
 import { VO_INDEX } from '../data/vo_index.js';
-import { buildCharacterSheet, buildPortrait, DEFAULT_LOOK, FRAME_W, FRAME_H } from '../art/characters.js';
+import { buildCharacterSheet, buildPortrait, DEFAULT_LOOK, FRAME_W, FRAME_H, DIAG_ROWS, ROW3Q } from '../art/characters.js';
 import { HEROES } from '../data/heroes.js';
 import { Game, fade, wait } from '../systems/game.js';
 import { el, esc, frameCanvas } from './dom.js';
@@ -77,7 +77,7 @@ export const Title = {
     const stage = wrap.querySelector('.stage'); const cv = document.createElement('canvas'); cv.width = FRAME_W; cv.height = FRAME_H; cv.className = 'pix'; stage.appendChild(cv);
     let sheet = null;
     const redraw = () => {
-      sheet = buildCharacterSheet(look); const hp = HEROES.find((h) => h.id === look.sheet)?.portrait; wrap.querySelector('.por').innerHTML = `<img class="pix" style="width:100%;height:100%;object-fit:cover" src="${hp || buildPortrait(look).toDataURL()}">`;
+      sheet = buildCharacterSheet(look); if (row * FRAME_H >= sheet.height) row = 0; const hp = HEROES.find((h) => h.id === look.sheet)?.portrait; wrap.querySelector('.por').innerHTML = `<img class="pix" style="width:100%;height:100%;object-fit:cover" src="${hp || buildPortrait(look).toDataURL()}">`;
       wrap.querySelector('.hero-name').textContent = HEROES.find((h) => h.id === look.sheet)?.name || '';
     };
     const hp = wrap.querySelector('.heroes');
@@ -94,9 +94,9 @@ export const Title = {
     const tp = wrap.querySelector('.traits-pick');
     const paintTraits = () => { tp.innerHTML = ''; for (const [id, t] of Object.entries(TRAITS)) if (t.start) { const d = el('div', 'tcard' + (trait === id ? ' on' : ''), `<b>${t.name}</b><div>${t.desc}</div>`); d.addEventListener('click', () => { trait = id; Audio.sfx('ui_move'); paintTraits(); }); tp.appendChild(d); } };
     paintTraits();
-    const order = [0, 3, 1, 2]; // down, right, up, left when turning
-    let ri = 0;
-    wrap.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { ri = (ri + (+b.dataset.r) + 4) % 4; row = order[ri]; Audio.sfx('ui_move'); }));
+    // Down, right, up, left when turning; a hero drawn with three-quarter rows turns through the diagonals as well.
+    const turnOrder = () => (sheet.height >= FRAME_H * DIAG_ROWS ? [0, ROW3Q.downright, 3, ROW3Q.upright, 1, ROW3Q.upleft, 2, ROW3Q.downleft] : [0, 3, 1, 2]);
+    wrap.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { const o = turnOrder(); row = o[(Math.max(0, o.indexOf(row)) + (+b.dataset.r) + o.length) % o.length]; Audio.sfx('ui_move'); }));
     redraw();
     const anim = setInterval(() => { f = (f + 1) % 4; const g = cv.getContext('2d'); g.clearRect(0, 0, FRAME_W, FRAME_H); g.drawImage(sheet, [1, 2, 3, 0][f] * FRAME_W, row * FRAME_H, FRAME_W, FRAME_H, 0, 0, FRAME_W, FRAME_H); }, 160);
     wrap.querySelector('.back').addEventListener('click', () => { clearInterval(anim); wrap.remove(); this.scr.style.display = ''; });

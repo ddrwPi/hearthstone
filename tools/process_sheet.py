@@ -12,6 +12,15 @@ usage: python3 -I process_sheet.py <generated.png> <out_sheet.png> [--height 106
        python3 -I process_sheet.py <combo-grid.png> <out_sheet.png> --combo-into <posed sheet.png>
          (WORLD_PLAN step 4f, companions: a 5x3 grid, stand, wind-up, thrust, wide sweep, overhead; written with the
           posed sheet into the full 13-frame sheet: thrust in column 4, the combo in 8-10, sitting and working in 11-12)
+       python3 -I process_sheet.py <diag-grid.png> <out_sheet.png> --diag-into <hero sheet.png> [--diag-right]
+         (three-quarter rows for a hero: a 4x2 grid, stand and three walking; rows front three-quarter and back
+          three-quarter, facing left (--diag-right if they face right). The sheet keeps its four rows and columns and
+          gains rows 4-7: down-left, up-left, then down-right, up-right mirrored, so it becomes 8 rows tall. Scaled to
+          the hero's height on the sheet and snapped to its palette. Columns 0-3 and 5-7 are written; the game fills the
+          attack and combo columns of these rows from the side rows)
+       python3 -I process_sheet.py <sheet.png> <ref.png> --ref
+         (the picture to attach to a pose-grid prompt: the sheet's standing and three walking frames, rows front,
+          back and side facing left, enlarged 4x on flat magenta)
 """
 import sys, argparse, site
 sys.path.append(site.getusersitepackages())  # Pillow lives in the user site; -I leaves it off the path
@@ -29,10 +38,23 @@ ap.add_argument('--poses-into', default=None, help='existing 8-column game sheet
 ap.add_argument('--attack-into', default=None, help='existing game sheet: the grid is stand + 3 combo poses per row, written into columns 8-10')
 ap.add_argument('--posed', action='store_true', help='a 6x3 grid: stand, 3 walking, sitting, working')
 ap.add_argument('--combo-into', default=None, help='a posed 10-column sheet: the grid is stand, wind-up, thrust, sweep, overhead (5x3)')
+ap.add_argument('--diag-into', default=None, help='a hero sheet: the grid is stand + 3 walking, rows front and back three-quarter (4x2), added as rows 4-7')
+ap.add_argument('--diag-right', action='store_true', help='with --diag-into: the figures in the grid face right, not left')
+ap.add_argument('--ref', action='store_true', help='src is a game sheet: write its stand and walk frames (front, back, side) 4x on magenta, to attach to a prompt')
 a = ap.parse_args()
+if a.ref:
+    sh = Image.open(a.src).convert('RGBA')
+    ref = Image.new('RGBA', (FW * 4, FH * 3), (255, 0, 255, 255))
+    for r in range(3):
+        for c in range(4):
+            ref.alpha_composite(sh.crop((c * FW, r * FH, (c + 1) * FW, (r + 1) * FH)), (c * FW, r * FH))
+    ref.convert('RGB').resize((FW * 16, FH * 12), Image.NEAREST).save(a.out)
+    print('  wrote', a.out, (FW * 16, FH * 12))
+    sys.exit(0)
 if a.poses_into: a.cols = 3
 if a.posed: a.cols = 6
 if a.combo_into: a.cols = 5; a.attack_into = a.combo_into
+if a.diag_into: a.cols = 4; a.rows = 2
 
 im = Image.open(a.src).convert('RGBA')
 W, H = im.size
@@ -121,8 +143,8 @@ for _ in range(ERODE):
 # ---- one scale for the whole sheet, from the standing sprites
 stand_h = max(row[0][3] - row[0][1] + 1 for row in grid)
 max_w = max(c[2] - c[0] + 1 for row in grid for c in row[:1 if a.attack_into or a.poses_into else 4])   # attack poses may run wider
-if (a.poses_into or a.combo_into) and a.height == 106:   # match the person's height on their own sheet: the tallest of its standing frames
-    _b = Image.open(a.poses_into or a.combo_into).convert('RGBA')
+if (a.poses_into or a.combo_into or a.diag_into) and a.height == 106:   # match the person's height on their own sheet: the tallest of its standing frames
+    _b = Image.open(a.poses_into or a.combo_into or a.diag_into).convert('RGBA')
     a.height = max(max((y for y in range(FH) for x in range(FW) if _b.getpixel((x, r * FH + y))[3]), default=0) - min((y for y in range(FH) for x in range(FW) if _b.getpixel((x, r * FH + y))[3]), default=0) + 1 for r in range(3))
 scale = min(a.height / stand_h, (FW - 2) / max_w)
 print(f'  stand height {stand_h}px, widest {max_w}px, scale {scale:.4f}')
@@ -172,8 +194,8 @@ for row in sprites:
     for s in row:
         strip.paste(s.convert('RGB'), (x, 0)); x += s.width
 pal = strip.quantize(colors=a.colors, method=Image.MEDIANCUT, dither=Image.NONE)
-if a.attack_into or a.poses_into:   # reuse the existing sheet's colours so the new poses match the walk frames
-    base = Image.open(a.attack_into or a.poses_into).convert('RGBA')
+if a.attack_into or a.poses_into or a.diag_into:   # reuse the existing sheet's colours so the new poses match the walk frames
+    base = Image.open(a.attack_into or a.poses_into or a.diag_into).convert('RGBA')
     flat = Image.new('RGB', base.size, (0, 0, 0)); flat.paste(base.convert('RGB'), mask=base.split()[3])
     pal = flat.quantize(colors=a.colors, method=Image.MEDIANCUT, dither=Image.NONE)
 
@@ -245,6 +267,32 @@ if a.combo_into:
             out.paste(f, (col * FW, sr * FH))
     out.save(a.out)
     print('  wrote', a.out, out.size)
+    sys.exit(0)
+
+if a.diag_into:
+    # Grid row 0 (front three-quarter) -> sheet row 4 down-left, row 1 (back three-quarter) -> row 5 up-left; mirrored,
+    # rows 6 down-right and 7 up-right. A grid facing right (--diag-right) goes the other way round.
+    if base.height not in (FH * 4, FH * 8):
+        sys.exit(f'  {a.diag_into} is {base.width}x{base.height}: expected a sheet 4 rows ({FH * 4}) or 8 rows ({FH * 8}) tall')
+    out = Image.new('RGBA', (base.width, FH * 8), (0, 0, 0, 0))
+    out.paste(base.crop((0, 0, base.width, FH * 4)), (0, 0))
+    for gr in range(2):
+        stand, w1, w2, w3 = [frame(s) for s in sprites[gr]]
+        cols = {0: stand, 1: w1, 2: w2, 3: w3, 5: breathe(stand), 6: breathe(stand), 7: stand}
+        for flip in (False, True):
+            sr = 4 + gr + (2 if flip != a.diag_right else 0)
+            for c, f in cols.items():
+                out.paste(f.transpose(Image.FLIP_LEFT_RIGHT) if flip else f, (c * FW, sr * FH))
+    out.save(a.out)
+    print('  wrote', a.out, out.size)
+    if a.debug:   # the eight facings, standing and walking, in the order the creator turns through them
+        import os
+        os.makedirs(a.debug, exist_ok=True)
+        bgc = Image.new('RGBA', out.size, (60, 72, 58, 255)); bgc.alpha_composite(out)
+        prev = Image.new('RGBA', (FW * 4, FH * 8))
+        for i, r in enumerate([0, 6, 3, 7, 1, 5, 2, 4]):
+            prev.paste(bgc.crop((0, r * FH, FW * 4, (r + 1) * FH)), (0, i * FH))
+        prev.resize((FW * 4 * 2, FH * 8 * 2), Image.NEAREST).save(os.path.join(a.debug, 'diag.png'))
     sys.exit(0)
 
 if a.attack_into:
