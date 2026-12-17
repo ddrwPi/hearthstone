@@ -113,6 +113,29 @@ export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, wi
       win(x1 + 0.025, wy, (z0 + z1) / 2, [1, 0, 0]);
       win(x0 - 0.025, wy, (z0 + z1) / 2, [-1, 0, 0]);
     }
+    // A roof whose ridge runs along the street turns one whole slope to the camera, square on and evenly lit, and
+    // reads as a flat card. A board along its eave gives it an edge, and dormers break the slope up into shapes
+    // with sides and shadows (their windows light at night with the rest). Every part stays below the ridge, so the
+    // ground the building hides is the same (maps.js `roofAt`).
+    if (def.ridge !== 'z') {
+      const rh = def.d * 0.42 + 0.3, zc = (z0 + z1) / 2, half = def.d / 2 + oh, rise = rh + drop; // ry, oh, drop: the roof's, above
+      gb.box('wood', x0 - oh - 0.04, ry - drop - 0.15, z1 + oh - 0.05, x1 + oh + 0.04, ry - drop + 0.01, z1 + oh + 0.07, 1);
+      const yAt = (z) => ry - drop + rise * (1 - (z - zc) / half); // the front slope's height over z
+      const zf = z1 - 0.25, ys = yAt(zf), yt = ys + Math.min(1.0, 0.3 * def.d - 0.35), yd = yt + 0.38, hw = 0.55, eo = 0.17;
+      const zb = zc + Math.max(0.05, (1 - (yd + 0.06 - (ry - drop)) / rise) * half); // where the dormer's ridge meets the roof
+      const n = def.dormers ?? Math.max(1, Math.round(def.w / 4.5));
+      for (let i = 0; i < n; i++) {
+        const dx = x0 + def.w * (i + 0.5) / n;
+        gb.box('timber', dx - hw, ry, zb, dx + hw, yt, zf, 2);
+        tri(gb, 'timber', [dx - hw, yt, zf], [dx + hw, yt, zf], [dx, yd - 0.06, zf], [0, 0, 1]);
+        slope(gb, roofKey, [dx - hw - eo, yt - 0.04, zb], [dx - hw - eo, yt - 0.04, zf + 0.2], [dx, yd, zf + 0.2], [dx, yd, zb]);
+        slope(gb, roofKey, [dx + hw + eo, yt - 0.04, zf + 0.2], [dx + hw + eo, yt - 0.04, zb], [dx, yd, zb], [dx, yd, zf + 0.2]);
+        gb.box('wood', dx - 0.06, yd - 0.04, zb, dx + 0.06, yd + 0.06, zf + 0.22, 1); // its ridge
+        const s = Math.max(0.16, Math.min(0.3, (yt - ys) / 2 - 0.08)), wy = (ys + yt) / 2 + 0.06, wz = zf + 0.03;
+        gb.quad('window', [dx - s, wy - s, wz], [dx + s, wy - s, wz], [dx + s, wy + s, wz], [dx - s, wy + s, wz], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+        gb.box('wood', dx - s - 0.07, wy - s - 0.09, zf, dx + s + 0.07, wy - s - 0.01, zf + 0.09, 1); // sill
+      }
+    }
   }
 
   const meshes = gb.build((key) => key === 'window' ? (dark ? getDarkWindowMat() : windowMat || getWindowMat()) : surfaceMat(key, { side: key.startsWith('roof') ? THREE.DoubleSide : THREE.FrontSide }));
