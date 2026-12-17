@@ -48,3 +48,23 @@ rather than slate-blue; Odessa is drawn lighter-skinned than "warm brown".
 Fixed the same day in a new ChatGPT chat by uploading each image and asking for an edit that changes only the wrong
 detail: Bastian's portrait (coat now black with silver trim), Marten's portrait (cardigan now slate-blue), Odessa's
 sheet and portrait (skin now warm brown). Poses, faces and framing are unchanged.
+
+## Rusk and Hale redrawn (2026-12-18)
+
+Drew noticed their heads were small next to the hero and the first cast: the style thread had drifted, batch by
+batch, towards realistic proportions (about 7 heads tall, where the cast are about 3). Both sheets were drawn again,
+each in a new ChatGPT chat (not the style thread, whose latest sheets carried the drift), with two pictures attached:
+the person's own sheet (`ref/<id>.png`, from `process_sheet.py --ref`) for looks, and a first-cast sheet for
+proportions only (`ref/proportions_garrick.png` for Rusk, `ref/proportions_tf_warden.png` for Hale). The prompt was
+the sheet template above, opening:
+
+> The FIRST attached picture is {NAME}, a character from this game, standing and walking, seen from the front, the
+> back and the side. He was drawn with the wrong proportions: his head is far too small and his body too long and
+> realistic. The SECOND attached picture is a different character from the same game, shown ONLY for its
+> proportions and pixel art style: match those chibi proportions exactly, a big head about one third of the whole
+> figure's height, a short stocky torso, short legs, big hands and boots. Do not copy the second character's face,
+> hair, clothes or colours. Redraw {NAME} with those proportions, keeping everything else about him: {DESC}
+
+ChatGPT tidied each grid itself (walk strides, exact #FF00FF) and saved `Rusk_Marlow.png` and `Sergeant_Hale.png`
+(1512 x 1008); they are now `rusk_grid.png` and `hale_grid.png`, processed with `--posed` at the default height.
+Portraits unchanged. Hale's tabard came out dark grey-brown rather than black.
