@@ -116,7 +116,7 @@ export const Game = {
     const p = G.player;
     const e = G.world.def.entries[entry] || Object.values(G.world.def.entries)[0];
     let [x, z] = pos || [e[0], e[1]];
-    if (pos && G.world.blocked(x, z)) { // saved where something stands now (the town has been re-laid since): the nearest open ground
+    if (pos && G.world.wall(x, z)) { // saved where something stands now (the town has been re-laid since): the nearest open ground
       let best = null;
       for (let r = 1; r <= 10 && !best; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;

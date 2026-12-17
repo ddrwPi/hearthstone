@@ -4,6 +4,7 @@ import { G, Events } from '../core/state.js';
 import { Audio } from '../core/audio.js';
 import { buildBuilding } from '../world/buildings.js';
 import { buildProp } from '../world/props.js';
+import { POST_PROPS } from '../world/maps.js';
 import { GeoBuilder, surfaceMat, SPRITE_TILT } from '../world/geo.js';
 import { PixelBuffer, spriteTexture } from '../art/pixel.js';
 import { Inv } from './inventory.js';
@@ -122,7 +123,7 @@ export const Base = {
     // The Storage Chest stands indoors (interiors.js); its old spot in the yard is left empty.
     if (h.built.workbench) { const [bx, bz] = slots.workbench, by = y(bx, bz); gbAll.box('wood', bx - 0.8, by + 0.75, bz - 0.4, bx + 0.8, by + 0.9, bz + 0.4, 1); for (const [lx, lz] of [[-0.7, -0.3], [0.7, -0.3], [-0.7, 0.3], [0.7, 0.3]]) gbAll.box('wood', bx + lx - 0.06, by, bz + lz - 0.06, bx + lx + 0.06, by + 0.75, bz + lz + 0.06, 1); gbAll.box('metal', bx + 0.3, by + 0.9, bz - 0.2, bx + 0.6, by + 1.1, bz + 0.1, 1); w.block(bx, bz); inter({ kind: 'workbench', name: 'Workbench', x: bx, z: bz + 0.9, r: 1.2 }); }
     // The Hearth Kitchen is fitted to the hearth indoors (game.js `hearth`); its old spot in the yard is left empty.
-    if (h.built.lanterns) for (const [lx, lz] of slots.lanterns) { this.group.add(buildProp({ kind: 'lamp', x: lx, z: lz }, y(lx, lz), ctx)); w.block(lx, lz); }
+    if (h.built.lanterns) for (const [lx, lz] of slots.lanterns) { this.group.add(buildProp({ kind: 'lamp', x: lx, z: lz }, y(lx, lz), ctx)); w.post(lx, lz, POST_PROPS.lamp); }
     gbAll.build((k) => surfaceMat(k)).forEach((m) => this.group.add(m));
     // Garden beds
     this.bedMeshes = [];
