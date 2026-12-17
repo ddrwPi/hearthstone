@@ -17,6 +17,7 @@ import { Romance } from '../systems/romance.js';
 import { CALLINGS, FORKS, rankXp, MAX_RANK } from '../data/callings.js';
 import { el, esc, iconImg, fmt, portraitURL, frameCanvas } from './dom.js';
 import { syncSection } from './syncui.js';
+import { offlineSection } from './offlineui.js';
 import { Land } from '../systems/land.js';
 
 const TABS = ['Status', 'Skills', 'Calling', 'Items', 'Bonds', 'Quests', 'System'];
@@ -234,6 +235,7 @@ export class Menu {
     c.append(save, title);
     if (G.game.bossActive) c.appendChild(el('div', 'sub', 'You cannot save during a boss battle.'));
     syncSection(c);
+    offlineSection(c);
     c.appendChild(el('div', 'section-t', 'Graphics'));
     const tog = (label, key) => { const l = el('label', 'toggle', `<input type="checkbox" ${st[key] ? 'checked' : ''}> ${label}`); l.querySelector('input').addEventListener('change', (e) => { st[key] = e.target.checked; localStorage.setItem('hearthmark.settings', JSON.stringify(st)); }); c.appendChild(l); };
     tog('Depth of field (tilt-shift diorama blur)', 'dof'); tog('Bloom & glow', 'bloom');

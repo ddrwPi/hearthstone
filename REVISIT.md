@@ -1844,3 +1844,24 @@ People no longer stand inside each other or blink across the ground. Code: `src/
       (22% of the time). Walkers go round you, never closer than about 0.5. Talking still holds the person still.
       Map check and `npm run build` pass. Rechecked after merging the re-laid town: no jumps on screen in five more
       days. Not tested: the phone layout, fights with a companion, staged scenes.
+
+## Offline play (2026-12-18)
+
+The built game keeps a copy of itself on the device (`src/sw.js` → `dist/sw.js`, `src/systems/offline.js`,
+`ui/offlineui.js`); fonts ship in the bundle (`@fontsource`, Latin only). Not deployed yet.
+
+- [ ] **Not tested on the iPhone or in Safari.** Checked in the pane's Chromium only, against `server/server.mjs`:
+      first download (362 files, 39 MB), boot and a new game with the server stopped, voice clips by byte range,
+      an update (one changed file downloaded, reload from the title note and from the System tab), `?offline=0`.
+- [ ] **iPhone: the Home Screen icon keeps its own storage**, apart from Safari's. It has to be opened once with a
+      connection before it plays offline, and a game only ever opened in a Safari tab can have its copy cleared
+      after about a week unused.
+- [ ] **The first visit downloads everything**, voice included (8 MB), whatever the connection. No "wifi only", no
+      lazy voice.
+- [ ] **A new build is one visit behind unless the player reloads**: the open game keeps the old files, the title
+      shows "New version ready · Reload" a few seconds in, and in the game it is a toast plus the System tab.
+- [ ] **Local builds do not register it** on localhost, 127.0.0.1 or [::1] unless the address is opened once with
+      `?offline=1` (`?offline=0` removes it). The dev server never has one. `npm run phone` over the LAN address is
+      plain http, so the phone gets none there either: offline can only be tried on the phone from the hosted game.
+- [ ] **Latin-only fonts**: a character outside Latin (none in the text today) falls back to the system font.
+- [ ] `dist/assets` also carries the `.woff` copies the font package references; nothing loads or keeps them.

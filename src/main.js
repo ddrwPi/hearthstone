@@ -6,6 +6,7 @@ import { createEngine } from './core/engine.js';
 import { Game } from './systems/game.js';
 import { SaveSys } from './systems/save.js';
 import { Sync } from './systems/sync.js';
+import { Offline } from './systems/offline.js';
 import { createUI } from './ui/ui.js';
 import { Touch } from './ui/touch.js';
 import { VO_INDEX } from './data/vo_index.js';
@@ -50,7 +51,10 @@ function frame() {
 }
 frame();
 
-window.addEventListener('beforeunload', () => { if (G.started && !Game.bossActive && !Game.busyFlow) SaveSys.save(); Sync.flush(); });
+const saveOnLeave = () => { if (G.started && !Game.bossActive && !Game.busyFlow) SaveSys.save(); Sync.flush(); };
+window.addEventListener('beforeunload', saveOnLeave);
+// Offline play: only now, with the game up, so keeping a copy of its files does not slow the first load.
+Offline.init({ beforeReload: saveOnLeave });
 // A phone rarely fires beforeunload: it drops a page left in the background. Save as the page is hidden instead.
 document.addEventListener('visibilitychange', () => {
   if (G.touch && document.hidden && G.started && !Game.bossActive && !Game.busyFlow) SaveSys.save();

@@ -1,4 +1,8 @@
 /* Hearthmark UI — JRPG "storybook" panels (navy glass + thin gold filigree) and a cold blue System voice. */
+/* The three typefaces ship with the game (npm @fontsource, Latin only), so it needs nothing from the network. */
+@import '@fontsource/cinzel/latin-500.css'; @import '@fontsource/cinzel/latin-700.css';
+@import '@fontsource/alegreya/latin-400.css'; @import '@fontsource/alegreya/latin-600.css'; @import '@fontsource/alegreya/latin-400-italic.css';
+@import '@fontsource/rajdhani/latin-500.css'; @import '@fontsource/rajdhani/latin-600.css'; @import '@fontsource/rajdhani/latin-700.css';
 :root {
   --ink: #f3ead6; --ink-dim: #b9ae96; --ink-faint: #7d7563;
   --gold: #d9b56a; --gold-hi: #f6dea0; --gold-lo: #8a6c34;
@@ -279,6 +283,13 @@ button { font-family: inherit; }
 .title-menu button:disabled { opacity: .35; cursor: default; }
 .title-foot { position: absolute; bottom: 18px; font: 600 12px var(--tech); letter-spacing: .2em; color: var(--ink-faint); }
 .title-menu .cap { box-sizing: border-box; width: 250px; margin-top: -9px; padding: 5px 10px 6px; font: 600 12px var(--tech); letter-spacing: .04em; line-height: 1.35; color: var(--ink); text-align: center; background: rgba(10, 12, 22, .72); border: 1px solid rgba(217,181,106,.45); border-top: 0; }
+
+/* Offline play: the note in the corner of the title screen (ui/offlineui.js) */
+.offline-note { position: absolute; left: 18px; bottom: 16px; font: 600 12px var(--tech); letter-spacing: .08em; color: var(--ink-dim); text-shadow: 0 1px 3px #000; transition: opacity 1.2s; }
+.offline-note.gone { opacity: 0; }
+.offline-note button { padding: 6px 12px; font: 600 12px var(--tech); letter-spacing: .08em; color: var(--gold-hi); background: rgba(10, 12, 22, .78); border: 1px solid rgba(217,181,106,.6); cursor: pointer; }
+.offline-note button:hover:not(:disabled) { border-color: var(--gold-hi); background: rgba(40, 34, 20, .85); }
+.touch .offline-note { left: var(--sl); bottom: var(--sb); font-size: 10px; } .touch .offline-note button { font-size: 11px; padding: 7px 12px; }
 
 /* Cloud sync (System tab, title) */
 .xfer-t { font-size: 14px; line-height: 1.4; color: var(--ink-dim); margin-bottom: 8px; } .xfer-t b { color: var(--ink); font-weight: 600; }

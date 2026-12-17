@@ -15,6 +15,7 @@ import { HEROES } from '../data/heroes.js';
 import { Game, fade, wait } from '../systems/game.js';
 import { el, esc, frameCanvas } from './dom.js';
 import { titleSync } from './syncui.js';
+import { offlineNote } from './offlineui.js';
 import { Sync } from '../systems/sync.js';
 
 const NAMES = ['Ash', 'Rowan', 'Kai', 'Wren', 'Ember', 'Soren', 'Lyra', 'Cass'];
@@ -30,7 +31,7 @@ export const Title = {
     const scr = el('div', 'title-screen');
     scr.innerHTML = `<div class="logo">HEARTHMARK</div><div class="tagline">Ashes and Hearth</div><div class="title-menu"></div><div class="title-foot">A RANKED-WORLD LIFE RPG · PROTOTYPE BUILD</div>`;
     G.ui.root.appendChild(scr); this.scr = scr;
-    this.menu();
+    this.menu(); offlineNote(scr);
     const wake = () => { Audio.init(); Audio.music('title'); window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); };
     window.addEventListener('pointerdown', wake); window.addEventListener('keydown', wake);
   },
