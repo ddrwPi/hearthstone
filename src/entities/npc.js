@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { Actor } from './actor.js';
-import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS, ROWS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, SIT, WORK } from '../art/characters.js';
+import { buildCharacterSheet, FRAME_W, FRAME_H, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, SIT, WORK } from '../art/characters.js';
 import { WORK as WORK_SPOTS, SIT as SITTING } from '../data/spots.js';
 import { VISITS } from '../data/outings.js';
 import { bubbleSprite } from '../art/sprites.js';
@@ -47,7 +47,8 @@ function bubbleMat(kind) {
 
 export class NPC extends Actor {
   constructor(id, def, { villager = false } = {}) {
-    super({ canvas: buildCharacterSheet(def.look), cols: POSED_COLS, rows: ROWS, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, shadow: 0.7, fine: true });
+    const sheet = buildCharacterSheet(def.look); // 4 rows (a hero's drawn sheet may be taller; people use its first four)
+    super({ canvas: sheet, cols: sheet.width / FRAME_W, rows: sheet.height / FRAME_H, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, shadow: 0.7, fine: true });
     this.posed = !!this.tex.image?.posed; // drawn with sitting and working poses (step 4d)
     this.kind = 'npc'; this.id = id; this.def = def; this.villager = villager; this.radius = 0.3;
     this.target = null; this.animT = 0; this.idleT = 0; this.breathT = Math.random() * 4; this.stuckT = 0; this.talking = false; this.visibleNow = true;

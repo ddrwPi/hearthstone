@@ -6,6 +6,9 @@
 //     over a flight's apron (one tile each side, three above and below);
 //   - outdoors, a point of interest that can only be reached down a lane one tile wide;
 //   - a must-see tile (paths, paving, stairs, aprons, kept ground) under a tree's canopy;
+//   - outdoors, ground you can walk on hidden behind a building from the camera (a person's middle out of sight;
+//     rule 6), unless it is fenced off (shut); and always a street, a stair or its apron, a door's step or anywhere
+//     the player stands to use something;
 //   - outdoors, open ground that nobody can reach.
 // Run before a build:  npm run check:maps   (or node tools/checks/maps.mjs [path to a bundled maps.js])
 // Exits 1 if any map fails. --quiet prints only failures.
@@ -18,13 +21,13 @@ import { pathToFileURL } from 'node:url';
 const args = process.argv.slice(2), quiet = args.includes('--quiet'), show = args.find((a) => a.startsWith('--show='))?.slice(7); // --show=<map id> prints that map as a grid
 let bundle = args.find((a) => !a.startsWith('--'));
 // The grid key for --show: # solid, ~ water, S stairs, a apron, . reached by a two-wide body, , reached single file
-// only, ! open but unreached, ^ must-see under a canopy. Rows and columns are labelled in local coordinates.
+// only, ! open but unreached, ^ must-see under a canopy, X must-see behind a building, x open ground behind one. Rows and columns are labelled in local coordinates.
 if (!bundle) { // bundle src/world/maps.js for node: it imports the game's data, which plain node cannot resolve
   const out = mkdtempSync(join(tmpdir(), 'hm-maps-'));
   await build({ logLevel: 'silent', configFile: false, publicDir: false, build: { ssr: resolve('src/world/maps.js'), outDir: out, emptyOutDir: true, copyPublicDir: false } });
   bundle = join(out, 'maps.js');
 }
-const { getMap, MAP_IDS, OCCLUDE_K, treeShape, REACH_PROPS } = await import(pathToFileURL(resolve(bundle)).href);
+const { getMap, MAP_IDS, OCCLUDE_K, treeShape, REACH_PROPS, BODY_H, shadowOf } = await import(pathToFileURL(resolve(bundle)).href);
 const { stairRamp, stepRule, flights, apronTiles } = await import(pathToFileURL(resolve('src/world/steps.js')).href);
 
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -137,6 +140,24 @@ for (const id of MAP_IDS) {
     if (outdoor && !seen[I(x, z)] && !t.shut) lost.push(where(x, z)); // `shut`: ground a map fences off on purpose (MapBuilder.shut)
   }
   if (hidden.length) fails.push(`${hidden.length} must-see tiles under a canopy: ${hidden.slice(0, 40).join(' ')}${hidden.length > 40 ? ' ...' : ''}`);
+  // 6. Outdoors: nothing a person stands on to use the town is behind a building (rule 6). Paving, stairs and their
+  // aprons tile by tile; doors, and every point the player must reach, at the point itself.
+  const shade = new Uint8Array(w * d); // 1 open ground behind a building, 2 must-see ground behind one (for --show)
+  if (outdoor && m.buildings.length) {
+    const baseOf = (b) => { const t = T(Math.floor(b.x + 0.5), Math.floor(b.z + 0.5)); return t ? (t.h || 0) * 0.5 : 0; };
+    const behind = (x, z) => { const t = T(Math.floor(x), Math.floor(z)); return shadowOf(m.buildings, x, z, (t ? (t.h || 0) * 0.5 : 0) + BODY_H, baseOf); };
+    const byB = new Map(), note = (b, what) => { if (!byB.has(b.id)) byB.set(b.id, []); byB.get(b.id).push(what); };
+    for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+      const t = T(x, z); if (!open(t) || !seen[I(x, z)]) continue;
+      const b = behind(x + 0.5, z + 0.5); if (!b) continue;
+      const must = MUST_SEE.has(t.t) || t.apron; shade[I(x, z)] = must ? 2 : 1;
+      if (must) note(b, where(x, z));
+      else if (!t.shut) note(b, `open ${where(x, z)}`); // anywhere you can walk: fence it off (shut) or plant it out (MapBuilder.hedge)
+    }
+    const spots = [...pts.filter(([what]) => !what.startsWith('exit') && !what.startsWith('spawn')), ...m.buildings.filter((b) => !b.interact && b.door !== undefined).map((b) => ['door ' + b.id, b.door, b.z + b.d + 0.4, 0])];
+    for (const [what, x, z] of spots) { const b = behind(x, z); if (b) note(b, `${what} (${where(x, z)})`); }
+    for (const [id, list] of byB) fails.push(`behind ${id}, out of the camera's sight: ${list.slice(0, 30).join(' ')}${list.length > 30 ? ` ... (${list.length})` : ''}`);
+  }
   if (lost.length) { // grouped into pockets, each named by its extent
     const pk = new Uint8Array(w * d), groups = [];
     for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
@@ -152,7 +173,7 @@ for (const id of MAP_IDS) {
     const [ox, oz] = m.origin; console.log('     ' + Array.from({ length: w }, (_, x) => String(Math.abs((x - ox) % 10))).join(''));
     // Where single-file ground meets ground a two-wide body reaches: the mouths of the narrow places.
     if (wide) { const mouths = []; for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) if (seen[I(x, z)] && !wide[I(x, z)] && N4.some(([dx, dz]) => wide[I(x + dx, z + dz)] && stepRule(T(x, z), T(x + dx, z + dz), dx, dz))) mouths.push(where(x, z)); console.log('mouths: ' + mouths.join(' ')); }
-    for (let z = 0; z < d; z++) { let row = String(z - oz).padStart(4) + ' '; for (let x = 0; x < w; x++) { const t = T(x, z), i = I(x, z); row += !t || t.t === 'void' ? ' ' : t.block ? '#' : t.t === 'water' ? '~' : cover[i] && (t.keep || t.apron || MUST_SEE.has(t.t)) ? '^' : t.t === 'stairs' ? 'S' : !seen[i] ? '!' : wide && !wide[i] ? ',' : t.apron ? 'a' : '.'; } console.log(row); }
+    for (let z = 0; z < d; z++) { let row = String(z - oz).padStart(4) + ' '; for (let x = 0; x < w; x++) { const t = T(x, z), i = I(x, z); row += !t || t.t === 'void' ? ' ' : t.block ? '#' : t.t === 'water' ? '~' : cover[i] && (t.keep || t.apron || MUST_SEE.has(t.t)) ? '^' : shade[i] === 2 ? 'X' : shade[i] === 1 ? 'x' : t.t === 'stairs' ? 'S' : !seen[i] ? '!' : wide && !wide[i] ? ',' : t.apron ? 'a' : '.'; } console.log(row); }
   }
   if (fails.length) failed++;
   if (fails.length || !quiet) console.log(`${fails.length ? 'FAIL' : 'ok  '} ${id}: ${pts.length} points, ${fl.length} flights, ${walk} open tiles${m.stats && (m.stats.stripped || m.stats.widened || m.stats.filled) ? `; the builder took ${m.stats.stripped} plants off stair aprons and ${m.stats.widened} out of narrow ways, and filled ${m.stats.filled} dead tiles` : ''}${notes.length && !quiet ? ' (' + notes.join('; ') + ')' : ''}`);

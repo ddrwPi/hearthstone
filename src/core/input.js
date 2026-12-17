@@ -36,7 +36,7 @@ export const Input = {
     let x = 0, z = 0;
     if (this.isDown('left')) x -= 1; if (this.isDown('right')) x += 1;
     if (this.isDown('up')) z -= 1; if (this.isDown('down')) z += 1;
-    if (x === 0 && z === 0 && stick.active) return { x: stick.x, z: stick.z, active: true };
+    if (x === 0 && z === 0 && stick.active) return { x: stick.x, z: stick.z, active: true, stick: true };
     const l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l, active: x !== 0 || z !== 0 };
   },
   endFrame() { pressed.clear(); mousePressed = false; tapped.clear(); },

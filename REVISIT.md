@@ -1708,6 +1708,99 @@ vow; Sable's vow past her locked 5 and 7; an old save; the Bonds tab on desktop 
 - [ ] **Lint notes**: the new women bring nothing to their first supper (`keepsakes.js` warns), and there are no
       supper pair scenes for them (stand-ins play).
 
+## The town re-laid so buildings hide no street (`WORLD_PLAN.md` §9 rule 6, 2026-12-17)
+
+Drew's report: the Fen Apothecary's roof hid the west road and the people on it. The map check now fails any
+street, stair, door step or routine spot hidden behind a building from the camera (`shadowOf` in `maps.js`), and
+the town was moved until it passes.
+
+- [ ] **What moved**: the Fen Apothecary from the south side of the west road down to the pond's north shore,
+      facing a new pond walk, with a fenced herb garden behind it and a lane down its east side (the gardens path
+      now starts from the walk). The Market District two rows north (street, shops, stalls, cart, benches, lamps).
+      The Enchanter's Tower a tile west. Pell's house three rows north, its ridge turned to run along the avenue,
+      with a fence between its yard and the avenue past the Market gate. Mira's house a row shallower and its front
+      two rows north, with a fence between its yard and the lane past the Gate Quarter gate. Tobin's roof turned to
+      run along the street (its gable end hid Mira's door). The High Assessor's roadblock notice to the road's edge.
+      The "West: Whisperwood" sign to the north side of the road, a lamp, a stump and a cold spot off the
+      apothecary's new ground.
+- [ ] **Looks changed**: Tobin's, Pell's house and Mira's house lost the gable end they showed the camera. Every
+      roof whose ridge runs along the street now has dormers (one per 4.5 tiles of width, with a window that lights
+      with the building's others) and a board along its front eave, so seen face on it is no longer one plain slab.
+      The dormer count and sizes are mine; `dormers: 0` on a building turns them off. At night a roof away from the
+      lamps is still dark, the moss roof nearly black.
+- [ ] **Two district gates moved up their lanes**: the Market gate from row 8 to row 3 and the Gate Quarter gate
+      from row 8 to row 2, each level with the back of the house beside it (Pell's, Mira's), so the house is part of
+      the district's wall and its front yard opens onto the lane outside the gate. Their arrival spots moved with
+      them. The forge's back yard and Tobin's back yard are fenced off (shut).
+- [ ] **Ground in a building's shadow is now planted out** (`MapBuilder.hedge`), and the map check fails on any left
+      open: behind the Market shops and in the gap between the tailor's and the Auction House, beside the Market
+      street's west end, between the Market street and the Artisan roofs (a flowering hedge belt), behind the
+      Bureau, behind the Academy, the rows behind the Inn and the Bathhouse (the coach yard is two rows shallower),
+      either side of the south road behind the Tavern and the Theatre, and a nook inside the Gardens gate.
+- [ ] **Saves made on ground that is solid now** (inside a moved building) load on the nearest open tile
+      (`Game.loadMap`).
+- [ ] **The rule's numbers are mine**: a person counts as seen from the waist up (`BODY_H` 1.0), and the camera's
+      slope is the trees' `OCCLUDE_K` (1.35), a little stricter than the camera itself near the middle of the screen.
+
+## Diagonal movement (2026-12-17)
+- [ ] **Still four drawn facings.** A diagonal walk shows the side, front or back pose while the body moves at 45
+      degrees, so it reads a little like a crab-walk. The facing no longer flips, but only diagonal (three-quarter)
+      rows in the sheets would make the pose itself diagonal.
+- [ ] **A diagonal on the keys looks shallower than 45 degrees on screen** (about 33, from the camera's 40-degree
+      tilt). Left as it is: world diagonals follow the maps' staircase diagonals.
+- [ ] **Letting go of a diagonal**: keys that come up more than 0.08 s apart count as a deliberate turn. A 2-frame gap
+      still bends the stop by about 2 screen pixels and a 4-frame gap by about 5 (estimated at the default zoom).
+- [ ] **`world.move` now steps the larger axis first** for everyone (NPCs, the team, foes as well as the player). An even
+      diagonal still goes x first. All 27 maps pass the map check; only the player was tried in the pane.
+- [ ] **The phone stick was driven with made-up pointer events** in the pane, not on the iPhone.
+
+## Hero three-quarter rows (`art-src/heroes/PROMPTS.md`, 2026-12-17)
+- [ ] **Only the Wanderer has the rows** (`art-src/heroes/hero_diag.png`, one ChatGPT grid, folded in as asked). The
+      other five heroes still walk diagonals on the straight rows until their grids are made from the prompts. The
+      Wanderer's four diagonals, letting go, a reversal and a wall slide were checked with keys in the pane; the hold
+      band for the phone stick was checked by sweeping the angle in code, not on the iPhone. ChatGPT noted the first
+      and last walking frames of its grid are close to each other, so the three-quarter stride may read a little
+      stiffer than the straight walk.
+- [ ] **Drawn facing left, not right** as first asked: it keeps sword, braid and scarf on the same side as the side row,
+      so they jump sides at 2 of the 8 turns (down/down-right, up/up-right) instead of 6. `--diag-right` takes a grid
+      facing right.
+- [ ] **The right-hand diagonals are mirrors**, like the right row: sword hip, braid, scarf and ribbons swap sides there.
+- [ ] **No three-quarter attack poses.** A swing from a diagonal plays on the straight row the hero already faces, then
+      the hero is back on the diagonal.
+- [ ] **Turning right round on a diagonal** shows the front three-quarter pose for 0.08 s (as left and right show the front).
+- [ ] **Each frame stands on its lowest pixel**, as in the other rows; a three-quarter stride may bob a little more than
+      the straight ones. Look at the `--debug` preview when the first grid comes in.
+
+## Eight-frame walk, first try (2026-12-17)
+- [ ] **Only the Wanderer's side walk (left, and right mirrored) has eight frames.** Front, back and the three-quarter
+      rows still walk on four, so turning between them changes the smoothness. Each further facing is one grid
+      (`art-src/heroes/PROMPTS.md`, "Eight-frame walks").
+- [ ] **Hero sheets with an eight-frame walk are 19 columns wide** (1520 px); loaded, 21 (the walk sits after sitting
+      and working). The player and people now take their column count from the sheet, so a person drawn from a
+      hero's sheet works too. Companions in `team.js` still play the four-frame walk.
+- [ ] **Third grid in use.** The first looked goofy (a crouch on every step, the head moving 9 px, a raised fist),
+      the second stiff (short steps, arms pinned, 1 px). The third: the head moves 3 px, the feet 53-59 px apart at
+      each step. Its head dips a second time on the wide reaching frames (4 and 8), by 2-3 px; left as drawn. Drew
+      approved it in play; it is the look to match for the other facings and heroes.
+- [ ] **Back to a four-frame walk (2026-12-17), JRPG fashion.** Drew found the eight-frame walks wrong in play and
+      asked for four frames like Octopath with JRPG frame movement. The game now plays a step, passing, the other
+      step, passing, each held about 150 ms at walking speed (STRIDE 0.68; it was 8 frames a second), with no smooth
+      float: the body rises a pixel on the passing frames only. The Wanderer's four come from frames 1, 3, 5 and 7 of
+      the eight-frame art (the old walk1 and walk3 showed the same leg forward, a limp); the in-between frames stay in
+      the sheet, unused. The fold-in now gives both steps one head height and the passing frames a pixel more.
+      Still to judge in play: stopping drops the head 2-3 px onto the standing frame in the front and diagonal views
+      (the steps reach down the picture, so they stand taller than the standing frame); the passing frames' feet hover
+      1-4 px above the ground line there.
+- [ ] **Why the eight-frame walk read wrong** (for a future attempt): he moves about 3 body heights a second, a
+      running speed; a walking pose at that speed slides its feet (the planted foot drifted 11 px a frame) and its
+      head bobbed twice per step. A smooth walk at this speed needs a run cycle, or slower movement.
+- [ ] **Other heroes still walk on four frames** in every facing, and the Frost sheet has no eight-frame rows.
+- [ ] **The procedural bob is cut to 40%** on eight-frame rows, as the drawn down and up poses carry it. Checked in
+      the pane by stepping frames, not by eye at full speed; the frame order and rate (16 a second walking, 24
+      sprinting) were confirmed.
+- [ ] **The diagonal batch is on hold**: Sentinel folded in, Ranger's grid generated in the thread but not downloaded,
+      Firebrand, Duelist and Dreamer not started. If eight-frame walks go ahead, the three-quarter rows want them too.
+
 ## Townsfolk spacing and stuck walkers (2026-12-18)
 
 People no longer stand inside each other or blink across the ground. Code: `src/world/room.js` (where a body fits),
