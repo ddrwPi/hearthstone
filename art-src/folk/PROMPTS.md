@@ -83,3 +83,19 @@ All six came back right first time (ChatGPT checked the strides and keyed the ba
 `Sully_Brook.png`, `Maddy_Ashby.png`, `Marten_Crane.png` (2160 x 1440), `Odessa_Finch.png`, `Tilly_Whitlock.png`
 and `Kit_Whitlock.png` (1440 x 960); now `<id>_grid.png`, processed with `--posed` at the heights listed under
 Processing. Portraits unchanged. Kit's dungarees came out grey-brown rather than blue.
+
+## Bastian, Sunny, Nell and three townsfolk redrawn (2026-12-18)
+
+Same method again, one new chat each. Proportion sheets: `tf_labourer` for Bastian ("though Bastian is a little
+slimmer"), `tf_marketwoman` for Sunny, Nell and the farmwife, Garrick for the farmer, and the new Tilly sheet
+(`ref/proportions_tilly.png`) for the girl. The townsfolk prompts named them "a farmer, one of the townsfolk in this
+game" and so on, with DESC from `art-src/townsfolk/PROMPTS.md` and WORK from `art-src/poses/PROMPTS.md`. Bastian's
+first sheet kept the old sheet's brown coat and hair; a follow-up in the same chat ("Change only the colours ...
+hair and long coat black, trim and buttons silver") fixed it without moving a pose.
+
+Outputs `Bastian_Moss.png`, `Sunny_Whitlock.png`, `Nell_Wicker.png`, `Farmer.png`, `Farmwife.png`, `Town_Girl.png`
+are now `bastian_grid.png`, `sunny_grid.png`, `nell_grid.png`, `tf_farmer_grid.png`, `tf_farmwife_grid.png` and
+`tf_girl_grid.png` here (the townsfolk's old 4 x 3 and pose grids stay in `art-src/townsfolk/` and `art-src/poses/`),
+all processed with `--posed` (`tf_girl --height 78`). `tf_farmer_b` and `tf_farmwife_b` were then made again from the
+new sheets with the recolour lines in `art-src/townsfolk/PROMPTS.md`. Portraits unchanged.
+

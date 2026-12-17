@@ -41,3 +41,10 @@ white duck swimming, crow standing, butterfly wings open (seen from above), butt
     tf_farmer_b:   tf_farmer.png   --band '0-30/0.45/0-0.62>#3e4658' --band '350-10/0.7/0.5-1>#3f7a3a'
     tf_farmwife_b: tf_farmwife.png --band '34-60/0.3>#4a5a8a' --band '200-260/0.05>#d8c070'
     tf_warden_b:   tf_warden.png   --band '0-360/0/0-0.2>#1c2236' --band '8-30/0.18/0.72-1>#b88262'
+
+## Redrawn (2026-12-18)
+
+The farmer, farmwife and girl were redrawn with bigger heads as 6 x 3 posed grids, now in
+`art-src/folk/tf_<id>_grid.png` (see the last section of `art-src/folk/PROMPTS.md`); their grids here are the old ones.
+The two recolours above were made again from the new sheets.
+

@@ -1794,13 +1794,15 @@ the town was moved until it passes.
 
 ## Townsfolk proportions (2026-12-18)
 
-- [ ] **Small heads in the step 4e batch.** Rusk, Hale, Sully, Maddy, Marten, Odessa, Tilly and Kit were redrawn
-      with the cast's big-head proportions (`art-src/folk/PROMPTS.md`, last two sections). Others from the same
-      batch still have smaller heads than the first cast, worst first by eye: Bastian, Abe, Jory, then Linnet and
-      Sunny. Jessamy and Rhea (step 4f) are taller with smaller heads too. Each can be redrawn the same way: own
-      sheet plus a first-cast sheet attached, in a new chat.
+- [ ] **Small heads.** Redrawn with the cast's big-head proportions (`art-src/folk/PROMPTS.md`, last three
+      sections): Rusk, Hale, Sully, Maddy, Marten, Odessa, Tilly, Kit, Bastian, Sunny, Nell, and the farmer, farmwife
+      and girl townsfolk (with the farmer's and farmwife's recoloured twins). Still smaller-headed than the first
+      cast: Abe, Jory and Linnet from step 4e, Jessamy and Rhea from step 4f. The other step 4b townsfolk have not
+      been compared against the redraws. Each can be redrawn the same way: own sheet plus a big-head sheet attached,
+      in a new chat.
 - [ ] **Colours that drifted in the redraws.** Hale's tabard is dark grey-brown rather than black; Kit's dungarees
-      are grey-brown rather than blue. Portraits were not redrawn, so the sheets and portraits differ there.
+      are grey-brown rather than blue; the girl's hair is mid-brown rather than dark brown. Portraits were not
+      redrawn, so the sheets and portraits differ there.
 
 ## Townsfolk spacing and stuck walkers (2026-12-18)
 
