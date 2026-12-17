@@ -1803,9 +1803,11 @@ the town was moved until it passes.
 
 ## Townsfolk proportions (2026-12-18)
 
-- [ ] **Small heads in the step 4e batch.** Rusk and Hale were redrawn with the cast's big-head proportions
-      (`art-src/folk/PROMPTS.md`, last section). Others from the same batch still have smaller heads than the first
-      cast, worst first by eye: Bastian, Abe, Jory, Marten, Sully, then Linnet, Sunny, Odessa and Maddy. Jessamy and
-      Rhea (step 4f) are taller with smaller heads too. Each can be redrawn the same way: own sheet plus a first-cast
-      sheet attached, in a new chat.
+- [ ] **Small heads in the step 4e batch.** Rusk, Hale, Sully, Maddy, Marten, Odessa, Tilly and Kit were redrawn
+      with the cast's big-head proportions (`art-src/folk/PROMPTS.md`, last two sections). Others from the same
+      batch still have smaller heads than the first cast, worst first by eye: Bastian, Abe, Jory, then Linnet and
+      Sunny. Jessamy and Rhea (step 4f) are taller with smaller heads too. Each can be redrawn the same way: own
+      sheet plus a first-cast sheet attached, in a new chat.
+- [ ] **Colours that drifted in the redraws.** Hale's tabard is dark grey-brown rather than black; Kit's dungarees
+      are grey-brown rather than blue. Portraits were not redrawn, so the sheets and portraits differ there.
 

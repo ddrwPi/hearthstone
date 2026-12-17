@@ -68,3 +68,18 @@ the sheet template above, opening:
 ChatGPT tidied each grid itself (walk strides, exact #FF00FF) and saved `Rusk_Marlow.png` and `Sergeant_Hale.png`
 (1512 x 1008); they are now `rusk_grid.png` and `hale_grid.png`, processed with `--posed` at the default height.
 Portraits unchanged. Hale's tabard came out dark grey-brown rather than black.
+
+## Sully, Maddy, Marten, Odessa, Tilly and Kit redrawn (2026-12-18)
+
+Drew asked for these six next. Same method as Rusk and Hale: one new ChatGPT chat each, the person's own sheet
+(`ref/<id>.png`) plus a first-cast sheet for proportions only, and the same prompt with that person's DESC and WORK
+from the table above. Proportion sheets: Garrick for Sully, `tf_marketwoman` for Maddy, `tf_oldman` for Marten,
+`tf_farmwife` for Odessa, `tf_girl` for Tilly, `tf_boy` for Kit (all in `ref/proportions_<id>.png`). Odessa's prompt
+also said to keep her skin warm brown. For the two children the proportion line read "match those chibi child
+proportions exactly, a big head about two fifths of the whole figure's height, a small short body, short legs, big
+hands and boots".
+
+All six came back right first time (ChatGPT checked the strides and keyed the background itself) as
+`Sully_Brook.png`, `Maddy_Ashby.png`, `Marten_Crane.png` (2160 x 1440), `Odessa_Finch.png`, `Tilly_Whitlock.png`
+and `Kit_Whitlock.png` (1440 x 960); now `<id>_grid.png`, processed with `--posed` at the heights listed under
+Processing. Portraits unchanged. Kit's dungarees came out grey-brown rather than blue.
