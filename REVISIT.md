@@ -1726,8 +1726,11 @@ the town was moved until it passes.
 - [ ] **Looks changed**: Tobin's, Pell's house and Mira's house lost the gable end they showed the camera. Every
       roof whose ridge runs along the street now has dormers (one per 4.5 tiles of width, with a window that lights
       with the building's others) and a board along its front eave, so seen face on it is no longer one plain slab.
-      The dormer count and sizes are mine; `dormers: 0` on a building turns them off. At night a roof away from the
-      lamps is still dark, the moss roof nearly black.
+      The dormer count and sizes are mine; `dormers: 0` on a building turns them off.
+- [ ] **Roofs at night**: the moon is a strong blue light, and blue light on a green or red roof came out nearly
+      black. Building roofs now carry a faint sheen in their own colour after dark, stronger toward the ridge
+      (`ROOF_SHEEN` 0.5 in `buildings.js`, set with the windows in `World.setNight`). The strength is my guess.
+      Keepsakes that borrow a roof texture indoors use their own material and don't glow.
 - [ ] **Two district gates moved up their lanes**: the Market gate from row 8 to row 3 and the Gate Quarter gate
       from row 8 to row 2, each level with the back of the house beside it (Pell's, Mira's), so the house is part of
       the district's wall and its front yard opens onto the lane outside the gate. Their arrival spots moved with
