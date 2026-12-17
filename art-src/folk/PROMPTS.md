@@ -99,3 +99,30 @@ are now `bastian_grid.png`, `sunny_grid.png`, `nell_grid.png`, `tf_farmer_grid.p
 all processed with `--posed` (`tf_girl --height 78`). `tf_farmer_b` and `tf_farmwife_b` were then made again from the
 new sheets with the recolour lines in `art-src/townsfolk/PROMPTS.md`. Portraits unchanged.
 
+
+## Rusk, Tobin, Maddy, Odessa, Sunny and Nell redrawn smaller-headed (2026-12-18)
+
+The "big head about one third of the whole figure's height" line overshot: Drew found Rusk, Maddy, Odessa, Sunny
+and Nell too big-headed and wide next to the hero, and Old Tobin (an original sheet) the same. The hero's head, hair
+top to chin, is about 28% of his height (chin near y45 of 102 in the standing frame). These six were redrawn in new
+chats with the current sheet as the look reference (`ref/<id>_2.png`; Tobin `ref/tobin.png`) and the hero
+(`ref/proportions_hero.png`, for Tobin) or Mira (`ref/proportions_mira.png`, for the four women) for proportions.
+The proportion lines that worked:
+
+> He is drawn with the wrong proportions: his head is too big and too wide, and his body too wide and squat. The
+> SECOND attached picture is a different character from the same game, the reference for proportions and pixel art
+> style ONLY: match its proportions exactly. Its head, from the top of the hair to the chin, is a little over a
+> quarter of its whole height and no wider than its shoulders; its torso and arms are medium width, not chunky; its
+> legs are about a third of its height. {BUILD: e.g. "Maddy is a strong woman, so she may be a little sturdier than
+> the second character, but her head must be the same size relative to her height."} Do not copy the second
+> character's face, hair, scarf, coat, clothes or colours. Redraw {NAME} with those proportions, keeping everything
+> else about {him/her} as in the first picture: {DESC}
+
+Rusk's first try against the hero came out slim and washed out. The second used Hale (`ref/proportions_hale.png`):
+"match its head size relative to its height exactly ... and its leg length. Rusk is a big, broad barkeep, so make his
+shoulders, chest and arms a little broader and sturdier than the second character's ... Use the same dark outline,
+rich colours and detailed shading as both pictures." That one was kept.
+
+Outputs `Rusk_Marlow_18_poses.png`, `Old_Tobin.png`, `Maddy_Ashby_18.png`, `Odessa_Finch_18.png`,
+`Sunny_Whitlock_18.png`, `Nell_Wicker_18.png` are now `<id>_grid.png` (Tobin's is new, `tobin_grid.png`), processed
+with `--posed` at the default height (`tobin --height 101`). Portraits unchanged.

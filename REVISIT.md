@@ -1800,12 +1800,13 @@ the town was moved until it passes.
 
 ## Townsfolk proportions (2026-12-18)
 
-- [ ] **Small heads.** Redrawn with the cast's big-head proportions (`art-src/folk/PROMPTS.md`, last three
-      sections): Rusk, Hale, Sully, Maddy, Marten, Odessa, Tilly, Kit, Bastian, Sunny, Nell, and the farmer, farmwife
-      and girl townsfolk (with the farmer's and farmwife's recoloured twins). Still smaller-headed than the first
-      cast: Abe, Jory and Linnet from step 4e, Jessamy and Rhea from step 4f. The other step 4b townsfolk have not
-      been compared against the redraws. Each can be redrawn the same way: own sheet plus a big-head sheet attached,
-      in a new chat.
+- [ ] **Head size.** The first redraws (`art-src/folk/PROMPTS.md`, three sections from "Rusk and Hale redrawn")
+      asked for a head "about one third" of the height and overshot. Rusk, Tobin, Maddy, Odessa, Sunny and Nell were
+      then redrawn to the hero's proportions (head about 28% of height; last section there). Hale and Bastian are
+      close to the hero. Still bigger-headed and wider than the hero, not flagged by Drew: Sully, Marten, and the
+      farmer and farmwife townsfolk (and their recoloured twins). Still smaller-headed than the cast: Abe, Jory and
+      Linnet from step 4e, Jessamy and Rhea from step 4f. The other step 4b townsfolk have not been compared. Tilly,
+      Kit and the girl are children, drawn bigger-headed on purpose.
 - [ ] **Colours that drifted in the redraws.** Hale's tabard is dark grey-brown rather than black; Kit's dungarees
       are grey-brown rather than blue; the girl's hair is mid-brown rather than dark brown. Portraits were not
       redrawn, so the sheets and portraits differ there.
