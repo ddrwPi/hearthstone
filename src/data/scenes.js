@@ -31,7 +31,7 @@ export const SCENES = [
     pointer: "The Soakers are taking bets again. Sully's got the book out.",
     lines: [['sully', "Order! The book is open. Item one: the blacksmith. In the tavern. By midwinter."], ['tobin', "Never. A copper on never."], ['marten', "Spring. He'll go in the spring."],
       ['sully', "Hollis?"], ['hollis', "I don't bet on Garrick."], ['sully', "Then what do you bet on?"], ['hollis', "Rain on Gale-day."], ['sully', "Rain on Gale-day. Evens. You're a dull man, Hollis Brand."]] },
-  { id: 'sc_hale_poem', who: ['hale', 'pell', 'odessa'], where: 'fountain_side', hours: [17, 18], days: SCHOOL,
+  { id: 'sc_hale_poem', who: ['hale', 'pell', 'odessa'], where: 'fountain_side', hours: [17, 18], days: SCHOOL, when: { 'flag.fork_odessa': '!' }, // no more poems after the fork (step 4g)
     pointer: "The sergeant's been seen hanging about the fountain with a bit of paper.",
     lines: [['hale', "Crane. This. For the appropriate party."], ['pell', "Miss Finch is right there, Sergeant."], ['hale', "Then it's a very short delivery."],
       ['odessa', "Thank you, Pell. ...“Your eyes are like the evening moon, / which is a type of tune.”"], ['odessa', "The second line wants another foot. And moons aren't tunes."], ['pell', "Should I tell him?"], ['odessa', "Tell him the first line is lovely."], ['hale', "...Carry on."]] },

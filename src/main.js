@@ -61,6 +61,8 @@ if (import.meta.env.DEV) {
   import('./ui/talk_debug.js').then((m) => m.install()); // F8: why someone says what they say
   import('./systems/kindle.js').then((m) => { window.HM.Kindle = m.Kindle; }); // the same copies the game uses (an import from the console can get a second one)
   import('./systems/callings.js').then((m) => { window.HM.Callings = m.Callings; });
+  import('./systems/romance.js').then((m) => { window.HM.Romance = m.Romance; }); // step 4g
+  import('./systems/bonds.js').then((m) => { window.HM.Bonds = m.Bonds; });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   window.HM = {
     G, Game, sleep,

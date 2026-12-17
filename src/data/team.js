@@ -80,20 +80,16 @@ export const ROLL = [
   { id: 'sable', name: 'Sable', rank: 'A', kind: 'rival', when: { met: 'sable' } },
   { id: 'calloway', name: 'Ysra Calloway', rank: 'A', kind: 'rival', when: { ch: 2 } },
   { id: 'rhea', name: 'Rhea Voss', rank: 'C', kind: 'companion', when: { flag: 'rhea_met' } }, // on the roll once you have met her at the rift
-  { id: 'tamsin', name: 'Tamsin Garrow', rank: 'C', kind: 'rival', placeholder: true },
-  { id: 'bren', name: 'Bren Otley', rank: 'C', kind: 'rival', placeholder: true },
   { id: 'hale', name: 'Brannock Hale', rank: 'D', kind: 'rival' },
   { id: 'jessamy', name: 'Jessamy Thorpe', rank: 'D', kind: 'companion' },
   { id: 'percy', name: 'Percy Lyle', rank: 'D', kind: 'visitor', when: { flag: 'coach_arrived' } },
-  { id: 'corwen', name: 'Corwen Asher', rank: 'D', kind: 'rival', placeholder: true },
   { id: 'lio', name: 'Lio', rank: 'E', kind: 'rival' },
-  { id: 'nim', name: 'Nim Fairlie', rank: 'E', kind: 'rival', placeholder: true },
   { id: 'abe', name: 'Abe Whitlock', rank: 'F', kind: 'rival' },
   { id: 'hollis', name: 'Hollis Brand', rank: 'F', kind: 'rival' },
 ];
 // Rivals who run the gates themselves: some mornings one of them has cleared a gate before you (the Gate Board says
 // so). `gates` are gate ids they take on.
-export const RIVAL_RUNS = { tamsin: 0.18, bren: 0.12, corwen: 0.1, rhea: 0.15 };
+export const RIVAL_RUNS = { rhea: 0.15 }; // the four invented rivals were cut by the trim (story/roster_trim.md, approved 2026-12-17)
 
 // Meeting Rhea (story/love_interests.md, Arc I): at the Deepwood's wild rift, both after it. She would have fed it
 // and collected; you close it. Placeholders for Drew.

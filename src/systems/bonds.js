@@ -15,6 +15,7 @@ import { Team } from './team.js';
 import { TEAM, ORDERS } from '../data/team.js';
 import { EVENTS } from '../data/talk/_events.js';
 import { passes } from './talk_schema.js';
+import { Romance } from './romance.js';
 
 const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 // A save written before somebody came to town has no bond with them. Give it one, as a new save has.
@@ -35,10 +36,18 @@ export const Bonds = {
     const b = G.save.bonds[id]; if (!b) return null;
     b.events ||= {}; if (b.eventDone && !b.events[3]) b.events[3] = true;
     const h = heartsOf(id); let f = null;
+    const playable = (hearts) => EVENTS[id].find((e) => e.hearts === hearts && !e.locked && (!e.when || passes(e.when, f ||= Talk.facts(id)))) || null;
+    // On the romance road (systems/romance.js) the vow waits for your answer at her turn, but not for a scene a later
+    // chapter tells: a slot that cannot play yet is passed over to reach the vow, and plays when its chapter comes.
+    const road = Romance.on(id), vowReady = () => !road || ['more', 'kin'].includes(b.turn);
     for (const hearts of HEARTS(id)) {
       if (b.events[hearts]) continue;
       if (h < hearts) return null;
-      return EVENTS[id].find((e) => e.hearts === hearts && !e.locked && (!e.when || passes(e.when, f ||= Talk.facts(id)))) || null;
+      const ev = playable(hearts);
+      if (ev) return hearts === 10 && !vowReady() ? null : ev;
+      const waits = EVENTS[id].filter((e) => e.hearts === hearts).every((e) => e.locked || (e.when && Object.keys(e.when).some((k) => /^(story|flag|quest|town)\./.test(k)))); // on the story, not the hour
+      if (!road || !waits || hearts === 10 || b.events[10] || h < 10 || !vowReady()) return null;
+      return playable(10);
     }
     return null;
   },
@@ -82,10 +91,13 @@ export const Bonds = {
     if (Supper.waiting(id)) return Supper.greet(npc); // at your gate or your table: a word, and supper is the conversation
     const over = G.story?.talkOver?.(id); // the story has something else for them to say today (systems/story2.js)
     if (over) { this.dailyTalk(id); Talk.noteTalk(id); ui.dialogue.play(over, end); return; }
+    Romance.sync();
+    if (Romance.dueTurn(id)) { this.dailyTalk(id); Talk.noteTalk(id); ui.dialogue.play(Romance.turnScene(id), end); return; } // the turn, at 5 hearts (systems/romance.js)
     const ev = this.dueEvent(id);
     if (ev) {
       b.events[ev.hearts] = G.save.time.day; b.eventDone = true; Talk.noteTalk(id);
-      ui.dialogue.play(ev.lines, () => {
+      const ask = ev.vow ? Romance.vowQuestion(id, ev.vow) : ev.turn && Romance.on(id) && b.turn == null ? Romance.question(id) : []; // her vow, or her turn, is answered when it ends
+      ui.dialogue.play([...ev.lines, ...ask], () => {
         const r = ev.reward || {};
         if (r.item) Inv.add(r.item, 1); if (r.items) for (const [k, n] of Object.entries(r.items)) Inv.add(k, n);
         if (r.gold) { G.save.gold += r.gold; Events.emit('gold', r.gold); }
@@ -95,6 +107,8 @@ export const Bonds = {
       });
       return;
     }
+    if (Romance.dueFair(id)) { this.dailyTalk(id); Talk.noteTalk(id); ui.dialogue.play(Romance.fairScene(id), () => { Romance.fairDone(id); end(); }); return; } // the fair you asked her to keep with you
+    if (Romance.dueKeep(id)) { this.dailyTalk(id); Talk.noteTalk(id); ui.dialogue.play(Romance.keepScene(id), () => { Romance.keepDone(id); end(); }); return; } // something of hers, for your house
     this.converse(npc, id, id, { firstMeet });
   },
   // A conversation through the talk system (TALK_SYSTEM.md §10): a greeting if something stands out, one main
@@ -106,7 +120,9 @@ export const Bonds = {
     const greet = Talk.pick(id, 'greet', f);
     if (greet) lines.push(...Talk.render(greet, speaker));
     const out = bond && Outings.noteTalk(id); // found out on a visit (systems/outings.js)
-    if (out) lines.push([speaker, out]);
+    const home = bond && Romance.homeLine(id); // your Hearthbond, at home: breakfast or the evening (systems/romance.js)
+    if (home) lines.push([speaker, home]);
+    else if (out) lines.push([speaker, out]);
     else if (!greet || !f['npc.saidToday']) {
       const said = Talk.render(Talk.pick(id, 'main', f), speaker);
       if (firstMeet && !greet && said.length === 1) said[0] = [speaker, `I'm ${NPCS[id].name}. ${said[0][1]}`];
@@ -136,6 +152,7 @@ export const Bonds = {
       { label: 'Never mind', fx: () => add(again()) }] }) });
     if (gift && Outings.companion() === id) choices.push({ label: "That's all for today", fx: () => add([speaker, Outings.dismiss()]) });
     else if (gift && Outings.canAsk(id)) choices.push({ label: TEAM[id] && Team.joined(id) ? 'Come out with me?' : 'Walk out with me?', fx: () => add([speaker, Outings.ask(id)], again()) });
+    if (gift) choices.push(...Romance.menu(id, speaker, add, again)); // about us; a vow put off; a fair to keep together
     if (gift && Supper.canAsk(id)) choices.push({ label: 'Come to supper tonight?', fx: () => add([speaker, Supper.ask(id).line], again()) });
     if (gift) choices.push({ label: 'Give a gift', fx: () => setTimeout(() => this.giftMenu(npc), 50) });
     choices.push({ label: 'Goodbye' });
@@ -170,5 +187,7 @@ export const Bonds = {
     if (pref === 'love') G.world.particles.burst('heal', npc.pos.x, npc.pos.y + 0.8, npc.pos.z, 20, 0xff80a0);
   },
 };
+
+Romance.bonds = Bonds; // points for walking out, fairs and keepsakes (systems/romance.js)
 
 export { SCENES };

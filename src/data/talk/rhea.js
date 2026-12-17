@@ -1,7 +1,7 @@
 // Rhea Voss, 27, C-rank rift-hunter from Gullhaven in the Southreach; lance. Works alone, counts her pay twice, sends it
 // south in Jory's cart. Keeps an account book: sums one side, facts the other, because she has started to forget
 // (that word for it is kept back until its chapter). Met at the Deepwood's wild rift; on the team once you close it
-// together (data/team.js). Heart events wait for 4g. Every line is a placeholder for Drew.
+// together (data/team.js). Heart events and the romance road are in talk/hearts/rhea.js (4g). Every line is a placeholder for Drew.
 export default {
   id: 'rhea',
   gossipDelay: 2,
@@ -18,11 +18,39 @@ export default {
       more: ["Mother: Anwen. Boat: the Good Margaret. I don't like eels. That sort of fact.",
         "Why write down that you don't like eels? ...Ask me another time. Or don't. Better not."],
       bark: "Sums one side. Facts the other." },
+    { id: 'rhea_birthday', opens: { yearly: 'Winter 8' }, closes: { days: 1 },
+      say: "Winter 8. My birthday. It's on the front page of the book, so it must be true.",
+      more: ["At home they boil a crab and hang the shell on your door. Bad luck to anyone who knocks. Nobody knocks on a birthday in Gullhaven.",
+        "A year older. I checked. Don't make a thing of it. ...You can make a small thing of it."],
+      missed: "It was my birthday while you were off. I told nobody. Agathe hung a crab shell on my door anyway. I must have told her once. She keeps everything.",
+      bark: "It's in the book." },
+    // ---- Chapter 2: the coach, and the thing over the grounds
+    { id: 'rhea_ch2_coach', opens: { flag: 'coach_arrived', days: 0 }, closes: { days: 4 }, when: { 'story.chapter': '>=2' },
+      say: "Coach came in from the capital. Three passengers, nine bags, a crate of Bureau paper. Nothing from the south.",
+      more: ["I wasn't expecting anything. I counted the bags anyway. Counting isn't expecting.",
+        "The boy with the gloves asked me the way to the inn. I pointed. He thanked me twice. I've written him down as harmless."],
+      missed: "You missed the coach. Three from the capital and nothing from the south. I counted. I always count.",
+      bark: "Nothing from the south." },
+    { id: 'rhea_ch2_fed', gate: { 'story.chapter': '>=2', 'flag.leisure_shut': true },
+      say: "They mean to feed the thing over the grounds. I used to feed rifts. Leave them open, take the bounty on what comes out. It's how I've lived.",
+      more: ["Ten years paid by the head, and nobody ever told me what a rift eats. I never asked. I'm asking now.",
+        "You'd close it. I know. Don't say it. ...Say it. I want to hear how it sounds from somebody who means it."],
+      bark: "What does a rift eat?" },
   ],
 
   react: [
     { id: 'rhea_react_kill', when: { 'npc.knows.kill': ['saw', 'heard'] }, cooldown: 7,
       say: "Heard you put down the thing in the Crimson Rift. Did you count it? You didn't count it. Somebody has to count it." },
+    { id: 'rhea_react_gate', when: { 'npc.knows.gate': ['saw', 'heard'] }, cooldown: 7,
+      say: "Heard you cleared a gate. Without me. What did the bounty come to? ...You don't know. Of course you don't know." },
+    { id: 'rhea_react_faint', when: { 'npc.knows.faint': ['saw', 'heard'] }, cooldown: 7,
+      say: "Carried home. You took too much. I know the look. I wear it most weeks." },
+    { id: 'rhea_react_supper_came', when: { 'npc.knows.supper': 'saw' }, cooldown: 6,
+      say: "Supper was good. It's on the facts side, under “good”. That's a short list. It's longer now." },
+    { id: 'rhea_react_bram', when: { 'npc.knows.bram': ['saw', 'heard'] }, once: true,
+      say: "The Warden was the old grocer's chess partner. I'd have taken the bounty on him and never known. I'm glad it was you went in. Not me." },
+    { id: 'rhea_react_vow', when: { 'npc.knows.vow': ['saw', 'heard'], 'npc.vow': '!' }, once: true,
+      say: "Heard you swore a Hearthbond. Good. Wrote it down. Good side of the page." },
     { id: 'rhea_react_rank', when: { 'npc.knows.rank': ['saw', 'heard'] }, cooldown: 7,
       say: "Your letter moved. Mine never will. Don't look so pleased. ...Look a bit pleased." },
   ],
@@ -36,6 +64,12 @@ export default {
       say: "Evenings I do the sums. Then the facts. Then the sums again." },
     { id: 'rhea_rain', when: { 'time.weather': 'rain' },
       say: "Rain's good for tracking. Everything leaves a print. Even things that shouldn't." },
+    { id: 'rhea_back', when: { 'time.hour': '>=15', 'npc.hearts': '>=1' },
+      say: "Back by four. Lance cleaned, bounty counted, book after supper. Every day. It isn't a rut. It's a keel." },
+    { id: 'rhea_ch2_table', when: { 'story.chapter': '>=2', 'flag.leisure_shut': true, 'flag.ch3_done': '!' }, cooldown: 4,
+      say: "They've roped off the tavern. My end table's behind the rope. I do the sums on the inn step now. The step hasn't got a candle. The sums are worse." },
+    { id: 'rhea_ch2_cold', when: { 'story.chapter': '>=2', 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
+      say: "Cold in the plaza. I'm from the coast. I know every cold that's weather, and that isn't one." },
   ],
 
   greet: [
@@ -45,6 +79,8 @@ export default {
     { id: 'rhea_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Counting. Wait. ...Lost it. Start again. What?" },
     { id: 'rhea_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Bad page today. Found something in my own hand I don't remember writing. It's fine. It's a book." },
     { id: 'rhea_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "Good bounty this morning. Half for the south, half for me, and half of mine for you if you'd been there. You weren't." },
+    { id: 'rhea_greet_away', when: { 'npc.awayDays': '>=5' }, say: "Five days. Not that I counted. I counted." },
+    { id: 'rhea_greet_courting', when: { 'npc.courting': true }, weight: 0.8, cooldown: 2, say: "You. Good. ...I mean fine. I mean good. Sit." },
   ],
 
   smalltalk: [
@@ -55,18 +91,34 @@ export default {
     { id: 'rhea_chat_sable', say: "Sable's what I'd be if I stopped sending money south. I watch her the way you watch weather." },
     { id: 'rhea_chat_heart', when: { 'npc.hearts': '>=3' }, say: "You kept up, at the rift. I wrote that down. It's on the facts side." },
     { id: 'rhea_low_1', mood: 'low', say: "Some mornings I check the book before I check the weather. That's not normal. I know it's not normal." },
+    { id: 'rhea_heart0_1', when: { 'npc.hearts': [0, 1] }, say: "Don't follow me into the Deepwood. If you're going anyway, walk where I walk." },
+    { id: 'rhea_heart4_1', when: { 'npc.hearts': [4, 5, 6] }, say: "I've started leaving the odd copper for you. I've never left the odd copper for anybody. Don't spend it all at once." },
+    { id: 'rhea_heart8_1', when: { 'npc.hearts': '>=8' }, say: "Some mornings I think of you before I open the book. That's a better order. I'm keeping it." },
+    // Courting (you said something more at her turn), and after the vow (step 4g)
+    { id: 'rhea_courting_1', when: { 'npc.courting': true }, say: "We're walking out. Agathe's started bringing two cups. I've stopped telling her not to." },
+    { id: 'rhea_courting_2', when: { 'npc.courting': true }, say: "I've been hunting closer to town. Shorter days. Less pay. I've done the sum. It's worth it. Don't ask what's on the other side of it." },
+    { id: 'rhea_partner_1', when: { 'npc.vow': 'love' }, say: "Jory asked if I'm still sending the purse south now I've a house. Of course I am. The house is extra. The house is the good part." },
+    { id: 'rhea_partner_2', when: { 'npc.vow': 'love' }, say: "Half each. Everything. Bread, bounty, blankets. I've stopped counting the blankets. That's how you know." },
+    { id: 'rhea_kin_1', when: { 'npc.vow': 'kin' }, say: "You're on the front page now, with the family. I read it every morning. You're the line I never have to check." },
+    { id: 'rhea_home_1', when: { 'npc.livesWithYou': true }, say: "Agathe sent my things round from the inn. Folded. She's never folded them before. She cried a bit. She says it was onions." },
+    { id: 'rhea_home_2', when: { 'npc.livesWithYou': true }, say: "I've a nail by the door for the lance. Our door. Ten years at the inn and I never put a nail in anything." },
   ],
 
   about: {
     jory: [{ id: 'rhea_about_jory', say: "Jory carries the purse south. Never looked inside. Never asked. I'd trust him with my life. I trust him with more than that." }],
     sable: [{ id: 'rhea_about_sable', say: "A-rank. Colder than me. Further along whatever road I'm on. I don't want to talk about her." }],
     garrick: [{ id: 'rhea_about_garrick', say: "The smith mends my lance and doesn't charge for the look on his face. He knows something about me. I don't ask what." }],
+    agathe: [{ id: 'rhea_about_agathe', say: "Agathe won't take money for the tea, and now not for the room either. I pay anyway. She keeps it in a jar marked “Rhea, going home”. I'm not meant to know." }],
+    jessamy: [{ id: 'rhea_about_jessamy', say: "The warden at the arch signs me back in every afternoon, because I never do. “Sixteen hundred, Voss, returned.” Very neat letters. I like being returned." }],
+    tobin: [{ id: 'rhea_about_tobin', say: "The old grocer gave me a turnip. I said I don't eat turnips. He gave me another, free. I've got eleven. I still don't eat turnips." }],
+    lisle: [{ id: 'rhea_about_lisle', when: { 'story.chapter': '>=2', 'flag.reassayed': true }, say: "The High Assessor asked for my bounty ledgers. Said they were the only honest accounts in the district. Then she looked at the other side of the page. I shut the book." }],
   },
-  topicNames: { jory: 'Jory Tallow' },
+  topicNames: { jory: 'Jory Tallow', agathe: 'Mother Agathe' },
 
   barks: [
     { id: 'rhea_bark_count', say: "Count it." },
     { id: 'rhea_bark_hm', say: "Hm. Written down." },
     { id: 'rhea_bark_south', say: "South's that way." },
+    { id: 'rhea_bark_half', say: "Half each." },
   ],
 };

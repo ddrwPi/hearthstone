@@ -1,6 +1,8 @@
-# Roster trim (proposal, 2026-12-17)
+# Roster trim (2026-12-17)
 
-Not approved yet. Nothing here is built or applied to `love_interests.md` until Drew says so.
+**Approved by Drew on 2026-12-17** ("approve the trim and start step 4g"). Applied the same day to
+`love_interests.md`, `WORLD_PLAN.md`, `WORLD_HANDOFF.md`, `CHAPTER2_PLAN.md` and `src/data/team.js`.
+Kerensa's twin is now Ewan (Tobin's son is Davey). Elowen's tutor is the College's old librarian, not Isolde.
 
 **Why.** 34 named people are in the game, but only 8 have real depth. Several romanceable women and both
 companions are as thin as the bathhouse keeper. Six of the women added on 2026-12-15 have no part in the
@@ -37,5 +39,5 @@ heart events 3 and 5.
   hearts yet; making them bondable is part of 4g. The other 12 come one or two at a time with their chapters
   and maps.
 - Step 4g covers only the women in the game when it is built, not all 24 at once.
-- Cleanup if approved: fold Delphine into Cressida in `love_interests.md`, `WORLD_PLAN.md`,
+- Cleanup (done): fold Delphine into Cressida in `love_interests.md`, `WORLD_PLAN.md`,
   `WORLD_HANDOFF.md` and `CHAPTER2_PLAN.md`. Remove the rivals from `src/data/team.js`.

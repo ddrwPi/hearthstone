@@ -218,6 +218,40 @@ export const NPCS = {
       Hearth: [{ when: OPEN('leisure'), at: [[10, 'fountain_side'], [13, 'plaza_s'], [18, 'tavern:stage']] }, { at: [[10, 'fountain_side'], [13, 'plaza_s'], [18, 'fountain_side']] }], // busking in the plaza for children
     },
   },
+  // ---- Step 4g (WORLD_PLAN.md §7): four townsfolk who were villagers, now with hearts, to 10 and the vow
+  // (story/love_interests.md). Gift tastes are mine (the canon gives none): placeholders for Drew. Homes are in
+  // systems/whereabouts.js, as everyone's.
+  nell: { // 40, the baker; a widow (Tom). Bakes before dawn; Hearth-day pies from the window. The fork: Rusk (love_interests.md)
+    name: 'Nell Wicker', title: 'Baker', color: '#d89a5a',
+    portrait: 'portraits/nell.png', look: { sheet: 'nell' },
+    loves: ['flour', 'honey', 'berry_jam'], likes: ['egg', 'berry', 'cider'], dislikes: ['slime_gel', 'chaos_shard'],
+    hours: [6, 21], rainIndoors: true,
+    schedule: [[6, 'plaza_n'], [14, 'plaza_s'], [17, 'plaza_n']], // the bakery behind its gate: loaves from a basket at the Bureau steps
+    week: { ...EVERY([{ when: OPEN('market'), at: [[6, 'bakery_front'], [14, 'plaza_s'], [16, 'bakery_front']] }]),
+      Hearth: [{ when: OPEN('market'), at: [[6, 'bakery_front']] }, { at: [[6, 'plaza_n']] }] }, // pies from the window all day
+  },
+  maddy: { // 42, cook at the inn; Wren and Corrie's mother, widowed (Joss) in the refugee winter
+    name: 'Maddy Ashby', title: 'Cook at the Inn', color: '#b0604a',
+    portrait: 'portraits/maddy.png', look: { sheet: 'maddy' },
+    loves: ['trout', 'honey', 'herb_tea'], likes: ['egg', 'turnip', 'flour'], dislikes: ['slime_gel', 'koi'],
+    hours: [6, 20], rainIndoors: true,
+    schedule: [[6, 'store_front'], [8, 'plaza_e'], [11, 'fountain_side'], [14, 'store_front']],
+    week: EVERY([{ when: OPEN('residential'), at: [[6, 'inn_front'], [9, 'store_front'], [10, 'inn_front']] }]), // the inn kitchen, out on the step
+  },
+  odessa: { // 27, the schoolteacher; the old stories when the inspector isn't looking. The fork: Hale's poems
+    name: 'Odessa Finch', title: 'Schoolteacher', color: '#6a7ab8',
+    portrait: 'portraits/odessa.png', look: { sheet: 'odessa' },
+    loves: ['old_coin', 'honey_cake', 'moonpetal'], likes: ['herb_tea', 'berry_jam', 'pottery_shard'], dislikes: ['hound_fang', 'slime_gel'],
+    hours: [7, 21], rainIndoors: true,
+    schedule: [[7, 'plaza_s'], [10, 'plaza_e'], [13, 'tf_bench_s'], [17, 'fountain_side']],
+    week: { Moon: [{ when: OPEN('gardens'), at: [...LESSONS, [19, 'library:club']] }, { at: LESSONS }], Ember: LESSONS, Root: LESSONS, Gale: LESSONS }, // lessons by the old stage
+  },
+  calloway: { // 44, A-rank, Commander of the Academy (Ch 2). Brisa's letters on Ember-day
+    name: 'Ysra Calloway', title: 'Commander', color: '#a02a2a',
+    portrait: 'portraits/calloway.png', look: { sheet: 'calloway', skin: '#c89070', hair: '#3a2a24', hairStyle: 'ponytail', eyes: '#6a4a2a', eyeStyle: 'sharp', build: 'broad', cut: 'armor', outfit: '#7a8090', accent: '#c03a30', inner: '#3a3040', pants: '#2e2a34', boots: '#2a2024', gloves: '#3a3040', acc: 'cape', accColor: '#a02a2a' },
+    loves: ['iron_ore', 'hound_fang', 'trout'], likes: ['bread', 'ale', 'stone'], dislikes: ['honey_cake', 'moonpetal'],
+    at: 'academy_yard', schedule: [[6, 'inn_front'], [7, 'academy_yard'], [13, 'ring_watch'], [18, 'inn_front']], week: { Ember: [[6, 'inn_front'], [7, 'academy_yard'], [18, 'inn_front']] }, fest: { quiet_day: [[6, 'inn_front'], [10, 'plaza_e'], [16, 'inn_front']] }, hideUntilFlag: 'coach_arrived', allWeather: true,
+  },
   // ---- The team (WORLD_PLAN.md §7, step 4f; story/love_interests.md). Both fight beside you (data/team.js).
   jessamy: { // 26, D-rank, halberd. The left-hand post of the Gate Quarter arch from six to two; after her shift, the town;
     // every night her father's round out to the last lamp on the wood road. Ember-day drill in the Academy yard.
@@ -272,17 +306,11 @@ export const VILLAGERS = [
   // they have come; `allWeather` keeps them out in the rain, where townsfolk go indoors.
   { id: 'lisle', name: 'Corvina Lisle', portrait: 'portraits/lisle.png', look: { sheet: 'lisle', skin: '#f0d8c8', hair: '#8a8a94', hairStyle: 'bob', eyes: '#4a4a5a', eyeStyle: 'sharp', cut: 'coat', outfit: '#2a2a34', accent: '#c0c4d0', inner: '#ecece8', pants: '#24242c', boots: '#1a1a20', gloves: '#e8e8e8' },
     at: 'lisle_desk', schedule: [[6, 'inn_front'], [8, 'lisle_desk'], [12, 'fountain_side'], [13, 'lisle_desk'], [18, 'inn_front']], fest: { quiet_day: [[6, 'inn_front'], [12, 'fountain_side'], [14, 'inn_front']] }, hideUntilFlag: 'coach_arrived', allWeather: true },
-  { id: 'calloway', name: 'Ysra Calloway', portrait: 'portraits/calloway.png', look: { sheet: 'calloway', skin: '#c89070', hair: '#3a2a24', hairStyle: 'ponytail', eyes: '#6a4a2a', eyeStyle: 'sharp', build: 'broad', cut: 'armor', outfit: '#7a8090', accent: '#c03a30', inner: '#3a3040', pants: '#2e2a34', boots: '#2a2024', gloves: '#3a3040', acc: 'cape', accColor: '#a02a2a' },
-    at: 'academy_yard', schedule: [[6, 'inn_front'], [7, 'academy_yard'], [13, 'ring_watch'], [18, 'inn_front']], week: { Ember: [[6, 'inn_front'], [7, 'academy_yard'], [18, 'inn_front']] }, fest: { quiet_day: [[6, 'inn_front'], [10, 'plaza_e'], [16, 'inn_front']] }, hideUntilFlag: 'coach_arrived', allWeather: true },
   { id: 'gaunt', name: 'Marcellus Gaunt', portrait: 'portraits/gaunt.png', look: { sheet: 'gaunt', skin: '#f0c8a8', hair: '#b8b0a0', hairStyle: 'short', eyes: '#5a3a20', eyeStyle: 'old', build: 'broad', cut: 'coat', outfit: '#6a1e2e', accent: '#e0b040', inner: '#f0e0c0', pants: '#3a2228', boots: '#2a1a14', acc: 'beard', accColor: '#b8b0a0', extra: 'hat' },
     at: 'auction_door', schedule: [[6, 'inn_front'], [9, 'auction_door'], [12, 'plaza_e'], [14, 'auction_door'], [18, 'inn_front']], fest: { quiet_day: [[6, 'inn_front'], [11, 'plaza_e'], [16, 'inn_front']] }, hideUntilFlag: 'gaunt_arrived', allWeather: true },
   // ---- Step 4e (WORLD_PLAN.md §10): the townsfolk in the canon from the start (story/townsfolk.md, "Townsfolk", and the
   // Whitlocks). Friendship without hearts: talk files, no gifts. `home` is where they sleep (systems/whereabouts.js):
   // a building, a district gate, or the road out. Looks, homes, hours and weeks are placeholders for Drew.
-  { id: 'nell', name: 'Nell Wicker', portrait: 'portraits/nell.png', look: { sheet: 'nell' }, home: { b: 'bakery', district: 'market', bed: 21.5 }, hours: [6, 21], // bakes before dawn
-    schedule: [[6, 'plaza_n'], [14, 'plaza_s'], [17, 'plaza_n']], // the bakery behind its gate: loaves from a basket at the Bureau steps
-    week: { ...EVERY([{ when: OPEN('market'), at: [[6, 'bakery_front'], [14, 'plaza_s'], [16, 'bakery_front']] }]),
-      Hearth: [{ when: OPEN('market'), at: [[6, 'bakery_front']] }, { at: [[6, 'plaza_n']] }] } }, // pies from the window all day
   { id: 'rusk', name: 'Rusk Marlow', portrait: 'portraits/rusk.png', look: { sheet: 'rusk' }, home: { b: 'tavern', district: 'leisure', bed: 25 }, hours: [11, 24],
     schedule: [[11, 'plaza_e'], [13, 'store_front'], [15, 'fountain_side'], [19, 'tf_bench_w']], // the tavern shut: nowhere to be
     week: { ...EVERY([{ when: OPEN('leisure'), at: [[11, 'plaza_e'], [13, 'store_front'], [15, 'tavern:tap'], [19, 'tavern:floor'], [21, 'tavern:tap']] }]),
@@ -293,9 +321,6 @@ export const VILLAGERS = [
     week: { ...EVERY([{ when: OPEN('residential'), at: [[7, 'inn_front'], [10, 'store_front'], [11, 'inn_front']] }]), // the inn, and Tobin's for the day's needs; Hearth-day tea with Lio at four
       Sun: [{ when: { ...OPEN('residential'), ...OPEN('market') }, at: [[7, 'inn_front'], [9, 'bakery_front'], [10, 'plaza_e'], [11, 'inn_front']] },
         { when: OPEN('residential'), at: [[7, 'inn_front'], [10, 'store_front'], [11, 'inn_front']] }] } },
-  { id: 'maddy', name: 'Maddy Ashby', portrait: 'portraits/maddy.png', look: { sheet: 'maddy' }, home: { b: 'inn', district: 'residential', bed: 21 }, hours: [6, 20],
-    schedule: [[6, 'store_front'], [8, 'plaza_e'], [11, 'fountain_side'], [14, 'store_front']],
-    week: EVERY([{ when: OPEN('residential'), at: [[6, 'inn_front'], [9, 'store_front'], [10, 'inn_front']] }]) }, // the inn kitchen, out on the step
   { id: 'bastian', name: 'Bastian Moss', portrait: 'portraits/bastian.png', look: { sheet: 'bastian' }, home: { b: 'hospital', district: 'gatequarter', bed: 24 }, hours: [7, 22],
     schedule: [[7, 'apoth_front'], [9, 'plaza_n'], [12, 'apoth_front'], [13, 'plaza_n'], [19, 'fountain_side']],
     week: { ...EVERY([{ when: OPEN('gatequarter'), at: [[7, 'hospital_front'], [12, 'apoth_front'], [13, 'hospital_front'], [19, 'fountain_side']] }]), // a word with Lio at noon
@@ -315,9 +340,6 @@ export const VILLAGERS = [
     schedule: [[6, 'gate_w'], [9, 'plaza_n'], [11, 'plaza_e'], [13, 'gate_w'], [17, 'fountain_side'], [18, 'gate_w']],
     week: { Sun: [{ when: OPEN('market'), at: [[6, 'gate_w'], [9, 'jory_cart'], [12, 'plaza_e'], [13, 'gate_w'], [17, 'fountain_side'], [18, 'gate_w']] }, // watching Jory's cart
         { at: [[6, 'gate_w'], [9, 'plaza_e'], [13, 'gate_w'], [17, 'fountain_side'], [18, 'gate_w']] }] }, allWeather: true }, // a warden stands in the rain
-  { id: 'odessa', name: 'Odessa Finch', portrait: 'portraits/odessa.png', look: { sheet: 'odessa' }, home: { b: 'inn', district: 'residential' }, hours: [7, 21],
-    schedule: [[7, 'plaza_s'], [10, 'plaza_e'], [13, 'tf_bench_s'], [17, 'fountain_side']],
-    week: { Moon: [{ when: OPEN('gardens'), at: [...LESSONS, [19, 'library:club']] }, { at: LESSONS }], Ember: LESSONS, Root: LESSONS, Gale: LESSONS } }, // lessons by the old stage
   // The Whitlocks walk in from their farm (the East Road is step 5: until then they come and go by the west road).
   { id: 'abe', name: 'Abe Whitlock', portrait: 'portraits/abe.png', look: { sheet: 'abe' }, home: { edge: 'gate_w' }, hours: [8, 17], days: ['Sun', 'Moon', 'Root'],
     schedule: [[8, 'gate_w'], [9, 'store_front'], [11, 'apoth_front'], [13, 'tf_bench_w'], [16, 'gate_w']], // seed on credit; the cow

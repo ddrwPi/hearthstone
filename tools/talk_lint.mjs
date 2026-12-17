@@ -11,6 +11,9 @@ import { NPCS, VILLAGERS, villagerId } from '../src/data/npcs.js';
 import { QUESTS } from '../src/data/story.js';
 import { NEWS_TYPES } from '../src/systems/memory.js';
 import { SUPPER } from '../src/data/talk/_supper.js';
+import { HEART_FILES, NEVER } from '../src/data/talk/hearts/index.js';
+import { COMPANY_LINES } from '../src/data/outings.js';
+import { getMap } from '../src/world/maps.js';
 import { KEEPSAKES, SPOTS, CASE_EMPTY, KEEP_TOAST } from '../src/data/keepsakes.js';
 import { STYLES, DEFAULT_STYLE, styleOf } from '../src/data/rooms.js';
 import { ITEMS } from '../src/data/items.js';
@@ -306,7 +309,9 @@ const events = { n: 0, lines: 0, locked: 0 };
     let last = 0;
     for (const e of list) {
       const where = `${W} ${e.id}`; events.n++;
-      for (const k of Object.keys(e)) if (!['id', 'hearts', 'when', 'lines', 'reward', 'locked'].includes(k)) err(where, `unknown field ${k}`);
+      for (const k of Object.keys(e)) if (!['id', 'hearts', 'when', 'lines', 'reward', 'locked', 'turn', 'vow'].includes(k)) err(where, `unknown field ${k}`);
+      if (e.turn != null && (e.turn !== true || e.hearts !== 5)) err(where, '`turn: true` is only for a 5-heart event that is her turn');
+      if (e.vow != null && (!['love', 'kin'].includes(e.vow) || e.hearts !== 10)) err(where, "`vow` is 'love' or 'kin', on a 10-heart event");
       if (!e.id || seenIds.has(e.id)) err(where, 'needs a unique id'); seenIds.add(e.id);
       if (!String(e.id).startsWith(`${id}_heart${e.hearts}`)) err(where, `ids are ${id}_heart${e.hearts}[...]`);
       if (!SLOTS.includes(e.hearts)) err(where, 'hearts is 3, 5, 7 or 10');
@@ -384,6 +389,67 @@ if (!SUPPER.pairAny?.length) err('_supper.js pairAny', 'at least one stand-in ex
   try { out.push(n.set('Turnip Stew', 1), n.set('Turnip Stew', 3), ...n.alone, ...n.close(0), ...n.close(1), ...n.close(3), n.left); } catch (e) { err('_supper.js narr', `set(dish, n), close(guests), alone and left are needed (${e.message})`); }
   if (out.length) supperTexts('_supper.js narr', out); }
 
+// ---- The romance road (src/data/talk/hearts/, played by src/systems/romance.js) ----
+const romance = { people: 0, lines: 0 };
+{
+  const people = new Set([...Object.keys(NPCS), ...VILLAGERS.map(villagerId), 'player', 'narrator', 'system']);
+  const SHAPE = ['turn', 'more', 'kin', 'later', 'change', 'places', 'supper', 'festival', 'keepsake', 'vowed', 'kinVowed', 'wait', 'home'];
+  const FILE = ['id', 'events', 'supper', 'company', 'romance', 'spoken'];
+  const maps = {}; const wps = (m) => (maps[m] ||= new Set(Object.keys(getMap(m).waypoints || {})));
+  const COMPANY_KEYS = ['yes', 'no', 'done', 'home', 'town', 'forest', 'deepwood', 'camp', 'ruin', 'ford', 'hollow', 'hollowBram', 'knoll', 'fight', 'resting', 'tired'];
+  for (const h of HEART_FILES) {
+    const id = h.id, W = `hearts/${id}.js`, r = h.romance || {}, gate = NPCS[id]?.hideUntilFlag ? { [`flag.${NPCS[id].hideUntilFlag}`]: true } : null;
+    if (!NPCS[id]) { err(W, `${id} isn't a bondable person in npcs.js`); continue; }
+    if (NEVER.has(id)) err(W, `${id} is never a love interest`);
+    for (const k of Object.keys(h)) if (!FILE.includes(k)) err(W, `unknown field ${k}`);
+    for (const k of Object.keys(r)) if (!SHAPE.includes(k)) err(`${W} romance`, `unknown field ${k}`);
+    romance.people++;
+    // A scene: a list of [speaker, text]; `fest` allows {fest}.
+    const scene = (where, sc, lo, hi, fest = false) => {
+      if (!Array.isArray(sc) || sc.some((L) => !Array.isArray(L) || L.length !== 2 || typeof L[1] !== 'string')) return err(where, 'a scene is a list of [speaker, text]');
+      if (sc.length < lo || sc.length > hi) warn(where, `${lo} to ${hi} lines, has ${sc.length}`);
+      for (const [w] of sc) if (!people.has(w)) err(where, `${w} isn't someone who can speak`);
+      romance.lines += sc.length; text(where, sc.map((L) => L[1]), fest);
+    };
+    const text = (where, list, fest = false) => {
+      for (const t of list) {
+        if (typeof t !== 'string' || !t.trim()) { err(where, 'empty text'); continue; }
+        for (const m of t.matchAll(/\{([^}]*)\}/g)) if (m[1] !== 'name' && !(fest && m[1] === 'fest')) err(where, `unknown placeholder {${m[1]}}`);
+      }
+      checkSpoilers(where, { more: list }, gate);
+    };
+    const line = (where, t, fest) => (typeof t === 'string' ? (romance.lines++, text(where, [t], fest)) : err(where, 'one line of text'));
+    const hasTurnEvent = (EVENTS[id] || []).some((e) => e.hearts === 5 && e.turn);
+    if (!hasTurnEvent && !r.turn) err(`${W} romance`, 'needs `turn` (or a 5-heart event with turn: true)');
+    if (r.turn) scene(`${W} romance.turn`, r.turn, 3, 8);
+    for (const k of ['more', 'kin']) if (!r[k]) err(`${W} romance`, `needs \`${k}\``); else scene(`${W} romance.${k}`, r[k], 1, 5);
+    if (r.later) scene(`${W} romance.later`, r.later, 1, 3);
+    if (r.change) for (const k of ['more', 'kin']) line(`${W} romance.change.${k}`, r.change[k]);
+    for (const [i, p] of (r.places || []).entries()) {
+      const where = `${W} romance.places[${i}]`;
+      if (!['town', 'forest', 'deepwood'].includes(p.map)) err(where, 'map is town, forest or deepwood (where a friend walks with you)');
+      else if (p.near && !wps(p.map).has(p.near)) err(where, `${p.near} isn't a waypoint on ${p.map}`);
+      scene(where, p.lines, 2, 6);
+    }
+    if (r.supper) { if (!Array.isArray(r.supper) || r.supper.length !== 2) err(`${W} romance.supper`, 'two scenes'); else r.supper.forEach((sc, i) => scene(`${W} romance.supper[${i}]`, sc, 4, 9)); }
+    if (r.festival) { line(`${W} romance.festival.yes`, r.festival.yes, true); line(`${W} romance.festival.no`, r.festival.no, true); scene(`${W} romance.festival.day`, r.festival.day, 2, 6, true); }
+    if (r.keepsake) {
+      const k = r.keepsake, where = `${W} romance.keepsake`;
+      if (!k.name) err(where, 'needs a name'); if (!SPOTS[k.spot]) err(where, `spot is one of ${Object.keys(SPOTS).join(', ')}`);
+      scene(where, k.lines, 2, 6); if (!Array.isArray(k.look) || !k.look.length) err(where, '`look` is a list of lines'); else text(where, k.look);
+    }
+    if (r.vowed) scene(`${W} romance.vowed`, r.vowed, 1, 5); if (r.kinVowed) scene(`${W} romance.kinVowed`, r.kinVowed, 1, 4);
+    if (r.wait) line(`${W} romance.wait`, r.wait);
+    if (r.home) for (const k of ['breakfast', 'evening']) { const L = r.home[k]; if (!Array.isArray(L) || !L.length) err(`${W} romance.home`, `${k}: a list of lines`); else { romance.lines += L.length; text(`${W} romance.home.${k}`, L); } }
+    if (h.spoken) scene(`${W} spoken`, h.spoken, 1, 5);
+    const ten = (EVENTS[id] || []).filter((e) => e.hearts === 10 && !e.locked);
+    if (ten.length && (!ten.some((e) => e.vow === 'love') || !ten.some((e) => e.vow === 'kin'))) err(W, "the 10-heart slot needs a 'love' and a 'kin' variant");
+    if (ten.length && (!r.vowed || !r.kinVowed || !r.wait)) err(`${W} romance`, 'a written vow needs `vowed`, `kinVowed` and `wait`');
+    if (h.company) for (const [k, v] of Object.entries(h.company)) { if (!COMPANY_KEYS.includes(k)) err(`${W} company`, `unknown field ${k}`); for (const t of [v].flat()) line(`${W} company.${k}`, t); }
+    if (!COMPANY_LINES[id]) warn(W, 'no walking-out lines (company), so she cannot be asked out');
+  }
+}
+
 // ---- Keepsakes (src/data/keepsakes.js, given by src/systems/keeps.js) ----
 // Their look-at lines and the gifts at a first supper can all play in Chapter 1, like supper itself.
 const KEEP_FIELDS = ['name', 'spot', 'caseFrom', 'tier', 'from', 'earned', 'gift', 'lines', 'art', 'box'];
@@ -450,6 +516,7 @@ console.log(`\n${Object.keys(TALK).length} people, ${ids.size} ids, ${TOWN.lengt
 console.log(`Supper: ${supper.lines} lines; ${supper.people.length} people with their own lines (${supper.people.join(', ')}); ${supper.pairs} pairs.`);
 console.log(`Keepsakes: ${keeps.n}, with ${keeps.lines} lines.`);
 console.log(`Heart events: ${events.n} slots, ${events.locked} locked; ${events.lines} lines.`);
+console.log(`Romance: ${romance.people} women on the road, ${romance.lines} lines.`);
 console.log(`Room styles: ${Object.keys(STYLES).length} (${Object.values(STYLES).map((x) => x.name).join('; ')}).`);
 const noBeats = coverage.filter((r) => !r.beats).map((r) => r.who);
 if (noBeats.length) console.log(`No story beats yet: ${noBeats.join(', ')}.`);

@@ -43,6 +43,12 @@ export const FACTS = {
   'npc.talks': { type: 'num', note: 'conversations you\'ve had with them before this one' },
   'npc.saidToday': { type: 'bool', note: 'you already talked to them today (before this conversation)' },
   'npc.giftToday': { type: 'bool' },
+  // Step 4g, the romance road (WORLD_PLAN.md §7, systems/romance.js)
+  'npc.turn': { type: 'str', values: ['more', 'kin', 'later'], note: 'your answer at their turn (5 hearts): something more, family, or not yet; absent before it' },
+  'npc.vow': { type: 'str', values: ['love', 'kin'], note: 'the Hearthbond you swore with them, or absent' },
+  'npc.courting': { type: 'bool', note: 'you said something more at their turn, they are at 6+ hearts, and no romantic vow is sworn with anyone' },
+  'npc.livesWithYou': { type: 'bool', note: 'your Hearthbond, moved into your house' },
+  'you.partner': { type: 'str', note: 'the id of your romantic Hearthbond, or absent' },
   'town.festivalsRestored': { type: 'num', note: '0 until festivals are built' },
 };
 

@@ -23,11 +23,12 @@ const NEWS = {
   quest_done: () => ['quest_done', 1],
   festival: () => ['festival', 3],                                     // not emitted yet: no festivals
   story: () => ['story', 2],                                           // not emitted yet: no side stories
-  recruit: () => ['recruit', 3],                                       // not emitted yet: no recruitment
+  recruit: () => ['recruit', 3],
+  vow: (d) => (d?.kind === 'love' ? ['vow', 3, { who: d.id }] : null),        // a romantic Hearthbond sworn (systems/romance.js); the town has it within the week                                       // not emitted yet: no recruitment
 };
 // Every kind of news, for the lint script.
 export const NEWS_TYPES = ['kill', 'rank', 'levelup', 'home', 'build', 'collapse', 'faint', 'koi', 'catch', 'gift',
-  'dice_win', 'dice_loss', 'trial', 'gate', 'find', 'pet', 'supper', 'bram', 'quest_done', 'festival', 'story', 'recruit'];
+  'dice_win', 'dice_loss', 'trial', 'gate', 'find', 'pet', 'supper', 'bram', 'quest_done', 'festival', 'story', 'recruit', 'vow'];
 const CAP = 200, KEEP_BIG_DAYS = 30, SEEN_RANGE = 8;
 export const FRESH_DAYS = 14; // older news is no longer something to bring up
 

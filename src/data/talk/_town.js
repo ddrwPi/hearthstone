@@ -10,6 +10,34 @@
 const LAPSED = ['seedfair', 'kindling', 'highfire', 'players_night', 'frost_market', 'hearthnight'];
 
 export default [
+  // ---- A Hearthbond (step 4g, systems/romance.js): the week the town hears of a vow, and after she moves in. Said by
+  // people who are never on the romance road, so whoever she is, none of these is her. Placeholders for Drew.
+  { id: 'town_vow_tobin', who: ['tobin'], group: 'situational', when: { 'npc.knows.vow': ['saw', 'heard'] },
+    say: "So it's true, then. Maisie would've baked. I'll do what I can, which is turnips. Come by the shop, the both of you." },
+  { id: 'town_vow_garrick', who: ['garrick'], group: 'situational', when: { 'npc.knows.vow': ['saw', 'heard'] },
+    say: "Heard the news. ...Good. That's all. Good. If anyone gives you trouble over it, send them to the forge." },
+  { id: 'town_vow_sully', who: ['sully'], group: 'situational', when: { 'npc.knows.vow': ['saw', 'heard'] },
+    say: "The Soakers' book had you down as a long shot. I lost four coppers on you. Worth every one. Congratulations." },
+  { id: 'town_vow_agathe', who: ['agathe'], group: 'situational', when: { 'npc.knows.vow': ['saw', 'heard'] },
+    say: "I hear there's two of you up that lane now, or soon. Mind you feed each other. I'll be checking." },
+  { id: 'town_vow_hollis', who: ['hollis'], group: 'situational', when: { 'npc.knows.vow': ['saw', 'heard'] },
+    say: "Word's round the plaza. I've a spare chair needs mending: call it a wedding present. Is it a wedding? Call it a chair." },
+  { id: 'town_vow_wren', who: ['wren'], group: 'situational', when: { 'npc.knows.vow': ['saw', 'heard'] },
+    say: "Everybody knows! I knew before everybody. I'm writing it in the Book. Not the Book of Tremors. A different book. A better one." },
+  { id: 'town_vow_pell', who: ['pell'], group: 'situational', when: { 'npc.knows.vow': ['saw', 'heard'] },
+    say: "Grandpa says a hearth with two at it burns warmer. I said that's just a saying. He said no, it's arithmetic. I'm drawing it either way." },
+  { id: 'town_vow_jory', who: ['jory'], group: 'situational', when: { 'npc.knows.vow': ['saw', 'heard'] },
+    say: "Heard it twice before breakfast and once from a goat. Congratulations. Anything off the cart for the house, half price. Not the cart." },
+  { id: 'town_vow_rusk', who: ['rusk'], group: 'situational', when: { 'npc.knows.vow': ['saw', 'heard'] },
+    say: "Good for you. Truly. Some folk say it and some folk wait ten years. You said it." },
+  { id: 'town_movedin_marten', who: ['marten'], group: 'smalltalk', when: { 'flag.moved_in': true },
+    say: "Two lamps lit up your lane of an evening now. I count them from the fountain. It's a good number." },
+  { id: 'town_movedin_tobin', who: ['tobin'], group: 'smalltalk', when: { 'flag.moved_in': true },
+    say: "Your house sounds different from the lane. More doors going. More arguing about the kettle. That's a home, that is." },
+  { id: 'town_movedin_garrick', who: ['garrick'], group: 'smalltalk', when: { 'flag.moved_in': true },
+    say: "Bram's house with two in it. He'd have liked that. He'd have pretended not to, and liked it." },
+  { id: 'town_movedin_sully', who: ['sully'], group: 'smalltalk', when: { 'flag.moved_in': true },
+    say: "New book at the bathhouse: who makes breakfast up your way. The smart money's on whoever wakes second." },
   // ---- Harvest Weigh, Autumn 8: Tobin holds it alone, every year
   { id: 'town_weigh_tobin_1', who: ['tobin'], group: 'situational', when: { 'time.festival': 'harvest_weigh', 'flag.ch5_started': '!' },
     say: "Harvest Weigh! Biggest turnip in Emberhollow. I grew it, I weighed it, I judged it. It won. Fair contest." },

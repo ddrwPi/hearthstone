@@ -14,6 +14,7 @@ import { talkSave } from './memory.js';
 import { Life } from './life.js';
 import { Bonds } from './bonds.js';
 import { Keeps } from './keeps.js';
+import { Romance } from './romance.js';
 
 const OPEN = 18 * 60, CLOSE = 21 * 60, LAST = 24 * 60; // guests wait from six to nine; supper alone can start until midnight
 const SEATS = [0, 2, 3, 4];                              // guests by house level
@@ -99,8 +100,8 @@ export const Supper = {
     if (first) L.push(...SUPPER.tobinFirst.scene);
     if (!here.length) L.push(...N.alone.map((t) => ['narrator', t]));
     else if (here.length === 1 && !first) {
-      const id = here[0], hearts = heartsOf(id), scenes = lines(id, 'private');
-      L.push([id, say(id, 'alone')], ...cast(scenes[hearts >= 7 ? 2 : hearts >= 5 ? 1 : 0], { guest: id }));
+      const id = here[0], hearts = heartsOf(id), scenes = lines(id, 'private'), two = Romance.supperScene(id); // supper for two, courting (systems/romance.js)
+      L.push([id, say(id, 'alone')], ...(two || cast(scenes[hearts >= 7 ? 2 : hearts >= 5 ? 1 : 0], { guest: id })));
     } else if (here.length > 1) {
       const seen = (s.home.pairSeen ||= {});
       for (const [x, y] of here.length === 2 ? [[0, 1]] : here.length === 3 ? [[0, 1], [1, 2]] : [[0, 1], [2, 3]]) {
