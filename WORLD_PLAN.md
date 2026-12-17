@@ -6,17 +6,17 @@ agreed. Canon is in `story/`; anything here that adds to it is marked **new**.
 
 ## 1. Where it stands
 
-*Brought up to date on 2026-12-16. Since this plan was drafted, Chapter 2, the talk system's steps 3 to 6 and the hero's steps 1 to 3 were built; nothing in this plan itself has been built yet.*
+*Brought up to date on 2026-12-17. Since this plan was drafted, Chapter 2, the talk system's steps 3 to 6 and the hero's steps 1 to 3 were built. Of this plan, steps 0 to 3 and 4a to 4f were built on 2026-12-16 and 17; see §10. An audit of the story, scripts and code on 2026-12-17 is in `AUDIT_2026-12-17.md`; what it fixed is under "Audit fixes" in §10 and in `REVISIT.md`. The trim of the love-interest roster is a proposal in `story/roster_trim.md`, not approved.*
 
 | | In the canon (`story/`) | In the game |
 |---|---|---|
-| Outdoor land | Emberhollow, the Whisperwood, Moonmere, the Fens, the King's Road, Kestrel Ford, Lumenhall, Larkspur, the Sundermark | The town, one forest map (62 × 52 tiles) and the Crimson Rift |
+| Outdoor land | Emberhollow, the Whisperwood, Moonmere, the Fens, the King's Road, Kestrel Ford, Lumenhall, Larkspur, the Sundermark | The town, the Whisperwood, the Deepwood and the Crimson Rift |
 | Main story | 10 chapters in 3 arcs | Chapters 1 and 2 |
 | Side stories | About 35 | 3 small requests |
-| People | 5 main, 10 more bondable, 20 townsfolk | 10 bondable (the main five, Wren, Hollis, Pell, Percy, Thessaly) and 3 more with lines (Lisle, Calloway, Gaunt) |
+| People | 5 main, 10 more bondable, 20 townsfolk | 15 bondable (the main five, Wren, Hollis, Pell, Percy, Thessaly, Linnet, Goldie, Calder, Jessamy, Rhea), 17 villagers with lines, 16 unnamed townsfolk |
 | Buildings with something inside | Every one has a keeper | Chapter 2 opened the Combat Academy, the Auction House and the Enchanter's tower; the Tailor, Jeweller and Theatre are still shuttered, and 6 are not built |
-| Things to find by walking | 49 Hearth Fragments, 7 idols, 7 pennies, 40 struck villages | None placed |
-| Creatures | 11 kinds | 4, plus the Warden |
+| Things to find by walking | 49 Hearth Fragments, 7 idols, 7 pennies, 40 struck villages | 3 fragments, name trees and stones, views and secrets in the two woods |
+| Creatures | 11 kinds | 4, plus the Warden, Old Brindle and the two wild-rift guardians |
 
 So the feeling is accurate. The town is large and the districts work, but past the west gate there is one wood
 with stumps, rocks and three kinds of foe, and nothing in it says where you are or why it matters. Once
@@ -64,7 +64,7 @@ that the canon map leaves blank.
    (to Moonmere, Ch 6)   |
                          |
   Deepwood --- Near Wood --- EMBERHOLLOW --- East Road and the Old Farms (new) --- King's Road (Ch 4)
-  (new)        (built)            |
+  (built)      (built)            |
      |                            |
   Crimson Hollow            Fen Edge (new) --- the Fens (Ch 6)
   (built, healed)                 |
@@ -75,7 +75,7 @@ that the canon map leaves blank.
 |---|---|---|---|---|
 | **Near Wood** (built) | Ch 1 | The forest as it is, dressed properly | The charcoal-burners' camp: the first cold hearth you relight | Tremors, *The Hearth Fragments* |
 | **Crimson Hollow** (built) | After Ch 1 | The rift clearing, healing. Violet grass greening week by week, Bram's cairn | A place to sit; the System speaks plainly here | Bram, Tobin, the Warden's Core choice |
-| **Deepwood** (**new**) | Ch 1, Rank E | Old forest where the trees say names. Dame Elswyth's road and her last watch-fire | Elswyth's Stand, a ruined watch-post | *The Ember Knight's Name*, Hollis, Wren's brother |
+| **Deepwood** (built) | Ch 1, Rank E | Old forest where the trees say names. Dame Elswyth's road and her last watch-fire | Elswyth's Stand, a ruined watch-post | *The Ember Knight's Name*, Hollis, Wren's brother |
 | **East Road and the Old Farms** (**new**) | Ch 2 | Where the Gale-day coach comes in. Tobin's "valley of farms": one working, six empty | The Whitlock farm; each empty farmstead is a hearth to relight and a plot for a family | *The Whitlock Farm*, Homestead Directive, Lisle's audit |
 | **Fen Edge** (**new**) | Ch 2 | The marsh creeping toward town. Boardwalks, drowned fence lines, a post for each year it advanced | Lio's gathering ground; a stilt hut | Lio's Rootmark, Fenwick, the Root seal |
 | **Watch Hill** (**new**) | Ch 2 | High ground north of town. On clear nights the Sky Scar | The old Highfire bonfire ring | Highfire, the Sundering, Sable |
@@ -115,7 +115,7 @@ These are the systems the land needs. Most build on what exists.
 - **The house map.** A hand-drawn map on the wall of your house, Bram's, with places marked and some crossed
   out. It fills in as you walk and is the fast-travel screen. Penhallow's master map (Ch 5) is the same idea
   for the whole realm.
-- **Held land in Hearth Power.** A fifth line in the Assay breakdown. Rank thresholds stay as they are.
+- **Held land in Hearth Power.** A seventh line in the Assay breakdown. Rank thresholds stay as they are.
 - **Company.** Section 7 has the whole of it. In short: one friend at 3 hearts or more can walk out with you (two later, through Hollis's Companion
   Lodge, as `recruitment.md` has it). They fight a little and talk a lot: the talk system already knows where
   you are and what you have done. Each has places that mean something to them.
@@ -506,23 +506,517 @@ Each step leaves the game better by itself, as the town phases did.
 
 | Step | What | Size |
 |---|---|---|
-| **0. Ground rules** | Stair apron and lane rules in the builder, the map check, the south-west flight fixed; fold the outdoor props and give them shadows | Small. No new art except re-asks for pieces that fold badly |
-| **1. The wood becomes a place** | The full kit on the Near Wood: charcoal camp hearth, a named ruin, a wild rift, fragments, a view, a secret; the Crimson Hollow healing; terrain with real levels and a proper stream | Medium |
-| **2. Lantern and map** | Bram's lantern as a tool, the house map, the three land states, held land in the Assay | Medium |
-| **3. Deepwood** | New map: the names in the trees, Elswyth's Stand, a remnant, *The Ember Knight's Name* | Medium |
+| **0. Ground rules** | Stair apron and lane rules in the builder, the map check, the south-west flight fixed; fold the outdoor props and give them shadows | Small. No new art except re-asks for pieces that fold badly. **Built 2026-12-16** (below) |
+| **1. The wood becomes a place** | The full kit on the Near Wood: charcoal camp hearth, a named ruin, a wild rift, fragments, a view, a secret; the Crimson Hollow healing; terrain with real levels and a proper stream | Medium. **Built 2026-12-16** (below) |
+| **2. Lantern and map** | Bram's lantern as a tool, the house map, the three land states, held land in the Assay | Medium. **Built 2026-12-16** (below) |
+| **3. Deepwood** | New map: the names in the trees, Elswyth's Stand, a remnant, *The Ember Knight's Name* | Medium. **Built 2026-12-16** (below) |
 | **4. A living town** (section 6), in five parts | | |
-| 4a. Presence | Whereabouts, routes, people indoors, going home, house lights, shelter from rain | Medium. No new art |
-| 4b. Small life | Unnamed townsfolk (the first twelve sheets and the recolour tool), birds, animals, children, sounds | Medium. 12 character sheets and one animal sheet |
-| 4c. Noticed and overheard | Head-turns and waves, remarks, mood, floating lines, people talking to each other (talk system steps 3 and 4) | Medium, mostly writing. *Mood, floating lines and people talking to each other were built with the talk system; head-turns, waves and remarks are not* |
-| 4d. The week | Weekday routines, work spots and poses, standing meetings, visitors out in held land, company on the road (talk system step 5) | Medium; a pose column per drawn sheet. *Weekday routines and festival days were built with the talk system; the rest is not* |
-| 4e. More people and their lives | The thirteen townsfolk and the Whitlocks already in canon, the scene pool, being sought out, favours and the post | Large; a sheet and portrait each |
-| **4f. A team** (section 7) | A fighting companion, the roll, growth; Jessamy and Rhea first | Large; art for each new person as she arrives, attack frames |
+| 4a. Presence | Whereabouts, routes, people indoors, going home, house lights, shelter from rain | Medium. No new art. **Built 2026-12-16** (below) |
+| 4b. Small life | Unnamed townsfolk (the first twelve sheets and the recolour tool), birds, animals, children, sounds | Medium. 12 character sheets and one animal sheet. **Built 2026-12-16** (below) |
+| 4c. Noticed and overheard | Head-turns and waves, remarks, mood, floating lines, people talking to each other (talk system steps 3 and 4) | Medium, mostly writing. *Mood, floating lines and people talking to each other were built with the talk system.* **Head-turns, waves and remarks built 2026-12-16** (below) |
+| 4d. The week | Weekday routines, work spots and poses, standing meetings, visitors out in held land, company on the road (talk system step 5) | Medium; a pose column per drawn sheet. *Weekday routines and festival days were built with the talk system.* **Built 2026-12-16 and 17** (below) |
+| 4e. More people and their lives | The thirteen townsfolk and the Whitlocks already in canon, the scene pool, being sought out, favours and the post | Large; a sheet and portrait each. **Art batch done 2026-12-17**: 17 sheets (with sitting and working frames) and portraits in `public/sprites` and `public/portraits`, prompts and looks in `art-src/folk/PROMPTS.md`. **Built 2026-12-17** (below) |
+| **4f. A team** (section 7) | A fighting companion, the roll, growth; Jessamy and Rhea first | Large; art for each new person as she arrives, attack frames. **Art batch done and built 2026-12-17** (below) |
 | **4g. Love interests** (section 7, `story/love_interests.md`) | Hearts to 10, the turn at 5, courting, the vow, moving in; the women come in with their chapters | Very large, mostly writing: 24 women, four events each |
 | **5. East Road and the Old Farms** | New map, the coach, the Whitlocks, farmsteads to relight. Best built with Chapter 2 | Large |
 | **6. Fen Edge and Watch Hill** | Two small maps | Medium |
 | Then | Chapter 3's vault, and the Arc II lands as `main_story.md` lists them | |
 
 Chapters 2 and 3 are a separate track. Step 5 is where the two meet.
+
+### Step 0 as built (2026-12-16)
+
+Files: `src/world/steps.js` (new: the step rule, flights and aprons, shared by the game and the check),
+`src/world/maps.js` (`MapBuilder.markAprons`, `widen`, `fillPockets`, `shut`, `accent`, `reachPoints`;
+town and wood layout fixes), `src/world/world.js` (uses `steps.js`; tells props whether they are outdoors),
+`src/world/relief.js` and `src/world/props.js` (outdoor folds and shadows), `tools/checks/maps.mjs` (new; replaces
+`tools/checks/reach.mjs`), `package.json` (`check:maps`, `prebuild`). No save fields; nothing new is saved.
+
+- **Aprons.** One tile each side of a flight, three above and below, and two on the camera's (south) side of a
+  flight that climbs east or west. Nothing is planted on an apron or hangs a canopy over it; posts and rails may
+  stand on its corners. The builder strips plants itself; anything else solid on an apron fails the check.
+- **Lanes.** Checked as a body two tiles across moving a tile at a time from the first entry. Planted trees in the
+  narrowest place on the way to a point only reachable single file are taken out by the builder; props and
+  buildings are moved by hand. Ten town props were moved for this (`REVISIT.md` lists them).
+- **Open ground nobody can reach.** Pockets of six tiles or fewer are hedged in by the builder. Bigger ones are a
+  failure unless the map marks them `shut` (fenced off on purpose).
+- **The check** fails on: an unreachable or single-file point of interest (resources, spawns, entries, triggers,
+  waypoints, exits, doors, anything with a use, read or shop, signs, boards, gongs, waypoints, rifts, portals,
+  gates); a stair tile that climbs nowhere; a flight under two wide; a flight whose foot or head nobody reaches;
+  an apron not clear; an outdoor flight climbing south without a paved foot; a must-see tile under a canopy;
+  outdoor open ground nobody can reach. `npm run build` runs it first.
+- **The Whisperwood's south-west flight** climbs the rise from the east at (21, 37–38), with the path running to
+  its foot and on over the top.
+- **Folds.** Twenty-one outdoor pieces fold in `RELIEF`; the rest stand as cards with a contact shadow. Not yet:
+  landmarks as real shapes, levels and banks, things in front of the player (later steps).
+
+### Step 1 as built (2026-12-16)
+
+Files: `src/data/land.js` (new: what the wood's pieces say, the fragments, the names), `src/systems/land.js` (new:
+save defaults, the pieces' interactions, the Hollow's healing, the wild rift's guardian), `src/world/maps.js` (the
+Whisperwood redrawn; `spawn(..., { if })`; `prop(..., { clear, clearTrees })`), `src/world/props.js` (nine new
+pieces as real shapes), `src/world/world.js` (`heal()`, the ford's `shallows` tiles, lamps that can be out),
+`src/systems/game.js` (hands `land_*` uses to `Land`, camp waypoints, spawns with `if`, the rift trigger),
+`src/entities/enemy.js` (a kill carries the foe's `tag`), `src/ui/menu.js` (Hearthroll and fragments in the
+Journal).
+
+**Save.** `save.land`, filled in by `landDefaults` on every load, so old saves gain it:
+`areas[mapId] = { hearth: 0 cold | 1 cleared | 2 lit, rift: 0 open | day closed, view, secret, rested, litDay }`,
+`names` (Hearthroll ids, in the order read), `fragments` (ids, in the order found), and
+`hollow = { from, stones, stoneDay }`. A save whose Warden is already down starts the Hollow's healing on the day
+it is first loaded.
+
+**Pieces, all in the Whisperwood** (local tiles):
+- **The charcoal-burners' camp**, the glade at (30, 40): a ring of stones, a clamp never opened, a log pile and a
+  lean-to. Look → clear the ash (finds the first fragment) → 3 Timber to light. Lit: rest once a day (full HP and
+  RP), cook, save, read the hearthstone; the camp joins every waypoint's list (entry `camp`); its two foe spawns
+  go. The fire is a pooled lamp, lit only when the hearth is.
+- **The Merrow house** on the south-west rise, (12–16, 35–38): four broken stone walls, the doorpost (reads the
+  Merrows onto the Hearthroll) and the hearthstone.
+- **The wild rift**, south-east at (49.5, 42): walking within 4.5 tiles brings out **Ashjaw**, a level-5 hound
+  1.35 times the size, once per visit. Its death closes the rift: a faint line remains, a Rift-scarred Relic is
+  given, and the rift's three foes stop spawning.
+- **The Burners' Knoll** (53–57, 5–8), height 3 on the north-east hill, up a north flight at (56–57, 9): a carved
+  post (the third fragment) and a red pennant 4.6 high.
+- **The secret**: at night the Merrows' hearthstone glints; prying it up gives 120 gold and an Old Kingdom Coin,
+  once. By day it offers the second fragment, the page under the stone beside it.
+- **The Crimson Hollow**: the rift clearing is now height -1, entered down an east flight at (18, 6–7). Once the
+  Warden is down it heals over four weeks from the rim in: chaos ground turns to grass and crystal trees to
+  bushes, leaving a core of 1.6 tiles round the scar. **Bram's cairn** stands under the scar: sit (the System says
+  one of six plain lines) and lay a stone once a day, up to seven.
+- **Levels**: -1 (the Hollow), 0, 1 (the south-west rise), 2 (the north-east hill), 3 (the knoll).
+- **The stream** has muddy banks wherever it passes open ground, and a ford of stepping stones at (35–38, 44–45)
+  joining the camp to the rift's side of the wood.
+
+**Fragments.** Three Ember-seal fragments: the hearthstone carving, the page in the Merrow house and the rhyme on
+the lookout. `story/mysteries.md` lists where the 49 come from; the land's are a new source (open: `REVISIT.md`).
+
+**Placeholders for Drew.** Every line in `src/data/land.js`; the names Merrow (Ivo, Bett, Pip), Ashjaw and the
+Burners' Knoll; the three fragment texts; the six System lines at the cairn.
+
+**Not in this step.** Land states (thin, kept, held) and the house's seal are step 2. Something only this place
+has and someone to bring home are not in step 1's list. Reeds, a plank bridge over the ford, and drawn art for
+the new pieces are not done.
+
+### Step 2 as built (2026-12-16)
+
+Files: `src/systems/land.js` (states, the lantern, the map's record of where you have walked, held land's numbers),
+`src/data/land.js` (the states' look, the valley's places, Tamsin Crow, the new lines), `src/ui/landmap.js` and
+`src/ui/mapdraw.js` (new: the map screen and its drawing), `src/core/engine.js` (a `land` term in the colour
+grade), `src/world/world.js` (lamps that follow you and give way when out), `src/world/props.js` (`namestone`,
+`wallmap`; the hearthstone glints under the lantern), `src/world/maps.js` and `src/world/interiors.js` (the stone,
+cold spots, spawns by state; the map on the house wall), `src/systems/stats.js` (Held land in Hearth Power and
+the Hearth Ward), `src/systems/game.js` (`Land.update`; the map from the hearth), `src/entities/player.js`,
+`src/core/input.js`, `src/ui/ui.js`, `src/ui/touch.js`, `src/ui/menu.js`, `src/ui/ui.css` (keys and buttons).
+
+**Save.** `save.land` gains `seen` (per area, a bit per 3 × 3 tiles walked near), `lantern` (raised or not) and
+`lanternHint`. All default on load; a save from before has no `seen`, so its map starts blank and fills as you walk.
+
+**The three states**, worked out from the save each frame (`Land.state`), never stored:
+- **Thin** (hearth cold): the colour grade drops to 60% saturation with a cool tint; three cold spots stop your RP
+  coming back; an extra pair of motes and a hound.
+- **Kept** (hearth lit): normal colour; the cold spots, the camp's foes and the thin extras are gone. "The
+  Whisperwood is kept" when it turns.
+- **Held** (kept, rift closed, every name read: the Merrows and Tamsin Crow): 108% saturation, a touch warmer; two
+  more mote spawns go. "The Whisperwood is held. It adds to your house's seal."
+- The grade eases over a second or two, so lighting the hearth brings the colour back in front of you.
+
+**Bram's lantern** (the `bram_lantern` key item, from Chapter 2): R, or a lantern button on the phone that is
+there only while you carry it out of doors. Raised, it hangs beside you with a glow, and after dark lights the ground
+as a pooled lamp. Within 4.5 tiles it shows: Tamsin Crow's name on the standing stone by the ford (41.6, 42.6),
+which can then be read onto the Hearthroll; and the glint under the Merrows' hearthstone, so the tin can be found
+by day. It lights a cold hearth from 1 Timber instead of 3. A one-time System line names the key the first time you
+are out in the land with it. Not built: a path that is only there by lantern light.
+
+**Bram's map.** M opens it anywhere (a button at the top of the Journal on a phone); from your house it is
+opened from the hearth ("Look at Bram's map"), and there it lists where you can travel: the wood's edge and
+each relit camp. Two views: **the valley**, as Bram inked it, with his notes and crossings-out for places not built
+yet (Deepwood, Watch Hill, the Lamplighters' Path, East Road, the Old Farms, Fen Edge, the south road, the King's
+Road), your own marks in red and a star where you are; and **each area**, drawn from its tiles only where you have
+walked, with its places marked once you have been near them, and where it stands (hearth, rift, names). The map
+itself hangs high on the north wall of the cottage, Timber House and Manor, over the keepsakes; the wall below it
+was full, so it is not walked up to.
+
+**Held land in the Assay.** A seventh line, "Held land": 10 per kept area, 30 per held area. Rank thresholds are
+unchanged. **The house's seal**: each held area adds 3% to the Hearth Ward's heal and half a second to its length.
+
+**Placeholders for Drew.** Tamsin Crow and her stone; Bram's notes on the map; the cold spot, lantern and map
+lines; the numbers above.
+
+### Step 3 as built (2026-12-16)
+
+Files: `src/world/maps.js` (the `deepwood` map; the knight's road out of the Whisperwood's west edge; the statue's
+lines once the plaque is cut), `src/data/land.js` (the Deepwood as an area, its three names, the watch-fire, tree,
+Stand and remnant lines), `src/systems/land.js` (the hearth works for any area; speaking trees; whispers; the
+remnant), `src/systems/knight.js` (new: the quest's hooks), `src/data/story.js` (`sq_knight` and four scenes),
+`src/data/items.js` (`old_guard_sabre`), `src/entities/enemy.js` and `src/art/sprites.js` (Old Brindle),
+`src/world/props.js` (`speakingtree`, `stones`, the crest on the Stand, the new plaque), `src/world/interiors.js`
+(the founding records in the Library), `src/systems/game.js` (exits that need something; spawn tags),
+`src/ui/panels.js` (the remnant's record; the sabre at the appraiser), `src/ui/landmap.js`, `src/ui/ui.css`.
+
+**The map.** 56 × 44, west of the Whisperwood, reached by a two-tile road from the Whisperwood's west edge
+(0, 21.5–25.7). Rank E and up: an F-rank walking into the edge gets the wardens' chalk line as a System line and
+stays put. Three levels: the road's end (0); the old wood (1), up a flight at (30, 22); Elswyth's Stand (2), up a
+flight at (9, 15). Side paths go south to Old Brindle's glade and north to two clearings. Foes are a level or two
+above the Whisperwood's; while the wood is thin there are two cold spots and three more.
+
+**Elswyth's Stand** (9.5, 10): a watch-post of three standing walls, her shield-and-flame crest high on the back
+wall. **Her watch-fire** (6, 12.6) is the area's hearth, worked like the camp's (clear it, lay 3 Timber, or 1 with
+the lantern; then rest, cook, save) with its own lines. Lit, it is a waypoint: "Elswyth's Stand".
+
+**The names in the trees.** Three trees say a name, and each whispers it over itself as you pass until it is read.
+The oldest tree, behind the Stand, says ELSWYTH aloud to anyone who listens, and her name stays glowing in its bark.
+Two trees by the road show their names only under the raised lantern: Aldo Fenn, a woodcutter, and Mab and Orrin
+Tey, twins. All three go on the Hearthroll. **Held** = the watch-fire lit and all three names read; the Deepwood has
+no wild rift yet (Rhea Voss's rift comes with her, step 4f), so the map's checklist leaves the rift out. *Since 4f it has one.*
+
+**The remnant: Old Brindle**, the Hearthwardens' patrol dog, gone grey and brown with a brass collar (the Rift
+Hound's drawing, recoloured). It wakes with a banner when you come into its glade (22, 34): 150 HP at base, level 6,
+a lunge. Laid to rest once, for good; its line in the Hall of Records reads "Laid to rest" and what it was. The
+remnant pattern is a new enemy kind with a `remnant` line, a spawn tagged `remnant`, and `areas.<id>.remnant`.
+
+**The Ember Knight's Name** (`sq_knight`, side, in order), started by Hollis's 7-heart event; a save that saw the
+event before this existed starts it on load:
+1. The founding records on the Library's east table: a rubbing of the plaque with half the letters gone, and a
+   clerk's note that her road runs west to her Stand.
+2. The Deepwood: the oldest tree says ELSWYTH.
+3. Hollis: the name sits in his mouth like it has been there before; he sings the verse Calder does not have
+   ("every son was named for her"). Calder was not drawn then, so the song comes from Hollis (he is drawn since 4e).
+4. The next relic appraised is the Old Guard Sabre (never rolled otherwise). Brindle always drops a relic.
+5. Garrick reads the marks: his forge's hammer and anvil, and her crest. He keeps the sabre to cut by.
+6. The next day, Hollis at the statue: DAME ELSWYTH HOLLIS, WHO KEPT THE FIRE; the wind. 220 XP, 30 Power, 150
+   with Hollis. The statue's plaque is new brass from then on, and reads so.
+
+Not built: Wren's brother (§3 ties him to the Deepwood); the wardens' chalk line as something you can see.
+
+**Placeholders for Drew.** Every line in the quest and the wood: the three names and who they were, Old Brindle,
+the crest, Hollis's verse, the numbers above.
+
+### Step 4a as built (2026-12-16)
+
+Files: `src/systems/whereabouts.js` (new: where each person is now; homes and hours), `src/world/routes.js` (new:
+routes over a map's tiles), `src/entities/npc.js` (people follow their whereabouts: walk, go in, come out,
+shelter), `src/world/world.js` and `src/world/buildings.js` (windows lit by who is home; chimney smoke),
+`src/systems/game.js` (townsfolk are made for the rooms a routine can put them in), `src/world/interiors.js` (spots
+in the tavern and the Library), `src/data/npcs.js` (four routines moved indoors), `tools/talk_lint.mjs` (room spots).
+No save fields: everything is worked out from the hour, the weather, the story and the routines.
+
+**Whereabouts.** `Where.now(person)` gives one of: out on a map at a spot; inside a building, awake or asleep; in
+the rain, sheltering; or away (not arrived, or the story has them). Order: not yet arrived; hidden by the story;
+asked to supper (at your gate); outside their hours (home); rain (shelter, for those who used to vanish in it);
+the story's spot; their routine. Hours apply even when the story has given someone a spot.
+
+**Homes** (placeholders: canon says what people do, not where they sleep). Mira, her house; Garrick, the rooms
+behind the forge; Lio, over the apothecary; Tobin, over the shop; Pell, the north-west house with Marten; Hollis,
+the first cottage in the Residential District; Wren (her mother cooks at the inn), Percy, Sable, Lisle and Gaunt,
+the inn; Thessaly, her tower; Calloway, the Academy. Out of doors from six to ten (Sable four to eleven).
+Bedtimes: Garrick, Tobin and Pell half past ten; Lio and Hollis eleven; Mira half past eleven.
+
+**Routes.** A* over the tiles, eight ways, by the player's own step rule (stairs only at their ends, no cutting
+corners), a little cheaper on roads, then pulled straight where a straight walk is clear. 0.5–6 ms on the town.
+If something is in the way for a second and a half they look for another way; after three tries they step past.
+
+**Doors.** People leave a spot for home or for a room by walking to the building's door and going in, and come out
+of it at six or when their routine takes them out. Someone whose home is behind a shut district gate (the inn, the
+cottages) walks to that gate and through it. In a room, they come and go by its door.
+
+**Indoors.** The tavern and the Library have spots, and the townsfolk are made for those two rooms as for the town.
+Four routines that already meant "inside" now are: Hollis's corner table at the tavern on Hearth-days (Leisure
+District open), Garrick at the bar on Hearth-days after Chapter 5, Mira at the Library book club on Moon-day
+evenings, and Thessaly arguing with the books on Hearth-days (both with the Gardens open). Work spots stay out of
+doors: Chapter 2's scenes and an exchange are set at the Bureau's outdoor spots.
+
+**Rain.** Wren, Hollis, Pell and the Chapter 2 arrivals run (faster than they walk) to the nearest door with an
+awning to their spot, two to a door, and stand under it looking out. Nobody complains yet: that is a line for 4c.
+
+**The hearths you can see.** The homes above (not the inn, the halls or the shops' own lamps) light their windows
+only while someone is in and awake, easing on and off. A home's chimney smokes while someone is up in it, the
+forge's while Garrick is at work, and the tavern's, bakery's, inn's, bathhouse's and hospital's from six to eleven.
+Where Chapter 2 has put a building's windows out, it does not smoke.
+
+**Placeholders for Drew.** The homes, the hours and bedtimes, the smoke's look.
+
+### Step 4b as built (2026-12-16)
+
+Art: twelve pose grids and one animal sheet from the style thread (`art-src/townsfolk/`, prompts in its
+`PROMPTS.md`; `art-src/animals.png`). Files: `src/data/townsfolk.js` (new: who they are), `src/systems/townlife.js`
+(new: animals, rings on the pond, town sounds), `tools/recolor_sheet.py` (new), `src/core/audio.js` (sounds, and
+`sfxAt` for a sound in the world), `src/systems/whereabouts.js` and `src/entities/npc.js` (homes off the map, days,
+children, posts), `src/systems/voices.js` (their lines), `src/systems/game.js`, `src/main.js`, `src/world/maps.js`
+(their spots; the two painted wardens at the Gate Quarter arch taken out). No save fields.
+
+**The unnamed.** Sixteen people from twelve drawn bodies: farmer, farmwife, labourer, market woman, old man, old
+woman, boy, girl, Bureau clerk, gate warden, pedlar, pilgrim, plus a second farmer and farmwife and a second
+warden made with the recolour tool. They are made, walk, go home and shelter exactly as the cast (step 4a), and
+nobody whose sheet is missing is made. Each has a name of what they are ("Old man"), a few lines, no portrait and no
+dialogue box: walk past and one may say a line over their head; talk to them and they turn and say the next.
+
+| Who | Days in the square | Hours | Home |
+|---|---|---|---|
+| Farmer, farmwife | Sun, Root, Gale / Sun, Moon, Gale | 7 to 5 | the west road |
+| Second farmer, farmwife (recoloured) | Moon, Ember, Hearth / Ember, Root, Star | 7 to 5 | the west road |
+| Labourer | all but Hearth | 6 to 9 | the Residential District |
+| Market woman | all but Hearth | 7 to 7 | the Market District |
+| Old man, old woman | every day | 8 to 6, bed at 9 | the second cottage (it lights for them) |
+| Boy, girl | every day | 8 to 7 | the Residential District |
+| Bureau clerk | Moon to Gale, Star | 8 to 6 | the Gate Quarter |
+| Gate warden | every day | 6 to 10 | the Residential District |
+| Two wardens at the arch | posted day and night, rain or shine | | the Gate Quarter |
+| Pedlar | Sun, Gale | 9 to 6 | the west road |
+| Pilgrim | Moon, Star | 8 to 5 | the west road |
+
+Those who live off the map walk to the west road or to their district's gate and go. Seven new spots on the town
+map (`tf_*`: two stalls, two benches, the notice board, the stage, the south road) keep them from crowding the cast's.
+
+**Children** run, roam further from their spot, and when you are near their spot they tag along behind you for a
+bit. They are never love interests.
+
+**Recolouring.** `tools/recolor_sheet.py <sheet> --palette` lists a sheet's colours; `--band 'lo-hi/minsat/vlo-vhi>#target'`
+moves every shade of one cloth together, `--swap 'source>target'` one colour and its near neighbours. The commands
+for the three recolours are in `art-src/townsfolk/PROMPTS.md`. A recolour never shares a street with its body.
+
+**Animals** (`systems/townlife.js`, drawn at the camera's angle): sparrows by the fountain and Tobin's door and in
+the wood by the camp, pigeons by the notice board and the south steps, three hens, a rooster and three chicks on
+the grass by the pond, a duck going round the pond, crows at the charcoal camp, butterflies over two patches of
+flowers on fine days. Come close, or run at them, and sparrows fly off and come back half a minute later; the rest
+hurry a few steps away. Birds and hens are in by dark and in rain. Rings spread on the pond where fish rise.
+
+**Sounds** (synthesised, softer with distance): Garrick's hammer in runs of blows while he is at the forge, the hour
+bell by day (three at noon and six), the tavern through its door from six at night while the Leisure District is
+open, the coach horn when the coach is in on Gale-day, and the animals' chirps, clucks, quacks and wingbeats.
+
+**Not built.** Kit and Tilly Whitlock and the Whitlocks' chickens (the Whitlocks are not drawn; the hens stand by the
+pond meanwhile); Goldie walking the shelter dogs (Goldie is not drawn); Soot on a sill; the tavern's painted
+regulars (they stay pictures until the unnamed have sitting poses); sitting and working poses for anyone.
+
+**Placeholders for Drew.** Who lives where, their days and hours, every line they say, where the animals are, and
+the sounds.
+
+### Step 4c as built (2026-12-16)
+
+Files: `src/systems/notice.js` (new), `src/data/talk/_remarks.js` (new: the cast's remarks), `src/data/townsfolk.js`
+(the unnamed's remarks; tremor lines, cheers, calls, the notes with the soup), `src/systems/voices.js`,
+`src/systems/talk.js` (a `remark` pick), `src/systems/facts.js` and `talk_schema.js` (`you.newWeapon`),
+`src/entities/npc.js`, `src/systems/whereabouts.js`, `src/systems/game.js`, `src/core/audio.js` (a rumble),
+`src/art/sprites.js` (a waving-hand bubble). One save field, `save.notice`, made on first use: the weapon you were
+last seen carrying and since when (on an old save, what you carry is not new), and a fall waiting for its morning.
+
+**Heads turn.** Walk past someone standing about (within about three tiles) and they turn to look at you for a
+moment, then go back to what they were doing. The wardens at the arch turn their heads and face out again.
+
+**Friends wave.** At 3 hearts, the first time in a day that a friend sees you within six or seven tiles, they give
+a little bounce with a raised hand over their head. At 5 hearts they also call your name ("{name}! Over here!").
+One wave in the town every six seconds at most.
+
+**Step aside.** Walk straight at someone standing in your way and they step a tile to whichever side is clear.
+
+**Remarks.** As you pass, people mostly remark on what they can see before anything else, each remark once a day:
+you are badly hurt (under a third of your HP), it is after nine at night, the weapon you carry is new since
+yesterday, an animal walks with you. Every one of the thirteen with a talk file has a hurt and a new-weapon
+line, and the main eight have late and animal lines too (`talk/_remarks.js`, 42 lines). The unnamed share a pool,
+with children's own lines, plus a line about the rain. Sable walking beside you waits for companions (§7).
+
+**The town together.**
+- *A tremor.* While the rift is open in Chapter 1 (the motes and the rift quests), once a day after nine in the
+  morning the ground shakes in town: a rumble, the screen shakes, everyone stops and looks north-west toward the
+  wood, and one or two near you say so.
+- *A trial in the ring* draws the four unnamed nearest the ring to watch (`ring_watch`), and they cheer when you win.
+- *Carried home after a fall* (not out of a gate), the next morning a covered bowl of turnip stew is on your step,
+  with a note from the friend you are closest to at two hearts or more (or "a neighbour"). It goes in your bag.
+
+**Placeholders for Drew.** Every line; the distances; the once-a-day rules; who leaves the soup.
+
+### Step 4d as built (2026-12-16 and 17)
+
+#### Poses, work spots, benches
+
+Art: a sitting and a working pose for the 13 cast who are about town and the 12 unnamed (25 grids from the style
+thread, `art-src/poses/`, prompts and commands in its `PROMPTS.md`), folded into each sheet as columns 8 and 9 by
+`tools/process_sheet.py --poses-into`; the three recoloured unnamed were made again from the new sheets. Bram, the
+coachman and the heroes have none. Files: `src/data/spots.js` (new), `src/art/characters.js` (sheets are loaded 13
+frames wide: sitting and working after the combo columns, standing in their place where a sheet has none),
+`src/entities/npc.js`, `src/entities/player.js`, `src/world/props.js`, `src/systems/townlife.js`, `src/systems/notice.js`.
+No save fields.
+
+**At work.** Standing about at their own work spot, a person mostly holds their working pose for eight to eighteen
+seconds at a time, facing the way the spot says, and stops for a breather between: Garrick hammering at the forge (the
+hammer comes down in time with the ring you hear), Mira writing in her ledger at the Bureau, Lio watering at the
+Apothecary, Tobin sweeping his step, Wren scribbling in the plaza, Pell reaching up to the lanterns on Moon-days,
+Sable shading her eyes at the west gate after five, Percy polishing his sword, Thessaly with a spell in her palm,
+Lisle writing, Calloway showing a guard, Gaunt counting coins. The unnamed work wherever they stand: the market woman
+holds out an apple, the clerk pins up a notice, the old man scatters crumbs, the labourer and farmer carry sacks, the
+farmwife a basket of eggs, the old woman knits, the pedlar shows off a ribbon, the pilgrim prays, the warden holds his
+halberd across; the children throw a ball or crouch to look at something, briefly.
+
+**Benches.** Anyone standing about with a bench within four or five tiles sometimes goes and sits on it, two to a
+bench, facing the way the seat faces, for twelve to thirty seconds. They get up when their day moves them on.
+
+**Placeholders for Drew.** Who works where and facing which way, how long, how often they sit.
+
+#### Standing meetings, visitors, company
+
+Files: `src/data/outings.js` and `src/systems/outings.js` (new), `src/entities/npc.js`, `src/systems/whereabouts.js`,
+`src/systems/game.js`, `src/systems/bonds.js`, `src/systems/notice.js`, `src/systems/facts.js` and `talk_schema.js`
+(`you.company`), `src/systems/voices.js`, `src/data/townsfolk.js`, `src/world/maps.js` (four spots in the
+Whisperwood: `ford_bank`, `wood_road`, `hollow_cairn`, `hollow_edge`). Save fields, made on first use:
+`save.company` (who walks with you today and which places they have spoken of) and `save.notice.tremor` (the day of
+the last tremor).
+
+**Standing meetings.** The weekly routines already bring friends to the same spot at the same hour (Tobin and Garrick
+at the Sun-day market, Garrick and Hollis at noon, Wren and Pell on Moon-day evenings, the fountain at eight). Now
+people who share a spot stand together facing each other instead of drifting about, so the exchanges between them
+play as a meeting you can see. Someone at their own work keeps working and the visitor faces them. The canon pairs
+whose other half is not in the game yet (Marten, Agathe, Goldie, Otti, Jory, Kit, Bastian) wait for 4e.
+
+**Visitors out in held land.** Once the Whisperwood's hearth is lit:
+
+| Who | Where | When | What |
+|---|---|---|---|
+| Garrick | The ford | Hearth-day, 8 to noon | Standing at the water, fishing badly (no rod drawn); before the wood is lit he keeps to the town pond |
+| Hollis | The burners' camp | Ember-day, 9 to 3 | With his crate; sells you 5 Timber for 30 gold from the talk menu |
+| Wren | The road in from town | The day after a tremor, 10 to 3 | Scribbling in her notebook for the Book of Tremors |
+| Tobin | Bram's cairn in the Hollow | Star-day, 10 to 1, once you have laid a stone | Standing by the cairn |
+| Sable | The Hollow's edge | Every evening, 6 to 8, after Chapter 1 | Shading her eyes, watching the sky; talk to her a third time and she goes |
+
+They walk out of town by the west road and come in at the wood's east edge, and go home the same way at their hour
+or in the rain. Found there, the first thing they say is about being there. Lio at Fen Edge and Sable at Watch Hill
+wait for those maps (step 6); Hale's wardens on the roads wait for Hale.
+
+**Company on the road.** Ask a friend at 3 hearts or more, from the talk menu ("Walk out with me?"). Seven can come:
+Garrick, Lio, Tobin, Hollis, Mira, Percy and Sable, each on their free days and hours (Mira only on Sun-day; Garrick
+not on Ember- or Hearth-days; Lio not on Root-day; Percy on Hearth- and Star-days). They say no when busy (their
+mood) or when the story or a visit has them elsewhere. Yes, and they follow you through the town and out into the
+Whisperwood and the Deepwood; they wait outside houses, gates and rifts and are beside you again when you come out.
+They speak on arriving somewhere and when you pass the places on Bram's map (the camp, the Merrow house, the ford,
+the knoll, the Hollow), once an outing each, and now and then after a fight. "That's all for today" sends them home;
+at their hour they say so and go. Townsfolk remark on who is with you. No fighting yet: that is 4f.
+
+**Placeholders for Drew.** Every line; who visits where and when; who can come out and on which days; Hollis's price.
+
+
+### Step 4e as built (2026-12-17)
+
+**The seventeen in town.** Linnet, Goldie and Calder are bondable (`NPCS`, hearts, gifts); the other fourteen are
+villagers (`VILLAGERS`: talk, no hearts). Each has a home (`systems/whereabouts.js` `HOMES`), hours, a fallback
+schedule and a `week`, a work spot and pose (`data/spots.js` `WORK`), and a talk file (`src/data/talk/<id>.js`).
+All of their words are placeholders for Drew.
+
+| Who | Home | Hours | Their week |
+|---|---|---|---|
+| Linnet Vale | Appraisal Office (artisan) | 8–22 | at her desk in the office when the Artisan Row is open, else the fountain; Sun Jory's cart; Moon book club; Star Library |
+| Goldie Moray | Animal shelter (residential) | 7–21 | shelter gate when Residential is open; Sun a stall; Root the apothecary; Hearth a walk round the plaza |
+| Calder Strand | the tavern (leisure) | 10–24 | plays the tavern stage from 18 when the Leisure Quarter is open; Library afternoons; Hearth busks at the plaza |
+| Nell Wicker | the bakery | 6–21 | bakery step and plaza; Rusk comes for his bun |
+| Rusk | the tavern | 11–24 | the end of the bar from 15, the floor at 19; Sun-day bun at the bakery |
+| Mother Agathe, Maddy | the inn | 7–21, 6–20 | the inn step, the store |
+| Bastian Moss | the hospital (gate quarter) | 7–22 | the hospital door and the apothecary |
+| Jory Tallow | the inn, not on Gale-day | 8–21 | his cart and the east plaza |
+| Marten Crane | house NW | 8–19 | the fountain; Hearth chess at the store porch; Root the bath and pond |
+| Sully Brook | the bathhouse | 7–22 | the bath step |
+| Sgt. Hale | the Gate Quarter | 6–22, all weathers | the west gate and the fountain |
+| Odessa Finch | the inn | 7–21 | open-air lessons by the plaza, Moon–Gale |
+| Abe, Sunny, Tilly, Kit Whitlock | come in by the west road | 8–17 (children 16) | three or five days a week each; Sun-day at the stalls; Tilly at Mira's desk, Kit everywhere |
+
+New town spots: `appraisal_front`, `shelter_front`, `hospital_front`, `lessons`, `lessons_a`, `lessons_b`; the tavern
+room has `stage`, `floor` and `tap`, the Appraisal Office `desk` (a routine room now). The painted bard, barkeep and
+appraiser are gone: Calder plays the stage, Rusk works the end of an empty bar from three, Linnet the end of her desk
+(art batch 2026-12-17, `art-src/props_4e.png`). 18 new exchanges in
+`_exchanges.js`; hurt and weapon remarks in `_remarks.js`; Linnet's, Goldie's and Calder's heart events are locked
+slots in `_events.js` (3/5/7 until step 4g, Goldie's 7 until Chapter 5, 10 for the hearthbond).
+
+**The scene pool** (`data/scenes.js`, `systems/scenes.js`). Twelve small scenes among the townsfolk, each with
+its cast, where, hours, weekdays, season and conditions. Numbers (mine): each morning a roll picks scenes for the day,
+the first at 30% and each more at 20% less, at most 2 a day, nobody in two; a scene starts when its cast are at the
+spot and you are within earshot, and retries every 40 s if something else is being said. It plays like an exchange,
+line by line over their heads, and counts as seen once you were near for its middle line. A seen scene can come again
+another year. On a scene day the tavern's rumour and some unnamed townsfolk point at it ("Tilly's assessing people at
+the Bureau again"). The cast walk to the scene's spot in its hours (`Where.now` asks `Scenes.spotFor`). Saved as
+`save.scenes` = `{ day, today, seen, wait }`, made on first use.
+
+**Being sought out** (`systems/seek.js`). Each morning, 60% of the time, one person who has a favour ready is chosen.
+Between 8:00 and 21:30, when you are on the town map or in a room within 16 tiles of them, they call your name over
+their head and wave, then stand where they are watching you, calling again every 22 s. Never while you are fighting,
+out of town, in a scene, a conversation or a menu. Talk to them and the favour is the first thing they say; walk on
+and after two game hours they go back to their day, and the favour goes in the letterbox. Saved as `save.seek` =
+`{ day, id, quest, state, since }`.
+
+**Favours** (`data/favours.js`, merged into `QUESTS` and `SCENES`). Eleven, kind `'favour'` (shown as FAVOUR in the
+Journal and "Favour:" on the toast), each offered by its giver once `offerIf` holds (usually two or three talks with
+them); villagers can offer them now (`systems/game.js`). Nell's berries, Agathe's tea for Tobin, Calder's honey,
+Goldie's minnows, Linnet's trinket, Sully's betting slip (to Tobin), Hale's sealed "report" (to Odessa; Hearth, Star
+and Sun-day), Bastian's salve (from Lio), Abe's timber, Maddy's trout, Marten's lost verse (from Calder). Rewards are
+small: gold, food, a little bond. Every line and reward is a placeholder.
+
+**The post** (`systems/post.js`, `data/post.js`). A letterbox by the lane to the house, beside the notice board
+(`maps.js`; drawn in `art-src/props_4e.png`, its red flag up while something is unread). On Gale-day from
+9:00 the coach brings the post: ten letters, each once, the first Gale-day its condition holds (Mira's registration
+notice, the pupils' drawings, Goldie's shelter news, Jory's list, Tilly's assessment, Sully's odds, Agathe's note,
+Calder's song sheet, Pell's verse, Hale's thanks), and a note for every favour whose giver missed you, with "Take it
+on". Read letters can be read again (the last twelve are kept). Saved as `save.post` = `{ box, sent, pending, last }`.
+
+Placeholders for Drew: every line in the seventeen talk files, the exchanges, scenes, favours and letters; all the
+looks (step 4e art batch).
+
+### Step 4f as built (2026-12-17)
+
+Every number, move, name and line below is mine and a placeholder for Drew. The data is `src/data/team.js`; the
+fighting is `src/systems/team.js`.
+
+**Two women in town.** Jessamy Thorpe and Rhea Voss are bondable (`NPCS`), with a 13-frame sheet each (walk, sit,
+work, and wind-up / thrust / sweep / overhead for their weapons) and a portrait, from the batch in `art-src/team/`
+(prompts and looks in `art-src/team/PROMPTS.md`). Talk files `src/data/talk/jessamy.js` and `rhea.js`; heart slots in
+`_events.js` locked to step 4g (Rhea's 7 to Chapter 5), 10 for the hearthbond.
+
+| Who | Home | Her week |
+|---|---|---|
+| Jessamy Thorpe, D, halberd | her father's house in the Gate Quarter | the left post of the arch 6–14 (the townsfolk warden there steps aside: `offHours`), the inn step, the fountain, the west plaza, her night round out to the west gate at 21; Ember-day drill in the Academy yard once combat is open; Hearth-day her father's lantern on a bench |
+| Rhea Voss, C, lance | the inn | the Deepwood 7–15 Moon to Star (a visit, whether or not its hearth is lit); the inn step; the tavern's end table in the evening once Leisure is open; Sun-day Jory's cart; Gale-day the coach stop |
+
+**Who can fight beside you.** Jessamy from 3 hearts (300 points). Rhea once the Deepwood's wild rift is closed with
+her: she is at the rift (in the thornlings' clearing, 32.5,13.2) until then, warns you off, fights the guardian
+(Greymaw, a level-7 hound) beside you, and after her words she is on the roll and in town. Asking a fighter to walk
+with you needs no hearts minimum; she comes into the forest, the Deepwood, gates and rifts as well as the town.
+
+| | Jessamy | Rhea |
+|---|---|---|
+| HP, attack (share of yours) | 0.75, 0.42 | 0.6, 0.55 |
+| Reach, speed, seconds a blow | 2.0, 3.4, 1.15 | 2.3, 4.4, 0.95 |
+| Move from joining (every) | Hold the Line: foes near you turn on her (11 s) | Long Lunge: four paces and through (6 s) |
+| At 5 hearts | Halberd Sweep: strikes all round her (8 s) | Pin: a foe held still (10 s) |
+| At 7 hearts | Brace: half harm, stands between (16 s) | Hunter's Mark: the strongest foe takes 30% more from both of you (14 s) |
+
+**In a fight.** A green bar over her head, blue damage numbers, foes that may turn on her instead of you (bosses
+keep on you). **Orders**, by talking to her while she is with you: Stay close (fights within 5 of you, stays within
+4), Hold back (2.6 and 2.5), Go all in (10 and 12). **A fall**: she is carried home and rests till the day after
+tomorrow; the walk ends; the next time you talk she says so.
+
+**Steadiness**, embers out of five, shown only on the roll: a home (Jessamy yes, Rhea no), work (both), 4 hearts,
+7 hearts, and a supper at your table in the last 7 days. Power runs from 0.6 with none to 1.0 with five. Both are
+Grey-marked: the day after a fight with no supper at your table she is **tired** (power times 0.75, and she will not
+come out).
+
+**The roll.** The stele in the plaza opens the Roll of Ascendants: every registered Ascendant in town by tier, your
+name at the foot of your tier, your companions' embers, and a line some mornings that a rival cleared a gate before
+breakfast. Sable shows once met, Calloway from Chapter 2, Percy once the coach has come. Tamsin Garrow (C), Bren
+Otley (C), Corwen Asher (D) and Nim Fairlie (E) are invented names with no art and no routine.
+
+### Audit fixes (2026-12-17)
+
+From `AUDIT_2026-12-17.md`. Played on the `[::1]` save; maps, talk lint and build pass. Details and what is still
+open are in `REVISIT.md` ("Audit fixes").
+
+- **Holding land in Chapter 1.** The name trees need Bram's lantern, a Chapter 2 reward, so in Chapter 1 an area
+  reaches kept at most. That is now the stated rule: without the lantern the bark says another light is needed.
+- **The Deepwood's rift and old saves.** A save that held the Deepwood before 4f is told once that a rift opened.
+- **Bram before the reveal.** Lines that say the Hollow is his wait for `bram_known`.
+- **The Leisure District** opens with the coach (`q2_coach`) if not built, so Lisle's order has a tavern to shut.
+- **Chapter 2 in town.** Jessamy, Agathe, Maddy, Hale, Rusk and Calder have lines on the coach, the lodgers, the
+  cold and the order.
+- **Companions.** Shots hit her. Her health lasts the day across maps. A fall rests her at home. No tiredness from
+  Rhea's rift fight. She sits out ring trials. Rhea is on the roll once met, and goes to the Market and coach only
+  when they are open.
+- **Lines brought to canon.** Tobin's cough, the chess, the fountain verse, Linnet's sisters, Calloway's "F",
+  Percy's 7-heart timing.
 
 ## 11. Yours to decide
 

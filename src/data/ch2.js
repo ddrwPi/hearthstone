@@ -176,7 +176,7 @@ export const SCENES2 = {
   ch2_academy: [
     ['calloway', "You came. Good. I don't send for people twice."],
     ['calloway', "From today the trial ring is the Academy's: the gong, the stakes, the purse. Lessons on Ember-day for anybody registered. You're registered."],
-    ['calloway', "The Council sent me to find out what this town is training. You closed a rift at E. I'd like to see what that looks like when it isn't an accident."],
+    ['calloway', "The Council sent me to find out what this town is training. You closed a rift at F. I'd like to see what that looks like when it isn't an accident."],
     { choice: [
       { label: "It wasn't an accident.", then: [['calloway', 'Then show me.']] },
       { label: 'Why does the Council care?', then: [['calloway', "The Council cares about anything it didn't predict. I care whether you keep your guard up."]] },

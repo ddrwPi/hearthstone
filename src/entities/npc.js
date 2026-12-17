@@ -2,16 +2,37 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { Actor } from './actor.js';
-import { buildCharacterSheet, FRAME_W, FRAME_H, COLS, ROWS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES } from '../art/characters.js';
+import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS, ROWS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, SIT, WORK } from '../art/characters.js';
+import { WORK as WORK_SPOTS, SIT as SITTING } from '../data/spots.js';
+import { VISITS } from '../data/outings.js';
 import { bubbleSprite } from '../art/sprites.js';
 import { spriteTexture } from '../art/pixel.js';
 import { SPRITE_TILT, SPRITE_PPU } from '../world/geo.js';
 import { Time } from '../systems/time.js';
 import { Supper } from '../systems/supper.js';
 import { Life } from '../systems/life.js';
+import { Where, HOMES } from '../systems/whereabouts.js';
+import { route } from '../world/routes.js';
 
 const bubbleTex = {};
+const planKey = (p) => `${p.map}|${p.wp}|${p.inside}|${p.away}|${p.shelter}`;
+// The district each building that people go into stands in (maps.js town; closed districts are walled off).
+const DISTRICT_OF = { tavern: 'leisure', theatre: 'leisure', library: 'gardens', greenhouse: 'gardens', inn: 'residential', bathhouse: 'residential', cottage_a: 'residential', cottage_b: 'residential', shelter: 'residential',
+  academy: 'combat', enchanter: 'artisan', appraisal: 'artisan', jeweller: 'artisan', bakery: 'market', tailor: 'market', auction: 'market', gate_chamber: 'gatequarter', hospital: 'gatequarter' };
 const SLOTS = [[0, 0], [0.95, 0.3], [-0.95, 0.3], [0, 0.95], [0.85, -0.7], [-0.85, -0.7], [1.6, 0.9], [-1.6, 0.9]];
+// ---- Work spots and seats (data/spots.js; step 4d)
+const workOf = (n) => WORK_SPOTS[n.id] || WORK_SPOTS[n.def.look?.sheet?.replace(/_b$/, '')] || WORK_SPOTS[n.def.sheet?.replace(/_b$/, '')] || null;
+const workHere = (n, w) => w && n.posed && (w.at === '*' || [].concat(w.at).includes(n.wp)) && (!w.days || w.days.includes(Time.weekday())) && (!w.from || Time.hour() >= w.from);
+const seated = new Map(); // seat key -> who is sitting there (or on the way to it)
+// The benches on this map, two places each: in front of the seat, facing the way it faces.
+function seatsNear(x, z, r) {
+  const out = [];
+  for (const p of G.world?.def.props || []) if (p.kind === 'bench' && Math.hypot(p.x - x, p.z - z) < r) {
+    const k = p.flip ? -1 : 1;
+    for (const dx of [-0.42, 0.42]) out.push({ key: `${G.world.def.id}:${p.x.toFixed(1)},${p.z.toFixed(1)}:${dx}`, x: p.x + dx, z: p.z + 0.5 * k, face: p.flip ? 'up' : 'down' });
+  }
+  return out;
+}
 function bubbleMat(kind) {
   if (!bubbleTex[kind]) bubbleTex[kind] = spriteTexture(bubbleSprite(kind));
   return new THREE.MeshBasicMaterial({ map: bubbleTex[kind], alphaTest: 0.5, side: THREE.DoubleSide, fog: false });
@@ -19,7 +40,8 @@ function bubbleMat(kind) {
 
 export class NPC extends Actor {
   constructor(id, def, { villager = false } = {}) {
-    super({ canvas: buildCharacterSheet(def.look), cols: COLS, rows: ROWS, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, shadow: 0.7, fine: true });
+    super({ canvas: buildCharacterSheet(def.look), cols: POSED_COLS, rows: ROWS, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, shadow: 0.7, fine: true });
+    this.posed = !!this.tex.image?.posed; // drawn with sitting and working poses (step 4d)
     this.kind = 'npc'; this.id = id; this.def = def; this.villager = villager; this.radius = 0.3;
     this.target = null; this.animT = 0; this.idleT = 0; this.breathT = Math.random() * 4; this.stuckT = 0; this.talking = false; this.visibleNow = true;
     this.bubble = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.7), bubbleMat('talk'));
@@ -53,13 +75,49 @@ export class NPC extends Actor {
     if (moving) { this.animT += dt * 6; this.setFrame(WALK_FRAMES[Math.floor(this.animT) % 4], this.dirRow()); } else this.breathe(dt);
     this.sync(dt); return true;
   }
-  placeAtSchedule(snap) {
-    const wp = this.scheduleWaypoint(); const p = G.world.def.waypoints[wp];
-    if (!p) return;
-    const o = wp === 'homestead_gate' && Supper.waiting(this.id) ? Supper.gateOffset(this.id) : this.slotAt(wp, p); // guests stand apart
-    this.wp = wp; this.spot = [p[0] + o[0], p[1] + o[1]]; this.target = new THREE.Vector2(...this.spot);
-    if (snap) { this.pos.set(p[0] + o[0], 0, p[1] + o[1]); this.sync(0, true); }
+  // Where this person stands for spot `wp` on this map (a guest at your gate stands apart), or null if the map has
+  // no such spot.
+  spotPos(wp) {
+    const p = G.world.def.waypoints?.[wp]; if (!p) return null;
+    const o = wp === 'homestead_gate' && Supper.waiting(this.id) ? Supper.gateOffset(this.id) : this.slotAt(wp, p);
+    return [p[0] + o[0], p[1] + o[1]];
   }
+  // Puts them straight where they should be now, as when you arrive on a map: out at their spot, or out of sight.
+  placeAtSchedule(snap) {
+    const plan = Where.now(this), here = G.world.def.id;
+    this.plan = plan; this.planKey = planKey(plan); this.route = null; this.leaving = null; this.shelterAt = null;
+    if (plan.follow) return this.joinYou(); // walking with you (systems/outings.js)
+    if (plan.map === here && !plan.inside && !plan.away) {
+      const at = plan.shelter ? this.shelterPos(plan) : this.spotPos(plan.wp);
+      if (!at) { this.hide(this.doorOf(plan)); return; }
+      this.wp = plan.shelter ? null : plan.wp; this.spot = at; this.target = new THREE.Vector2(...at); this.in = null;
+      if (snap) { this.pos.set(at[0], 0, at[1]); this.sync(0, true); }
+      this.show(true);
+    } else this.hide(this.doorOf(plan));
+  }
+  show(on) { this.visibleNow = on; this.group.visible = on; }
+  // Someone else at the same spot, standing about: a meeting (WORLD_PLAN.md §6, layer 3; step 4d).
+  meetingWith() {
+    if (!this.wp || this.def.post || this.def.lively) return null;
+    let best = null, bd = 3;
+    for (const e of G.entities) if (e !== this && e.kind === 'npc' && e.wp === this.wp && e.visibleNow && !e.route && !e.leaving && !e.unnamed === !this.unnamed) {
+      const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z); if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  // Off the bench or out of the working pose (data/spots.js).
+  endPose() { if (this.seatGoal && seated.get(this.seatGoal.key) === this) seated.delete(this.seatGoal.key); this.seatGoal = null; this.pose = null; this.poseFace = null; }
+  // Leaving the map (every entity goes when a map loads): give the bench back, or it stays taken for good.
+  remove() { this.endPose(); super.remove(); }
+  // A free place on a bench near here: claim it and walk to it.
+  trySit() {
+    const free = seatsNear(this.pos.x, this.pos.z, SITTING.near).filter((s) => (!seated.has(s.key) || !seated.get(s.key).alive) && !G.world.blocked(s.x, s.z));
+    if (!free.length) return false;
+    const s = free.sort((a, b) => Math.hypot(a.x - this.pos.x, a.z - this.pos.z) - Math.hypot(b.x - this.pos.x, b.z - this.pos.z))[0];
+    this.endPose(); seated.set(s.key, this); this.seatGoal = s; this.target.set(s.x, s.z); this.idleT = SITTING.min + Math.random() * (SITTING.max - SITTING.min);
+    return true;
+  }
+  hide(building) { this.endPose(); this.in = building || 'away'; this.wp = null; this.spot = null; this.target = null; this.route = null; this.leaving = null; this.shelterAt = null; this.show(false); }
   // People who share a spot stand around it, not on top of each other: the first there takes the middle, the rest
   // the free places around it (not inside a wall or the fountain). Kept until they move on.
   slotAt(wp, p) {
@@ -68,42 +126,175 @@ export class NPC extends Actor {
     let k = 0; while (k < SLOTS.length - 1 && (taken.has(k) || (k && G.world.blocked?.(p[0] + SLOTS[k][0], p[1] + SLOTS[k][1])))) k++;
     this.slot = k; return SLOTS[k];
   }
-  shouldBeVisible() {
-    const h = Time.hour();
-    if (this.alwaysVisible) return true;
-    if (this.def.hideUntilFlag && !G.save.flags[this.def.hideUntilFlag]) return false;
-    if (G.story?.hidden?.(this.id.replace(/^v_/, ''))) return false; // somewhere the story has put them out of sight
-    if (this.id === 'sable') return h >= 16 && h < 23;
-    return h >= 6 && h < 22 && !(Time.t.weather === 'rain' && (this.villager || this.def.rainIndoors) && !this.def.allWeather);
+  // ---------------------------------------------------------------- whereabouts (WORLD_PLAN.md §6, step 4a)
+  // Every few tenths of a second: where should they be now? If that has changed, walk there: out of a door and to
+  // a spot, from one spot to another, or to a door and in.
+  followPlan(dt) {
+    this.planT = (this.planT ?? Math.random() * 0.3) - dt; if (this.planT > 0) return; this.planT = 0.3;
+    const plan = Where.now(this), key = planKey(plan); if (key === this.planKey) { if (this.plan) this.plan.awake = plan.awake; return; } // bedtime changes nothing but the lights
+    const old = this.plan; this.planKey = key; this.plan = plan; this.sheltered = false; this.reroutes = 0; this.endPose();
+    const here = G.world.def.id;
+    if (plan.away) return this.hide('away'); // the story takes them: gone at once, as before
+    if (plan.follow) return this.joinYou();
+    if (plan.map === here && !plan.inside) {
+      const at = plan.shelter ? this.shelterPos(plan) : this.spotPos(plan.wp);
+      if (!at) return this.hide(this.doorOf(plan));
+      this.wp = plan.shelter ? null : plan.wp; this.spot = at; this.target = new THREE.Vector2(...at); this.leaving = null;
+      if (!this.visibleNow) { // coming out: by the door they went in at, or the one that leads from where they were
+        const from = this.doorPos(this.in && this.in !== 'away' ? this.in : this.doorOf(old || {}));
+        if (from) this.pos.set(from[0], 0, from[1]); else this.pos.set(at[0], 0, at[1]);
+        this.in = null; this.sync(0, true); this.show(true);
+      }
+      this.walkTo(at);
+      return;
+    }
+    const b = this.doorOf(plan);
+    if (!this.visibleNow) { this.in = b || 'away'; return; } // already out of sight: nothing to walk
+    const door = this.doorPos(b);
+    if (!door) return this.hide(b);
+    this.leaving = b || 'away'; this.wp = null; this.spot = null; this.target = new THREE.Vector2(...door);
+    if (!this.walkTo(door)) this.route = null;
+  }
+  walkTo(at) { this.route = route(G.world, this.pos.x, this.pos.z, at[0], at[1]); return !!this.route; }
+  arriveDoor() { this.hide(this.leaving); return true; }
+  // The way off this map toward where they are going: a building on the town map (their home, or the one whose
+  // door leads to the map they are bound for), or the way out of a room.
+  // Walking with you: appear beside you if not here yet (systems/outings.js).
+  joinYou() {
+    this.wp = null; this.spot = null; this.route = null; this.leaving = null; this.in = null;
+    if (!this.visibleNow) { const p = G.player.pos; this.pos.set(p.x - 1.1, 0, p.z + 0.6); this.target = new THREE.Vector2(this.pos.x, this.pos.z); this.sync(0, true); this.show(true); }
+  }
+  followYou(dt) {
+    const p = G.player.pos, dx = p.x - this.pos.x, dz = p.z - this.pos.z, d = Math.hypot(dx, dz);
+    if (d > 14) { this.pos.set(p.x - 1.1, 0, p.z + 0.6); this.sync(0, true); return; } // left far behind (a door, a jump): catch up
+    if (d > 1.9) {
+      const sp = (d > 4 ? 5.6 : 3.4) * dt, k = Math.min(sp, d - 1.4) / d;
+      const [x, z] = G.world.move(this.pos.x, this.pos.z, dx * k, dz * k, 0.25);
+      this.pos.x = x; this.pos.z = z; this.faceToward(dx, dz);
+      this.animT += dt * 7; this.setFrame(WALK_FRAMES[Math.floor(this.animT) % 4], this.dirRow());
+    } else { if (Math.random() < dt * 0.3) this.faceToward(dx, dz); this.breathe(dt); }
+  }
+  doorOf(plan) {
+    if (G.world.def.indoor) return plan && plan.map === G.world.def.id && !plan.inside && !plan.away ? null : '@door';
+    const here = G.world.def.id, exitTo = (m) => (G.world.def.exits || []).some((e) => e.to === m) ? '@exit:' + m : null;
+    if (here !== 'town' && (plan.inside || plan.map === 'town' || plan.map === '@outside')) return exitTo('town'); // out in the land: home by the road
+    if (plan.map && plan.map !== here && exitTo(plan.map)) return exitTo(plan.map); // off out of town by the road (systems/outings.js)
+    if (plan.inside) return plan.inside;
+    if (plan.map && plan.map !== 'town') return G.world.def.buildings.find((b) => b.enter?.map === plan.map)?.id || null;
+    return null;
+  }
+  // Where on this map that way is: in front of the building's door, or, if the building is behind a district gate
+  // that is shut, at the gate (they have a key; you do not yet).
+  doorPos(b) {
+    const w = G.world, def = w.def;
+    if (!b || b === 'away') return null;
+    if (b.startsWith('@exit:')) { // the edge of the map a road leaves by, a step inside it
+      const e = (def.exits || []).find((x) => x.to === b.slice(6)); if (!e) return null;
+      const o = def.origin || [0, 0], cx = o[0] + (def.w || 0) / 2, cz = o[1] + (def.d || 0) / 2, x = (e.x0 + e.x1) / 2, z = (e.z0 + e.z1) / 2;
+      return [x + Math.sign(cx - x) * (Math.abs(e.x1 - e.x0) < 2 ? 1.5 : 0), z + Math.sign(cz - z) * (Math.abs(e.z1 - e.z0) < 2 ? 1.5 : 0)];
+    }
+    if (b === '@door') { const e = def.entries.door; return e ? [e[0], e[1] + 1.2] : null; }
+    if (b === '@home') { // the unnamed: off along the road, or through the gate of the district they live in
+      const h = HOMES[this.id]; if (!h || def.id !== 'town') return null;
+      if (h.edge) return def.waypoints?.[h.edge] || null;
+      const g = def.props.find((p) => p.kind === 'gate' && p.district === h.gate);
+      return g ? [g.x, g.z + 1.4 * (g.side || 1)] : null;
+    }
+    const bd = def.buildings.find((x) => x.id === b); if (!bd) return null;
+    const dist = DISTRICT_OF[b] || HOMES[this.id]?.district;
+    if (dist && def.districts?.[dist] && !w.districtOpen(dist)) {
+      const g = def.props.find((p) => p.kind === 'gate' && p.district === dist);
+      return g ? [g.x, g.z + 1.4 * (g.side || 1)] : null;
+    }
+    return [bd.door ?? bd.x + bd.w / 2, bd.z + bd.d + 0.7];
+  }
+  // In the rain: under the awning of a door near where they were meant to be, two to a door at most.
+  shelterPos(plan) {
+    const w = G.world, def = w.def, near = def.waypoints?.[plan.wp] || [this.pos.x, this.pos.z];
+    const taken = new Map(); for (const e of G.entities) if (e !== this && e.kind === 'npc' && e.shelterAt) taken.set(e.shelterAt, (taken.get(e.shelterAt) || 0) + 1);
+    const doors = def.buildings.filter((b) => { const d = DISTRICT_OF[b.id]; return !d || !def.districts?.[d] || w.districtOpen(d); })
+      .map((b) => ({ b, x: b.door ?? b.x + b.w / 2, z: b.z + b.d + 0.55 })).sort((a, c) => Math.hypot(a.x - near[0], a.z - near[1]) - Math.hypot(c.x - near[0], c.z - near[1]));
+    for (const d of doors) {
+      const n = taken.get(d.b.id) || 0; if (n >= 2) continue;
+      const x = d.x + (n ? 0.45 : -0.45); if (w.blocked(x, d.z)) continue;
+      this.shelterAt = d.b.id; return [x, d.z];
+    }
+    return null;
   }
   update(dt) {
     if (this.staged) return this.stagedUpdate(dt);
     if (this.seat) { if (!G.paused) this.breathe(dt); this.sync(dt); return true; } // a guest at your table stays in their seat
-    const vis = this.shouldBeVisible();
-    if (vis !== this.visibleNow) { this.visibleNow = vis; this.group.visible = vis; if (vis) this.placeAtSchedule(true); }
-    if (!vis) return true;
+    if (this.alwaysVisible) { if (!this.visibleNow) this.show(true); } // Sable at the rift, before the town is hers
+    else if (!this.talking && !this.chatting && !G.paused) this.followPlan(dt);
+    if (!this.visibleNow) return true;
     if (this.talking || this.chatting || G.paused) { if (!G.paused) this.breathe(dt); this.sync(dt); return true; } // chatting: in an exchange (systems/voices.js)
-    const wp = this.scheduleWaypoint();
-    if (wp !== this.wp) this.placeAtSchedule(false);
+    if ((this.plan?.follow || this.ally) && G.teamDrive?.(this, dt)) return true; // a companion in a fight (systems/team.js)
+    if (this.plan?.follow) { this.followYou(dt); this.lift = 0; this.bubble.position.y = 1.9; this.sync(dt); return true; } // walking with you
     let moving = false;
-    if (this.target) {
-      const dx = this.target.x - this.pos.x, dz = this.target.y - this.pos.z, d = Math.hypot(dx, dz);
-      if (d > 0.15) {
-        const sp = 2.2 * dt, ox = this.pos.x, oz = this.pos.z;
+    const goal = this.route?.[0] ? new THREE.Vector2(this.route[0][0], this.route[0][1]) : this.target;
+    if (goal) {
+      const dx = goal.x - this.pos.x, dz = goal.y - this.pos.z, d = Math.hypot(dx, dz);
+      if (d > (this.route?.length > 1 ? 0.35 : 0.15)) {
+        const sp = (this.plan?.shelter && !this.sheltered ? 3.6 : this.def.lively ? 3.1 : 2.2) * dt, ox = this.pos.x, oz = this.pos.z; // in the rain they run for cover
         const [x, z] = G.world.move(this.pos.x, this.pos.z, dx / d * Math.min(sp, d), dz / d * Math.min(sp, d), 0.25);
         this.pos.x = x; this.pos.z = z; this.faceToward(dx, dz); moving = true;
-        if (Math.hypot(x - ox, z - oz) < sp * 0.2) { this.stuckT += dt; if (this.stuckT > 1.5) { this.pos.x = this.target.x; this.pos.z = this.target.y; this.stuckT = 0; } } else this.stuckT = 0;
-      } else {
+        if (Math.hypot(x - ox, z - oz) < sp * 0.2) {
+          this.stuckT += dt;
+          if (this.stuckT > 1.5) { // something in the way: look for another way round, and if there is none, take the next step anyway
+            this.stuckT = 0; this.reroutes = (this.reroutes || 0) + 1;
+            if (this.reroutes > 2 || !this.walkTo(this.route?.at(-1) || [goal.x, goal.y])) { this.pos.x = goal.x; this.pos.z = goal.y; this.route?.shift(); this.reroutes = 0; }
+          }
+        } else this.stuckT = 0;
+      } else if (this.route?.length > 1) this.route.shift();
+      else if (this.leaving) return this.arriveDoor();
+      else if (this.route) { this.route = null; this.reroutes = 0; }
+      else if (this.plan?.shelter) { this.sheltered = true; this.facing = 'down'; } // under the awning, looking out at the rain
+      else {
         this.idleT -= dt;
-        if (this.idleT <= 0) {
-          this.idleT = 3 + Math.random() * 5;
-          const base = this.spot, still = Supper.waiting(this.id); // someone waiting at your gate stands where they are
-          if (base && !still && Math.random() < 0.5) { const a = Math.random() * 6.28; this.target.set(base[0] + Math.cos(a) * 1.2, base[1] + Math.sin(a) * 0.8); }
+        if (this.seatGoal && !this.pose) { this.pose = 'sit'; this.poseFace = this.facing = this.seatGoal.face; } // reached the bench: sit
+        if (this.def.post && !(this.lookT > 0)) this.facing = 'down'; // a warden at the arch keeps their post, facing out
+        else if (this.pose && this.idleT > 0) { if (!(this.lookT > 0)) this.facing = this.poseFace; } // sitting, or at work
+        else if (this.idleT <= 0) {
+          this.endPose();
+          const kid = this.def.lively; // children dart about further and more often
+          this.idleT = kid ? 1.2 + Math.random() * 2.5 : 3 + Math.random() * 5;
+          const base = this.spot, still = Supper.waiting(this.id) || this.seeking, r = kid ? 2.6 : 1.2; // someone waiting at your gate stands where they are
+          const pl = G.player.pos, tag = kid && base && Math.hypot(pl.x - base[0], pl.z - base[1]) < 6 && Math.random() < 0.45; // a child tags along after you, not far from their spot
+          const w = workOf(this), mate = this.meetingWith(), vis = VISITS[this.id];
+          if (this.seeking) { this.faceToward(pl.x - this.pos.x, pl.z - this.pos.z); this.poseFace = null; this.idleT = 0.6; } // they came looking for you: waiting, watching you (systems/seek.js)
+          else if (vis && vis.map === G.world.def.id && this.wp === vis.at) { // out on a visit (systems/outings.js): looking at what they came for
+            this.poseFace = this.facing = vis.face || this.facing; this.pose = vis.pose === 'work' && this.posed ? 'work' : null; this.idleT = 6 + Math.random() * 6;
+          }
+          else if (mate && !workHere(this, w) && Math.random() < 0.85) { // with a friend at the same spot: stand together, facing them, and talk
+            this.faceToward(mate.pos.x - this.pos.x, mate.pos.z - this.pos.z); this.poseFace = null;
+          }
+          else if (!tag && workHere(this, w) && Math.random() < (w.chance ?? (w.short ? 0.3 : 0.7))) { // at their own work: hold the working pose a while
+            const [lo, hi] = w.hold || (w.short ? [2.5, 4.5] : [8, 18]);
+            this.pose = 'work'; this.poseFace = this.facing = w.face; this.idleT = lo + Math.random() * (hi - lo);
+          }
+          else if (!tag && !still && this.posed && base && !this.plan?.shelter && Math.random() < SITTING.chance && this.trySit()) { /* off to a bench */ }
+          else if (tag) { const x = pl.x + (Math.random() - 0.5) * 2, z = pl.z + 0.8 + Math.random() * 0.6; if (!G.world.blocked(x, z)) this.target.set(x, z); }
+          else if (base && !still && Math.random() < (kid ? 0.8 : 0.5)) {
+            const a = Math.random() * 6.28, x = base[0] + Math.cos(a) * r, z = base[1] + Math.sin(a) * r * 0.7;
+            if (!kid || !G.world.blocked(x, z)) this.target.set(x, z);
+          }
           else this.facing = ['down', 'down', 'left', 'right'][Math.floor(Math.random() * 4)];
         }
       }
     }
-    if (moving) { this.animT += dt * 7; this.setFrame(WALK_FRAMES[Math.floor(this.animT) % 4], this.dirRow()); } else this.breathe(dt);
+    if (!moving && this.lookT > 0) { // looking at you as you pass, or where the whole town is looking (systems/notice.js)
+      this.lookT -= dt; const p = G.player.pos;
+      if (this.lookAt) this.faceToward(...this.lookAt); else this.faceToward(p.x - this.pos.x, p.z - this.pos.z);
+    }
+    this.lift = this.waveT > 0 ? Math.abs(Math.sin((this.waveT -= dt) * 9.5)) * 0.14 : 0; // a friend's wave: a little bounce
+    if (moving) { this.animT += dt * 7; this.setFrame(WALK_FRAMES[Math.floor(this.animT) % 4], this.dirRow()); }
+    else if (this.pose === 'sit') this.setFrame(SIT, this.dirRow());
+    else if (this.pose === 'work') { // a beat swaps the working pose with standing: a hammer coming down (systems/townlife.js rings it)
+      const w = workOf(this), up = w?.beat ? Math.floor(G.elapsed / w.beat) % 2 === 0 : true;
+      if (this.wasUp && !up) this.struck = true; this.wasUp = up;
+      this.setFrame(up ? WORK : 0, this.dirRow());
+    }
+    else this.breathe(dt);
     this.bubble.position.y = 1.9 + Math.sin(G.elapsed * 3 + this.pos.x) * 0.06;
     this.sync(dt);
     return true;

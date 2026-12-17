@@ -183,6 +183,8 @@ The plaque on the knight's statue is blank. Hollis thinks it's a shame and doesn
 **Ending:** Hollis finds out his own name is a corruption of hers: every first son named for a knight whose name the family forgot. He cries in the plaza and pretends it's the wind.
 ⟶ The **Heart of the Aegis** later fits his shield, and he holds the gate in the siege behind Elswyth's own.
 
+*In the game (`sq_knight`, `WORLD_PLAN.md` §10, step 3): opens with Hollis's 7-heart event. The Deepwood's oldest tree gives the name between the rubbing and the song; Hollis sings the verse himself, as Calder is not drawn yet; the sabre comes from the next relic appraised, from the gates or the wood. It can end in Chapter 1; the Heart of the Aegis is not built.*
+
 ---
 
 ### The Book of Tremors and Corrie Comes Home ⟶

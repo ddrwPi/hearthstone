@@ -55,6 +55,7 @@ export const ITEMS = {
   relic: { name: 'Unidentified Relic', icon: 'box', color: '#8a7a9a', type: 'relic', price: 0, desc: 'Crusted with age and dirt. An appraiser could tell you what it is.' },
   relic_rift: { name: 'Rift-scarred Relic', icon: 'box', color: '#b060e0', type: 'relic', price: 0, desc: 'Warm, and older than it looks. An appraiser could tell you what it is.' },
   corroded_trinket: { name: 'Corroded Trinket', icon: 'ring', color: '#7a8a70', type: 'treasure', rarity: 'common', price: 18, desc: 'Green with age. Worth its weight in brass, which is not much.' },
+  old_guard_sabre: { name: 'Old Guard Sabre', icon: 'sword', color: '#c8a060', type: 'treasure', rarity: 'uncommon', quest: true, price: 0, desc: 'A garrison sabre, pitted and old. Two marks on the tang: a hammer over an anvil, and a shield with a flame on it.' },
   old_coin: { name: 'Old Kingdom Coin', icon: 'gold', type: 'treasure', rarity: 'common', price: 70, desc: 'Struck before the sky broke. Collectors pay for these.' },
   pottery_shard: { name: 'Glazed Shard', icon: 'stone', type: 'treasure', rarity: 'common', price: 30, desc: 'A piece of a painted jar. The rest is somewhere else.' },
   gilded_idol: { name: 'Gilded Idol', icon: 'core', color: '#e0b040', type: 'treasure', rarity: 'uncommon', price: 260, desc: 'A small household god in thin gold leaf.' },
@@ -77,7 +78,7 @@ export const RELICS = {
   relic: { fee: 30, odds: { common: 50, uncommon: 32, rare: 15, legendary: 3 } },
   relic_rift: { fee: 60, odds: { common: 22, uncommon: 38, rare: 30, legendary: 10 } },
 };
-export const FINDS = Object.keys(ITEMS).filter((id) => ITEMS[id].rarity);
+export const FINDS = Object.keys(ITEMS).filter((id) => ITEMS[id].rarity && !ITEMS[id].quest); // a story's own find is never rolled
 export function rollFind(relic, r = Math.random) {
   let n = r() * 100, rarity = 'common';
   for (const [k, w] of Object.entries(RELICS[relic].odds)) { if (n < w) { rarity = k; break; } n -= w; }

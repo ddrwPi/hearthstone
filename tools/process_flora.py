@@ -30,7 +30,9 @@ usage: python3 -I tools/process_flora.py <grid.png> [--rows 2] [--cols 4] [--kin
   halls (Chapter 2): python3 -I tools/process_flora.py art-src/halls_props.png --rows 1 --cols 4 --kinds coach,covered,chesstable,candle --heights coach=2.5,covered=1.15,chesstable=0.9,candle=0.32 --ppu 48
   keepsakes 3 (Chapter 2): python3 -I tools/process_flora.py art-src/home_keepsakes3.png --rows 1 --cols 2 --kinds keep_codebook,keep_cosy --heights keep_codebook=0.34,keep_cosy=0.38 --ppu 48
   keepsakes 4 (talk step 6): python3 -I tools/process_flora.py art-src/home_keepsakes4.png --rows 1 --cols 3 --kinds keep_coin,keep_jug,keep_drawing --heights keep_coin=0.22,keep_jug=0.3,keep_drawing=0.44 --ppu 48
+  animals (world step 4b): python3 -I tools/process_flora.py art-src/animals.png --rows 3 --cols 4 --kinds sparrow,sparrowup,sparrowdown,pigeon,hen,henpeck,rooster,chick,duck,crow,butterfly,butterflyshut --heights sparrow=0.3,sparrowup=0.38,sparrowdown=0.3,pigeon=0.42,hen=0.6,henpeck=0.52,rooster=0.78,chick=0.26,duck=0.42,crow=0.48,butterfly=0.26,butterflyshut=0.28 --ppu 48
   home furniture: python3 -I tools/prep_home_furniture.py, then python3 -I tools/process_flora.py art-src/home_furniture_fit.png --rows 1 --cols 10 --kinds bed,bedroll,bramchair,stool,suppertable,stool,longtable,coldgrate,greathearth,cellarhatch --heights bed=1.30,bedroll=0.78,bramchair=1.37,stool=0.66,suppertable=1.44,longtable=1.42,coldgrate=1.9,greathearth=2.15,cellarhatch=0.91 --ppu 48
+  world step 4e (bar and desk with nobody at them, the letterbox flag down and up): python3 -I tools/process_flora.py art-src/props_4e.png --rows 1 --cols 4 --kinds barcounter,appraisaldesk,letterbox,letterbox --heights barcounter=2.2,appraisaldesk=1.9,letterbox=1.45 --ppu 48
 (needs Pillow and numpy)
 """
 import sys, argparse, site, os, json, colorsys

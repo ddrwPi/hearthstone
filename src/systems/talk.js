@@ -163,7 +163,7 @@ export const Talk = {
     return f;
   },
 
-  // kind: 'main' | 'small' (small talk only) | 'greet' | 'bark' | 'about:<topic>'. Returns { line, group, beat?, entry?, missed? } or null.
+  // kind: 'main' | 'small' (small talk only) | 'greet' | 'bark' | 'remark' (talk/_remarks.js) | 'about:<topic>'. Returns { line, group, beat?, entry?, missed? } or null.
   // With commit (the default) the choice is recorded: cooldowns start, beats are told, reactions are used up.
   pick(id, kind, f = this.facts(id), { commit = true } = {}) {
     const file = fileOf(id), seed = seedFor(id);
@@ -181,6 +181,8 @@ export const Talk = {
       const beat = currentBeat(id);
       const extra = beat?.bark ? [{ id: beat.id + '_bark', say: beat.bark }] : [];
       c = fromGroup(id, 'barks', [...(file.barks || []), ...extra, ...townLines(id, 'barks')], f, seed, { relax: true });
+    } else if (kind === 'remark') { // what is plain to see (talk/_remarks.js): each once a day, the most pressing first
+      c = fromGroup(id, 'barks', townLines(id, 'barks').filter((l) => l.id.startsWith('town_remark_')), f, seed);
     } else if (kind.startsWith('about:')) {
       c = fromGroup(id, 'about', file.about?.[kind.slice(6)] || [], f, seed, { relax: true });
     }

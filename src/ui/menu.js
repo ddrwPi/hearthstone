@@ -16,6 +16,7 @@ import { Bonds } from '../systems/bonds.js';
 import { CALLINGS, FORKS, rankXp, MAX_RANK } from '../data/callings.js';
 import { el, esc, iconImg, fmt, portraitURL, frameCanvas } from './dom.js';
 import { syncSection } from './syncui.js';
+import { Land } from '../systems/land.js';
 
 const TABS = ['Status', 'Skills', 'Calling', 'Items', 'Bonds', 'Quests', 'System'];
 const ART_GLYPH = { rift_slash: '⟋', ember_bolt: '✹', hearth_ward: '⛨', cyclone: '❂', watch_fire: '✺', ember_riposte: '◈' };
@@ -203,16 +204,24 @@ export class Menu {
   tabQuests(c) {
     const q = G.save.quests;
     c.appendChild(el('h3', '', 'Journal'));
+    if (G.touch) { const b = el('button', 'btn ghost', "Bram's map"); b.style.marginBottom = '8px'; b.addEventListener('click', () => { this.hide(); setTimeout(() => G.ui.landMap.open(), 60); }); c.appendChild(b); } // a phone has no M key
     const ids = Object.keys(q.active).sort((a, b) => (QUESTS[a].kind === 'main' ? 0 : 1) - (QUESTS[b].kind === 'main' ? 0 : 1));
     if (!ids.length) c.appendChild(el('div', 'sub', 'No active quests. Talk to the villagers.'));
     for (const id of ids) {
       const def = QUESTS[id], a = q.active[id];
       const objs = def.objectives.map((o, i) => def.seq && !a.done.slice(0, i).every(Boolean) ? '' : `<div class="obj ${a.done[i] ? 'done' : ''}" style="padding-left:15px;position:relative">${a.done[i] ? '◆' : '◇'} ${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`).join('');
       const turn = def.turnIn && a.done.every(Boolean) ? `<div class="statl" style="margin-top:4px">→ Report to ${NPCS[def.turnIn.npc].name}</div>` : '';
-      c.appendChild(el('div', 'qcard ' + def.kind, `<div class="kind">${def.kind === 'main' ? 'STORY' : 'REQUEST'}</div><div class="qn">${esc(def.title)}</div><div class="qd">${esc(def.desc)}</div>${objs}${turn}`));
+      c.appendChild(el('div', 'qcard ' + def.kind, `<div class="kind">${def.kind === 'main' ? 'STORY' : def.kind === 'favour' ? 'FAVOUR' : 'REQUEST'}</div><div class="qn">${esc(def.title)}</div><div class="qd">${esc(def.desc)}</div>${objs}${turn}`));
     }
     const bounties = G.save.bounty.list.filter((b) => b.taken && !b.claimed);
     if (bounties.length) { c.appendChild(el('div', 'section-t', 'Accepted bounties')); for (const b of bounties) c.appendChild(el('div', 'row', `<div class="main"><div class="t1">${esc(b.text)}</div><div class="t2">${b.type === 'deliver' ? `${Math.min(Inv.count(b.target), b.count)}/${b.count}` : `${b.prog || 0}/${b.count}`} · ${b.gold}g</div></div>`)); }
+    // What you have found out in the land (systems/land.js): names read aloud, and Hearth Fragments by seal.
+    const roll = Land.hearthroll(), frags = Land.fragmentsBySeal();
+    if (roll.length) { c.appendChild(el('div', 'section-t', 'Your Hearthroll')); for (const line of roll) c.appendChild(el('div', 'row', `<div class="main"><div class="t2">${esc(line)}</div></div>`)); }
+    if (frags.length) {
+      c.appendChild(el('div', 'section-t', 'Hearth Fragments'));
+      for (const g of frags) { c.appendChild(el('div', 'statl', `${esc(g.name)} seal · ${g.list.length} of ${g.of}`)); for (const f of g.list) c.appendChild(el('div', 'row', `<div class="main"><div class="t1">${esc(f.kind)}</div><div class="t2">${esc(f.where)}. ${esc(f.text)}</div></div>`)); }
+    }
     if (q.completed.length) { c.appendChild(el('div', 'section-t', 'Completed')); c.appendChild(el('div', 't2', q.completed.map((i) => `◆ ${esc(QUESTS[i].title)}`).join('<br>'))); }
   }
 

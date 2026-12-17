@@ -1,0 +1,62 @@
+// Abe Whitlock, 34, F-rank homesteader, resettled under the Homestead Directive five years ago on a field of rocks.
+// The farm is failing; Tobin gives them seed on credit and pretends he doesn't. The player's mirror (story/townsfolk.md,
+// "The Whitlocks"; "The Whitlock Farm" waits for the East Road, step 5). Not bondable. Speaks as v_abe. Placeholders.
+export default {
+  id: 'abe',
+  gossipDelay: 3, // the farm is a long walk from the news
+  temper: { bright: 0, fine: 5, low: 4, busy: 3 },
+
+  beats: [
+    { id: 'abe_rocks', gate: { 'npc.talks': '>=2' },
+      say: "F-rank. Same as you. They gave me a field of rocks and told me to grow a future.",
+      more: ["I've grown a wall. Out of the rocks. It's a very good wall. Nothing on the other side of it grows either.",
+        "Sunny says it'll come. Five years she's said it. She's not wrong yet. Just early."],
+      bark: "A field of rocks." },
+    { id: 'abe_cow', gate: { 'npc.talks': '>=4', 'time.season': 'Spring' },
+      say: "The cow's off her feed. One cow. If she goes, the children go without milk, and I go without a reason to get up at five.",
+      more: ["Lio's given me a powder. I'm to mix it in warm mash and talk to her kindly. I do talk to her kindly. She's the only one on the farm who listens."],
+      bark: "Off her feed." },
+  ],
+
+  react: [
+    { id: 'abe_react_rank', when: { 'npc.knows.rank': ['saw', 'heard'] }, cooldown: 10,
+      say: "Up from F, I hear. Good. Somebody had to. Don't forget the rest of us down here." },
+    { id: 'abe_react_home', when: { 'npc.knows.home': ['saw', 'heard'] }, cooldown: 10,
+      say: "Your place is coming on, they say. A roof's the first thing. Then you can think about anything else." },
+  ],
+
+  situational: [
+    { id: 'abe_store', when: { 'place.spot': 'store_front' },
+      say: "Seed. On credit. Again. Tobin writes it in his book and I swear I see him rub it out when I'm going." },
+    { id: 'abe_sunday', when: { 'time.weekday': 'Sun' },
+      say: "Market day. Sunny's selling her weaving. I'm carrying it. That's my job on a Sun-day. I'm good at it." },
+    { id: 'abe_rain', when: { 'time.weather': 'rain' },
+      say: "Rain! Good. The field needs it. Everything else on the farm will complain, but the field needs it." },
+  ],
+
+  greet: [
+    { id: 'abe_greet_first', when: { 'npc.met': '!' }, say: "Abe Whitlock. We farm out past the east road. Well. We try to. You're the new one in the old house." },
+    { id: 'abe_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Still here? So am I. Long walk home." },
+    { id: 'abe_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Morning. Not a good one. The well's low. Don't mind me." },
+    { id: 'abe_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Can't stop long. Children, cow, field, in that order." },
+  ],
+
+  smalltalk: [
+    { id: 'abe_chat_wall', say: "Every stone I pull out of that field goes in the wall. One day the wall will be finished and the field will be clear. I'll be ninety." },
+    { id: 'abe_chat_sunny', say: "Sunny's Unmarked. Smartest of us. The Bureau's never once looked at her, and she's never once minded." },
+    { id: 'abe_chat_kids', say: "Tilly wants to be an assessor. Kit wants everything that isn't nailed down. I want them both fed. We've all got ambitions." },
+    { id: 'abe_chat_mira', say: "The assessor got us the best land going. Doesn't mean much, the best of bad. She tried, though. I saw her try." },
+    { id: 'abe_low_1', mood: 'low', say: "Sometimes I think about going back east. Then I think about what's east. I stay." },
+  ],
+
+  about: {
+    tobin: [{ id: 'abe_about_tobin', say: "Tobin's kept us alive and won't let me say so. So I don't. I just pay him what I can and he pretends it's what I owe." }],
+    sunny: [{ id: 'abe_about_sunny', say: "Sunny? She's the reason there's still a farm. I'm the reason there's still a wall." }],
+  },
+  topicNames: { sunny: 'Sunny Whitlock' },
+
+  barks: [
+    { id: 'abe_bark_morning', say: "Morning." },
+    { id: 'abe_bark_rocks', say: "More rocks." },
+  ],
+};

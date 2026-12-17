@@ -2,7 +2,7 @@
 // Swap in recorded audio later via Audio.playFile(url) (e.g. ElevenLabs voice lines / music).
 import { G } from './state.js';
 
-let ctx = null, master, sfxBus, musicBus, reverb;
+let ctx = null, master, sfxBus, musicBus, reverb, sfxWet, musicWet; // the *Wet sends feed the reverb, each turned by its own slider
 let noiseBuf = null;
 
 function makeImpulse(seconds = 2.8, decay = 2.5) {
@@ -19,14 +19,17 @@ function init() {
   musicBus = ctx.createGain(); musicBus.connect(master);
   reverb = ctx.createConvolver(); reverb.buffer = makeImpulse();
   const rvGain = ctx.createGain(); rvGain.gain.value = 0.55; reverb.connect(rvGain); rvGain.connect(master);
+  sfxWet = ctx.createGain(); sfxWet.connect(reverb); musicWet = ctx.createGain(); musicWet.connect(reverb);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   applyVolumes();
 }
 
-function applyVolumes() { if (!ctx) return; sfxBus.gain.value = G.settings.sfx; musicBus.gain.value = G.settings.music * 0.6; }
+// The reverb sends follow the sliders too (at the default 0.7 / 0.5 they sit at 1, the mix as it always was; at 0, silence)
+function applyVolumes() { if (!ctx) return; const s = G.settings; sfxBus.gain.value = s.sfx; sfxWet.gain.value = s.sfx / 0.7; musicBus.gain.value = s.music * 0.6; musicWet.gain.value = s.music / 0.5; }
 
-function env(g, t, a, peak, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+let near = 1; // Audio.sfxAt: how loud a sound in the world is from where you stand
+function env(g, t, a, peak, dur) { peak = Math.max(0.0002, peak * near); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
 
 function tone(freq, dur, { type = 'sine', vol = 0.3, slide = null, delay = 0, attack = 0.005, bus = sfxBus, wet = 0 } = {}) {
   const t = ctx.currentTime + delay;
@@ -34,7 +37,7 @@ function tone(freq, dur, { type = 'sine', vol = 0.3, slide = null, delay = 0, at
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
   env(g, t, attack, vol, dur);
-  o.connect(g); g.connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; g.connect(w); w.connect(reverb); }
+  o.connect(g); g.connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; g.connect(w); w.connect(bus === musicBus ? musicWet : sfxWet); }
   o.start(t); o.stop(t + dur + 0.05);
 }
 
@@ -80,6 +83,17 @@ const SFX = {
   rift: () => { tone(80, 1.6, { type: 'sawtooth', vol: 0.15, slide: 40, attack: 0.3, wet: 0.6 }); noise(1.4, { freq: 300, slide: 3000, vol: 0.12, attack: 0.4 }); },
   system: () => { tone(1046, 0.09, { type: 'square', vol: 0.05 }); tone(1568, 0.16, { type: 'square', vol: 0.05, delay: 0.07, wet: 0.5 }); },
   bite: () => tone(900, 0.12, { type: 'square', vol: 0.12, slide: 1400 }),
+  // The town (WORLD_PLAN.md §6, step 4b): played through Audio.sfxAt, softer with distance (systems/townlife.js)
+  rumble: () => { tone(48, 1.8, { type: 'sine', vol: 0.5, slide: 30, attack: 0.15 }); noise(1.6, { freq: 160, vol: 0.45, type: 'lowpass', attack: 0.2 }); noise(0.5, { freq: 900, vol: 0.06, delay: 0.4 }); }, // a tremor
+  clang: () => { tone(1180, 0.4, { type: 'square', vol: 0.045, wet: 0.35 }); tone(1770, 0.3, { type: 'triangle', vol: 0.05 }); noise(0.05, { freq: 3500, vol: 0.16 }); },
+  bell: () => { tone(392, 2.4, { type: 'sine', vol: 0.12, wet: 0.7 }); tone(933, 1.6, { type: 'sine', vol: 0.045, wet: 0.7 }); tone(196, 2.6, { type: 'sine', vol: 0.06 }); },
+  horn: () => { tone(330, 0.45, { type: 'triangle', vol: 0.1, attack: 0.05, wet: 0.4 }); tone(392, 0.9, { type: 'triangle', vol: 0.1, attack: 0.05, delay: 0.5, wet: 0.4 }); },
+  murmur: () => { noise(1.8, { freq: 480, q: 0.7, vol: 0.07, attack: 0.5 }); noise(1.2, { freq: 900, q: 1.5, vol: 0.03, attack: 0.3, delay: 0.5 }); },
+  clink: () => { tone(2400, 0.12, { type: 'triangle', vol: 0.04 }); tone(3100, 0.1, { type: 'triangle', vol: 0.03, delay: 0.06 }); },
+  chirp: () => { tone(3300, 0.06, { type: 'sine', vol: 0.035, slide: 4300 }); tone(3700, 0.05, { type: 'sine', vol: 0.03, slide: 4600, delay: 0.1 }); },
+  flutter: () => noise(0.35, { freq: 1900, q: 0.5, vol: 0.12, slide: 800 }),
+  cluck: () => { tone(620, 0.07, { type: 'square', vol: 0.025, slide: 460 }); tone(580, 0.07, { type: 'square', vol: 0.025, slide: 430, delay: 0.13 }); },
+  quack: () => { tone(430, 0.13, { type: 'sawtooth', vol: 0.025, slide: 300 }); tone(420, 0.13, { type: 'sawtooth', vol: 0.02, slide: 290, delay: 0.18 }); },
   slam: () => { tone(60, 0.6, { type: 'sine', vol: 0.6, slide: 30 }); noise(0.5, { freq: 200, vol: 0.5, type: 'lowpass' }); },
 };
 
@@ -102,7 +116,7 @@ function playPad(track, chord, t, dur) {
       o.type = 'sawtooth'; o.frequency.value = NOTE(track.root - 12 + iv); o.detune.value = det;
       f.type = 'lowpass'; f.frequency.value = 900;
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(track.pad / chord.length, t + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + dur);
-      o.connect(f); f.connect(g); g.connect(musicBus); const w = ctx.createGain(); w.gain.value = 0.6; g.connect(w); w.connect(reverb);
+      o.connect(f); f.connect(g); g.connect(musicBus); const w = ctx.createGain(); w.gain.value = 0.6; g.connect(w); w.connect(musicWet);
       o.start(t); o.stop(t + dur + 0.1);
     }
   }
@@ -112,7 +126,7 @@ function pluck(track, midi, t, vol = 0.09, len = 0.9) {
   o.type = track.lead; o.frequency.value = NOTE(midi);
   f.type = 'lowpass'; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(500, t + len);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(track.lead === 'square' || track.lead === 'sawtooth' ? vol * 0.45 : vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  o.connect(f); f.connect(g); g.connect(musicBus); const w = ctx.createGain(); w.gain.value = 0.5; g.connect(w); w.connect(reverb);
+  o.connect(f); f.connect(g); g.connect(musicBus); const w = ctx.createGain(); w.gain.value = 0.5; g.connect(w); w.connect(musicWet);
   o.start(t); o.stop(t + len + 0.05);
 }
 function drum(t, kind) {
@@ -144,6 +158,7 @@ function schedule() {
 export const Audio = {
   init,
   sfx(name) { if (!ctx || !SFX[name]) return; try { SFX[name](); } catch (e) { /* ignore */ } },
+  sfxAt(name, k) { if (!ctx || !SFX[name] || k <= 0.02) return; near = Math.min(1, k); try { SFX[name](); } catch (e) { /* ignore */ } near = 1; },
   music(name) {
     if (!ctx || music.name === name) return;
     music.name = name; music.step = 0; music.next = ctx.currentTime + 0.1;

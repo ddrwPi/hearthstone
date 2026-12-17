@@ -14,12 +14,13 @@ import { preloadSheets } from './art/characters.js';
 import { preloadFlora } from './art/sprites.js';
 import { preloadTextures } from './art/textures.js';
 import { NPCS, VILLAGERS, PASSERS } from './data/npcs.js';
+import { TOWNSFOLK } from './data/townsfolk.js';
 import { HEROES } from './data/heroes.js';
 
 try { Object.assign(G.settings, JSON.parse(localStorage.getItem('hearthmark.settings') || '{}')); } catch { /* defaults */ }
 
 // Drawn character sheets (public/sprites/*.png) must be in memory before any character is built.
-await preloadSheets([...HEROES.map((h) => ({ sheet: h.id })), ...[...Object.values(NPCS), ...VILLAGERS, ...Object.values(PASSERS)].map((n) => n.look)]);
+await preloadSheets([...HEROES.map((h) => ({ sheet: h.id })), ...[...Object.values(NPCS), ...VILLAGERS, ...Object.values(PASSERS)].map((n) => n.look), ...TOWNSFOLK.map((t) => ({ sheet: t.sheet }))]);
 await preloadFlora();
 await preloadTextures();
 

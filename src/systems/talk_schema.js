@@ -32,6 +32,8 @@ export const FACTS = {
   'you.home': { type: 'num', note: 'homestead level' },
   'you.weapon': { type: 'str', note: 'equipped weapon item id' },
   'you.brought': { type: 'num', note: 'people recruited to live in town (0 until recruitment is built)' },
+  'you.company': { type: 'str', note: 'the id of the friend walking with you today, if any' },
+  'you.newWeapon': { type: 'bool', note: 'the weapon you carry was new to them today or yesterday' },
   'you.pet': { type: 'str', values: ['cat', 'dog', 'rabbit'], note: 'the animal walking with you, or absent' },
   'npc.hearts': { type: 'num', note: '0 to 10' },
   'npc.mood': { type: 'str', values: MOODS, note: "today's mood, rolled each morning (systems/life.js)" },

@@ -56,7 +56,7 @@ Every question the game raises, where it's already planted, what still needs pla
 | Mystery | Already in the game | Still to plant | Answered | Payoff |
 |---|---|---|---|---|
 | The fountain used to sing | Pell's bark (talk file); it restores you once a day | Marten hums by the fountain | Ch 6 (it hums), Ch 10 (it sings) | The Singing Well, the town's common hearth |
-| The blank plaque | `maps.js:318` | People still touch it for luck and don't know why | Arc I side story | Dame Elswyth Hollis, the Ember Knight |
+| The blank plaque | `maps.js:469` (the Knight Monument) | People still touch it for luck and don't know why | Arc I side story | Dame Elswyth Hollis, the Ember Knight |
 | The crossed-out initials | `interiors.js:115` | Garrick never goes in | Ch 5 | The Kestrel Four |
 | The crossed-out fairs | `maps.js:417` | Pell's handwriting matches | **Early**, Ch 2 | Pell keeps rewriting them |
 | The moustache on the playbill | `maps.js:416` | Pell has charcoal on their fingers | **Early** | Pell |
@@ -101,6 +101,7 @@ The System's most personal lines use `{name}`, so they would stay text-only even
 | Calder's songs | 7 | One verse each |
 | Heart events | 7 | Tobin's grandmother's stories, Lio's lullaby, Sable's glove |
 | Released Wardens | 7 | What each Warden remembers at the end |
+| Out in the land (`WORLD_PLAN.md` §4) | 3 so far, all Ember | The charcoal-burners' hearthstone, a page in the Merrow house, the rhyme on the Burners' Knoll. Built as placeholders; which row they come out of is open |
 
 ---
 
@@ -143,7 +144,7 @@ The eleven finds the appraiser can reveal, with their stories. Linnet records ea
 **Story relics** (new; they need adding to `items.js`; Bram's Lantern is in, as a key item, `bram_lantern`):
 | Relic | Found | What it is |
 |---|---|---|
-| **Bram's Lantern** | Homestead cellar, Ch 2 | The Oakes line's old Keeper's lantern, which never left the house (Bram took a storm lantern lit from it). Holding it shows his last night. |
+| **Bram's Lantern** | Homestead cellar, Ch 2 | The Oakes line's old Keeper's lantern, which never left the house (Bram took a storm lantern lit from it). Holding it shows his last night. Raised out in the land, it shows what the Grey has half taken (a name worn off a stone, a glint under a hearthstone) and lights a cold hearth from one stick (`WORLD_PLAN.md` §10, step 2). |
 | **Tess's Letters** | Kestrel Ford, Ch 5 | Letters to her sister, never sent. Garrick delivers them. |
 | **Painted Shell** | Appraising rift-scarred relics from the coast gates, Ch 8 (the hunt is in `side_stories.md`) | A cockle shell painted by a child, *for papa*. Junie Vesper's. It unlocks the best ending. |
 | **Lark Carving** | Larkspur, Ch 8 | A wooden lark with ELIN cut into its base |

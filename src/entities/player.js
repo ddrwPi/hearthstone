@@ -9,11 +9,12 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Actor } from './actor.js';
 import { SPRITE_PPU } from '../world/geo.js';
-import { buildCharacterSheet, FRAME_W, FRAME_H, COLS, ROWS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, COMBO, ATTACK, WINDUP, SLASH_WIDE, FINISHER } from '../art/characters.js';
+import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS, ROWS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, COMBO, ATTACK, WINDUP, SLASH_WIDE, FINISHER } from '../art/characters.js';
 import { derived, hasTrait, skillXP, ARTS, wardPower } from '../systems/stats.js';
 import { hitEnemy, damageToPlayer } from '../systems/combat.js';
 import { Callings } from '../systems/callings.js';
 import { Kindle } from '../systems/kindle.js';
+import { Land } from '../systems/land.js';
 import { spawnProjectile } from './fx.js';
 import { PAL, fxSlash, fxRiftDash, fxGhost, fxMuzzle, fxWard, fxCyclone, fxRing, fxFlare, fxExplosion, fxBeacon, fxGuard, fxAnswer } from './skillfx.js';
 import { groundFire, firesAt, ignite, fireTick } from './fire.js';
@@ -36,7 +37,7 @@ export function playerLook() {
 
 export class Player extends Actor {
   constructor() {
-    super({ canvas: buildCharacterSheet(playerLook()), cols: COLS, rows: ROWS, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, parent: G.engine.scene, shadow: 0.72, fine: true });
+    super({ canvas: buildCharacterSheet(playerLook()), cols: POSED_COLS, rows: ROWS, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, parent: G.engine.scene, shadow: 0.72, fine: true });
     this.kind = 'player'; this.state = 'move'; this.stateT = 0; this.combo = 0; this.comboT = 0;
     this.invuln = 0; this.dodgeCd = 0; this.artCd = [0, 0]; this.animT = 0; this.idleT = 0; this.ward = 0;
     this.hitSet = new Set(); this.knock = new THREE.Vector2(); this.dodgeDir = new THREE.Vector2(); this.distAcc = 0;
@@ -113,6 +114,7 @@ export class Player extends Actor {
         if (this.state !== 'move') break;
         if (Input.pressed('interact')) { G.game.interact(); if (this.state !== 'move') break; }
         if (Input.pressed('item')) G.game.quickItem();
+        if (Input.pressed('lantern')) Land.toggleLantern(); // Bram's lantern, raised or lowered (systems/land.js)
         this.locomote(dt, ax, d);
         break;
       }

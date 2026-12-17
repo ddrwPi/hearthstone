@@ -91,7 +91,7 @@ export const Life = {
   // list of [hour, spot] or { when, at } (used only while `when` holds); else their everyday `schedule`. Worked out
   // once an hour per person: npc.js asks every frame.
   schedule(def, id) {
-    const s = G.save, key = `${s.time.day}:${Time.hour()}:${s.time.weather}`;
+    const s = G.save, key = `${s.time.day}:${Math.floor(Time.hour())}:${s.time.weather}`; // hour() is fractional; flags and quests drop the cache
     const c = (this.cache ||= {}); if (c[id]?.key === key) return c[id].sch;
     const fest = festivalOn(s); let sch = null;
     if (fest && def.fest?.[fest]) sch = pickRoutine(def.fest[fest], this);

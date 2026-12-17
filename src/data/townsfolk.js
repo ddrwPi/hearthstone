@@ -1,0 +1,95 @@
+// Unnamed townsfolk (WORLD_PLAN.md §6, step 4b). Drawn like the cast (art-src/townsfolk/, tools/process_sheet.py)
+// and moved like the cast (entities/npc.js, systems/whereabouts.js), but they have no bond, no portrait and no
+// dialogue box: they speak a line over their head, from `lines`, when you pass or talk to them.
+//
+// `home`: a building on the town map ({ b, district }), a district they live deeper in ({ gate: district }: they
+// go home through its gate), or the road out ({ edge: spot }: farms and travellers, who come and go by the west road).
+// `hours`: [out, in]. `days`: the weekdays they come into the square (every day if absent). `lively`: a child, who
+// runs and roams further from a spot. Spots named tf_* are on the town map (maps.js) for them alone.
+//
+// Who lives where, the hours, the days and every line are placeholders for Drew.
+export const TOWNSFOLK = [
+  { id: 'tf_farmer', name: 'Farmer', sheet: 'tf_farmer', home: { edge: 'gate_w' }, hours: [7, 17], days: ['Sun', 'Root', 'Gale'],
+    schedule: [[7, 'gate_w'], [8, 'tf_stall_ne'], [10, 'store_front'], [12, 'plaza_w'], [14, 'tf_board'], [16, 'gate_w']],
+    lines: ['Rain by Root-day, my knee says.', 'Tobin charges a fair price. Don\'t tell him I said so.', 'Turnips don\'t care what rank you are.', 'Morning.'] },
+  { id: 'tf_farmwife', name: 'Farmwife', sheet: 'tf_farmwife', home: { edge: 'gate_w' }, hours: [7, 17], days: ['Sun', 'Moon', 'Gale'],
+    schedule: [[7, 'gate_w'], [8, 'tf_stall_e'], [10, 'apoth_front'], [12, 'tf_bench_s'], [14, 'store_front'], [16, 'gate_w']],
+    lines: ['Three eggs short and the hens know it.', 'Lio\'s salve did my hands a world of good.', 'You\'re the one fixing up the old house by the east road.', 'Mind the cart ruts by the gate.'] },
+  // Recoloured from the two above (tools/recolor_sheet.py): other farms, on the other days, so a body is never in
+  // the square twice at once.
+  { id: 'tf_farmer_b', name: 'Farmer', sheet: 'tf_farmer_b', home: { edge: 'gate_w' }, hours: [7, 17], days: ['Moon', 'Ember', 'Hearth'],
+    schedule: [[7, 'gate_w'], [8, 'store_front'], [10, 'tf_board'], [12, 'tf_bench_w'], [14, 'tf_stall_ne'], [16, 'gate_w']],
+    lines: ['Sold the goat. Miss the goat.', 'They say the wood\'s quieter since you started walking it.', 'Fine weather for it.', 'Can\'t stop. Cows.'] },
+  { id: 'tf_farmwife_b', name: 'Farmwife', sheet: 'tf_farmwife_b', home: { edge: 'gate_w' }, hours: [7, 17], days: ['Ember', 'Root', 'Star'],
+    schedule: [[7, 'gate_w'], [8, 'apoth_front'], [10, 'tf_stall_e'], [12, 'fountain_side'], [14, 'store_front'], [16, 'gate_w']],
+    lines: ['My eldest wants to be an Ascendant. I want him to want turnips.', 'Butter\'s dear this year.', 'You\'ve a kind face. Eat something.', 'Good morning to you.'] },
+  { id: 'tf_labourer', name: 'Labourer', sheet: 'tf_labourer', home: { gate: 'residential' }, hours: [6, 21], days: ['Sun', 'Moon', 'Ember', 'Root', 'Gale', 'Star'],
+    schedule: [[6, 'plaza_e'], [8, 'tf_lamp_s'], [12, 'tf_bench_w'], [13, 'store_front'], [16, 'pond'], [18, 'plaza_s']],
+    lines: ['Hauled stone since sunup.', 'Garrick wants the yard swept. Garrick can sweep it.', 'You\'re handy with that blade. Handy with a shovel?', 'Hot work, this.'] },
+  { id: 'tf_marketwoman', name: 'Market woman', sheet: 'tf_marketwoman', home: { gate: 'market' }, hours: [7, 19], days: ['Sun', 'Moon', 'Ember', 'Root', 'Gale', 'Star'],
+    schedule: [[7, 'tf_stall_e'], [12, 'fountain_side'], [13, 'tf_stall_ne'], [17, 'plaza_s']],
+    lines: ['Apples! First of the season, near enough.', 'Two for a copper, and I\'m robbing myself.', 'You look like you need an apple, dear.', 'Wren\'s been by twice. That girl never sits.'] },
+  { id: 'tf_oldman', name: 'Old man', sheet: 'tf_oldman', home: { b: 'cottage_b', district: 'residential', bed: 21 }, hours: [8, 18],
+    schedule: [[8, 'tf_bench_s'], [11, 'pond'], [13, 'tf_bench_w'], [16, 'tf_stage']],
+    lines: ['In my day the fountain ran warm in winter.', 'Whoever had your house before you kept a fine garden.', 'Sit a while. Nobody sits any more.', 'Hm? Oh. Good day.'] },
+  { id: 'tf_oldwoman', name: 'Old woman', sheet: 'tf_oldwoman', home: { b: 'cottage_b', district: 'residential', bed: 21 }, hours: [8, 18],
+    schedule: [[8, 'apoth_front'], [10, 'tf_bench_s'], [13, 'store_front'], [15, 'fountain_side']],
+    lines: ['Have you eaten? You haven\'t. I can tell.', 'My husband feeds the ducks. The ducks are fat.', 'Wear a scarf. It\'s turning.', 'Such a polite young thing.'] },
+  { id: 'tf_boy', name: 'Boy', sheet: 'tf_boy', home: { gate: 'residential' }, hours: [8, 19], lively: true,
+    schedule: [[8, 'fountain_side'], [10, 'pond'], [12, 'plaza_w'], [14, 'tf_stage'], [16, 'pond']],
+    lines: ['Is that a real sword?', 'I saw a frog THIS big.', 'Race you to the fountain!', 'I\'m going to be S-rank. Probably.'] },
+  { id: 'tf_girl', name: 'Girl', sheet: 'tf_girl', home: { gate: 'residential' }, hours: [8, 19], lively: true,
+    schedule: [[8, 'pond'], [10, 'fountain_side'], [12, 'tf_stage'], [14, 'plaza_w'], [16, 'tf_bench_s']],
+    lines: ['Miss Odessa says I read too fast.', 'Don\'t tell him where I\'m hiding.', 'Your boots are muddy.', 'Do monsters have mothers?'] },
+  { id: 'tf_clerk', name: 'Bureau clerk', sheet: 'tf_clerk', home: { gate: 'gatequarter' }, hours: [8, 18], days: ['Moon', 'Ember', 'Root', 'Gale', 'Star'],
+    schedule: [[8, 'tf_board'], [10, 'plaza_n'], [12, 'tf_stall_ne'], [13, 'tf_board'], [17, 'plaza_e']],
+    lines: ['Form nine-B. In triplicate.', 'The bounty board is updated on Sun-days. Officially.', 'Please don\'t lean on the notices.', 'Rank before name, Ascendant.'] },
+  { id: 'tf_warden', name: 'Gate warden', sheet: 'tf_warden', home: { gate: 'residential' }, hours: [6, 22],
+    schedule: [[6, 'gate_w'], [12, 'plaza_e'], [14, 'gate_w'], [20, 'plaza_s']],
+    lines: ['Road\'s clear as far as the bridge.', 'Sergeant Hale wants a word with that pedlar. Again.', 'Keep to the path past dark.', 'Move along. Kindly.'] },
+  // The two at the Gate Quarter arch, who were painted there before: posted, day and night, rain or shine. The
+  // second is the warden above recoloured; they are never in the same street.
+  { id: 'tf_arch_w', name: 'Gate warden', sheet: 'tf_warden_b', home: { gate: 'gatequarter' }, hours: [0, 24], offHours: [6, 14], post: true, allWeather: true, schedule: [[0, 'tf_arch_w']], // offHours: Jessamy Thorpe holds this post from six to two (step 4f)
+    lines: ['Rank and name at the arch. If it lets you through, you are expected. If it does not, you are not.', 'Quiet night. Quiet is good.', 'Mind the pylons, they bite.'] },
+  { id: 'tf_arch_e', name: 'Gate warden', sheet: 'tf_warden', home: { gate: 'gatequarter' }, hours: [0, 24], post: true, allWeather: true, schedule: [[0, 'tf_arch_e']],
+    lines: ['One clearance a day for each gate. Anything you carry out goes past the appraiser, not past me.', 'Sergeant\'s rounds at the hour.', 'Back in one piece. Good.'] },
+  { id: 'tf_pedlar', name: 'Pedlar', sheet: 'tf_pedlar', home: { edge: 'gate_w' }, hours: [9, 18], days: ['Sun', 'Gale'],
+    schedule: [[9, 'gate_w'], [10, 'plaza_e'], [13, 'fountain_side'], [15, 'store_front'], [17, 'gate_w']],
+    lines: ['Ribbons, needles, a very good pan!', 'Came up the long road. Long is the word.', 'Jory\'s cart? Never heard of him. Lovely fellow.', 'Everything\'s for sale but the hat.'] },
+  { id: 'tf_pilgrim', name: 'Pilgrim', sheet: 'tf_pilgrim', home: { edge: 'gate_w' }, hours: [8, 17], days: ['Moon', 'Star'],
+    schedule: [[8, 'gate_w'], [9, 'fountain_side'], [11, 'plaza_n'], [14, 'tf_stage'], [16, 'gate_w']],
+    lines: ['Every hearth is a small shrine.', 'I walk to the old altars. What\'s left of them.', 'Keep your fire lit, friend.', 'Peace on your road.'] },
+];
+
+// ---- What they say about what is plain to see (systems/voices.js, step 4c). The cast's own are in
+// talk/_remarks.js. `kid: true` lines are for children only. Placeholders for Drew.
+export const REMARKS = {
+  hurt: [{ say: 'You\'re bleeding, love. The Hospital\'s that way.' }, { say: 'Sit down before you fall down.' }, { say: 'Somebody fetch a healer!' }, { say: 'Is that YOUR blood?', kid: true }],
+  late: [{ say: 'Bit late to be out, isn\'t it?' }, { say: 'Lamps are lit. Get on home.' }, { say: 'Shouldn\'t you be in bed?', kid: true }],
+  weapon: [{ say: 'New blade? Looks sharp.' }, { say: 'That\'s a fine piece you\'re carrying.' }, { say: 'Ooh. Can I hold it? No? Fine.', kid: true }],
+  pet_cat: [{ say: 'Your cat looks like she owns the place.' }, { say: 'Kitty!', kid: true }],
+  pet_dog: [{ say: 'Good dog. Who\'s a good dog.' }, { say: 'Can I pet him? Can I?', kid: true }],
+  pet_rabbit: [{ say: 'There\'s a rabbit following you. Oh, it\'s yours.' }, { say: 'A RABBIT!', kid: true }],
+  company: [{ say: 'Out walking with {who}? Nice day for it.' }, { say: 'Morning to you both.' }, { say: 'Where are you two off to?', kid: true }],
+  rain: [{ say: 'Wet enough for you?' }, { say: 'Get under cover, you\'ll catch your death.' }],
+};
+
+// A tremor in town (Chapter 1, while the rift is open): said by whoever is near.
+export const TREMOR_LINES = ['Another one...', 'That\'s the third this week.', 'From the wood again.', 'Did you feel that?', 'Hold on to something.', 'It\'s getting worse.'];
+// The few who watch a trial in the ring, when you win it.
+export const CHEERS = ['Well fought!', 'Ha! Did you see that?', 'Again! Do it again!', 'Not bad for a new one.'];
+// A friend at five hearts calls out when they see you.
+export const CALLS = ['{name}!', '{name}! Over here!', 'There you are, {name}.', 'Morning, {name}!'];
+// The note under the bowl on your step the morning after you were carried home (systems/notice.js): from the friend
+// you are closest to, at two hearts or more; `_` when nobody is that close yet.
+export const SOUP = {
+  _: 'Get well. From a neighbour.',
+  tobin: 'Eat all of it. I\'ll know.',
+  mira: 'Rest. That is not a request. Your paperwork can wait, which I do not say lightly.',
+  garrick: 'Elbow in.',
+  lio: 'Eat it warm. Then sleep. Then come and let me look at you.',
+  wren: 'You SCARED everyone!! Eat this. Mum made it. I carried it. Didn\'t spill hardly any.',
+  hollis: 'Carried this over. Thought you might want carrying yourself, but this\'ll do.',
+  pell: 'Grandpa says soup fixes most things and a nap fixes the rest.',
+  sable: 'Don\'t do that again.',
+};

@@ -79,17 +79,18 @@ class GradePass extends Pass {
         tDiffuse: { value: null }, time: { value: 0 }, vignette: { value: 0.55 }, saturation: { value: 1.08 },
         grain: { value: 0.025 }, lift: { value: new THREE.Vector3(0.0, 0.012, 0.03) }, gain: { value: new THREE.Vector3(1.04, 1.0, 0.95) },
         tint: { value: new THREE.Color(1, 1, 1) }, flash: { value: new THREE.Vector4(0, 0, 0, 0) }, fade: { value: 0 },
+        land: { value: new THREE.Vector4(1, 1, 1, 1) }, // the state of the land you stand in (systems/land.js): rgb a tint, w a saturation
       },
       vertexShader: fsVert,
       fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse; uniform float time, vignette, saturation, grain, fade;
-        uniform vec3 lift, gain, tint; uniform vec4 flash; varying vec2 vUv;
+        uniform vec3 lift, gain, tint; uniform vec4 flash, land; varying vec2 vUv;
         void main(){
           vec3 c = texture2D(tDiffuse, vUv).rgb;
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-          c = mix(vec3(l), c, saturation);
+          c = mix(vec3(l), c, saturation * land.w);
           c = c * gain + lift * (1.0 - clamp(l, 0.0, 1.0));
-          c *= tint;
+          c *= tint * land.rgb;
           vec2 d = (vUv - 0.5) * vec2(1.0, 1.15);
           c *= clamp(1.0 - dot(d, d) * vignette * 2.4, 0.0, 1.0);
           float n = fract(sin(dot(vUv * vec2(1920.0, 1080.0) + time * 61.0, vec2(12.9898, 78.233))) * 43758.5453);

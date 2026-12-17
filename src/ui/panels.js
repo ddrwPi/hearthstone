@@ -7,6 +7,7 @@ import { NPCS } from '../data/npcs.js';
 import { Inv, craft, craftable, MAX_SLOTS } from '../systems/inventory.js';
 import { Base, HOUSE_LEVELS, FACILITIES } from '../systems/base.js';
 import { STYLES, ownsStyle } from '../data/rooms.js';
+import { Knight } from '../systems/knight.js';
 import { Quests } from '../systems/quests.js';
 import { hearthPower, hearthBreakdown, skillXP, skillXpToNext, derived, blessing, BLESSINGS, SKILLS, RANKS, RANK_POWER, RANK_COLORS } from '../systems/stats.js';
 import { DAY_END } from '../systems/time.js';
@@ -15,6 +16,9 @@ import { Dice } from '../systems/tavern.js';
 import { Gates } from '../systems/gates.js';
 import { PETS } from '../entities/pet.js';
 import { GATE_TIERS } from '../data/gates.js';
+import { ROLL, RIVAL_RUNS, TEAM } from '../data/team.js';
+import { chapter } from '../systems/facts.js';
+import { Team } from '../systems/team.js';
 import { el, esc, iconImg, fmt, portraitURL } from './dom.js';
 
 const CHEST_SLOTS = 60;
@@ -336,6 +340,31 @@ export class Panels {
     } });
   }
 
+  // ---------- The roll (WORLD_PLAN.md §7; step 4f) ----------
+  // The stele in the plaza as a list: every registered Ascendant in town, by tier. Their letters never move; yours
+  // does. Beside a companion, her Steadiness as embers, which only you can see.
+  roll() {
+    const s = G.save, ch = chapter(), TIERS = ['S', 'A', 'B', 'C', 'D', 'E', 'F'];
+    const shown = (r) => !r.when || ((!r.when.flag || s.flags[r.when.flag]) && (!r.when.ch || ch >= r.when.ch) && (!r.when.met || s.bonds?.[r.when.met]?.met));
+    const names = ROLL.filter(shown).map((r) => ({ ...r }));
+    names.push({ id: '@you', name: s.name, rank: s.rank, kind: 'you' });
+    names.sort((a, b) => TIERS.indexOf(a.rank) - TIERS.indexOf(b.rank) || (a.kind === 'you') - (b.kind === 'you')); // you at the foot of your tier: the newest name in it
+    const next = RANKS[RANKS.indexOf(s.rank) + 1];
+    this.openPanel({ title: 'The Roll of Ascendants', sub: `Seven tiers cut into the stone, F at the foot and S beneath the carved flame. Your name is in the ${s.rank} tier. Hearth Power ${hearthPower()}${next ? `; the ${next} tier asks for ${RANK_POWER[next]}` : ''}.`, render: (st) => {
+      for (const r of names) {
+        const you = r.kind === 'you', team = TEAM[r.id] && Team.joined(r.id);
+        const embers = team ? Team.embers(r.id) : 0;
+        const state = team ? (Team.resting(r.id) ? 'resting' : Team.tired(r.id) ? 'tired' : '') : '';
+        const marks = team ? `<span style="color:#ff9a3c;letter-spacing:2px" title="Steadiness">${'●'.repeat(embers)}<span style="opacity:.25">${'●'.repeat(5 - embers)}</span></span>${state ? ` <i>${state}</i>` : ''}` : '';
+        const kind = you ? 'You' : team ? 'Fights beside you' : r.kind === 'visitor' ? 'Visiting' : RIVAL_RUNS[r.id] ? 'Runs the gates' : 'Ascendant';
+        st.body.appendChild(this.row(`<div class="ic" style="font:700 20px/32px serif;text-align:center;color:${RANK_COLORS[r.rank]}">${r.rank}</div><div class="main"><div class="t1"${you ? ' style="color:#ffd27a"' : ''}>${esc(r.name)}</div><div class="t2">${kind}${marks ? ' · ' + marks : ''}</div></div>`));
+      }
+      // Some mornings a rival has been through a gate before breakfast (data/team.js RIVAL_RUNS).
+      const day = s.time.day, early = Object.entries(RIVAL_RUNS).filter(([id], k) => ((day * 7 + k * 13) % 100) / 100 < RIVAL_RUNS[id]).map(([id]) => ROLL.find((r) => r.id === id)).filter((r) => r && shown(r));
+      st.foot.innerHTML = `<span>${early.length ? `This morning ${esc(early[0].name)} cleared a gate before breakfast.` : 'Crystals do not move, the Bureau says. Yours did.'}</span>`;
+    } });
+  }
+
   // ---------- Three Embers (the tavern's dice table) ----------
   // Phases: pick a stake -> your three dice, click to keep, roll the rest once or stand -> the house rolls -> result.
   // Walking away mid-hand stands on the dice showing, so a stake is never simply lost.
@@ -404,8 +433,8 @@ export class Panels {
       if (st.reveal) {
         const { id, done } = st.reveal, it = ITEMS[id], ra = RARITY[it.rarity];
         if (!done) { st.body.appendChild(el('div', 'sub', 'The appraiser turns it under the lamp, breathes on it, and reaches for the loupe…')); return; }
-        st.body.appendChild(this.row(`<div class="ic">${iconImg(id)}</div><div class="main"><div class="t2" style="color:${ra.color};letter-spacing:.12em">${ra.name.toUpperCase()}</div><div class="t1" style="color:${ra.color}">${esc(it.name)}</div><div class="t2">${esc(it.desc)} <span class="statl">${statLine(it)}</span></div></div><div class="price">${fmt(Math.floor(it.price / 2))}g</div>`));
-        st.body.appendChild(el('div', 'sub', `“${VERDICT[it.rarity]}”`));
+        st.body.appendChild(this.row(`<div class="ic">${iconImg(id)}</div><div class="main"><div class="t2" style="color:${ra.color};letter-spacing:.12em">${ra.name.toUpperCase()}</div><div class="t1" style="color:${ra.color}">${esc(it.name)}</div><div class="t2">${esc(it.desc)} <span class="statl">${statLine(it)}</span></div></div><div class="price">${it.quest ? '' : `${fmt(Math.floor(it.price / 2))}g`}</div>`));
+        st.body.appendChild(el('div', 'sub', it.quest ? '“That is not for selling. Whoever this belonged to, somebody will want it back.”' : `“${VERDICT[it.rarity]}”`)); // a story's find (systems/knight.js)
         const b = el('button', 'btn', 'Hand over another'); b.addEventListener('click', () => { st.reveal = null; st.refresh(); }); st.foot.appendChild(b);
         return;
       }
@@ -414,7 +443,7 @@ export class Panels {
       for (const id of have) {
         const it = ITEMS[id], fee = RELICS[id].fee, full = G.save.inv.length >= MAX_SLOTS && Inv.count(id) > 1;
         st.body.appendChild(this.row(`<div class="ic">${iconImg(id)}</div><div class="main"><div class="t1">${esc(it.name)} <span class="t2">×${Inv.count(id)}</span></div><div class="t2">${full ? 'Your bag is full.' : esc(it.desc)}</div></div><div class="price">${fmt(fee)}g</div>`, 'Appraise', () => {
-          const find = rollFind(id);
+          const find = Knight.appraise(id) || rollFind(id); // Hollis's story may be waiting on this one (systems/knight.js)
           G.save.gold -= fee; Inv.remove(id, 1); Inv.add(find, 1, true); log[find] = (log[find] || 0) + 1; Events.emit('stats'); Audio.sfx('coin'); Events.emit('appraise', { item: find, rarity: ITEMS[find].rarity });
           st.reveal = { id: find, done: false }; st.refresh();
           setTimeout(() => { st.reveal.done = true; if (this.cur !== st) return; Audio.sfx(['rare', 'legendary'].includes(ITEMS[find].rarity) ? 'levelup' : 'pickup'); st.refresh(); }, 1500);
@@ -450,8 +479,8 @@ export class Panels {
     this.openPanel({ title: 'Hall of Records', sub: `The Bureau's bestiary. ${known} of ${kinds.length} creatures recorded.`, render: (st) => {
       for (const [k, c] of kinds) {
         const n = kills[k] || 0;
-        const facts = n >= 3 ? `HP ${c.hp} · ATK ${c.atk} · DEF ${c.def}` : n ? 'Slay three to take its measure.' : 'No record. Slay one to open its page.';
-        const drops = n >= 8 ? ` Carries: ${[...new Set(c.drops.map(([id]) => ITEMS[id].name))].join(', ') || 'nothing'}.` : n >= 3 ? ' Slay eight to learn what it carries.' : '';
+        const facts = c.remnant ? (n ? `Laid to rest. ${c.remnant}` : 'No record. Something walks the old roads that was something once.') : n >= 3 ? `HP ${c.hp} · ATK ${c.atk} · DEF ${c.def}` : n ? 'Slay three to take its measure.' : 'No record. Slay one to open its page.';
+        const drops = c.remnant ? '' : n >= 8 ? ` Carries: ${[...new Set(c.drops.map(([id]) => ITEMS[id].name))].join(', ') || 'nothing'}.` : n >= 3 ? ' Slay eight to learn what it carries.' : '';
         st.body.appendChild(this.row(`<div class="main"><div class="t1">${n ? esc(c.name) : '? ? ?'}</div><div class="t2">${facts}${esc(drops)}</div></div><div class="price">${n ? `×${fmt(n)}` : ''}</div>`));
       }
       st.foot.innerHTML = '<span>Records are written from your own kills.</span>';

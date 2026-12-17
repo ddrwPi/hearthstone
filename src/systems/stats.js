@@ -2,6 +2,7 @@
 import { G, Events } from '../core/state.js';
 import { ITEMS } from '../data/items.js';
 import { NPCS } from '../data/npcs.js';
+import { Land } from './land.js';
 
 export const SKILLS = {
   swordplay: { name: 'Swordplay', desc: 'Landing weapon strikes. +STR', stat: 'str' },
@@ -41,11 +42,11 @@ export const ARTS = {
 };
 
 // Hearth Ward grows with the house: 30 / 35 / 40 / 45% healed and 4 / 4.5 / 5 / 5.5 s warded, by house level.
-export function wardPower() { const lv = G.save?.home?.level || 0; return { heal: (30 + 5 * lv) / 100, secs: 4 + 0.5 * lv }; }
+export function wardPower() { const lv = G.save?.home?.level || 0, land = Land.ward(G.save); return { heal: (30 + 5 * lv + land.heal) / 100, secs: 4 + 0.5 * lv + land.secs }; } // the house's seal, and the land you hold
 // An Art's description with its current numbers.
 export function artDesc(id) {
   if (id !== 'hearth_ward') return ARTS[id].desc;
-  const w = wardPower(); return `Heal ${Math.round(w.heal * 100)}% HP and halve damage taken for ${w.secs}s. Grows with your house.`;
+  const w = wardPower(); return `Heal ${Math.round(w.heal * 100)}% HP and halve damage taken for ${w.secs}s. Grows with your house and the land you hold.`;
 }
 
 // Blessings of the Ancient Sanctuary: one a day, lasting until you sleep.
@@ -113,7 +114,7 @@ export function hearthPower() {
   const s = G.save, d = derived();
   const skillSum = Object.values(s.skills).reduce((a, b) => a + b.lv, 0);
   const facilities = Object.values(s.home.built).filter(Boolean).length;
-  return Math.round(s.level * 8 + (d.str + d.vit + d.int + d.agi) * 1.5 + totalHearts() * 6 + s.home.level * 20 + facilities * 5 + skillSum + (s.powerBonus || 0));
+  return Math.round(s.level * 8 + (d.str + d.vit + d.int + d.agi) * 1.5 + totalHearts() * 6 + s.home.level * 20 + facilities * 5 + skillSum + (s.powerBonus || 0) + Land.power(s));
 }
 
 export function gainXP(n) {
@@ -155,6 +156,6 @@ export function hearthBreakdown() {
   const facilities = Object.values(s.home.built).filter(Boolean).length;
   return [
     ['Level', s.level * 8], ['Attributes', Math.round((d.str + d.vit + d.int + d.agi) * 1.5)], ['Bonds', totalHearts() * 6],
-    ['Home', s.home.level * 20 + facilities * 5], ['Skills', skillSum], ['Deeds', s.powerBonus || 0],
+    ['Home', s.home.level * 20 + facilities * 5], ['Skills', skillSum], ['Deeds', s.powerBonus || 0], ['Held land', Land.power(s)],
   ];
 }

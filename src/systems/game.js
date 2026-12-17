@@ -9,6 +9,8 @@ import { Player } from '../entities/player.js';
 import { Enemy } from '../entities/enemy.js';
 import { NPC } from '../entities/npc.js';
 import { NPCS, VILLAGERS, PASSERS, villagerId } from '../data/npcs.js';
+import { TOWNSFOLK } from '../data/townsfolk.js';
+import { hasSheet } from '../art/characters.js';
 import { CH2_TEXT } from '../data/ch2.js';
 import { ITEMS, SHOPS } from '../data/items.js';
 import { getMap, MAP_IDS } from '../world/maps.js';
@@ -23,6 +25,9 @@ import { Story2 } from './story2.js';
 import { Memory } from './memory.js';
 import { Life } from './life.js';
 import { Voices } from './voices.js';
+import { TownLife } from './townlife.js';
+import { Notice } from './notice.js';
+import { Outings, WILD } from './outings.js';
 import { Supper } from './supper.js';
 import { Keeps } from './keeps.js';
 import { talkId, Talk } from './talk.js';
@@ -37,6 +42,13 @@ import { GATE_TIERS } from '../data/gates.js';
 import { derived, skillXP, hasTrait, hearthPower, RANKS, RANK_POWER, grantTrait } from './stats.js';
 import { callingDefaults } from './callings.js';
 import { Kindle } from './kindle.js';
+import { Land, landDefaults } from './land.js';
+import { Knight, knightDefaults } from './knight.js';
+import { ROOMS } from './whereabouts.js';
+import { Seek } from './seek.js';
+import { Post } from './post.js';
+import { Team } from './team.js';
+import { TEAM } from '../data/team.js';
 
 const timers = [];
 export const wait = (sec) => new Promise((r) => timers.push({ t: sec, fn: r }));
@@ -54,7 +66,7 @@ export const Game = {
   inTrig: new Set(), bubbleT: 0, mapBannerShown: null,
 
   init() {
-    Memory.init(); Life.init(); Supper.init(); Keeps.init(); Story2.init();
+    Memory.init(); Life.init(); Supper.init(); Keeps.init(); Story2.init(); Notice.init(); Outings.init(); Team.init(); G.teamDrive = (n, dt) => Team.drive(n, dt); // a companion who fights (systems/team.js)
     Events.on('kill', (d) => { if (d.kind === 'warden') this.onWardenDown(); });
     Events.on('pass_out', () => { if (!this.busyFlow) this.sleep(true); });
     Events.on('hour', () => this.updateMusic());
@@ -71,7 +83,7 @@ export const Game = {
   // ---------------- Lifecycle ----------------
   start(save, isNew) {
     G.save = save; G.entities = []; this.boss = null; this.bossActive = false;
-    homeDefaults(save); bondDefaults(save); callingDefaults(save); Kindle.reset();
+    homeDefaults(save); bondDefaults(save); callingDefaults(save); landDefaults(save); knightDefaults(save); Kindle.reset();
     Quests.refreshBounties();
     let map = save.map || 'town', entry = null, pos = save.pos;
     if (/^home_/.test(map) && map !== Base.homeMap() && map !== Base.bedMap()) { map = Base.homeMap(); pos = null; } // saved in a room the house no longer has
@@ -108,11 +120,15 @@ export const Game = {
     p.sync(0, true);
     G.engine.setTarget(p.pos, true);
     // Inhabitants
-    if (id === 'town') {
+    if (id === 'town' || ROOMS.has(id)) { // the town, and the rooms a routine can put someone in (systems/whereabouts.js)
       for (const [nid, def] of Object.entries(NPCS)) G.entities.push(new NPC(nid, def));
       VILLAGERS.forEach((v) => { const n = new NPC('v_' + villagerId(v), { ...v, look: { ...v.look } }, { villager: true }); n.setBubble(null); G.entities.push(n); });
-      Base.mount();
+      for (const t of TOWNSFOLK) if (hasSheet(t.sheet)) { const n = new NPC(t.id, { ...t, look: { sheet: t.sheet } }, { villager: true }); n.unnamed = true; n.setBubble(null); G.entities.push(n); } // the unnamed (data/townsfolk.js): only once drawn
+      if (id === 'town') Base.mount();
     }
+    if (WILD.has(id)) for (const nid of Outings.peopleFor(id)) G.entities.push(new NPC(nid, NPCS[nid])); // visitors out in the land, and a friend with you (systems/outings.js)
+    if (id === 'deepwood') Team.meetRhea(); // Rhea at the wild rift, till you close it together (systems/team.js)
+    if (!WILD.has(id) && id !== 'town' && !ROOMS.has(id) && !G.world.def.indoor) { const c = Outings.companion(); if (c && TEAM[c]?.joins(G.save)) G.entities.push(new NPC(c, NPCS[c])); } // a companion comes into gates and rifts (systems/team.js)
     if (id === 'forest' && Quests.active('q_rift') && !G.save.flags.warden_defeated) {
       const s = new NPC('sable', NPCS.sable); s.alwaysVisible = true; s.villager = true; s.def = { ...NPCS.sable, at: 'rift_watch' };
       s.placeAtSchedule(true); s.forestSable = true; s.setBubble(null); G.entities.push(s);
@@ -120,10 +136,11 @@ export const Game = {
     // Monsters
     const skipMobs = id === 'rift' && G.save.flags.warden_defeated;
     if (!skipMobs) for (const sp of G.world.def.spawns) {
+      if (sp.if && !sp.if(G.save)) continue; // a spawn that belongs to a state of the land (a wild rift still open, a hearth still cold)
       for (let i = 0; i < sp.n; i++) {
         let sx = sp.x, sz = sp.z;
         for (let k = 0; k < 12; k++) { const a = Math.random() * 6.28, r = Math.random() * sp.r; const tx = sp.x + Math.cos(a) * r, tz = sp.z + Math.sin(a) * r; if (!G.world.blocked(tx, tz)) { sx = tx; sz = tz; break; } }
-        this.spawnEnemy(sp.kind, sx, sz, sp.lvl);
+        const e = this.spawnEnemy(sp.kind, sx, sz, sp.lvl); if (sp.tag && e) e.tag = sp.tag; // a remnant, say
       }
     }
     if (id === 'rift' && !G.save.flags.warden_defeated) this.boss = this.spawnEnemy('warden', 17, 7.6, 1);
@@ -199,10 +216,13 @@ export const Game = {
       case 'npc': {
         const n = it.npc;
         if (n.forestSable) { n.talking = true; n.faceToward(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); ui.dialogue.play([['sable', Quests.objectiveDone('q_rift', 0) ? 'The rift is behind me. Go in, or go home.' : 'Stop there.']], () => { n.talking = false; if (!Quests.objectiveDone('q_rift', 0)) this.onTrigger('rift_gate'); }); return; }
+        if (n.unnamed) { n.faceToward(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); Voices.say(n); return; } // a line over their head, never the dialogue box
         if (n.villager) { // not bondable yet: a conversation without hearts or gifts (TALK_SYSTEM.md)
           n.talking = true; n.faceToward(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); ui.dialogue.speakers[n.id] = { name: n.def.name, look: n.def.look, portrait: n.def.portrait };
+          Seek.met(talkId(n.id)); // they were looking for you (systems/seek.js)
           const hook = Quests.talkHook(talkId(n.id)); // quest business comes first, as with the cast
           if (hook && !hook.offer && hook.scene) return ui.dialogue.play(hook.scene, () => { hook.onDone(); Talk.noteTalk(talkId(n.id)); n.talking = false; });
+          if (hook?.offer) return ui.dialogue.play([...hook.scene, { choice: [{ label: "I'll do it.", then: [[n.id, 'Thank you!']], fx: () => Quests.start(hook.offer) }, { label: 'Not right now.', then: [[n.id, 'Another time, then.']] }] }], () => { Seek.met(talkId(n.id)); Talk.noteTalk(talkId(n.id)); n.talking = false; }); // a favour (data/favours.js)
           return Bonds.converse(n, talkId(n.id), n.id, { bond: false });
         }
         Bonds.talk(n); return;
@@ -256,6 +276,9 @@ export const Game = {
         return ui.panels.shop(it.interact);
       }
       case 'prop': {
+        if (it.kind?.startsWith('land_')) return Land.use(it); // the land outside the town (systems/land.js)
+        if (it.kind === 'knight_records') return Knight.use(it); // The Ember Knight's Name (systems/knight.js)
+        if (it.kind === 'letterbox') return Post.open(); // the post (systems/post.js)
         if (it.kind === 'bounty') return ui.panels.bounty();
         if (it.kind === 'sign') return ui.dialogue.play([['narrator', typeof it.text === 'function' ? it.text(s) : it.text]]); // a sign or a look-at may read the save
         if (it.kind === 'read') return ui.dialogue.play((typeof it.lines === 'function' ? it.lines(s) : it.lines).map((l) => ['narrator', l]));
@@ -267,10 +290,10 @@ export const Game = {
         if (it.kind === 'salvage') return ui.panels.salvage();
         if (it.kind === 'dice') return ui.panels.dice();
         if (it.kind === 'tavern_bar') { // the barkeep: the menu, or the rumour of the day
-          const later = (fn) => () => setTimeout(fn, 60);
-          return ui.dialogue.play([['narrator', 'The barkeep runs a cloth along the bar. “What will it be?”'], { choice: [
+          const later = (fn) => () => setTimeout(fn, 60), rusk = G.entities.find((e) => e.id === 'v_rusk' && e.visibleNow); // Rusk, when he is on (data/npcs.js); before that, an honesty jar
+          return ui.dialogue.play([['narrator', rusk ? 'Rusk runs a cloth along the bar. “What will it be?”' : 'Nobody is behind the bar. A slate on it says: BACK AT THREE. HELP YOURSELF. PAY THE JAR.'], { choice: [
             { label: 'Food and drink', fx: later(() => ui.panels.shop('tavern')) },
-            { label: 'Heard anything lately?', fx: later(() => ui.dialogue.play([['narrator', `The barkeep leans in. “${rumour()}”`]])) },
+            { label: 'Heard anything lately?', fx: later(() => ui.dialogue.play([['narrator', rusk ? `Rusk leans in. “${rumour()}”` : 'The slate has nothing to say about that. Rusk will, from three.']])) },
             { label: 'Nothing, thanks' },
           ] }]);
         }
@@ -293,23 +316,19 @@ export const Game = {
           if (short.length) return ui.dialogue.play([...intro, ['narrator', `You are short ${short.join(', ')}.`]]);
           return ui.dialogue.play([...intro, { choice: [
             { label: `Pay for the works (${bill})`, fx: () => {
-              s.gold -= gold; Inv.removeAll(mats); (s.town ||= {})[it.district] = true; Events.emit('stats'); Audio.sfx('coin');
+              s.gold -= gold; Inv.removeAll(mats); (s.town ||= {})[it.district] = true; Events.emit('stats'); Events.emit('flag', { id: 'district_' + it.district }); Audio.sfx('coin'); // routines that wait on a district hear of it
               setTimeout(() => { this.transition('town', dd.entry).then(() => ui.banner(`${dd.name} opened`, 'A new part of Emberhollow is yours to walk')); }, 60);
             } },
             { label: 'Not yet' },
           ] }]);
         }
-        if (it.kind === 'ranking') {
-          const next = this.nextRank(), hp = hearthPower();
-          return ui.dialogue.play([['narrator', 'Seven tiers of names climb the stone, F at the foot and S beneath the carved flame.'],
-            ['narrator', `Your name is cut into the ${s.rank} tier: ${s.name}. Hearth Power ${hp}.`],
-            ...(next ? [['narrator', `The ${next} tier above it asks for ${RANK_POWER[next]}.`]] : [])]);
-        }
+        if (it.kind === 'ranking') return ui.panels.roll(); // the roll of Ascendants (step 4f)
         if (it.kind === 'waypoint') { // fast travel to places you have already been
           const go = (id, entry) => () => { Audio.sfx('rift'); setTimeout(() => this.transition(id, entry), 60); };
           return ui.dialogue.play([['system', 'Waypoint attuned. Where to?'], { choice: [
             { label: 'Homestead', fx: go('town', 'home') },
             ...(s.flags.seen_forest ? [{ label: 'The Whisperwood', fx: go('forest', 'from_town') }] : []),
+            ...Land.waypoints().map((w) => ({ label: w.label, fx: go(w.map, w.entry) })), // a relit hearth out in the land
             { label: 'Stay here' },
           ] }]);
         }
@@ -414,7 +433,8 @@ export const Game = {
     const cookAt = () => ui.panels.craft('cook', `${hearthSub(s, G.world.def.tier)} Meals heal more as your Cooking skill grows.`);
     const fire = cook ? { label: 'Cook', fx: () => setTimeout(cookAt, 60) } : { label: 'Warm your hands', fx: () => setTimeout(look, 60) };
     const calling = { label: 'Sit with your Calling', fx: () => setTimeout(() => ui.menu.showCalling(true), 60) }; // change your choices here (HERO_PLAN.md §3)
-    if (!this.coreInHand()) return ui.dialogue.play([['narrator', 'The fire settles as you sit down by it.'], { choice: [fire, calling, { label: 'Never mind' }] }]);
+    const map = { label: "Look at Bram's map", fx: () => setTimeout(() => ui.landMap.open({ travel: true }), 60) }; // pinned above the fire's side of the room; a way to travel (WORLD_PLAN.md §5)
+    if (!this.coreInHand()) return ui.dialogue.play([['narrator', 'The fire settles as you sit down by it.'], { choice: [fire, calling, map, { label: 'Never mind' }] }]);
     ui.dialogue.play([['narrator', CORE.menu], { choice: [
       { label: "Take out the Warden's Core", fx: () => setTimeout(() => this.coreChoice(), 60) },
       fire, calling,
@@ -509,6 +529,7 @@ export const Game = {
     if (home) Events.emit('system', hearthMorning(s.home.level, s.time.day, did, s.home.core, Chapters.current(), !!s.flags.bram_known)); // the System's morning line about the hearth
     else if (rested) lines.push(['system', 'Well rested. Maximum HP +10% and a quicker step until you sleep again.']);
     if (sold) lines.push(['system', `Shipping report: ${sold}g earned overnight.`]);
+    lines.push(...Notice.morning()); // something left on your step after a fall (systems/notice.js)
     const story = Chapters.wake(); lines.push(...story.lines); // a chapter opening this morning, and any quest whose day has come
     if (lines.length) G.ui.dialogue.play(lines, story.then); else story.then();
   },
@@ -545,6 +566,8 @@ export const Game = {
 
   // ---------------- Story triggers ----------------
   onTrigger(id) {
+    if (Team.onTrigger(id)) return; // meeting Rhea at the Deepwood's rift (systems/team.js)
+    if (Land.onTrigger(id)) return;
     if (id === 'rift_gate') {
       if (Quests.active('q_rift') && !Quests.objectiveDone('q_rift', 0)) {
         G.ui.dialogue.play(SCENES.sable_meet, () => Events.emit('reach', { id: 'rift_gate' }));
@@ -609,6 +632,13 @@ export const Game = {
     G.world.update(dt, G.elapsed);
     Trials.update(dt); Gates.update();
     Voices.update(realDt); // barks and overheard exchanges (TALK_SYSTEM.md §10)
+    Outings.update(dt); // a friend walking with you: their hour, and what they say as you go
+    Notice.update(dt); // heads turning, waves, stepping aside, the town reacting together
+    Team.update(); // someone newly able to fight beside you (systems/team.js)
+    Seek.update(); // someone with a favour may come looking for you, once a day (systems/seek.js)
+    Post.update(); // Gale-day letters into the box at your gate (systems/post.js)
+    TownLife.update(dt); // birds, hens, the duck, butterflies, the hammer and the hour bell (WORLD_PLAN.md §6)
+    Land.update(realDt); // the land's colour, Bram's lantern, Bram's map filling in
     Time.apply(dt);
     G.engine.setTarget(new THREE.Vector3(G.player.pos.x, G.player.pos.y, G.player.pos.z));
     SHARED.uPlayerPos.value.copy(G.player.pos);
@@ -624,7 +654,12 @@ export const Game = {
     this.focus = G.cutscene ? null : this.findFocus();
     // Exits & triggers
     const p = G.player.pos;
-    for (const ex of G.world.def.exits) if (p.x >= ex.x0 && p.x <= ex.x1 && p.z >= ex.z0 && p.z <= ex.z1) { this.transition(ex.to, ex.entry); return; }
+    let atEdge = null;
+    for (const ex of G.world.def.exits) if (p.x >= ex.x0 && p.x <= ex.x1 && p.z >= ex.z0 && p.z <= ex.z1) {
+      if (ex.need && !ex.need(G.save)) { atEdge = ex; continue; } // a way you may not take yet (the Deepwood, to an F-rank)
+      this.transition(ex.to, ex.entry); return;
+    }
+    if (atEdge && this.edgeWarned !== atEdge) { this.edgeWarned = atEdge; Events.emit('system', atEdge.needText); Audio.sfx('ui_back'); } else if (!atEdge) this.edgeWarned = null;
     for (const t of G.world.def.triggers) {
       const inside = Math.hypot(p.x - t.x, p.z - t.z) < t.r;
       if (inside && !this.inTrig.has(t.id)) { this.inTrig.add(t.id); if (!G.cutscene) this.onTrigger(t.id); } else if (!inside) this.inTrig.delete(t.id);
@@ -633,8 +668,9 @@ export const Game = {
     this.bubbleT -= dt;
     if (this.bubbleT <= 0) {
       this.bubbleT = 0.4;
-      for (const e of G.entities) if (e.kind === 'npc' && !e.villager) e.setBubble(Quests.bubbleFor(e.id) || (G.save.bonds[e.id].talked === G.save.time.day ? null : 'talk'));
-      else if (e.kind === 'npc' && !e.staged && !e.forestSable) e.setBubble(Quests.bubbleFor(talkId(e.id))); // a villager with quest business
+      for (const e of G.entities) if (e.kind === 'npc' && e.waveT > 0) e.setBubble('wave'); // a friend waving (systems/notice.js)
+      else if (e.kind === 'npc' && !e.villager) e.setBubble(Quests.bubbleFor(e.id) || (G.save.bonds[e.id].talked === G.save.time.day ? null : 'talk'));
+      else if (e.kind === 'npc' && !e.staged && !e.forestSable && !e.unnamed) e.setBubble(Quests.bubbleFor(talkId(e.id))); // a villager with quest business
     }
   },
 };

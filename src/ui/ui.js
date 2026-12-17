@@ -12,6 +12,7 @@ import { Kindle } from '../systems/kindle.js';
 import { Dialogue } from './dialogue.js';
 import { Panels } from './panels.js';
 import { Menu, ART_GLYPH } from './menu.js';
+import { LandMap } from './landmap.js';
 import { el, esc, iconImg, itemIcon, fmt, portraitURL } from './dom.js';
 
 const WX = { sun: '☀\uFE0E', cloud: '☁\uFE0E', rain: '☂\uFE0E' }; // FE0E: a phone would draw these as colour emoji
@@ -39,7 +40,7 @@ export function createUI() {
   const sig = el('div', 'act frame nodia sig', '<div class="ico">✦</div><div class="key">K+L</div><div class="nm"></div>'); actions.appendChild(sig);
 
   const dialogue = new Dialogue(layer);
-  const panels = new Panels(layer);
+  const panels = new Panels(layer); const landMap = new LandMap(panels);
   const menu = new Menu(layer);
 
   // --- Floating numbers
@@ -90,6 +91,7 @@ export function createUI() {
     if (menu.onKey(e)) return;
     if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); menu.toggle(); }
     else if (e.code === 'Escape') menu.toggle(menu.open ? null : 6);
+    else if (e.code === 'KeyM' && !menu.open) landMap.open(); // Bram's map, to look at (travel only from the house wall)
   });
 
   // --- HUD refresh
@@ -102,7 +104,7 @@ export function createUI() {
     if (!id) { quest.style.display = 'none'; return; }
     quest.style.display = '';
     const def = QUESTS[id], a = act[id];
-    let html = `<div class="qk">${def.kind === 'main' ? 'STORY' : 'REQUEST'}</div><div class="qt">${esc(def.title)}</div>`;
+    let html = `<div class="qk">${def.kind === 'main' ? 'STORY' : def.kind === 'favour' ? 'FAVOUR' : 'REQUEST'}</div><div class="qt">${esc(def.title)}</div>`;
     if (def.turnIn && a.done.every(Boolean)) html += `<div class="obj">Report back</div>`;
     else def.objectives.forEach((o, i) => { if (def.seq && !a.done.slice(0, i).every(Boolean)) return; html += `<div class="obj ${a.done[i] ? 'done' : ''}">${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`; });
     const others = ids.length - 1; if (others > 0) html += `<div class="obj" style="color:var(--ink-faint);font-size:12px">+${others} more in Journal</div>`;
@@ -178,5 +180,5 @@ export function createUI() {
 
   function closeAll() { if (dialogue.active) { dialogue.lines = []; dialogue.finish(); } panels.close(true); if (panels.fishing) panels.fishEnd(false); menu.hide(); }
 
-  return { root, layer, els: { hud, slots, sig, status, quest, clock, prompt }, damage, toast, system, banner, mapName, dialogue, panels, menu, update, closeAll, refreshQuest: () => { questDirty = true; } };
+  return { landMap, root, layer, els: { hud, slots, sig, status, quest, clock, prompt }, damage, toast, system, banner, mapName, dialogue, panels, menu, update, closeAll, refreshQuest: () => { questDirty = true; } };
 }

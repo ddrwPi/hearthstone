@@ -12,8 +12,32 @@ import thessaly from './thessaly.js';
 import calloway from './calloway.js';
 import lisle from './lisle.js';
 import gaunt from './gaunt.js';
+// step 4e: the townsfolk in the canon from the start (WORLD_PLAN.md §10)
+import linnet from './linnet.js';
+import goldie from './goldie.js';
+import jessamy from './jessamy.js';
+import rhea from './rhea.js';
+import calder from './calder.js';
+import nell from './nell.js';
+import rusk from './rusk.js';
+import agathe from './agathe.js';
+import maddy from './maddy.js';
+import bastian from './bastian.js';
+import jory from './jory.js';
+import marten from './marten.js';
+import sully from './sully.js';
+import hale from './hale.js';
+import odessa from './odessa.js';
+import abe from './abe.js';
+import sunny from './sunny.js';
+import tilly from './tilly.js';
+import kit from './kit.js';
 import EXCHANGES from './_exchanges.js';
-import TOWN from './_town.js';
+import TOWN_LINES from './_town.js';
+import REMARKS from './_remarks.js'; // what they say about what is plain to see (WORLD_PLAN.md §6, step 4c)
 
-export const TALK = Object.fromEntries([mira, garrick, lio, tobin, sable, wren, hollis, pell, percy, thessaly, calloway, lisle, gaunt].map((f) => [f.id, f]));
+const TOWN = [...TOWN_LINES, ...REMARKS];
+
+export const TALK = Object.fromEntries([mira, garrick, lio, tobin, sable, wren, hollis, pell, percy, thessaly, calloway, lisle, gaunt,
+  linnet, goldie, calder, nell, rusk, agathe, maddy, bastian, jory, marten, sully, hale, odessa, abe, sunny, tilly, kit, jessamy, rhea].map((f) => [f.id, f]));
 export { EXCHANGES, TOWN };

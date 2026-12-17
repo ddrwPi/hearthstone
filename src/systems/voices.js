@@ -16,6 +16,9 @@ import { EXCHANGES } from '../data/talk/index.js';
 import { Talk, talkId } from './talk.js';
 import { talkSave } from './memory.js';
 import { passes, specificity } from './talk_schema.js';
+import { REMARKS } from '../data/townsfolk.js';
+import { NPCS } from '../data/npcs.js';
+import { Scenes } from './scenes.js';
 
 const BARK_RANGE = 2.5, BARK_GAP = 90, BARK_LIFE = 3.2;
 const EX_RANGE = 6, EX_COOLDOWN = 5, EX_CHECK = 1.5, AT_SPOT = 2.2, HEAD = 2.35;
@@ -30,9 +33,24 @@ function bubble(text) {
 
 // The townsfolk on this map who could speak: drawn, not in a scene, a conversation or a seat at your table.
 function free(e) {
-  return e.kind === 'npc' && e.visibleNow !== false && e.group.visible && !e.staged && !e.talking && !e.seat && !e.forestSable && Talk.has(talkId(e.id));
+  return e.kind === 'npc' && e.visibleNow !== false && e.group.visible && !e.staged && !e.talking && !e.seat && !e.forestSable && (e.unnamed ? !!e.def.lines?.length : Talk.has(talkId(e.id)));
 }
 const dist = (a, x, z) => Math.hypot(a.pos.x - x, a.pos.z - z);
+
+// The unnamed's remark on what they can see, or null (data/townsfolk.js REMARKS; the cast's are talk/_remarks.js).
+function remarkFor(npc) {
+  const s = G.save, f = Talk.facts('_'), h = f['time.hour'], kid = npc.def.lively;
+  const pool = (k) => REMARKS[k]?.filter((l) => !l.kid || kid) || [];
+  const keys = [];
+  if (f['you.hpPct'] < 0.35) keys.push('hurt');
+  if (h >= 21 || h < 5) keys.push('late');
+  if (f['you.newWeapon']) keys.push('weapon');
+  if (f['you.company']) keys.push('company');
+  if (f['you.pet']) keys.push('pet_' + f['you.pet']);
+  if (s.time.weather === 'rain') keys.push('rain');
+  for (const k of keys) { const p = pool(k); if (p.length) return p[Math.floor(Math.random() * p.length)].say.replace('{who}', NPCS[f['you.company']]?.name.split(' ')[0] || ''); }
+  return null;
+}
 
 export const Voices = {
   bark: null,          // { npc, el, t }
@@ -44,6 +62,7 @@ export const Voices = {
   clearBark() { this.bark?.el.remove(); this.bark = null; },
   end() {
     if (!this.ex) return;
+    if (this.ex.scene) Scenes.ended(this.ex.scene); // not seen: it may start again later today
     this.ex.el?.remove(); for (const n of Object.values(this.ex.cast)) n.chatting = false; this.ex = null;
   },
 
@@ -54,7 +73,7 @@ export const Voices = {
     this.tickBark(dt, quiet); this.tickExchange(dt, quiet);
     if (quiet) return;
     if ((this.checkT -= dt) > 0) return; this.checkT = EX_CHECK;
-    if (!this.ex) this.startExchange();
+    if (!this.ex && !this.startScene()) this.startExchange(); // one of today's town scenes first (systems/scenes.js)
     if (!this.bark && !this.ex) this.tryBark();
   },
 
@@ -70,8 +89,25 @@ export const Voices = {
     }
     if (!near) return;
     this.lastBark[near.id] = G.elapsed;
-    const c = Talk.pick(talkId(near.id), 'bark'); if (!c?.line?.say) return;
+    if (near.unnamed) return this.say(near);
+    const c = (Math.random() < 0.75 && Talk.pick(talkId(near.id), 'remark')) || Talk.pick(talkId(near.id), 'bark'); if (!c?.line?.say) return; // a remark on what they can see, usually, if there is one
     this.bark = { npc: near, el: bubble(c.line.say), t: 0 };
+  },
+  // One of an unnamed person's lines over their head: as you pass, or when you talk to them (data/townsfolk.js).
+  // What is plain to see comes first, now and then: you are hurt, it is late, a new weapon, an animal at your heel.
+  say(npc) {
+    const lines = npc.def.lines; if (!lines?.length) return;
+    const seen = remarkFor(npc);
+    if (seen && Math.random() < 0.6) return this.sayText(npc, seen);
+    const tip = Math.random() < 0.3 && Scenes.pointer(); if (tip) return this.sayText(npc, tip); // pointing at one of today's scenes
+    const k = (npc.lineK = ((npc.lineK ?? Math.floor(Math.random() * lines.length)) + 1) % lines.length); // each in turn
+    this.sayText(npc, lines[k]);
+  },
+  // Any line over anyone's head, as a bark (a tremor, a cheer, a friend calling your name).
+  sayText(npc, text) {
+    if (!npc || !G.entities.includes(npc) || !npc.visibleNow) return;
+    this.clearBark(); this.lastBark[npc.id] = G.elapsed;
+    this.bark = { npc, el: bubble(text), t: 0 };
   },
   tickBark(dt, quiet) {
     const b = this.bark; if (!b) return;
@@ -83,6 +119,17 @@ export const Voices = {
   },
 
   // ---------------------------------------------------------------- exchanges
+  // A town scene (data/scenes.js) whose people are all at its spot while you are near: it plays like a long exchange.
+  startScene() {
+    const p = G.player.pos, here = {};
+    for (const e of G.entities) if (free(e) && !e.chatting) here[talkId(e.id)] = e;
+    const r = Scenes.ready(here, (at) => Math.hypot(p.x - at[0], p.z - at[1]) <= EX_RANGE); if (!r) return false;
+    for (const n of Object.values(r.cast)) n.chatting = true;
+    const t = talkSave(), day = G.save.time.day; for (const k of pairs(Object.keys(r.cast))) t.exchanges[k] = day; // no exchange between them as well today
+    this.ex = { id: r.sc.id, scene: r.sc.id, mid: Scenes.mid(r.sc), cast: r.cast, lines: r.sc.lines, i: -1, t: 0, dur: 0, el: null, spot: r.at };
+    this.nextLine();
+    return true;
+  },
   // The exchange that can play now, if any: everyone it needs is at its spot, and you are near enough to hear.
   startExchange() {
     const t = talkSave(), day = G.save.time.day, wps = G.world.def.waypoints || {}, p = G.player.pos;
@@ -109,6 +156,7 @@ export const Voices = {
   },
   nextLine() {
     const ex = this.ex; ex.el?.remove(); ex.el = null; ex.i++; ex.t = 0;
+    if (ex.scene && ex.i >= ex.mid && Math.hypot(G.player.pos.x - ex.spot[0], G.player.pos.z - ex.spot[1]) <= EX_RANGE + 2) { Scenes.seen(ex.scene); ex.scene = null; } // you watched its middle: seen
     if (ex.i >= ex.lines.length) return this.end();
     const [who, text] = ex.lines[ex.i], n = ex.cast[who];
     ex.dur = lineTime(text); ex.el = bubble(text);
@@ -132,7 +180,7 @@ export const Voices = {
 
   // Over the speaker's head, following them; in quickly, out softly.
   place(el, npc, t, life, alpha) {
-    const s = G.engine.worldToScreen(V.set(npc.pos.x, npc.pos.y + HEAD, npc.pos.z));
+    const s = G.engine.worldToScreen(V.set(npc.pos.x, npc.pos.y + HEAD + (G.game?.focus?.npc === npc ? 0.75 : 0), npc.pos.z)); // above the Talk prompt when you stand at them
     el.style.left = s.x + 'px'; el.style.top = s.y + 'px';
     const fadeIn = Math.min(1, t / 0.18), fadeOut = t > life - 0.4 ? Math.max(0, (life - t) / 0.4) : 1;
     el.style.opacity = String(alpha * fadeIn * fadeOut);

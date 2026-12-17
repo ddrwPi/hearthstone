@@ -48,6 +48,35 @@ export const RELIEF = {
   // art-src/halls_props.png: the coach (drawn side-on from above, its roof the top) and the chess table on its pedestal
   coach: { front: 0.70, top: 0.90, inset: 0.06 },
   chesstable: { front: 0.47, top: 0.95, legs: true },
+  // Outdoors (WORLD_PLAN.md §8, step 0). Drawn from the front and above, so each folds where its front face meets
+  // its top; a tall piece (a stele, a statue, a standing stone) folds only its base, and the rest stands at the
+  // back of that base. Pieces with no top (signs, standards, the rack, the target, the gong, a person) stay cards
+  // and get only the shadow.
+  brazier: { front: 0.50, top: 0.68, legs: true },
+  urn: { front: 0.56, top: 0.88, inset: 0.10 },
+  statue: { front: 0.05, top: 0.10, inset: 0.15 },
+  stele: { front: 0.07, top: 0.12, inset: 0.12 },
+  waypoint: { front: 0.12, top: 0.27, inset: 0.15 },
+  cart: { front: 0.42, top: 0.60, inset: 0.08 },
+  scrapheap: { front: 0.32, top: 0.62, inset: 0.08 },
+  ingots: { front: 0.42, top: 0.62, inset: 0.03 },
+  salvagebench: { front: 0.60, top: 0.78, inset: 0.04 },
+  pylon: { front: 0.10, top: 0.16, inset: 0.15 },
+  supplies: { front: 0.58, top: 0.90, inset: 0.06 },
+  tub: { front: 0.48, top: 0.80, inset: 0.03 },
+  kennel: { front: 0.50, top: 0.90, inset: 0.05 },
+  trough: { front: 0.50, top: 0.85, inset: 0.04 },
+  stonelantern: { front: 0.10, top: 0.17, inset: 0.15 },
+  flowerbed: { front: 0.36, top: 0.52, inset: 0.02 },
+  altar: { front: 0.42, top: 0.60, inset: 0.06 },
+  menhir: { front: 0.07, top: 0.14, inset: 0.10 },
+  memorial: { front: 0.12, top: 0.22, inset: 0.06 },
+  kegs: { front: 0.82, top: 0.97, inset: 0.04 },
+  // art-src/props_4e.png (world step 4e): the bar and the appraiser's desk with nobody at them, and the letterbox
+  barcounter: { front: 0.34, top: 0.49, inset: 0.03 },
+  appraisaldesk: { front: 0.34, top: 0.53, inset: 0.03 },
+  letterbox: { front: 0.78, top: 0.96, inset: 0.22 },
+  desk: { front: 0.58, top: 0.80, inset: 0.03 },
 };
 
 function quad(out, x0, x1, a, b, v0, v1, n) { // a, b: [y, z] of the near and far edge; picture rows v0 .. v1
@@ -65,7 +94,7 @@ export function reliefSize(canvas, spec) {
   return { W, H, rise: mid * H / COS, depth: (spec.top - spec.front) * H / SIN, above: (1 - (spec.legs ? mid : spec.top)) * H / COS, mid };
 }
 
-export function reliefProp(canvas, spec, { y = 0 } = {}) {
+export function reliefProp(canvas, spec, { y = 0, fade = false } = {}) { // `fade`: dissolve when the player is behind it, as outdoor things do
   const t = spriteTexture(canvas), { W, rise, depth, above, mid } = reliefSize(canvas, spec);
   const out = { pos: [], uv: [], nor: [], idx: [] }, x0 = -W / 2, x1 = W / 2, zf = depth / 2, zb = -depth / 2;
   const stand = spec.legs ? 0 : zf, back = spec.legs ? 0 : zb; // where the lower and the upper upright planes are
@@ -84,7 +113,7 @@ export function reliefProp(canvas, spec, { y = 0 } = {}) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(out.uv, 2));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(out.nor, 3));
   geo.setIndex(out.idx);
-  const m = new THREE.Mesh(geo, patchMaterial(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }), { fade: false })); // solid: it does not dissolve when you stand behind it, it hides your feet
+  const m = new THREE.Mesh(geo, patchMaterial(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }), { fade })); // indoors solid: it does not dissolve when you stand behind it, it hides your feet
   m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
   m.position.y = y; m.castShadow = true; m.receiveShadow = true;
   return m;

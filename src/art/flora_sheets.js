@@ -1706,5 +1706,179 @@ export const FLORA_SHEETS = {
    "u1": 0.44,
    "hw": 0.21
   }
+ ],
+ "sparrow": [
+  {
+   "file": "sparrow_0.png",
+   "w": 22,
+   "h": 14,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.29,
+   "hw": 0.19
+  }
+ ],
+ "sparrowup": [
+  {
+   "file": "sparrowup_0.png",
+   "w": 26,
+   "h": 18,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.38,
+   "hw": 0.23
+  }
+ ],
+ "sparrowdown": [
+  {
+   "file": "sparrowdown_0.png",
+   "w": 28,
+   "h": 14,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.29,
+   "hw": 0.27
+  }
+ ],
+ "pigeon": [
+  {
+   "file": "pigeon_0.png",
+   "w": 28,
+   "h": 20,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.42,
+   "hw": 0.25
+  }
+ ],
+ "hen": [
+  {
+   "file": "hen_0.png",
+   "w": 30,
+   "h": 29,
+   "ppu": 48,
+   "u0": 0.12,
+   "u1": 0.6,
+   "hw": 0.31
+  }
+ ],
+ "henpeck": [
+  {
+   "file": "henpeck_0.png",
+   "w": 28,
+   "h": 25,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.52,
+   "hw": 0.27
+  }
+ ],
+ "rooster": [
+  {
+   "file": "rooster_0.png",
+   "w": 50,
+   "h": 37,
+   "ppu": 48,
+   "u0": 0.19,
+   "u1": 0.77,
+   "hw": 0.52
+  }
+ ],
+ "chick": [
+  {
+   "file": "chick_0.png",
+   "w": 14,
+   "h": 12,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.25,
+   "hw": 0.12
+  }
+ ],
+ "duck": [
+  {
+   "file": "duck_0.png",
+   "w": 28,
+   "h": 20,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.42,
+   "hw": 0.27
+  }
+ ],
+ "crow": [
+  {
+   "file": "crow_0.png",
+   "w": 38,
+   "h": 23,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.48,
+   "hw": 0.31
+  }
+ ],
+ "butterfly": [
+  {
+   "file": "butterfly_0.png",
+   "w": 18,
+   "h": 12,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.25,
+   "hw": 0.19
+  }
+ ],
+ "butterflyshut": [
+  {
+   "file": "butterflyshut_0.png",
+   "w": 18,
+   "h": 13,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 0.27,
+   "hw": 0.12
+  }
+ ],
+ "barcounter": [
+  {
+   "file": "barcounter_0.png",
+   "w": 92,
+   "h": 106,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 2.21,
+   "hw": 0.9
+  }
+ ],
+ "appraisaldesk": [
+  {
+   "file": "appraisaldesk_0.png",
+   "w": 90,
+   "h": 91,
+   "ppu": 48,
+   "u0": 0.0,
+   "u1": 1.9,
+   "hw": 0.9
+  }
+ ],
+ "letterbox": [
+  {
+   "file": "letterbox_0.png",
+   "w": 50,
+   "h": 70,
+   "ppu": 48,
+   "u0": 0.88,
+   "u1": 1.46,
+   "hw": 0.49
+  },
+  {
+   "file": "letterbox_1.png",
+   "w": 46,
+   "h": 70,
+   "ppu": 48,
+   "u0": 1.06,
+   "u1": 1.46,
+   "hw": 0.46
+  }
  ]
 };

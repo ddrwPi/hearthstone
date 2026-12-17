@@ -15,7 +15,9 @@ were "ok we need to build it out".
 2. `WORLD_PLAN.md`: the plan. Section 10 is the order of work; section 12 is what Drew decided.
 3. `story/love_interests.md`: the 24 women, with full lore for the eight new ones.
 4. `story/README.md`, then whichever story file the step in hand touches.
-5. `REVISIT.md`, the section "Across the whole town".
+5. `CHAPTER2_PLAN.md` §10, "Where this meets the world plan": two order clashes and where the new women
+   would fit into the built Chapter 2.
+6. `REVISIT.md`, the section "Across the whole town".
 
 ## The job
 
@@ -66,10 +68,9 @@ If you find something else missing, add it to this list in the plan and deal wit
 
 ## Rules
 
-- **Other work is uncommitted in this tree.** A session working on the house has changes in
-  `src/world/props.js`, `relief.js`, `world.js`, `interiors.js` and others. Run `git status` first. Never
-  revert, overwrite or tidy changes you did not make. Before your first edit to any of those files, ask
-  Drew whether the house work should be committed first.
+- **Other sessions may be working in this folder.** The tree was clean at `c26a6c3` when this was written.
+  Run `git status` before you start and before each step. Never revert, overwrite or tidy changes you did
+  not make; if you find some in a file you need, ask Drew before editing it.
 - **Commit, push and deploy only when Drew asks.** `npm run deploy` publishes to the live site.
 - **Never touch Drew's save.** Test on `http://[::1]:5199/`, not `http://localhost:5199/`. A dev server is
   usually already running; do not start a second.
@@ -90,7 +91,7 @@ has seen in summary and told us to build. Build it as written. Do not stop to re
 
 Stop and ask only for these, and carry on with other work while you wait:
 
-- Committing the house session's work, and anything else outward-facing or hard to undo.
+- Anything outward-facing or hard to undo.
 - Each art batch.
 - Before writing into the game any of the three forks that change a canon story (Nell and Rusk, Odessa and
   Hale, Prue and Hollis), or opening romance for a woman the plan held back.

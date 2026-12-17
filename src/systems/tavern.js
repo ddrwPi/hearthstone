@@ -2,6 +2,7 @@
 import { G } from '../core/state.js';
 import { ITEMS, SHOPS } from '../data/items.js';
 import { Trials } from './trials.js';
+import { Scenes } from './scenes.js';
 
 const d6 = () => 1 + Math.floor(Math.random() * 6);
 
@@ -24,8 +25,10 @@ export const Dice = {
   },
 };
 
-// One rumour a day, and every one of them true: each points at something the town really does.
+// One rumour a day, and every one of them true: each points at something the town really does. On a day a town scene
+// is set, the rumour is that.
 export function rumour() {
+  const tip = Scenes.pointer(); if (tip) return tip; // something happening in town today (systems/scenes.js)
   const day = G.save.time.day, next = Trials.open().find((t) => t.id > Trials.record().best);
   const cart = SHOPS.pedlar.stock(day + 1).map((id) => ITEMS[id].name).join(', ');
   const pool = [

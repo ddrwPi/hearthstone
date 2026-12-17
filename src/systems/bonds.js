@@ -9,6 +9,10 @@ import { Inv } from './inventory.js';
 import { SCENES } from '../data/story.js';
 import { Talk } from './talk.js';
 import { Supper } from './supper.js';
+import { Outings } from './outings.js';
+import { Seek } from './seek.js';
+import { Team } from './team.js';
+import { TEAM, ORDERS } from '../data/team.js';
 import { EVENTS } from '../data/talk/_events.js';
 import { passes } from './talk_schema.js';
 
@@ -64,6 +68,7 @@ export const Bonds = {
     G.player.faceToward(npc.pos.x - G.player.pos.x, npc.pos.z - G.player.pos.z);
     const end = () => { npc.talking = false; };
     const firstMeet = !b.met; b.met = true;
+    Seek.met(id); // they were looking for you: whatever they wanted is said now (systems/seek.js)
     const hook = Quests.talkHook(id);
     if (hook) {
       if (hook.offer) {
@@ -100,13 +105,16 @@ export const Bonds = {
     if (firstMeet) f['npc.met'] = false; // Bonds.talk marks them met before we get here
     const greet = Talk.pick(id, 'greet', f);
     if (greet) lines.push(...Talk.render(greet, speaker));
-    if (!greet || !f['npc.saidToday']) {
+    const out = bond && Outings.noteTalk(id); // found out on a visit (systems/outings.js)
+    if (out) lines.push([speaker, out]);
+    else if (!greet || !f['npc.saidToday']) {
       const said = Talk.render(Talk.pick(id, 'main', f), speaker);
       if (firstMeet && !greet && said.length === 1) said[0] = [speaker, `I'm ${NPCS[id].name}. ${said[0][1]}`];
       lines.push(...said);
     }
     if (!lines.length) lines.push([speaker, '…']);
     const stood = bond && Supper.takeStood(id); if (stood) lines.unshift([speaker, stood]); // you asked them to supper and were not there
+    const gr = bond && Team.grumble(id); if (gr) lines.unshift([speaker, gr]); // carried home after a fall (systems/team.js)
     if (bond) { const b = G.save.bonds[id]; b.talkCount = (b.talkCount || 0) + 1; this.dailyTalk(id); }
     Talk.noteTalk(id);
     G.ui.dialogue.play([...lines, this.menu(npc, id, speaker, bond)], () => { npc.talking = false; });
@@ -121,6 +129,13 @@ export const Bonds = {
       ...topics.map((t) => ({ label: t.name, fx: () => add(...Talk.render(Talk.pick(id, 'about:' + t.id), speaker), again()) })),
       { label: 'Never mind', fx: () => add(again()) },
     ] }) });
+    const sells = Outings.sells(id); // Hollis at the burners' camp
+    if (sells) choices.push({ label: `Buy ${sells.n} ${ITEMS[sells.item]?.name || sells.item} (${sells.gold}g)`, fx: () => add([speaker, Outings.buy(id)], again()) });
+    if (gift && Outings.companion() === id && TEAM[id] && Team.joined(id)) choices.push({ label: 'Orders…', fx: () => add({ choice: [ // in a fight (data/team.js ORDERS)
+      ...Object.entries(ORDERS).map(([k, o]) => ({ label: `${Team.orders(id) === k ? '• ' : ''}${o.label}: ${o.desc}`, fx: () => add([speaker, Team.setOrders(id, k)], again()) })),
+      { label: 'Never mind', fx: () => add(again()) }] }) });
+    if (gift && Outings.companion() === id) choices.push({ label: "That's all for today", fx: () => add([speaker, Outings.dismiss()]) });
+    else if (gift && Outings.canAsk(id)) choices.push({ label: TEAM[id] && Team.joined(id) ? 'Come out with me?' : 'Walk out with me?', fx: () => add([speaker, Outings.ask(id)], again()) });
     if (gift && Supper.canAsk(id)) choices.push({ label: 'Come to supper tonight?', fx: () => add([speaker, Supper.ask(id).line], again()) });
     if (gift) choices.push({ label: 'Give a gift', fx: () => setTimeout(() => this.giftMenu(npc), 50) });
     choices.push({ label: 'Goodbye' });

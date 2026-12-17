@@ -3,6 +3,15 @@
 background into the game's 8x4 character sheet (80x120 frames).
 
 usage: python3 -I process_sheet.py <generated.png> <out_sheet.png> [--height 106] [--colors 48] [--debug dir]
+       python3 -I process_sheet.py <pose-grid.png> <out_sheet.png> --poses-into <sheet.png>
+         (WORLD_PLAN step 4d: a 3x3 grid, columns standing / sitting / working, rows front / back / side-left; the
+          standing column sets the scale against the sheet's own standing frames; sitting and working go to sheet
+          columns 8 and 9, so the sheet becomes 10 frames wide)
+       python3 -I process_sheet.py <generated.png> <out_sheet.png> --posed
+         (WORLD_PLAN step 4e: one 6x3 grid, stand, three walking, sitting, working; the 10-frame sheet in one go)
+       python3 -I process_sheet.py <combo-grid.png> <out_sheet.png> --combo-into <posed sheet.png>
+         (WORLD_PLAN step 4f, companions: a 5x3 grid, stand, wind-up, thrust, wide sweep, overhead; written with the
+          posed sheet into the full 13-frame sheet: thrust in column 4, the combo in 8-10, sitting and working in 11-12)
 """
 import sys, argparse, site
 sys.path.append(site.getusersitepackages())  # Pillow lives in the user site; -I leaves it off the path
@@ -16,8 +25,14 @@ ap.add_argument('--height', type=int, default=106)
 ap.add_argument('--colors', type=int, default=48)
 ap.add_argument('--rows', type=int, default=3); ap.add_argument('--cols', type=int, default=4)
 ap.add_argument('--debug', default=None)
+ap.add_argument('--poses-into', default=None, help='existing 8-column game sheet: add sitting and working columns from a 3x3 pose grid')
 ap.add_argument('--attack-into', default=None, help='existing game sheet: the grid is stand + 3 combo poses per row, written into columns 8-10')
+ap.add_argument('--posed', action='store_true', help='a 6x3 grid: stand, 3 walking, sitting, working')
+ap.add_argument('--combo-into', default=None, help='a posed 10-column sheet: the grid is stand, wind-up, thrust, sweep, overhead (5x3)')
 a = ap.parse_args()
+if a.poses_into: a.cols = 3
+if a.posed: a.cols = 6
+if a.combo_into: a.cols = 5; a.attack_into = a.combo_into
 
 im = Image.open(a.src).convert('RGBA')
 W, H = im.size
@@ -105,7 +120,10 @@ for _ in range(ERODE):
 
 # ---- one scale for the whole sheet, from the standing sprites
 stand_h = max(row[0][3] - row[0][1] + 1 for row in grid)
-max_w = max(c[2] - c[0] + 1 for row in grid for c in row[:1 if a.attack_into else 4])   # attack poses may run wider
+max_w = max(c[2] - c[0] + 1 for row in grid for c in row[:1 if a.attack_into or a.poses_into else 4])   # attack poses may run wider
+if (a.poses_into or a.combo_into) and a.height == 106:   # match the person's height on their own sheet: the tallest of its standing frames
+    _b = Image.open(a.poses_into or a.combo_into).convert('RGBA')
+    a.height = max(max((y for y in range(FH) for x in range(FW) if _b.getpixel((x, r * FH + y))[3]), default=0) - min((y for y in range(FH) for x in range(FW) if _b.getpixel((x, r * FH + y))[3]), default=0) + 1 for r in range(3))
 scale = min(a.height / stand_h, (FW - 2) / max_w)
 print(f'  stand height {stand_h}px, widest {max_w}px, scale {scale:.4f}')
 
@@ -154,8 +172,8 @@ for row in sprites:
     for s in row:
         strip.paste(s.convert('RGB'), (x, 0)); x += s.width
 pal = strip.quantize(colors=a.colors, method=Image.MEDIANCUT, dither=Image.NONE)
-if a.attack_into:   # reuse the existing sheet's colours so the combo poses match the walk frames
-    base = Image.open(a.attack_into).convert('RGBA')
+if a.attack_into or a.poses_into:   # reuse the existing sheet's colours so the new poses match the walk frames
+    base = Image.open(a.attack_into or a.poses_into).convert('RGBA')
     flat = Image.new('RGB', base.size, (0, 0, 0)); flat.paste(base.convert('RGB'), mask=base.split()[3])
     pal = flat.quantize(colors=a.colors, method=Image.MEDIANCUT, dither=Image.NONE)
 
@@ -176,7 +194,7 @@ sprites = [[snap(s) for s in row] for row in sprites]
 def frame(s):
     f = Image.new('RGBA', (FW, FH), (0, 0, 0, 0))
     sp = s.load()
-    top = max(1, int(s.height * 0.4))      # centre on the head and shoulders so limbs don't make it jitter
+    top = max(1, int(s.height * (0.22 if a.combo_into else 0.4)))  # centre on the head and shoulders so limbs don't make it jitter (a companion's weapon is at shoulder height: the head alone)
     xs = [x for y in range(top) for x in range(s.width) if sp[x, y][3]]
     cx = (min(xs) + max(xs)) / 2 if xs else s.width / 2
     if s.width > FW or s.height > FH:      # an attack pose can overrun the frame: keep the body, trim the excess
@@ -200,6 +218,35 @@ def breathe(f):
     return g
 
 
+if a.poses_into:
+    # Sitting (grid column 1) and working (grid column 2) go to sheet columns 8 and 9.
+    out = Image.new('RGBA', (FW * 10, FH * 4), (0, 0, 0, 0))
+    out.paste(base.crop((0, 0, FW * 8, FH * 4)), (0, 0))
+    for sr, gr in enumerate([0, 1, 2, 2]):
+        for k in range(2):
+            f = frame(sprites[gr][k + 1])
+            if sr == 3:
+                f = f.transpose(Image.FLIP_LEFT_RIGHT)
+            out.paste(f, ((8 + k) * FW, sr * FH))
+    out.save(a.out)
+    print('  wrote', a.out, out.size)
+    sys.exit(0)
+
+if a.combo_into:
+    # A companion's attacks: thrust -> column 4 (ATTACK) and 8.. as the combo; the posed sheet's sitting and working move to 11-12.
+    out = Image.new('RGBA', (FW * 13, FH * 4), (0, 0, 0, 0))
+    out.paste(base.crop((0, 0, FW * 8, FH * 4)), (0, 0))
+    out.paste(base.crop((FW * 8, 0, FW * 10, FH * 4)), (FW * 11, 0))
+    for sr, gr in enumerate([0, 1, 2, 2]):
+        for col, k in ((4, 2), (8, 1), (9, 3), (10, 4)):   # thrust, wind-up, sweep, overhead
+            f = frame(sprites[gr][k])
+            if sr == 3:
+                f = f.transpose(Image.FLIP_LEFT_RIGHT)
+            out.paste(f, (col * FW, sr * FH))
+    out.save(a.out)
+    print('  wrote', a.out, out.size)
+    sys.exit(0)
+
 if a.attack_into:
     # Combo poses: generated columns 1-3 (wind-up, wide slash, finisher) go to sheet columns 8-10.
     out = Image.new('RGBA', (FW * 11, FH * 4), (0, 0, 0, 0))
@@ -221,13 +268,13 @@ if a.attack_into:
         prev.resize((FW * 4 * 2, FH * 4 * 2), Image.NEAREST).save(os.path.join(a.debug, 'combo.png'))
     sys.exit(0)
 
-sheet = Image.new('RGBA', (FW * 8, FH * 4), (0, 0, 0, 0))
+sheet = Image.new('RGBA', (FW * (10 if a.posed else 8), FH * 4), (0, 0, 0, 0))
 order = [0, 1, 2]  # generated rows: front, back, side-left  ->  sheet rows: down, up, left, right(mirror)
 for sr, gr in enumerate([0, 1, 2, 2]):
     fr = [frame(s) for s in sprites[gr]]
     stand, w1, w2, w3 = fr[:4]
-    attack = fr[4] if len(fr) > 4 else w1
-    cols = [stand, w1, w2, w3, attack, breathe(stand), breathe(stand), stand]
+    attack = fr[4] if len(fr) > 4 and not a.posed else w1
+    cols = [stand, w1, w2, w3, attack, breathe(stand), breathe(stand), stand] + (fr[4:6] if a.posed else [])
     for c, f in enumerate(cols):
         if sr == 3:
             f = f.transpose(Image.FLIP_LEFT_RIGHT)

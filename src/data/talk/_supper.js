@@ -694,8 +694,9 @@ export const SUPPER = {
       [['hollis', "Tobin. How do you beat Marten every Hearth-day? He's better than you. Pell says so."],
         ['tobin', "Does he, now."],
         ['hollis', "He sighs right before he loses. I've watched. Like he's choosing to."],
-        ['tobin', "Forty years, lad. If a man wants to lose to you every Hearth-day, that's his business and his gift. You don't ask. You set up the board."],
-        ['narrator', "Hollis opens his mouth, shuts it again, and helps himself to more bread instead."]],
+        ['tobin', "Choosing to? Marten Crane has never chosen to lose at anything in his life."],
+        ['tobin', "...Has he?"],
+        ['narrator', "Tobin is quiet through the rest of supper. Hollis helps himself to more bread and does not look at anybody."]], // he only suspects: finding out, and the fury, is the canon beat (townsfolk.md)
     ],
     'hollis+wren': [
       [['wren', "Hollis, I told six people you'd hurt your back. Before you knew. Nell heard you say “oof”."],

@@ -1,11 +1,13 @@
 // 3D props for the diorama: lamps, stalls, fountain, crystals, rift gates, god-rays...
 import * as THREE from 'three';
+import { G } from '../core/state.js';
 import { GeoBuilder, surfaceMat, patchMaterial, SHARED, SPRITE_PPU, SPRITE_TILT } from './geo.js';
 import { tex } from '../art/textures.js';
 import { spriteTexture } from '../art/pixel.js';
 import { drawnFlora } from '../art/sprites.js';
 import { RELIEF, reliefProp, reliefSize, flatProp, contactShadow } from './relief.js';
-import { buildCharacterSheet, FRAME_W, FRAME_H, COLS, ROWS, CHAR_PPU } from '../art/characters.js';
+import { drawValley } from '../ui/mapdraw.js';
+import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS as COLS, ROWS, CHAR_PPU } from '../art/characters.js';
 
 // An upright drawn sprite (public/sprites/flora, see tools/process_flora.py) standing at the prop's origin.
 function spriteProp(canvas, { y = 0, z = 0 } = {}) {
@@ -15,6 +17,18 @@ function spriteProp(canvas, { y = 0, z = 0 } = {}) {
   m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
   m.position.set(0, y, z); m.rotation.x = SPRITE_TILT; m.castShadow = true;
   return m;
+}
+
+// A drawn piece standing on open ground (WORLD_PLAN.md §8): folded over its real front and top where RELIEF says
+// how, else a card, and either way with the soft shadow under it, so outside of plants and people nothing stands
+// as a bare card. Returns the mesh that carries the picture.
+function standProp(g, art, name, { y = 0, z = 0, shade = 0.4 } = {}) {
+  const fold = RELIEF[name], ppu = art.ppu || SPRITE_PPU, W = art.width / ppu;
+  const sp = fold ? reliefProp(art, fold, { y, fade: true }) : spriteProp(art, { y, z }); if (fold) sp.position.z = z;
+  g.add(sp);
+  const sh = fold ? (() => { const size = reliefSize(art, fold); return contactShadow(size.W * (1 - (fold.inset || 0) * 2) + 0.3, size.depth + 0.35, 0.5); })() : contactShadow(W * 0.9 + 0.2, Math.min(0.7, W * 0.4) + 0.2, shade);
+  sh.position.y += y; sh.position.z = z; g.add(sh);
+  return sp;
 }
 
 // Falling water: a thin ribbon whose streaky texture scrolls downward. One shared canvas; each ribbon clones the
@@ -180,7 +194,7 @@ export function buildProp(p, y, ctx) {
     case 'bench': {
       if (p.flip) g.rotation.y = Math.PI; /* seat faces north, toward the stage */ gb.box('wood', -0.8, 0.4, -0.2, 0.8, 0.5, 0.2, 1); gb.box('wood', -0.7, 0, -0.15, -0.6, 0.4, 0.15, 1); gb.box('wood', 0.6, 0, -0.15, 0.7, 0.4, 0.15, 1); gb.box('wood', -0.8, 0.5, -0.22, 0.8, 0.9, -0.14, 1); gbMeshes(gb, g); break; }
     case 'board': {
-      { const art = drawnFlora('noticeboard'); if (art) { g.add(spriteProp(art)); break; } }
+      { const art = drawnFlora('noticeboard'); if (art) { standProp(g, art, 'noticeboard'); break; } }
       gb.box('wood', -0.9, 0, -0.06, -0.78, 2.0, 0.06, 1); gb.box('wood', 0.78, 0, -0.06, 0.9, 2.0, 0.06, 1);
       gb.box('wood', -0.85, 0.9, -0.05, 0.85, 1.95, 0.05, 1); gbMeshes(gb, g);
       const paper = new THREE.MeshLambertMaterial({ color: 0xf0e6cc });
@@ -197,8 +211,15 @@ export function buildProp(p, y, ctx) {
       gbMeshes(gb, g);
       const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.03), new THREE.MeshLambertMaterial({ color: 0xb48a3c, emissive: 0x4a3410, emissiveIntensity: 0.5 }));
       plaque.position.set(0, 0.54, 0.475); g.add(plaque);
+      if (G.save?.flags?.plaque_restored) { // Garrick's new plaque (The Ember Knight's Name, systems/knight.js): bright brass, her name cut in
+        const c = document.createElement('canvas'); c.width = 256; c.height = 110; const x = c.getContext('2d');
+        x.fillStyle = '#e0bc68'; x.fillRect(0, 0, 256, 110); x.strokeStyle = '#7a5418'; x.lineWidth = 6; x.strokeRect(4, 4, 248, 102);
+        x.fillStyle = '#5a3a10'; x.textAlign = 'center'; x.font = 'bold 30px Georgia, serif'; x.fillText('DAME ELSWYTH', 128, 44); x.fillText('HOLLIS', 128, 80);
+        const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+        plaque.material = [plaque.material, plaque.material, plaque.material, plaque.material, new THREE.MeshLambertMaterial({ map: tx, emissive: 0x3a2a10, emissiveIntensity: 0.4 }), plaque.material];
+      }
       const art = drawnFlora('statue');
-      if (art) { g.add(spriteProp(art, { y: 0.96, z: 0.08 })); break; }
+      if (art) { standProp(g, art, 'statue', { y: 0.96, z: 0.08 }); break; }
       const sheet = buildCharacterSheet({ skin: '#b8b0a0', hair: '#a8a090', hairStyle: 'swept', eyes: '#8a8478', eyeStyle: 'sharp', cut: 'coat', outfit: '#a8a090', accent: '#c8c0b0', inner: '#b0a898', pants: '#989080', boots: '#888070', gloves: '#a8a090', belt: '#908878', acc: 'cape', accColor: '#9a9284' });
       const t = spriteTexture(sheet); t.repeat.set(1 / COLS, 1 / ROWS); t.offset.set(4 / COLS, 1 - 1 / ROWS);
       const w = FRAME_W / CHAR_PPU * 2.1, h = FRAME_H / CHAR_PPU * 2.1;
@@ -210,17 +231,17 @@ export function buildProp(p, y, ctx) {
     }
     case 'ranking': { // the stele of ranks
       const art = drawnFlora('stele');
-      if (art) g.add(spriteProp(art)); else { gb.box('stone', -0.45, 0, -0.35, 0.45, 0.3, 0.35, 2); gb.box('stone', -0.3, 0.3, -0.22, 0.3, 3.2, 0.22, 2); gbMeshes(gb, g); }
+      if (art) standProp(g, art, 'stele'); else { gb.box('stone', -0.45, 0, -0.35, 0.45, 0.3, 0.35, 2); gb.box('stone', -0.3, 0.3, -0.22, 0.3, 3.2, 0.22, 2); gbMeshes(gb, g); }
       break;
     }
     case 'waypoint': { // fast-travel crystal: the drawn crystal glows, with motes rising off it
       const art = drawnFlora('waypoint');
-      if (art) { const sp = spriteProp(art); sp.material.emissive = new THREE.Color(0x4aa8ff); sp.material.emissiveMap = sp.material.map; sp.material.emissiveIntensity = 0.5; g.add(sp); ctx.anim((t) => { sp.material.emissiveIntensity = 0.42 + Math.sin(t * 2.2) * 0.14; }); }
+      if (art) { const sp = standProp(g, art, 'waypoint'); sp.material.emissive = new THREE.Color(0x4aa8ff); sp.material.emissiveMap = sp.material.map; sp.material.emissiveIntensity = 0.5; ctx.anim((t) => { sp.material.emissiveIntensity = 0.42 + Math.sin(t * 2.2) * 0.14; }); }
       else { const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.4), new THREE.MeshLambertMaterial({ color: 0x9ad8ff, emissive: 0x3a90e0, emissiveIntensity: 1.2 })); c.scale.y = 1.8; c.position.y = 1.4; g.add(c); }
       ctx.emitter({ kind: 'spark', x: p.x, y: y + 0.5, z: p.z + 0.1, rate: 3, spread: 0.28 });
       break;
     }
-    case 'cart': { const art = drawnFlora('cart'); if (art) g.add(spriteProp(art)); else { gb.box('wood', -0.9, 0.4, -0.4, 0.9, 1.0, 0.4, 1); gbMeshes(gb, g); } break; }
+    case 'cart': { const art = drawnFlora('cart'); if (art) standProp(g, art, 'cart'); else { gb.box('wood', -0.9, 0.4, -0.4, 0.9, 1.0, 0.4, 1); gbMeshes(gb, g); } break; }
     case 'gatepost': { // a stone post with a banner and a small brazier: marks an open district entrance
       gb.box('stone', -0.36, 0, -0.36, 0.36, 0.28, 0.36, 2); gb.box('stone', -0.27, 0.28, -0.27, 0.27, 2.5, 0.27, 2); gb.box('stone', -0.36, 2.5, -0.36, 0.36, 2.66, 0.36, 2);
       gb.box('metal', -0.2, 2.66, -0.2, 0.2, 2.8, 0.2, 1); gbMeshes(gb, g);
@@ -266,10 +287,26 @@ export function buildProp(p, y, ctx) {
       for (let i = 0; i < 12; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.3, 3), new THREE.MeshLambertMaterial({ color: flags[i % 4] })); f.position.set(-2.75 + i * 0.5, 2.78 - Math.sin(i / 11 * Math.PI) * 0.16, 0.14); f.rotation.x = Math.PI; g.add(f); }
       break;
     }
-    case 'rack': { const art = drawnFlora('rack'); if (art) g.add(spriteProp(art)); else { gb.box('wood', -0.6, 0, -0.1, 0.6, 1.2, 0.1, 1); gbMeshes(gb, g); } break; }
-    case 'target': { const art = drawnFlora('target'); if (art) g.add(spriteProp(art)); else { gb.box('wood', -0.4, 0.5, -0.06, 0.4, 1.3, 0.06, 1); gbMeshes(gb, g); } break; }
-    case 'standard': { const art = drawnFlora('standard'); if (art) g.add(spriteProp(art)); else { gb.box('wood', -0.05, 0, -0.05, 0.05, 3.2, 0.05, 1); gbMeshes(gb, g); } break; }
-    case 'gong': { const art = drawnFlora('gong'); if (art) g.add(spriteProp(art)); else { gb.box('wood', -0.7, 0, -0.08, -0.56, 2.0, 0.08, 1); gb.box('wood', 0.56, 0, -0.08, 0.7, 2.0, 0.08, 1); gb.box('wood', -0.75, 1.9, -0.09, 0.75, 2.05, 0.09, 1); gb.box('metal', -0.4, 0.7, -0.03, 0.4, 1.6, 0.03, 1); gbMeshes(gb, g); } break; }
+    case 'rack': { const art = drawnFlora('rack'); if (art) standProp(g, art, 'rack'); else { gb.box('wood', -0.6, 0, -0.1, 0.6, 1.2, 0.1, 1); gbMeshes(gb, g); } break; }
+    case 'target': { const art = drawnFlora('target'); if (art) standProp(g, art, 'target'); else { gb.box('wood', -0.4, 0.5, -0.06, 0.4, 1.3, 0.06, 1); gbMeshes(gb, g); } break; }
+    case 'standard': { const art = drawnFlora('standard'); if (art) standProp(g, art, 'standard'); else { gb.box('wood', -0.05, 0, -0.05, 0.05, 3.2, 0.05, 1); gbMeshes(gb, g); } break; }
+    case 'gong': { const art = drawnFlora('gong'); if (art) standProp(g, art, 'gong'); else { gb.box('wood', -0.7, 0, -0.08, -0.56, 2.0, 0.08, 1); gb.box('wood', 0.56, 0, -0.08, 0.7, 2.0, 0.08, 1); gb.box('wood', -0.75, 1.9, -0.09, 0.75, 2.05, 0.09, 1); gb.box('metal', -0.4, 0.7, -0.03, 0.4, 1.6, 0.03, 1); gbMeshes(gb, g); } break; }
+    case 'letterbox': { // the letterbox at your gate (systems/post.js): flag down (variant 0) or up (1, while something is unread); built from blocks if the art is missing
+      const down = drawnFlora('letterbox', 0), up = drawnFlora('letterbox', 1);
+      if (down && up) {
+        const gd = new THREE.Group(), gu = new THREE.Group(); standProp(gd, down, 'letterbox'); standProp(gu, up, 'letterbox'); gu.visible = false; g.add(gd, gu);
+        G.letterboxFlag = { set visible(v) { gu.visible = !!v; gd.visible = !v; }, get visible() { return gu.visible; } };
+        break;
+      }
+      gb.box('wood', -0.07, 0, -0.07, 0.07, 1.0, 0.07, 1); gb.box('wood', -0.26, 1.0, -0.2, 0.26, 1.3, 0.2, 1); gb.box('wood', -0.29, 1.3, -0.23, 0.29, 1.36, 0.23, 1);
+      gbMeshes(gb, g);
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.02), new THREE.MeshLambertMaterial({ color: 0x241a12 })); slot.position.set(0, 1.2, 0.205); g.add(slot);
+      const flag = new THREE.Group(), red = new THREE.MeshLambertMaterial({ color: 0xc8342c });
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.03), new THREE.MeshLambertMaterial({ color: 0x5a4a3a })); pole.position.set(0, 0.17, 0); flag.add(pole);
+      const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.02), red); cloth.position.set(0.09, 0.28, 0); flag.add(cloth);
+      flag.position.set(0.3, 1.1, 0.05); flag.visible = false; g.add(flag); G.letterboxFlag = flag;
+      break;
+    }
     case 'post': { // one stake of the trial ring
       gb.box('wood', -0.11, 0, -0.11, 0.11, 0.95, 0.11, 1); gb.box('wood', -0.5, 0.6, -0.04, 0.5, 0.7, 0.04, 1); gb.box('wood', -0.04, 0.6, -0.5, 0.04, 0.7, 0.5, 1);
       gbMeshes(gb, g); break;
@@ -287,7 +324,7 @@ export function buildProp(p, y, ctx) {
       }
       else {
         const fold = (!lift || p.shelf) && p.flat !== true && RELIEF[p.art]; // a piece on the floor is given its depth (relief.js); one on a shelf or a wall stays a card
-        sp = fold ? reliefProp(art, fold, { y: lift }) : spriteProp(art, { y: lift }); g.add(sp);
+        sp = fold ? reliefProp(art, fold, { y: lift, fade: !!ctx.outdoor }) : spriteProp(art, { y: lift }); g.add(sp);
         if (fold && lift) { // a shelf on the north wall (the window and its sill): its back is on the plaster, and the wall under it is in its shadow
           const size = reliefSize(art, fold), sh = contactShadow(size.W + 0.1, 0.36, 0.45);
           sp.position.z = size.depth / 2 + 0.02; sh.rotation.x = Math.PI / 2; sh.position.set(0, lift - 0.1, 0.012); g.add(sh);
@@ -346,12 +383,12 @@ export function buildProp(p, y, ctx) {
     }
     case 'desk': { // the assessor's desk
       const art = drawnFlora('desk');
-      if (art) g.add(spriteProp(art)); else { gb.box('wood', -0.8, 0.62, -0.32, 0.8, 0.74, 0.32, 1); for (const sx of [-0.7, 0.62]) gb.box('wood', sx, 0, -0.26, sx + 0.08, 0.62, 0.26, 1); gbMeshes(gb, g); }
+      if (art) standProp(g, art, 'desk'); else { gb.box('wood', -0.8, 0.62, -0.32, 0.8, 0.74, 0.32, 1); for (const sx of [-0.7, 0.62]) gb.box('wood', sx, 0, -0.26, sx + 0.08, 0.62, 0.26, 1); gbMeshes(gb, g); }
       break;
     }
     case 'urn': { // stone planter
       const art = drawnFlora('urn');
-      if (art) g.add(spriteProp(art)); else { gb.box('stone', -0.3, 0, -0.3, 0.3, 0.6, 0.3, 2); gbMeshes(gb, g); }
+      if (art) standProp(g, art, 'urn'); else { gb.box('stone', -0.3, 0, -0.3, 0.3, 0.6, 0.3, 2); gbMeshes(gb, g); }
       break;
     }
     case 'balustrade': { // one tile of low stone railing running along x; `pier` adds a post at its west end, `end` one at its east end
@@ -416,6 +453,119 @@ export function buildProp(p, y, ctx) {
     case 'light': { // a light and nothing else: a fire's glow, a coloured window (staged scenes)
       const l = new THREE.PointLight(p.color ?? 0xffb060, p.i ?? 2, p.reach ?? 8, 1.4); l.position.set(0, p.lift ?? 1.2, 0.2); g.add(l);
       break;
+    }
+    // ---- The land (WORLD_PLAN.md §4; systems/land.js). Built as real shapes from the ground textures until drawn art
+    // is asked for. `lit`, `open` and the save's land state are read every frame, so a change shows at once.
+    case 'campfire': { // a ring of stones round a bed of ash; lit, a fire with its own light and sparks
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.17 + (i % 3) * 0.03), lit('stone')); st.scale.y = 0.65; st.position.set(Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.45); st.rotation.y = i; st.castShadow = true; g.add(st); }
+      const ash = new THREE.Mesh(new THREE.CircleGeometry(0.44, 16).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3a3532 })); ash.position.y = 0.04; ash.scale.z = 0.8; g.add(ash);
+      const fire = new THREE.Group(); g.add(fire);
+      for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.7, 6), lit('wood')); l.rotation.z = Math.PI / 2; l.rotation.y = i * 1.05; l.position.y = 0.1; l.castShadow = true; fire.add(l); }
+      const flames = [0xffd070, 0xff8a30, 0xff5a20].map((c, i) => { const f = new THREE.Mesh(new THREE.ConeGeometry(0.22 - i * 0.05, 0.55 + i * 0.12, 7), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85 - i * 0.15, depthWrite: false })); f.position.y = 0.35 + i * 0.05; fire.add(f); return f; });
+      const light = new THREE.PointLight(0xff9040, 0, 9, 1.6); light.position.set(0, 0.8, 0.2); Object.assign(light.userData, { power: 0.75, reach: 9, on: () => !!p.lit?.(G.save) }); g.add(light); ctx.lamp(light); // a pooled lamp: the wood already has its handful of real lights
+      const em = ctx.emitter({ kind: 'ember', x: p.x, y: y + 0.4, z: p.z, rate: 0, spread: 0.25 });
+      ctx.anim((t) => { const on = !!p.lit?.(G.save); fire.visible = on; em.rate = on ? 3 : 0; if (on) flames.forEach((f, i) => { f.scale.set(1, 1 + Math.sin(t * (7 + i * 3) + i) * 0.18, 1); f.rotation.y = t * (1 + i); }); });
+      break;
+    }
+    case 'clamp': { // a charcoal clamp: a turf mound over stacked wood
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1.25, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex('dirt'), color: 0x8a8070 })); m.scale.set(1.15, 0.7, 0.75); m.castShadow = true; m.receiveShadow = true; g.add(m);
+      for (let i = 0; i < 6; i++) { const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.12, 0.3), lit('grass')); const a = i * 1.1; tuft.position.set(Math.cos(a) * 0.8, 0.45 + (i % 2) * 0.25, Math.sin(a) * 0.4); tuft.rotation.set(0.3, a, 0.2); g.add(tuft); }
+      g.add(contactShadow(3.0, 2.0, 0.45)); break;
+    }
+    case 'logpile': { // cut lengths stacked on their sides
+      [[-0.3, 0.17, 0], [0.3, 0.17, 0], [0, 0.45, 0], [-0.6, 0.17, 0.05], [0.6, 0.17, -0.05]].forEach(([x, yy, z]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 1.2, 8), lit('wood')); l.rotation.x = Math.PI / 2; l.position.set(x, yy, z); l.castShadow = true; g.add(l); });
+      g.add(contactShadow(1.7, 1.4, 0.45)); break;
+    }
+    case 'leanto': { // two posts and a slope of boards, open to the south
+      for (const x of [-0.9, 0.9]) gb.box('wood', x - 0.07, 0, 0.35, x + 0.07, 1.3, 0.49, 1);
+      gbMeshes(gb, g);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 1.5), lit('wood')); roof.position.set(0, 0.85, -0.15); roof.rotation.x = -0.65; roof.castShadow = true; roof.receiveShadow = true; g.add(roof);
+      g.add(contactShadow(2.3, 1.6, 0.4)); break;
+    }
+    case 'ruin': { // the walls of a house, broken to different heights: high at the back with the chimney, low at the front
+      const w = p.w, d = p.d, x0 = -w / 2, z0 = -d / 2, T = 0.55, hgt = (i, n, base) => base * (0.55 + 0.45 * Math.abs(Math.sin(i * 2.3 + n)));
+      for (let i = 0; i < w; i++) gb.box('stone', x0 + i, 0, z0 + 0.5 - T / 2, x0 + i + 1, i === Math.floor(w / 2) ? 2.6 : hgt(i, 1, 1.7), z0 + 0.5 + T / 2, 1); // north wall and the chimney
+      for (let k = 1; k < d - 1; k++) for (const [sx, n] of [[x0 + 0.5, 2], [x0 + w - 0.5, 3]]) gb.box('stone', sx - T / 2, 0, z0 + k, sx + T / 2, hgt(k, n, 1.1), z0 + k + 1, 1); // the sides
+      for (let i = 0; i < w; i++) { const tx = Math.floor(p.x + x0 + i); if (p.door.includes(tx)) continue; gb.box('stone', x0 + i, 0, z0 + d - 0.5 - T / 2, x0 + i + 1, hgt(i, 4, 0.5), z0 + d - 0.5 + T / 2, 1); } // the front, knee-high, with the doorway
+      gbMeshes(gb, g);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(w - 1.4, d - 1.4).rotateX(-Math.PI / 2), lit('path')); floor.position.y = 0.02; floor.receiveShadow = true; g.add(floor);
+      if (p.crest) { // Elswyth's Stand: her shield and flame, cut into the back wall over the hearth
+        const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+        x.fillStyle = 'rgba(40,34,30,0.85)'; x.beginPath(); x.moveTo(20, 14); x.lineTo(108, 14); x.lineTo(108, 62); x.quadraticCurveTo(104, 104, 64, 122); x.quadraticCurveTo(24, 104, 20, 62); x.closePath(); x.fill();
+        x.strokeStyle = '#a89a88'; x.lineWidth = 6; x.stroke();
+        x.fillStyle = '#d8a060'; x.beginPath(); x.moveTo(64, 30); x.quadraticCurveTo(92, 66, 76, 92); x.quadraticCurveTo(70, 80, 64, 84); x.quadraticCurveTo(58, 80, 52, 92); x.quadraticCurveTo(36, 66, 64, 30); x.fill();
+        const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+        const crest = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshLambertMaterial({ map: tx, transparent: true })); crest.position.set(0, 1.75, z0 + 0.5 + T / 2 + 0.02); g.add(crest);
+      }
+      break;
+    }
+    case 'doorpost': { gb.box('wood', -0.13, 0, -0.13, 0.13, 1.9, 0.13, 1); gb.box('wood', -0.2, 1.75, -0.16, 0.25, 1.9, 0.16, 1); gbMeshes(gb, g); g.add(contactShadow(0.5, 0.5, 0.4)); break; }
+    case 'hearthstone': { // a cracked slab in front of the chimney; at night, until it is lifted, something under it glints
+      gb.box('stone_dark', -0.45, 0, -0.3, 0.45, 0.07, 0.3, 1); gbMeshes(gb, g);
+      const glint = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0xfff4c0, transparent: true, depthWrite: false })); glint.position.set(0.12, 0.2, 0.1); g.add(glint);
+      ctx.anim((t) => { const h = ((G.save?.time?.min || 0) / 60) % 24, night = h >= 19 || h < 5.5; const lamp = G.lantern && (G.lantern.x - p.x) ** 2 + (G.lantern.z - p.z) ** 2 < 9; glint.visible = (night || lamp) && !G.save?.land?.areas?.forest?.secret; glint.material.opacity = 0.5 + 0.5 * Math.max(0, Math.sin(t * 2.6)); glint.rotation.z = t; });
+      break;
+    }
+    case 'lookout': { // a post with a carved board, on the knoll
+      gb.box('wood', -0.1, 0, -0.1, 0.1, 2.0, 0.1, 1); gb.box('wood', -0.55, 1.2, -0.05, 0.55, 1.7, 0.05, 1); gbMeshes(gb, g); g.add(contactShadow(0.8, 0.6, 0.4)); break;
+    }
+    case 'pennant': { // a tall pole with a red cloth, seen from the camp and the road
+      gb.box('wood', -0.06, 0, -0.06, 0.06, 4.6, 0.06, 1); gbMeshes(gb, g);
+      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.45, 6, 1), new THREE.MeshLambertMaterial({ map: tex('cloth_red'), side: THREE.DoubleSide })); cloth.geometry.translate(0.6, 0, 0); cloth.position.set(0.06, 4.3, 0); cloth.castShadow = true; g.add(cloth);
+      const base = cloth.geometry.attributes.position.array.slice();
+      ctx.anim((t) => { const a = cloth.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = base[i * 3]; a.setZ(i, Math.sin(t * 4 + x * 3) * 0.12 * x); } a.needsUpdate = true; });
+      g.add(contactShadow(0.5, 0.5, 0.35)); break;
+    }
+    case 'wildrift': { // a tear no wider than a door; closed, a faint line in the air
+      const ringMat = new THREE.MeshLambertMaterial({ color: 0x2a2030, emissive: 0xff40c0, emissiveIntensity: 1.3 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.12, 8, 28), ringMat); ring.position.y = 1.3; ring.scale.y = 1.35; g.add(ring);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.86, 28), swirlMaterial(0xff40c0, 0x6010a0, 1.6)); disc.position.y = 1.3; disc.scale.y = 1.35; g.add(disc);
+      const scar = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 1.5), new THREE.MeshBasicMaterial({ color: 0xc070ff, transparent: true, opacity: 0.6, depthWrite: false })); scar.position.y = 1.3; g.add(scar);
+      const light = new THREE.PointLight(0xff40c0, 0, 8, 1.6); light.position.set(0, 1.3, 0.3); Object.assign(light.userData, { power: 0.45, reach: 8, on: () => !!p.open?.(G.save) }); g.add(light); ctx.lamp(light);
+      const em = ctx.emitter({ kind: 'chaos', x: p.x, y: y + 0.4, z: p.z, rate: 0, spread: 1.0 });
+      ctx.anim((t) => { const on = !!p.open?.(G.save); ring.visible = disc.visible = on; scar.visible = !on; em.rate = on ? 5 : 0; disc.rotation.z = -t * 0.6; ring.rotation.z = t * 0.3; scar.material.opacity = 0.35 + Math.sin(t * 1.5) * 0.15; });
+      break;
+    }
+    case 'speakingtree': { // the drawn tree stands here already; this is only the name, glowing up out of its bark, and a few motes of light
+      const NAMES = { elswyth: ['ELSWYTH'], fenn: ['ALDO', 'FENN'], tey: ['MAB TEY', 'ORRIN TEY'] }, lines = NAMES[p.nameId] || ['?'];
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = '#ffe2a0'; x.textAlign = 'center'; x.shadowColor = '#ffb050'; x.shadowBlur = 14;
+      lines.forEach((t, i) => { x.font = `bold ${lines.length > 1 ? 34 : 46}px Georgia, serif`; x.fillText(t, 128, lines.length > 1 ? 50 + i * 44 : 78); });
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+      const words = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.95), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); words.position.set(0, 2.15, 0.32); g.add(words);
+      ctx.emitter({ kind: 'spark', x: p.x, y: y + 1.2, z: p.z + 0.2, rate: 0.6, spread: 0.6 });
+      ctx.anim(() => { const read = !!G.save?.land?.names?.includes(p.nameId), on = p.nameId === 'elswyth' ? read : !!p.lit?.() && !read, o = words.material; /* the oldest says hers aloud, and it stays cut in the bark after */ o.opacity += ((on ? 0.95 : 0) - o.opacity) * 0.06; words.visible = o.opacity > 0.02; });
+      break;
+    }
+    case 'stones': { // a short row of standing stones, set by people who meant them to last
+      [[-0.75, 0.7, 0.08], [0, 0.95, -0.04], [0.75, 0.6, 0.1]].forEach(([sx, h, lean]) => { const st = new THREE.Mesh(new THREE.BoxGeometry(0.42, h, 0.28), lit('stone_dark')); st.position.set(sx, h / 2, 0); st.rotation.z = lean; st.castShadow = true; st.receiveShadow = true; g.add(st); });
+      g.add(contactShadow(2.2, 0.8, 0.45)); break;
+    }
+    case 'namestone': { // a standing stone worn smooth; under the raised lantern, letters glow up out of it
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.25, 0.34), lit('stone_dark')); st.position.y = 0.6; st.rotation.z = 0.05; st.castShadow = true; st.receiveShadow = true; g.add(st);
+      const top = new THREE.Mesh(new THREE.DodecahedronGeometry(0.33), lit('stone_dark')); top.scale.set(0.95, 0.35, 0.55); top.position.y = 1.24; g.add(top);
+      const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d');
+      x.fillStyle = '#ffd690'; x.font = 'bold 30px Georgia, serif'; x.textAlign = 'center'; x.shadowColor = '#ffb050'; x.shadowBlur = 12;
+      ['TAMSIN', 'CROW', '', 'SHE KEPT', 'THE FORD'].forEach((t, i) => { x.font = `bold ${i > 2 ? 20 : 30}px Georgia, serif`; x.fillText(t, 64, 50 + i * 38); });
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+      const words = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.12), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); words.position.set(0, 0.62, 0.175); g.add(words);
+      ctx.anim(() => { const on = !!p.lit?.(), o = words.material; o.opacity += ((on ? 1 : 0) - o.opacity) * 0.08; words.visible = o.opacity > 0.02; });
+      g.add(contactShadow(0.9, 0.6, 0.45)); break;
+    }
+    case 'wallmap': { // Bram's map on the house wall: the valley in his hand, on brown paper, in a frame of laths
+      const W = 1.5, H = 0.78, Y = 2.3, c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * H / W);
+      drawValley(c.getContext('2d'), c.width, c.height, { notes: false, known: G.save?.land?.seen?.forest?.some(Boolean) ? ['forest'] : [] });
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: tx })); sheet.position.set(0, Y, 0.06); sheet.rotation.x = -0.04; g.add(sheet);
+      for (const [x, y, w, h] of [[0, H / 2 + 0.03, W + 0.1, 0.05], [0, -H / 2 - 0.03, W + 0.1, 0.05], [-W / 2 - 0.03, 0, 0.05, H + 0.1], [W / 2 + 0.03, 0, 0.05, H + 0.1]]) { const lath = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), lit('wood')); lath.position.set(x, Y + y, 0.05); g.add(lath); }
+      break;
+    }
+    case 'cairn': { // Bram's cairn under the scar of the Crimson Rift: a stone for each day you laid one, and the scar itself
+      const stones = [];
+      for (let i = 0; i < 7; i++) { const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3 - i * 0.022), lit('stone')); st.scale.y = 0.55; st.position.set(Math.sin(i * 2.1) * 0.06, 0.12 + i * 0.17, Math.cos(i * 1.7) * 0.05); st.rotation.y = i * 0.9; st.castShadow = true; g.add(st); stones.push(st); }
+      const scar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.025, 0.025), new THREE.MeshBasicMaterial({ color: 0xc070ff, transparent: true, opacity: 0.7 })); scar.position.y = 1.55; g.add(scar);
+      ctx.anim((t) => { const n = G.save?.land?.hollow?.stones || 0; stones.forEach((st, i) => { st.visible = i < n; }); scar.material.opacity = 0.45 + Math.sin(t * 1.2) * 0.2; });
+      g.add(contactShadow(0.9, 0.7, 0.4)); break;
     }
     case 'crystal': {
       const mat = new THREE.MeshLambertMaterial({ map: tex('crystal'), emissive: 0xa030e0, emissiveIntensity: 0.9 });

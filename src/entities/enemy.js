@@ -13,6 +13,9 @@ export const ENEMIES = {
   thorn: { name: 'Thornling', hp: 38, atk: 9, def: 2, xp: 15, gold: [4, 9], speed: 0.6, aggro: 7, range: 6.5, windup: 0.7, cooldown: 2.0, attack: 'shoot', projColor: '#a8e060', drops: [['thornbud', 0.6], ['herb_seed', 0.25], ['relic', 0.06]], scale: 0.85, radius: 0.5 },
   wisp: { name: 'Rift Wisp', hp: 24, atk: 10, def: 1, xp: 17, gold: [6, 12], speed: 2.4, aggro: 9, range: 5.5, windup: 0.5, cooldown: 1.7, attack: 'shoot', projColor: '#e070ff', float: true, drops: [['chaos_shard', 0.3], ['moonpetal', 0.1], ['relic_rift', 0.08]], scale: 0.85, radius: 0.45 },
   warden: { name: 'Rift Warden', hp: 760, atk: 17, def: 6, xp: 320, gold: [250, 250], speed: 1.9, aggro: 40, range: 3.3, windup: 0.7, cooldown: 1.0, attack: 'boss', drops: [['warden_core', 1], ['chaos_shard', 1], ['chaos_shard', 1], ['relic_rift', 1]], scale: 1.2, radius: 1.1, boss: true },
+  // A remnant (WORLD_PLAN.md §5): a named foe that was something once. `remnant` is its line in the Hall of Records.
+  brindle: { name: 'Old Brindle', hp: 150, atk: 15, def: 5, xp: 140, gold: [40, 60], speed: 3.0, aggro: 7, range: 2.8, windup: 0.6, cooldown: 1.6, attack: 'lunge', drops: [['hound_fang', 1], ['relic', 1]], scale: 1.15, radius: 0.7,
+    remnant: "The Hearthwardens' patrol dog, from when they still walked the knight's road. The Grey kept the dog and lost the wardens. It was still walking the road." },
   dummy: { name: 'Training Dummy', hp: 9999, atk: 0, def: 0, xp: 0, gold: [0, 0], speed: 0, aggro: 0, range: 0, attack: 'none', drops: [], scale: 0.8, radius: 0.4, training: true },
 };
 
@@ -65,7 +68,7 @@ export class Enemy extends Actor {
     for (const [id, ch] of this.cfg.drops) if (Math.random() < ch) spawnPickup(id, 1, this.pos.x, this.pos.z);
     gainXP(Math.round(this.cfg.xp * (1 + (this.lvl - 1) * 0.25)));
     G.save.kills[this.type] = (G.save.kills[this.type] || 0) + 1;
-    Events.emit('kill', { kind: this.type, boss: this.cfg.boss });
+    Events.emit('kill', { kind: this.type, boss: this.cfg.boss, tag: this.tag }); // `tag`: a foe someone is waiting on (a wild rift's guardian)
   }
 
   moveBy(dx, dz) { const [x, z] = G.world.move(this.pos.x, this.pos.z, dx, dz, Math.min(0.4, this.radius * 0.7)); this.pos.x = x; this.pos.z = z; }
@@ -77,8 +80,12 @@ export class Enemy extends Actor {
     }
     this.invuln -= dt; this.stateT += dt; this.animT += dt;
     if (this.kv.lengthSq() > 0.01) { this.moveBy(this.kv.x * dt, this.kv.y * dt); this.kv.multiplyScalar(Math.exp(-9 * dt)); }
-    const pl = G.player, dx = pl.pos.x - this.pos.x, dz = pl.pos.z - this.pos.z, dist = Math.hypot(dx, dz);
-    const plAlive = pl.state !== 'dead' && !G.cutscene;
+    if (this.markT > 0) this.markT -= dt; // Hunter's Mark (systems/team.js)
+    if (this.tauntT > 0) this.tauntT -= dt;
+    if (this.pinT > 0) { this.pinT -= dt; this.moving = false; this.squash += (1 - this.squash) * dt * 8; this.sync(dt); return true; } // pinned where it stands
+    // Who it goes for: you, or a companion fighting beside you who is nearer, or who has called it onto her.
+    const pl = this.cfg.boss ? G.player : this.pickTarget(), dx = pl.pos.x - this.pos.x, dz = pl.pos.z - this.pos.z, dist = Math.hypot(dx, dz);
+    const plAlive = (pl === G.player ? pl.state !== 'dead' : !pl.down) && !G.cutscene;
     if (this.cfg.boss) this.bossUpdate(dt, dx, dz, dist, plAlive);
     else if (!this.cfg.training) this.mobUpdate(dt, dx, dz, dist, plAlive);
     else this.squash += (1 - this.squash) * dt * 10;
@@ -98,6 +105,18 @@ export class Enemy extends Actor {
     const sx = this.mesh.scale.x; this.sync(dt); this.mesh.scale.x = sx;
     return true;
   }
+
+  // You, or a companion (systems/team.js): one who called it with Hold the Line, else whoever is clearly nearer.
+  pickTarget() {
+    if (this.tauntT > 0 && this.tauntBy && !this.tauntBy.down && this.tauntBy.visibleNow) return (this.tg = this.tauntBy);
+    const allies = G.entities.filter((e) => e.kind === 'npc' && e.cd && !e.down && e.visibleNow && (e.ally || e.plan?.follow));
+    const d = (e) => Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z), you = d(G.player);
+    let best = G.player, bd = you;
+    for (const a of allies) if (d(a) < bd - (this.tg === a ? -1 : 1.2)) { best = a; bd = d(a); } // a little loyalty to whoever it is already after
+    if (this.tg && this.tg !== G.player && !allies.includes(this.tg)) this.tg = null;
+    return (this.tg = best);
+  }
+  strikeTarget(dx, dz, mult) { const t = this.tg && this.tg !== G.player && !this.tg.down ? this.tg : G.player; t.takeHit(this.atk, dx, dz, mult); }
 
   mobUpdate(dt, dx, dz, dist, plAlive) {
     const c = this.cfg; this.moving = false;
@@ -132,7 +151,7 @@ export class Enemy extends Actor {
         const dur = c.attack === 'hop' ? 0.5 : c.attack === 'lunge' ? 0.32 : 0.2;
         if (c.attack === 'hop') { this.lift = Math.sin(Math.PI * this.stateT / dur) * 1.1; this.squash = 1.15; this.moveBy(this.atkDir.x * 5 * dt, this.atkDir.y * 5 * dt); }
         if (c.attack === 'lunge') { this.moveBy(this.atkDir.x * 11 * dt, this.atkDir.y * 11 * dt); this.moving = true; }
-        if (c.attack !== 'shoot' && !this.hitPlayer && dist < this.radius + 0.55) { this.hitPlayer = true; G.player.takeHit(this.atk, this.atkDir.x, this.atkDir.y); }
+        if (c.attack !== 'shoot' && !this.hitPlayer && dist < this.radius + 0.55) { this.hitPlayer = true; this.strikeTarget(this.atkDir.x, this.atkDir.y); }
         if (this.stateT >= dur) { this.state = 'recover'; this.stateT = 0; this.lift = 0; this.squash = 0.8; }
         break;
       }

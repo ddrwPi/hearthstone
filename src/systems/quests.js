@@ -18,7 +18,7 @@ export const Quests = {
     if (this.active(id) || this.done(id)) return;
     const def = QUESTS[id];
     Q().active[id] = { prog: def.objectives.map(() => 0), done: def.objectives.map(() => false) };
-    if (!silent) { Events.emit('toast', { text: `${def.kind === 'main' ? 'Story' : 'Request'}: ${def.title}`, kind: 'quest' }); Audio.sfx('quest'); }
+    if (!silent) { Events.emit('toast', { text: `${def.kind === 'main' ? 'Story' : def.kind === 'favour' ? 'Favour' : 'Request'}: ${def.title}`, kind: 'quest' }); Audio.sfx('quest'); }
     Events.emit('quest_start', { id }); // the story may change the world as a quest begins (systems/story2.js)
     this.checkHave(); this.checkState(); Events.emit('quests');
   },
@@ -104,9 +104,15 @@ export const Quests = {
       if (i >= 0) return { scene: def.objectives[i].scene ? sceneOf(def.objectives[i].scene) : null, onDone: () => this.mark(id, i), intro: !def.objectives[i].scene };
     }
     for (const [id, def] of Object.entries(QUESTS)) {
-      if (def.giver === npc && !this.active(id) && !this.done(id) && this.done(def.requires)) return { scene: sceneOf(def.offerScene), offer: id };
+      if (def.giver === npc && this.offerable(id)) return { scene: sceneOf(def.offerScene), offer: id };
     }
     return null;
+  },
+  // Can this quest be offered by its giver now? A favour (data/favours.js) when its `offerIf` holds; anything else
+  // once the quest it `requires` is done.
+  offerable(id) {
+    const def = QUESTS[id]; if (!def?.giver || this.active(id) || this.done(id)) return false;
+    return def.offerIf ? !!def.offerIf(G.save) : this.done(def.requires);
   },
   bubbleFor(npc) {
     const act = Q().active;
@@ -115,7 +121,7 @@ export const Quests = {
       if (def.turnIn?.npc === npc && this.allDone(id)) return 'turnin';
       if (def.objectives.some((o, k) => o.type === 'talk' && o.target === npc && !act[id].done[k] && this.live(id, k))) return 'quest';
     }
-    for (const [id, def] of Object.entries(QUESTS)) if (def.giver === npc && !this.active(id) && !this.done(id) && this.done(def.requires)) return 'quest';
+    for (const [id, def] of Object.entries(QUESTS)) if (def.giver === npc && this.offerable(id)) return 'quest';
     return null;
   },
   // ---- Bounties ----

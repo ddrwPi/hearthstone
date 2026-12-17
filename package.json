@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "[ ! -f tools/checks/maps.mjs ] || node tools/checks/maps.mjs --quiet",
     "build": "vite build",
     "preview": "vite preview",
     "phone": "vite build && vite preview --host --port 5200 --strictPort",
     "lint:talk": "node tools/talk_lint.mjs",
+    "check:maps": "node tools/checks/maps.mjs",
     "serve": "vite build && node server/server.mjs",
     "deploy": "sh deploy/deploy.sh"
   },

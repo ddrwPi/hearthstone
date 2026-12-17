@@ -1,0 +1,230 @@
+// The land outside the town (WORLD_PLAN.md §2 to §4): what each area holds and what it says. Every line here was
+// written by Claude as a placeholder for Drew to rewrite (tone: story/README.md, "Tone rules for writers").
+//
+// Save: `save.land` (systems/land.js, landDefaults):
+//   areas[id] = { hearth: 0 cold | 1 cleared | 2 lit, rift: 0 open | day it closed, view: bool, secret: bool }
+//   names     = [nameId, ...]       names read aloud, in the order read: the player's own Hearthroll
+//   fragments = [fragmentId, ...]   Hearth Fragments found, in the order found
+//   hollow    = { from: day, stones: 0..7, stoneDay: day }   the Crimson Hollow healing, and Bram's cairn
+//   seen[id]  = [rowBits, ...]     which cells of an area's map you have walked near (SEEN_CELL tiles a side), for Bram's map
+//   lantern   = bool               Bram's lantern raised (it stays up between visits)
+//
+// An area is THIN until its hearth is lit, KEPT once it is, and HELD once its rift is closed and every name in it
+// has been read as well (WORLD_PLAN.md §4).
+
+// Each area, keyed by its map id.
+export const AREAS = {
+  forest: {
+    name: 'The Whisperwood', seal: 'ember',
+    // what the System calls the camp in the waypoint list once its hearth is lit
+    camp: { label: "The charcoal-burners' camp", entry: 'camp' },
+    names: ['merrow', 'crow'], // every name to read before it is held
+    // Places on Bram's map, in the map's own tiles; each shows once you have walked near it.
+    marks: [
+      { id: 'road', label: 'To Emberhollow', x: 60, z: 24.5, icon: 'road' },
+      { id: 'camp', label: "Charcoal-burners' camp", x: 30, z: 40, icon: 'hearth' },
+      { id: 'ruin', label: 'The Merrow house', x: 14.5, z: 37, icon: 'ruin' },
+      { id: 'knoll', label: "Burners' Knoll", x: 55, z: 6.5, icon: 'view' },
+      { id: 'rift', label: 'Wild rift', x: 49.5, z: 42.2, icon: 'rift' },
+      { id: 'hollow', label: 'The Crimson Hollow', x: 11, z: 7, icon: 'hollow' },
+      { id: 'ford', label: 'The ford', x: 36.5, z: 44.5, icon: 'ford' },
+      { id: 'crow', label: 'A stone by the ford', x: 41.6, z: 42.6, icon: 'stone' },
+      { id: 'west', label: 'To the Deepwood', x: 1, z: 23.5, icon: 'road' },
+    ],
+  },
+  // The old forest west of the Whisperwood (WORLD_PLAN.md §3, step 3). Its wild rift, in the thornlings' clearing,
+  // is where Rhea Voss is met (step 4f). Held = hearth lit, every name read and the rift closed.
+  deepwood: {
+    name: 'The Deepwood', seal: 'ember', hearthText: 'watchfire',
+    camp: { label: "Elswyth's Stand", entry: 'stand' },
+    names: ['fenn', 'tey', 'elswyth'],
+    rank: 'E', // the Bureau's wardens turn F-ranks back at the edge (WORLD_PLAN.md §3)
+    marks: [
+      { id: 'road', label: 'To the Whisperwood', x: 55, z: 22.5, icon: 'road' },
+      { id: 'stand', label: "Elswyth's Stand", x: 9.5, z: 10, icon: 'ruin' },
+      { id: 'fire', label: 'Her watch-fire', x: 6, z: 12.6, icon: 'hearth' },
+      { id: 'oldest', label: 'The oldest tree', x: 13.5, z: 8.2, icon: 'stone' },
+      { id: 'fenn', label: 'A tree by the road', x: 40, z: 19.6, icon: 'stone' },
+      { id: 'tey', label: 'A tree by the road', x: 20.5, z: 19.6, icon: 'stone' },
+      { id: 'den', label: "Brindle's den", x: 22, z: 34, icon: 'den' }, // a plain mark: it is not a rift
+      { id: 'rift', label: 'Wild rift', x: 32.5, z: 13.2, icon: 'rift' },
+    ],
+  },
+};
+export const SEEN_CELL = 3;
+
+// Bram's map: the valley as Bram drew it, before you walked any of it. Positions are fractions of the sheet.
+// `area` is a map you can walk now; the rest are his marks for places not yet built (WORLD_PLAN.md §3).
+export const VALLEY = [
+  { id: 'town', label: 'Emberhollow', x: 0.57, y: 0.47, kind: 'town' },
+  { id: 'forest', area: 'forest', label: 'The Whisperwood', x: 0.33, y: 0.47, kind: 'wood' },
+  { id: 'deepwood', area: 'deepwood', label: 'Deepwood', x: 0.11, y: 0.44, kind: 'wood', note: 'her road. not past the second stone' },
+  { id: 'watchhill', label: 'Watch Hill', x: 0.52, y: 0.12, kind: 'hill', note: 'the old fire ring' },
+  { id: 'lamps', label: "Lamplighters' Path", x: 0.27, y: 0.2, kind: 'road', note: 'NO', cross: true },
+  { id: 'farms', label: 'The Old Farms', x: 0.82, y: 0.6, kind: 'farms', note: 'Whitlocks still. the rest gone' },
+  { id: 'eastroad', label: 'East Road', x: 0.79, y: 0.42, kind: 'road' },
+  { id: 'fen', label: 'Fen Edge', x: 0.54, y: 0.8, kind: 'fen', note: 'nearer every year' },
+  { id: 'south', label: 'South road', x: 0.6, y: 0.91, kind: 'road' },
+  { id: 'kingsroad', label: "King's Road", x: 0.97, y: 0.44, kind: 'road' },
+];
+
+// The seven seals, for counting fragments (story/world.md).
+export const SEALS = { sun: 'Sun', moon: 'Moon', ember: 'Ember', root: 'Root', gale: 'Gale', hearth: 'Hearth', star: 'Star' };
+export const FRAGMENTS_PER_SEAL = 7;
+
+// Hearth Fragments found out in the land: a carving, a page, a rhyme. Two or three sentences each (story/mysteries.md).
+export const FRAGMENTS = {
+  ember_camp: {
+    seal: 'ember', area: 'forest', kind: 'A carving', where: 'Cut into the charcoal-burners\' hearthstone',
+    text: 'SHE LEFT IT BURNING. WE KEEP IT BURNING. Under the letters, someone has scratched a small fire, and under that, in a child\'s hand, a smaller one.',
+  },
+  ember_ruin: {
+    seal: 'ember', area: 'forest', kind: 'A page', where: 'Folded under a stone in the Merrow house',
+    text: 'Ivo says the knight walked in at the place where the wood goes quiet, and that the quiet is her still standing there. I told him it is only the trees. He took his hat off when we passed it all the same.',
+  },
+  ember_lookout: {
+    seal: 'ember', area: 'forest', kind: 'A rhyme', where: 'Carved round the lookout post',
+    text: 'One fire in the hollow, one on the hill, one in your window, keep them all still. Keep one for the knight, who has none of her own.',
+  },
+};
+
+// Names read aloud out in the land: one line each on the player's Hearthroll.
+export const NAMES = {
+  merrow: { area: 'forest', line: 'Ivo and Bett Merrow, charcoal-burners of the Whisperwood, and their boy Pip.' },
+  crow: { area: 'forest', line: 'Tamsin Crow, who kept the ford, and carried folk across it when the water was high.' },
+  fenn: { area: 'deepwood', line: 'Aldo Fenn, woodcutter, who cut only what had already fallen.' },
+  tey: { area: 'deepwood', line: 'Mab and Orrin Tey, twins, who went in after a goat and did not come out.' },
+  elswyth: { area: 'deepwood', line: 'Elswyth, who walked in here with her shield. The tree knows no more than that.' },
+};
+
+// The land's three states, and how each looks (a saturation and a tint for the colour grade).
+export const STATES = {
+  thin: { name: 'Thin', sat: 0.6, tint: [0.93, 0.97, 1.05] },
+  kept: { name: 'Kept', sat: 1, tint: [1, 1, 1] },
+  held: { name: 'Held', sat: 1.08, tint: [1.03, 1.0, 0.96] },
+};
+// What held land adds (guesses: REVISIT.md). Hearth Power per area kept and per area held; and the Hearth Ward.
+export const LAND_POWER = { kept: 10, held: 30 };
+export const WARD_PER_HELD = { heal: 3, secs: 0.5 };
+
+// What the Whisperwood's pieces say.
+export const LAND_TEXT = {
+  hearth: {
+    cold: ['A ring of blackened stones, choked with wet ash and a winter\'s worth of leaves. Somebody cooked here every night for years.', 'Nobody has for a long time.'],
+    clearAsk: 'Clear out the old ash',
+    cleared: ['You scoop out the ash and leaves with your hands until the stones show. Underneath, the hearthstone is cut with letters.'],
+    needWood: (n) => `It wants kindling before it will take a flame. Three Timber would do it. You have ${n}.`,
+    lightAsk: 'Lay the kindling and light it (3 Timber)',
+    lit: ['The kindling catches on the second try. The smoke goes straight up, the way it does when nothing is pulling at it.', 'Round the clearing, the colour seems to come back a shade.'],
+    litSystem: 'Hearth relit. The charcoal-burners\' camp can be reached from any waypoint.',
+    sit: 'The fire is going. You sit by it a while.',
+    sitDone: 'You already rested here today. The fire does not mind you staying.',
+    rested: 'HP and RP fully restored.',
+    saved: 'Your place is kept.',
+  },
+  coldSpot: ['A patch of the wood where your breath smokes and the leaves are white with frost in the middle of the day. Standing in it, you feel your strength stop coming back.'],
+  clamp: ['A charcoal clamp: a mound of turf over stacked wood, left to smoulder and never opened. It went cold years ago with the charcoal still inside.'],
+  ruin: {
+    doorpost: ['A doorpost still standing where the house is not. Letters are cut into it, half grown over with moss.', 'You rub the moss off with your thumb.', 'MERROW. IVO. BETT. PIP, a notch for every summer, six of them.'],
+    readAsk: 'Read the names aloud',
+    read: ['You read them aloud. Your voice sounds strange in the wood, and then it doesn\'t.', 'The names on the post seem easier to read than they were.'],
+    readSystem: 'Names added to your Hearthroll: the Merrows.',
+    again: ['MERROW. IVO. BETT. PIP. You read them aloud again. It seems the polite thing to do.'],
+  },
+  rift: {
+    open: ['A tear in the air, no wider than a door, crackling at the edges. The ground round it has gone the colour of old bruises.'],
+    guardian: { name: 'Ashjaw', title: 'Guardian of the wild rift' },
+    rises: 'Something heavy shoulders its way out of the tear.',
+    closed: ['The tear folds in on itself like a letter being put away. What is left is a faint line in the air, and birdsong starting up somewhere close.'],
+    closedSystem: 'Wild rift closed. The Grey has let go of this corner of the wood.',
+    after: ['A faint line in the air where the tear was. The grass under it is growing back green.'],
+  },
+  lookout: {
+    read: ['From up here you can see the smoke of Emberhollow\'s chimneys over the trees to the east, and the Bureau\'s roof catching the light.', 'North, past the wood, a bare hill with something standing on its top.'],
+    first: 'Lookout found: the Burners\' Knoll.',
+  },
+  secret: {
+    glint: 'Something in the old hearth of the Merrow house catches the moonlight.',
+    dig: ['You pry up the hearthstone. Under it is a tin box, rusted shut, and inside it a purse with a drawstring nobody has pulled in years.', 'Ivo and Bett\'s savings. There is nobody left to give it to but the town.'],
+    found: 'Found 120 gold and an Old Kingdom Coin.',
+    day: ['A cracked hearthstone, the only part of the house that was ever warm.'],
+  },
+  fragmentFound: (f) => `Hearth Fragment found: ${f.kind.toLowerCase()} (${SEALS[f.seal]} seal).`,
+  lantern: {
+    raise: 'You raise the lantern.', lower: 'You lower the lantern.',
+    none: 'You have nothing to raise.',
+    lightAsk: 'Light it from the lantern (1 Timber)',
+    needWood: (n) => `The lantern will light it from a single stick of Timber. You have ${n}.`,
+  },
+  namestone: {
+    worn: ['A standing stone by the ford, worn smooth by a hundred floods. If anything was ever cut into it, the water has had it.'],
+    lit: ['In the lantern light, letters come up out of the stone like frost on a window.', 'TAMSIN CROW. SHE KEPT THE FORD.'],
+    readAsk: 'Read the name aloud',
+    read: ['You read it aloud. The letters stay, even when you lower the lantern a little to look.'],
+    readSystem: 'Name added to your Hearthroll: Tamsin Crow.',
+    again: ['TAMSIN CROW. SHE KEPT THE FORD.'],
+  },
+  watchfire: {
+    cold: ['A ring of fire-blackened stones on the top of the rise, older than the ruin behind it. The ash in it has gone to soil and grown moss.', 'Somebody kept a fire here, facing into the wood, for a long time.'],
+    clearAsk: 'Clear the moss out of the ring',
+    cleared: ['You pull the moss out by handfuls. The stones underneath are cracked right through from heat, the way stones only crack after years of it.'],
+    needWood: (n) => `It wants kindling. Three Timber would do it. You have ${n}.`,
+    lightAsk: 'Lay the kindling and light it (3 Timber)',
+    lit: ['The fire takes. For a moment, out past the light, the wood seems to lean in to look.', 'Then it settles back, and the trees are just trees.'],
+    litSystem: "Watch-fire relit. Elswyth's Stand can be reached from any waypoint.",
+    sit: 'Her fire is going. You sit with your back to the ruin, facing into the wood, the way she must have.',
+    sitDone: 'You already rested here today.',
+    rested: 'HP and RP fully restored.',
+    saved: 'Your place is kept.',
+  },
+  tree: {
+    whisper: (n) => ({ fenn: '...Aldo...', tey: '...Mab... Orrin...', elswyth: '...Elswyth...' }[n]),
+    bark: ['Old bark, grey and deep-furrowed. When the wind moves through the branches it sounds almost like somebody saying a name.'],
+    // Before Bram's lantern (Ch 2): the names cannot be read yet, so no area is held in Chapter 1 (by design).
+    barkDark: ['Old bark, grey and deep-furrowed. There are marks in it, too regular for weather.', 'Daylight slides off them. Whatever is written here wants a different kind of light.'],
+    lit: (name) => ['In the lantern light, the furrows in the bark run together into letters.', name],
+    names: { fenn: 'ALDO FENN. WOODCUTTER.', tey: 'MAB TEY. ORRIN TEY.' },
+    readAsk: 'Say the name back',
+    read: ['You say it back. The tree goes quiet, the way a person does when they have been understood.'],
+    readSystem: (who) => `Name added to your Hearthroll: ${who}.`,
+    again: ['The tree is quiet now.'],
+    oldest: ['The oldest tree in the wood, broader than three people could reach round. It does not whisper.', 'It says it, plainly, in a voice like a door opening:', 'ELSWYTH.'],
+    oldestRead: ['ELSWYTH.', 'The wood is quiet round it.'],
+  },
+  stand: {
+    ruin: ['A watch-post of fitted stone, three walls left standing. The door faces into the wood, not out of it.', 'High on the back wall, where the hearth was, a crest is cut: a shield with a flame on it.'],
+  },
+  remnant: {
+    brindle: { name: 'Old Brindle', title: 'What is left of the Hearthwardens\' dog' },
+    wakes: 'Something big and grey gets up out of the bracken, slowly, like an old dog does.',
+    down: ['Old Brindle lies down, carefully, the way old dogs do, and does not get up.', 'Round its neck, under the grey, is a collar with a brass tag: the shield and flame.'],
+    downSystem: 'Remnant laid to rest. Its record is in the Hall of Records.',
+  },
+  edge: "The Bureau's wardens have chalked a line across the road: NO F-RANKS PAST THIS MARK. You are an F-rank.",
+  held: (name) => `${name} is held. It adds to your house's seal.`,
+  deepRiftNews: 'Word from the Deepwood: a wild rift has opened in the thornlings\' clearing. The wood is kept, not held, until it is closed.',
+  kept: (name) => `${name} is kept. The colour is coming back.`,
+  map: {
+    title: "Bram's Map",
+    sub: 'Pinned to the wall by four tacks and a nail. Bram drew it; you are filling it in.',
+    wall: ['A map of the valley in Bram\'s hand, the ink gone brown. Some places are crossed out. Some have notes beside them that only make sense to him.'],
+    open: 'Look closer', travel: 'Go there', here: 'You are here.',
+  },
+  hollow: {
+    // Shown by the scar of the Crimson Rift once its Warden has fallen. The System speaks plainly here.
+    scar: ['Where the rift burned there is a thin violet line in the air, at the height of a man\'s heart. The grass round it is coming back.'],
+    sitAsk: 'Sit a while',
+    stoneAsk: 'Lay a stone for Bram', stoneAskEarly: 'Lay a stone', // before the Ch 2 reveal nobody knows whose place this is
+    stoneDone: 'You have laid a stone today. Tomorrow, another.',
+    stoneFull: 'The cairn is as high as it needs to be.',
+    stone: (n) => n === 1 ? 'You find a flat stone by the path and set it down under the scar. It looks very small on its own.' : n === 7 ? 'The seventh stone. The cairn stands knee-high now, the way they build them on the King\'s Road for people who did not come home.' : 'You add a stone to the cairn. It sits better than the last one did.',
+    system: [
+      'Bram Oakes held this place for ten years. He did not know anyone would come.',
+      'The Grey does not hate. It forgets. This place is remembering.',
+      'Host: your heart rate is lower here. Noted.',
+      'Seven fires were lit to hold the world. One of them is in your house.',
+      'Nothing is owed here. You can just sit.',
+      'He would have liked your roof.',
+    ],
+  },
+};

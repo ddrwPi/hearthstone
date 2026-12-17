@@ -172,10 +172,16 @@ function checkLine(where, l, person, fields = LINE_FIELDS) {
   const mapSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/world/maps.js'), 'utf8');
   const block = mapSrc.slice(mapSrc.indexOf('m.waypoints = {'), mapSrc.indexOf('};', mapSrc.indexOf('m.waypoints = {')));
   const spots = new Set([...block.matchAll(/(\w+): \[/g)].map((m) => m[1]));
+  // A room's spots ('tavern:corner'): `m.waypoints = {...}` inside that room's builder in interiors.js (systems/whereabouts.js ROOMS).
+  const intSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/world/interiors.js'), 'utf8');
+  for (const room of ['tavern', 'library', 'appraisal']) {
+    const body = intSrc.slice(intSrc.indexOf(`function ${room}()`)), wb = body.slice(body.indexOf('m.waypoints = {'), body.indexOf('};', body.indexOf('m.waypoints = {')));
+    if (body.indexOf('m.waypoints = {') < body.indexOf('return finish')) for (const m of wb.matchAll(/(\w+): \[/g)) spots.add(`${room}:${m[1]}`);
+  }
   const checkSched = (where, sch) => {
     if (!Array.isArray(sch) || !sch.length || sch.some((x) => !Array.isArray(x) || x.length !== 2)) return err(where, 'a schedule is a list of [hour, spot]');
     sch.forEach(([h, w], i) => {
-      if (!spots.has(w)) err(where, `${w} isn't a town waypoint (m.waypoints in maps.js)`);
+      if (!spots.has(w)) err(where, `${w} isn't a town waypoint (m.waypoints in maps.js) or a room's ('tavern:corner', interiors.js)`);
       if (i && h <= sch[i - 1][0]) err(where, 'hours must go up');
     });
   };

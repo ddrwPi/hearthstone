@@ -48,6 +48,8 @@ export const Facts = {
       'you.weapon': s.equip?.weapon || null,
       'you.brought': (s.recruits || []).length,
       'you.pet': s.pets?.out || null,
+      'you.company': (s.company?.day === today && s.company.id) || null, // the friend walking with you today (systems/outings.js)
+      'you.newWeapon': !!(s.equip?.weapon && s.notice?.weapon?.id === s.equip.weapon && today - s.notice.weapon.day <= 1), // changed today or yesterday (systems/notice.js)
       'npc.hearts': b ? heartsOf(id) : 0,
       'npc.mood': t.mood[id] || 'fine',
       'npc.awayDays': t.lastTalk[id] != null ? today - t.lastTalk[id] : b?.talked ? today - b.talked : null,

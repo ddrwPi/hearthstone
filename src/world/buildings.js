@@ -36,7 +36,7 @@ function flowerBox(group, x, y, z) {
 let darkWindowMat = null;
 const getDarkWindowMat = () => (darkWindowMat ||= surfaceMat('window', {}));
 
-export function buildBuilding(def, baseY = 0, { ruined = false, dark = false } = {}) {
+export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, windowMat = null } = {}) {
   const group = new THREE.Group();
   const gb = new GeoBuilder();
   const x0 = def.x, x1 = def.x + def.w, z0 = def.z, z1 = def.z + def.d;
@@ -87,6 +87,7 @@ export function buildBuilding(def, baseY = 0, { ruined = false, dark = false } =
     if (def.chimney) {
       const cx = def.ridge === 'z' ? x0 + 0.9 : x1 - 1.1, cz = def.ridge === 'z' ? z0 + 1.0 : (z0 + z1) / 2 - 0.5;
       gb.box('stone', cx - 0.3, ry - 0.5, cz - 0.3, cx + 0.3, ry + (def.ridge === 'z' ? def.w : def.d) * 0.42 + 1.0, cz + 0.3, 2);
+      group.userData.chimney = [cx, ry + (def.ridge === 'z' ? def.w : def.d) * 0.42 + 1.1, cz]; // where its smoke comes out (world.js)
     }
     // Door with frame + awning
     const dx = def.door ?? (x0 + x1) / 2;
@@ -114,7 +115,7 @@ export function buildBuilding(def, baseY = 0, { ruined = false, dark = false } =
     }
   }
 
-  const meshes = gb.build((key) => key === 'window' ? (dark ? getDarkWindowMat() : getWindowMat()) : surfaceMat(key, { side: key.startsWith('roof') ? THREE.DoubleSide : THREE.FrontSide }));
+  const meshes = gb.build((key) => key === 'window' ? (dark ? getDarkWindowMat() : windowMat || getWindowMat()) : surfaceMat(key, { side: key.startsWith('roof') ? THREE.DoubleSide : THREE.FrontSide }));
   meshes.forEach((m) => group.add(m));
 
   if (def.banners && !ruined) {

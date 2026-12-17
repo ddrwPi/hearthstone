@@ -1,12 +1,12 @@
 # Things to revisit
 
 Decisions, shortcuts and placeholders from building the town, kept in one place so they can be reviewed later.
-Each phase adds its own section. Tick or delete an item once it has been decided.
+Each phase adds its own section. Delete an item once it has been decided or fixed.
 
 Last updated: 2026-12-16 (through Phase 9, the last district; talk system steps 1 to 6; the house, steps 1 to 9;
 phone play, hosting and cloud sync; Chapter 2, steps 1 to 11 and closing the gaps; skill effects; the hero, steps
-1 to 3). On 2026-12-16 the older items were checked against the code: those settled by later work are ticked,
-and those that had gone out of date say "Updated 2026-12-16".
+1 to 3; the world plan, steps 0 to 4b). On 2026-12-16 every item above the world plan sections was checked against
+the code: items settled by later work were deleted and the rest corrected to match the build.
 
 ## Across the whole town
 
@@ -15,7 +15,8 @@ and those that had gone out of date say "Updated 2026-12-16".
       Most of it is in `src/world/maps.js` (signs, gates), `src/world/interiors.js`, `src/data/items.js` and
       `src/ui/panels.js`. The story canon in `story/` grew out of this text and agrees with it; rewrite to that canon.
 - [ ] **Unnamed keepers.** The baker, the pedlar, the appraiser and the salvage bench have no character behind
-      them in the game (no name, portrait, bond or voice). `story/townsfolk.md` now names them: Nell Wicker
+      them in the game (no portrait, bond or voice; their own labels are "The baker", "The pedlar" and
+      "Appraiser"), though other people's lines call them by the names `story/townsfolk.md` gives: Nell Wicker
       (baker), Jory Tallow (pedlar) and Linnet Grey (appraiser). `story/recruitment.md` gives the Salvage Yard
       to Kellan (after Ch 6) and later Tansy.
 - [ ] **Town does not match your layout map yet.** Tobin's store, the pond and the homestead are where they
@@ -26,15 +27,13 @@ and those that had gone out of date say "Updated 2026-12-16".
       over. `story/main_story.md` says when each opens (Academy and Tower Ch 2; Tailor and
       the Auction House, which becomes the Emberhollow Exchange, Ch 3; Jeweller Ch 4; Theatre each Summer 25).
       `story/recruitment.md` gives every building, built or not, a keeper the player recruits. Not built at all: Carpenter's Workshop, Artificer Workshop, Restaurant,
-      Gaming House, Music Hall, Cooking School. *(Updated 2026-12-16.)*
+      Gaming House, Music Hall, Cooking School.
 - [ ] **Project costs are guesses.** Market 300 gold / 12 Timber / 12 Fieldstone; Combat 450 / 16 Timber /
       6 Iron Ore; Artisan 350 / 14 Fieldstone / 4 Iron Ore; Leisure 500 / 20 Timber / 10 Fieldstone; Gardens
       400 / 16 Fieldstone / 8 Mendleaf; Residential 450 / 24 Timber / 12 Fieldstone. None has been balanced
       against real play. Buying every district costs 2,450 gold plus materials; the Gate Quarter is free at Rank E.
       In Chapter 2 the story opens the Combat District (`combat_by_order`) and the Market (`market_by_gaunt`) if
-      you have not paid for them, and the Coach Stop opens by flag. *(Updated 2026-12-16.)*
-- [ ] **Some town ground is hidden behind trees.** About 23 "must-see" tiles in town sit under a canopy from
-      hand-placed accent trees (the forest has none). The canopy fades near the player, so it is cosmetic.
+      you have not paid for them, and the Coach Stop opens by flag.
 - [ ] **Frame rate.** The larger town dropped the plaza from about 61 to the mid-50s fps on this machine;
       readings were noisy. In Phase 6 I capped the town at eight real lamp lights (they move to the lamps
       nearest you), which should help at night, but I could not get a trustworthy reading afterwards because
@@ -51,8 +50,8 @@ and those that had gone out of date say "Updated 2026-12-16".
 
 ## Phase 2: Market District
 
-- [ ] Only the bakery and the pedlar's cart do anything. The pedlar's stock is a fixed rotation by day number,
-      20% under list price.
+- [ ] Only the bakery, the pedlar's cart and, from Chapter 2, Gaunt's Auction House (it buys and sells nothing)
+      do anything; the Tailor is shut. The pedlar's stock is a fixed rotation by day number, 20% under list price.
 
 ## Phase 3: Combat District
 
@@ -63,9 +62,11 @@ and those that had gone out of date say "Updated 2026-12-16".
 
 ## Phase 4: Bureau interiors
 
-- [ ] **Rank promotion moved.** It now happens only at the crystal in the basement. The Bureau's front door no
-      longer opens the Assay panel; it lets you in, and only after you have registered with Mira.
-- [ ] **Nobody staffs the counter.** Mira stays at her desk outside (characters only appear in the town map).
+- [ ] **Rank promotion moved.** Rank E comes with finishing Chapter 1, from Mira; every rank after it is taken
+      only at the crystal in the basement. The Bureau's front door no longer opens the Assay panel; it lets you
+      in, and only after you have registered with Mira.
+- [ ] **Nobody staffs the counter.** Mira stays at her desk outside. Routines can now put people indoors (the
+      Library and the tavern have spots for them), but nobody's day takes them into the Bureau.
 - [ ] **Elite Lounge (A) and Council Chamber (S) are furnished but empty.** Nothing to do in either yet.
 - [ ] **Stairs going down are hard to read** from the camera's angle; a lamp beside each helps but does not fix it.
 - [ ] **Rank doors.** If you hold the rank, the door still looks shut and you walk into it to pass.
@@ -111,14 +112,14 @@ and those that had gone out of date say "Updated 2026-12-16".
 - [ ] **Festival Grounds are an empty lawn** with benches and a sign. Festival days exist since talk step 5
       (`src/data/calendar.js`), with lines and routines; on Harvest Weigh Tobin stands by the grounds board. There
       are still no stalls or events on the grounds. From Chapter 2 they sink into a pit and the district is shut
-      by Lisle. *(Updated 2026-12-16.)*
+      by Lisle.
 
 ## Phase 7: Gate Quarter
 
 - [ ] **Opens by rank, not by a project.** The Bureau's seal lifts at Rank E. The other districts are bought,
       though in Chapter 2 the story opens Combat and the Market if you have not, and the Coach Stop opens by
-      flag; this one is earned. Rank E needs Hearth Power 150 and the first chapter finished, so the quarter is
-      closed for the whole opening of the game. *(Updated 2026-12-16.)*
+      flag; this one is earned. Rank E is the reward for finishing Chapter 1 (`q_rift` in `src/data/story.js`),
+      so the quarter is closed for the whole opening of the game.
 - [ ] **Four gates only: E, D, C, B.** There is no F gate (you cannot be in the quarter at Rank F) and no A or S gate.
 - [ ] **Each gate is one fixed layout.** The same islands and the same creatures every visit; nothing is
       generated per day. Your design mentioned rare gates and anomalies; none of that exists.
@@ -137,8 +138,10 @@ and those that had gone out of date say "Updated 2026-12-16".
       world; worth redrawing if the game is ever published.
 - [ ] **Not built:** Expedition Headquarters (a sign on an empty lot; the story builds it in Ch 5), Rift Observatory (the Gate Board stands in
       for it), Preparation Hall, Containment Vault. No companions, loadouts or portals appearing in town.
-- [ ] **Gate wardens and the healer are scenery**, drawn as props with a line or two of placeholder text. The
-      story names the healer Bastian Moss and the gate wardens' captain Sergeant Hale. Note that "Warden" in the
+- [ ] **Gate wardens and the healer are scenery.** The two wardens at the arch are unnamed townsfolk with
+      placeholder lines over their heads (`src/data/townsfolk.js`), the Chamber Warden is a drawn prop, and the
+      healer is only narration at the Hospital door. The story names the healer Bastian Moss and the gate
+      wardens' captain Sergeant Hale. Note that "Warden" in the
       story means a person anchoring a seal inside a rift (the Rift Warden was Bram Oakes); calling the gate
       guards "wardens" too may confuse players. Consider "the watch".
 - [ ] **Saving inside a gate** and continuing puts you back inside with every creature returned.
@@ -164,13 +167,14 @@ and those that had gone out of date say "Updated 2026-12-16".
 - [ ] **No spellbooks or skill research.** Since the hero's step 3 most Arts come with a Calling's rank (1, 3,
       5 and 8, `src/data/callings.js`); only Hearth Ward (level 5) and Cyclone (level 7) still unlock by
       character level. The lectern's lore text ("they did not close; they were closed") is now canon: see
-      `story/mysteries.md`. *(Updated 2026-12-16.)*
+      `story/mysteries.md`.
 - [ ] **Forage nodes** in the garden regrow daily like those elsewhere: three Mendleaf, two berry bushes, two
       Moonpetal. Together with the Greenhouse this makes herbs much easier to come by.
 - [ ] **The stream is fishable anywhere** with the same catch table as the pond. The wooden stage is decoration.
 - [ ] **Not built:** Astronomer's Tower, Community Garden plots you plant yourself, waterfalls. The Memorial
-      Garden is one stone with placeholder text and no story moments yet. The story's are Sable's dawn flowers
-      (her 3-heart event) and the Duellist's Edge laid there for Cassian Rell.
+      Garden is one stone with placeholder text. Sable's dawn flowers (her 3-heart event, `src/data/talk/_events.js`)
+      are told there as a scene, and Lio, Tobin, Wren and Hollis go to it on Lanternfall; the Duellist's Edge
+      laid there for Cassian Rell is not built.
 
 ## Phase 9: Residential District
 
@@ -179,19 +183,21 @@ and those that had gone out of date say "Updated 2026-12-16".
       rooms you walk into, the hearth, keepsakes, room styles and, in Chapter 2, the cellar. Your design's tiers
       (Starter Room, Private Cottage, Ascendant Estate, Legendary Manor) with trophy rooms, a private forge and
       servants are not built. The district is next door to the homestead, fenced off from it.
-      *(Updated 2026-12-16.)*
 - [ ] **No Real Estate Office, Companion Lodge or furniture.** (`story/recruitment.md` designs both: Hollis runs
-      the Lodge, Marigold Vance the Real Estate Office, with up to two companions in gates.) There are no companions in the game, and housing
-      is still upgraded from the homestead itself. One cottage carries a "To let" sign that leads nowhere. In
-      the story Soot (Bram's cat) waits on its sill, and Sable rents it in Ch 8.
-- [ ] **No cast member has a home here.** Mira's house is where it was; Garrick, Lio, Tobin and Sable have no
-      homes. The two cottages are shut, with placeholder signs. The Chapter 2 arrivals lodge at the Inn, which is
-      in this district: Lisle, Calloway and Gaunt start and end each day at `inn_front` (`src/data/npcs.js`), and
-      Percy has Room 6. *(Updated 2026-12-16.)*
+      the Lodge, Marigold Vance the Real Estate Office, with up to two companions in gates.) There are no
+      companions in the game, and housing is still upgraded from the homestead itself. `cottage_a` carries a
+      "To let" sign that leads nowhere. In the story Soot (Bram's cat) waits on the To-let cottage's sill and
+      Sable rents it in Ch 8; in the game the cat sits on the sill of the other cottage, `cottage_b`
+      (`src/world/maps.js`).
+- [ ] **Homes are placeholders.** `HOMES` in `src/systems/whereabouts.js` gives everyone one: Hollis in
+      `cottage_a` (which still has the To-let sign), Wren, Percy, Sable, Lisle and Gaunt at the Inn, Calloway at
+      the Academy, the unnamed old couple in `cottage_b`; Mira, Garrick, Lio, Tobin and Pell live outside the
+      district. Lisle, Calloway and Gaunt start and end each day at `inn_front` (`src/data/npcs.js`), and Percy
+      has Room 6.
 - [ ] **Inn:** 60 gold for the night. You wake there at 6 am "well rested": max HP +10% and move speed +5%
       until you next sleep. Since the house's step 2 a night in any mended house gives the same bonus
       (`sleep` in `src/systems/game.js`); only the ruin gives none. So once the house is mended the Inn has
-      nothing to offer but a bed in town. Decide whether a good house should beat it. *(Updated 2026-12-16.)*
+      nothing to offer but a bed in town. Decide whether a good house should beat it.
 - [ ] **Bathhouse:** 30 gold, one hour, HP and RP restored in full. The first bath each day adds 10 bond points
       with a random cast member you have met, described in one placeholder line. With the Hospital (HP and RP
       for a fee) and the Sanctuary (RP for free) there are now three ways to recover in town.
@@ -205,9 +211,6 @@ and those that had gone out of date say "Updated 2026-12-16".
 
 ## Talk system, step 1: the engine (`TALK_SYSTEM.md`)
 
-- [x] **Nobody has anything new to say yet.** *(Done in step 2.)* Step 1 only moved the old lines into `src/data/talk/`. Beats,
-      reactions, greetings, "Ask about…" topics and town lines are all empty until step 2, so the new menu
-      items ("What's on your mind?", "Ask about…") never appear yet.
 - [ ] **Small talk now rotates instead of repeating.** Each line has a 7-day cooldown, so someone with two lines
       at their heart level says one, then the other, then whichever was said longest ago. The old code could
       say the same line several days running. Change the default in `COOLDOWN` (`src/systems/talk_schema.js`).
@@ -215,56 +218,38 @@ and those that had gone out of date say "Updated 2026-12-16".
       Hollis and Sable in three; Sable only hears big news. Of the Chapter 2 arrivals, Gaunt hears in a day,
       Lisle, Calloway and Percy in two, Thessaly in three. Big news travels a day faster, so Tobin and Wren
       hear about a rank-up the same day. Each is `gossipDelay` at the top of the person's talk file.
-      *(Updated 2026-12-16.)*
 - [ ] **News is "fresh" for 14 days.** After that nobody brings it up (`FRESH_DAYS` in `src/systems/memory.js`).
-- [x] **What counts as news.** *(Step 2 added the rest; the new list is in the step 2 section below.)* Logged today: boss kills and rank-ups (big), builds and passing out (notable),
-      level-ups (small). Ordinary kills, gathering and crafting aren't logged. Sizes are in `NEWS` in
-      `memory.js`. Fishing, gifts, dice, trials, gates, appraisals and quests are recognised but the game
-      doesn't announce them yet (step 2 adds one line each).
 - [ ] **The spoiler word list is a start.** `REVEALS` in `talk_schema.js` has 25 names and words with the first
       chapter allowed to say them, taken from `story/mysteries.md` and the chapter outlines. Check the chapters,
       and add words as chapters are written.
 - [ ] **Old saves see their flags as new.** A flag set before this update (`ch1_done`, `warden_defeated`) counts as
       set on the day you first load the new version, so beats waiting on it open then rather than all
       showing as missed.
-- [x] **Two long barks.** *(Step 2 moved both into small talk, where length doesn't matter.)* Hollis's "Bureau says F-ranks…" and Pell's fountain line are 11 words; the writing rule
-      says about 8. They play in the dialogue box today, so it only matters once barks float above heads (step 4).
 
 ## Talk system, step 2: Chapter 1 and the weeks after (`TALK_SYSTEM.md`)
 
-- [x] **Birthdays only happen in year 1.** (Fixed in step 5, 2026-12-16: `opens: { yearly }`.) Dated beats use an absolute day (`opens: { day: 19 }` is the 19th
-      morning of the game), so Nell's (2), Wren's (6), Agathe's (14) and Lio's (19) birthdays, the Whitlocks' cow
-      (9) and Kit's hammers (10) come once. Yearly ones need a season-and-day form of `opens`, best added with the
-      calendar in step 5.
 - [ ] **Check the dated beats against Chapter 2.** Chapter 2 is built and opens on Spring 8, but this check has
       not been done. Pell's Seedfair line stops once `ch2_started` is set (a Chapter 2 version takes its place);
       the cow (`lio_cow`, day 9), Kit (`hollis_kit`, 10), Agathe's birthday (`tobin_agathe`, Spring 14) and Lio's
       birthday (`lio_birthday`, Spring 19) have no Chapter 2 gate, and may clash with what Chapter 2 has people
       doing those days. Wren's "wagons with no lamps" beat is a Chapter 2 hint; keep it in step with the chapter.
-      *(Updated 2026-12-16.)*
 - [ ] **Wren, Hollis and Pell run through their beats fast.** Their gated beats wait on how often you've talked to
       them (`npc.talks`), so talking to Hollis every day gets all six in about a week; after that it's small
       talk, situational lines and reactions. Since step 6 all three are bondable, with heart events
-      (`_events.js`) and supper lines, but the old beats still gate on `npc.talks`. *(Updated 2026-12-16.)*
+      (`_events.js`) and supper lines, but the old beats still gate on `npc.talks`.
 - [ ] **Old news can come up late.** One reaction per conversation, and beats go first, so in a busy week someone
       may bring up a dice win five days on. Wren's "I heard before you'd left the tavern" reads oddly then.
       Options: let small news expire sooner than 14 days, or let a reaction ride along after a beat.
 - [ ] **"What's on your mind?" only shows while there's a follow-up.** It appears after a beat or a line that has
       `more` lines, then goes away. If it should always be there (small talk on demand), change `Bonds.menu`.
-- [x] **Exchanges are written but silent.** (They play since step 4, 2026-12-16.) The 14 in `_exchanges.js` are checked by the lint script (the people
-      really are at that spot at those hours) but nothing plays them until step 4.
-- [x] **Hollis says "Trunks till noon" every morning,** (fixed in step 5: not on Sun-day) Sun-days included. If the Bureau is shut on Sun-day, give
-      the line `'time.weekday': '!=Sun'`.
 - [ ] **No rain lines for Wren, Hollis or Pell.** Villagers go indoors in the rain, so there's nobody to say them.
 
 
 ## The house: where it stands (`HOUSE_PLAN.md`)
 
 All nine steps of the plan are built (2026-12-13 to 2026-12-15). Every shortcut and guess is listed in the
-sections that follow, one for each step, in the order they were made. A ticked item there was settled by a
-later step. This section gathers what was still open across them when the plan was done, and adds step 9's
-own notes. Later work (Chapter 2, the talk system's step 6) changed some of it; those items are ticked or
-marked "Updated 2026-12-16".
+sections that follow, one for each step, in the order they were made. This section gathers what was still open
+across them when the plan was done, and adds step 9's own notes.
 
 **Choices of mine that are yours to make**
 
@@ -272,11 +257,10 @@ marked "Updated 2026-12-16".
 - [ ] **One portion for each person,** so supper for four guests takes five of the same dish.
 - [ ] **Standing a guest up costs nothing** but a line the next day.
 - [ ] **Tobin invites himself** to the first supper, below the 3-heart rule.
-- [ ] **The core choice comes in Chapter 1, before anyone can say whose it was.** `story/mysteries.md` wants
-      Tobin, Thessaly or the System to say what the core is first; here only the System speaks, and it
-      names nobody. Chapter 2 is built and did not move the choice; Bram's last words now change with it
-      (`night_end` in `src/data/ch2.js`). The other way is still open: hold the choice until someone in a later
-      chapter says what the core is. *(Updated 2026-12-16.)*
+- [ ] **The core choice comes in Chapter 1, before anyone can say whose it was.** Only the System speaks, and
+      it names nobody; `story/mysteries.md` now describes it that way, and Bram's last words in Chapter 2 change
+      with it (`night_end` in `src/data/ch2.js`). The other way is still open: hold the choice until someone in a
+      later chapter says what the core is.
 - [ ] **Laying the core in the hearth costs the Riftsteel Blade,** the best weapon the workbench makes.
 - [ ] **A night at home gives what the Inn gives,** so the Inn has nothing to offer once the house is mended.
 - [ ] **The core's rest bonus and supper's are both max RP +10% and they multiply** (about +21% together).
@@ -301,7 +285,7 @@ marked "Updated 2026-12-16".
       hatch, cat, core and morning lines (about 55 in `src/data/hearth.js`). Whether each person sounds right is
       for you to say. Since then more were added: supper and gift lines for Percy and Thessaly (Chapter 2, second
       round), and 348 supper lines with gifts for Wren, Hollis and Pell (talk step 6). `keepsakes.js` now has 17
-      keepsakes, 10 of them first-supper gifts. *(Updated 2026-12-16.)*
+      keepsakes, 10 of them first-supper gifts.
 
 **Where a drawing and its words disagree** (the words were left alone)
 
@@ -315,14 +299,12 @@ marked "Updated 2026-12-16".
 
 **Named in the plan or the canon and not built**
 
-- [x] Tobin's 5-heart event (Bram's chessboard), which belongs in this room. Built in the talk system's step 6
-      (2026-12-16): he teaches you Bram's opening at your table, beside the board.
 - [ ] The blade that whispers *mind the roof* if the core is forged. The item only says "It whispers."
 - [ ] Anything at the hearth to show the Hearth Kitchen is fitted (a pot, a crane, an oven).
 - [ ] The Manor's banner. Wall hangings came with the room styles, and the default style has none.
 - [ ] A sitting pose for guests, the dish on the table, anyone walking in through the door.
 - [ ] Windows upstairs. Partners moving in. More styles, and the two shops that would sell them. (The cellar
-      and the lantern are built, in Chapter 2.) *(Updated 2026-12-16.)*
+      and the lantern are built, in Chapter 2.)
 
 **Never tested**
 
@@ -336,9 +318,6 @@ marked "Updated 2026-12-16".
 
 **Step 9, paperwork** (2026-12-15)
 
-- [ ] **`GAME_DESIGN.md`:** the base section is rewritten from the build, and four lines elsewhere were
-      brought into step (relationships, cooking, the code map). The rest of the file was not checked for
-      things that have gone stale.
 - [ ] **`TALK_SYSTEM.md`:** a new part of section 2, "Built with the house: supper". The list of news kinds
       under step 2 was left as written; the note says `supper` is missing from it.
 - [ ] **`story/world.md`:** a new part of section 3, "Your homestead, inside", and a sentence each in the
@@ -348,26 +327,12 @@ marked "Updated 2026-12-16".
       pennant of the trial ring, the Bureau's desk lamps, and "M. Ashdown, Assessor". Strike any you do not
       want kept.
 - [ ] **I did not write the first-supper gifts up as a custom of the town.** The bible lists what each of the
-      five left and says no more.
-- [x] **The other story files were not touched,** and two are now behind the game on the Warden's Core:
-      `story/mysteries.md` (it wants someone "saying what the core is before you decide", and says "the house
-      gets warmer") and `story/main_story.md` (it still words the choice as a thing to make: "Make that a
-      choice"). *Done since (2026-12-16): both now describe the choice as built.*
-- [x] **`HOUSE_HANDOFF.md` was removed** on 2026-12-16, with the house built: it described the house before the
-      plan. It is still in git (`git show HEAD:HOUSE_HANDOFF.md`). `HOUSE_PLAN.md` is the record of what was built.
+      ten left and says no more.
 
 ## The house, step 1: the rooms (`HOUSE_PLAN.md`)
 
-- [x] **Nothing here has new art yet.** The bed and the guest bed are plain wooden boxes and the bedroll is a
-      blue cloth box (the `box` option of the `furniture` prop). Bram's chair is the Bureau lounge's red
-      armchair. The ruin's "cold grate" is the tavern hearth drawn darker (the new `tint` option), so it still
-      shows a fire. The art list is in `HOUSE_PLAN.md` §6. Done in step 8: all of these are drawn, and the cold grate
-      has no fire in it.
 - [ ] **The look-at lines are stand-ins.** Cold Grate and Guest Bed have one line each. (The chair got its
       lines in step 3.)
-- [x] **The hearth does nothing yet.** Done in step 2: you cook at it and a night at home rests you.
-- [x] **The Manor's "long table" is two small tables side by side.** (Supper is served at the table since step 4.)
-      Done in step 8: one drawn long table.
 - [ ] **The bed menu still uses the old door lines** ("A bedroll in the ruins of the old homestead…", "Home. The
       hearth crackles softly."), kept word for word in case they are voiced.
 - [ ] **The Storage Chest moved indoors and the yard has an empty spot** where it stood (`slots.chest` in
@@ -376,32 +341,27 @@ marked "Updated 2026-12-16".
       also gets the outdoor fog and fireflies. It stands in a 5-tile margin of field with six trees that are not
       in the town map: the view from inside does not match the yard outside (no fence, no Home Board, no town).
 - [ ] **Upstairs rooms carry the house's name,** so the banner says "Timber House" again when you climb to the
-      loft. The loft and the Manor's upstairs have no window, wardrobe or washstand yet. (Step 8 added a wardrobe
-      and a washstand to each. There is still no window upstairs.)
+      loft. The loft and the Manor's upstairs have no window.
 - [ ] **The Manor's guest room is one bed in the same room as yours,** with no wall between them.
-- [ ] **You wake beside your bed after fainting too,** and Lio's "a hunter carried you back" line now plays
-      inside your house (upstairs, from the Timber House on). Nobody is drawn standing there.
+- [ ] **You wake beside your bed after fainting too** (outside a gate), and Lio's "a hunter carried you back"
+      line now plays inside your house (upstairs, from the Timber House on). Nobody is drawn standing there.
 - [ ] **A save made inside a room the house no longer has** (only possible by hand-setting the level) is put at
       the door of the current tier.
-- [ ] **`reach.mjs` now checks the six house maps too** (it is `tools/checks/reach.mjs`). Since Chapter 2 it also
-      checks the cellar, the Academy, the Auction House and the tower. It still does not check the other
-      interiors (Bureau, Tavern, Library, Appraisal Office, Gate Chamber). *(Updated 2026-12-16.)*
 - [ ] **Tested by teleport and hand-set values only,** on the `[::1]` save: each tier entered from the yard or
       loaded directly, bed, chest, both flights of stairs, sleeping, fainting, leaving by the door, the pet
       following in. The upgrade from one tier to the next was first played in step 2 (see below).
 
 ## The house, step 2: the hearth (`HOUSE_PLAN.md`)
 
-- [ ] **The fire is the same drawn hearth at every tier.** The small fire, the full fire and the great hearth
-      differ only in how brightly the sprite glows, how strong and far-reaching its light is, how many embers it
-      throws (a new `ember` particle) and, at the Manor, a sprite drawn 20% larger (`FIRES` in `interiors.js`).
-      The ruin's cold grate still shows a painted fire. (Since step 8 it is one farmhouse hearth at three sizes,
-      and the cold grate is drawn cold.)
+- [ ] **The fire is the same drawn hearth at every tier,** the farmhouse one at three sizes (`FIRES` in
+      `interiors.js`). The small fire, the full fire and the great hearth differ only in that size, how brightly
+      the sprite glows, how strong and far-reaching its light is and how many embers it throws (a new `ember`
+      particle).
 - [ ] **Fitting the Hearth Kitchen changes nothing you can see.** There is no pot, crane or bake-oven at the
       hearth, and none is in the art list (`HOUSE_PLAN.md` §6). The oven's old spot in the yard
       (`slots.kitchen` in `maps.js`) is left empty, like the chest's.
-- [ ] **Once the kitchen is fitted the hearth opens the cooking panel at once,** so its look-at lines can no
-      longer be read. Since step 3 the panel's heading carries a few words about the fire in their place.
+- [ ] **Once the kitchen is fitted the hearth's menu offers Cook in place of Warm your hands,** so its look-at
+      lines can no longer be read. The cooking panel's heading carries a few words about the fire in their place.
 - [ ] **The hearth's lines are stand-ins:** one look-at line for each tier, and "There is nothing to hang a pot
       from. The Home Board lists a Hearth Kitchen." Text only.
 - [ ] **The cooking panel is titled "The Hearth"** (it was "Hearth Kitchen"). The facility on the Home Board
@@ -412,25 +372,20 @@ marked "Updated 2026-12-16".
       place in the house. The light follows the hour only, not the weather.
 - [ ] **The house lamps are turned down at every hour,** so by day they are dimmer than lamps in other interiors.
 - [ ] **The lamp pool learned three things** to make the fire possible: a strength, a reach and a falloff for
-      each light (`lightI`, `lightR`, `lightD` on a `furniture` prop) and a `lampGain` for a whole map. Every
-      other map uses the old values.
+      each light (`lightI`, `lightR`, `lightD` on a `furniture` prop) and a `lampGain` for a whole map. A map or
+      prop that sets none keeps the old values.
 - [ ] **The home rest bonus is the Inn's, through the same `save.rested` flag.** No bonus in the ruin or after
       collapsing at 2 AM. Nothing on the HUD or the status screen shows that you are rested (true of the Inn
       too). Once the house is mended the Inn has nothing to offer but a bed in town.
 - [ ] **The morning line is a System pop-up that passes by itself,** not a dialogue box, so there is nothing to
       press each morning. The Inn's "Well rested" line is still a dialogue box. To make the line readable,
       every System pop-up now stays up longer when its text is long (60 ms a character, `ui.js`).
-- [x] **One of the ten morning lines cannot play yet.** The line for a new keepsake reads `save.home.day`.
-      Done in step 6, where it was played. The core and supper lines play since steps 3 and 4.
 - [ ] **The ten morning lines are in Chapter 1's register.** Chapter 2 has its own (`level2`, `supper2` and
       `known` in `src/data/hearth.js`); later chapters still need theirs (`story/mysteries.md`).
-      *(Updated 2026-12-16.)*
 - [ ] **The ruin says the same line every morning** ("Hearth status: COLD…"). Each mended tier has two lines
       that take turns by the day.
 - [ ] **Hearth Ward's numbers are the plan's first guesses** (30 / 35 / 40 / 45% and 4 / 4.5 / 5 / 5.5 s). The
       Arts tab shows the current numbers; raising the house shows a toast with the new ones if you know the Art.
-- [x] **`GAME_DESIGN.md` still describes the Kitchen as a yard facility** and the Inn as the only rest bonus.
-      Done in step 9.
 - [ ] **Tested on the `[::1]` save by teleport and hand-set values:** the hearth prompt and lines without the
       kitchen; the cooking panel with it (opened, nothing cooked); the yard without the oven; night in the
       Cottage, Timber House, Manor and the Manor's bedroom; a night's sleep at every tier, after a collapse and
@@ -457,16 +412,11 @@ All the new text is in `src/data/hearth.js`, text only.
       among the coals. The room is rebuilt behind a short fade to show the change.
 - [ ] **The rest bonus with the core is max RP +10%,** a first guess, kept as `save.restedRp` beside the Inn's
       `save.rested`. Step 4's supper bonus is also max RP +10%, and the two multiply (about +21% together).
-- [ ] **Bram's chair has six sets of lines** (ruin; mended; after the System's line at the rift; after the rift
-      closes; core in the hearth; core in the blade). They are mine. One quotes "Something inside remembers
-      you", which is the plant `story/mysteries.md` asks for and the most direct hint in the build. In the ruin
-      the chair is still called "Worn Armchair" and its lines say whose it is; it is not under a fallen beam.
-- [x] **The cellar hatch is a dark flat box** by the west wall of each mended tier, walked over, with two lines.
-      It is not in the ruin. When it is drawn it has to lie flat, and `furniture` sprites stand upright. Done in
-      step 8: drawn from above and laid flat. It is still not in the ruin.
-- [x] **The cat is the Ginger Cat drawn dark,** standing, facing right, on the roof and by the fire alike. Her
-      own two drawings (sitting, asleep) are in the art list. She is called "Black Cat" and never named, as her
-      name is Chapter 2's. Done in step 8: she has her own two drawings. She is still never named. *(Updated 2026-12-16: Tobin names her Soot in Chapter 2.)*
+- [ ] **Bram's chair has six sets of lines in Chapter 1** (ruin; mended; after the System's line at the rift;
+      after the rift closes; core in the hearth; core in the blade), and two more once you know whose it is. The
+      Chapter 1 sets are mine. One quotes "Something inside remembers you", which is the plant
+      `story/mysteries.md` asks for and the most direct hint in the build. In the ruin the chair is still called
+      "Worn Armchair" and its lines say whose it is.
 - [ ] **Her days are about two in five, in no pattern,** from the day number (`sootAt`). No roof in the rain;
       with the core in the fire she also comes in on wet days. She is only ever on the ground floor.
 - [ ] **On the roof she is looked at from a spot in the yard** right of the door. Her height on the ridge is
@@ -490,11 +440,9 @@ All the new text is in `src/data/hearth.js`, text only.
 
 The engine is `src/systems/supper.js`; its words are in `src/data/talk/_supper.js`.
 
-- [x] **Every line of supper is a stand-in until step 5.** Written in step 5 (see below).
-- [ ] **Guests stand at the table.** There are no stools, no sitting pose and nothing on the table; the dish is
-      never shown. Guests appear in their places when you come in (or at six if you are already indoors) and
-      vanish behind the fade when supper ends. Nobody walks through the door. (Step 8 added a stool at each
-      seat and a laid table. There is still no sitting pose and the dish itself is never shown.)
+- [ ] **Guests stand at the table,** each behind a stool, with no sitting pose. The table is laid while they wait,
+      but the dish itself is never shown. Guests appear in their places when you come in (or at six if you are
+      already indoors) and vanish behind the fade when supper ends. Nobody walks through the door.
 - [ ] **A dish with no lasting effect leaves nothing for tomorrow.** "The dish's effect lasts all day" was built
       as: the dish's ATK or DEF bonus holds all of the next day. Grilled Fish, Berry Jam, Mendleaf Tea and
       Honey Cake have no such bonus, so eaten alone they give only their usual HP and RP. With company the
@@ -507,7 +455,7 @@ The engine is `src/systems/supper.js`; its words are in `src/data/talk/_supper.j
 - [ ] **Asking has two ways to hear no:** a standing engagement on Hearth-day (Tobin's chess, and since talk
       step 6 Wren, Hollis and Pell too, `SUPPER.routine`), and anyone in a `busy` mood. Moods are rolled each
       morning since talk step 3 (`src/systems/life.js`), so anyone whose temper allows `busy` can decline.
-      Someone who declines can be asked again at once and says the same thing. *(Updated 2026-12-16.)*
+      Someone who declines can be asked again at once and says the same thing.
 - [ ] **Talking to a guest at the gate or the table gives one line** and no menu, so no gift or other talk
       until supper is over. A quest hand-in still comes first.
 - [ ] **Being stood up:** anyone asked and not served by the time you sleep says one wry line the next time you
@@ -516,12 +464,8 @@ The engine is `src/systems/supper.js`; its words are in `src/data/talk/_supper.j
 - [ ] **Tobin's first supper** is set off by fitting the Hearth Kitchen (or by loading a save that already has
       one). He adds himself the first evening a seat is free, with a System tip, and comes back every evening
       until he is fed; he is never "stood up". He leaves you a turnip. His refusing Bram's chair is one line.
-- [x] **The supper news kind is recorded and nobody reacts to it yet.** Each of the eight people with a talk
-      file has a line or two since step 5.
-- [x] **`hosted` events are emitted for step 6** (the first time each person comes, for their keepsake). Used
-      there.
-- [ ] **Guests at the gate stand still in fixed spots** round the `homestead_gate` waypoint. The gate is by the
-      Home Board, inside the yard.
+- [ ] **Guests at the gate stand still in fixed spots** round the `homestead_gate` waypoint, in the gap in the
+      yard's west fence by the Home Board.
 - [ ] **Sable can only be asked after Chapter 1** (she is not in town before) and only between four and six,
       the hours she is out.
 - [ ] **The table's prompt always reads "Supper",** whatever the hour and whoever is there.
@@ -535,7 +479,8 @@ The engine is `src/systems/supper.js`; its words are in `src/data/talk/_supper.j
 
 ## The house, step 5: the supper writing (`HOUSE_PLAN.md`)
 
-292 lines in `src/data/talk/_supper.js` and 13 day-after lines in the eight talk files. Text only.
+The lines are in `src/data/talk/_supper.js` (ten people have their own) and the day-after lines in each person's
+talk file. Text only.
 
 - [ ] **Nobody but me has read these lines.** They follow the voice notes and the who-knows-what table in
       `story/characters.md`, and the lint script checks them for later chapters' names, but whether each
@@ -572,16 +517,10 @@ The engine is `src/systems/supper.js`; its words are in `src/data/talk/_supper.j
 Built 2026-12-14. The list and every line are in `src/data/keepsakes.js`; `src/systems/keeps.js` gives them;
 their spots are in `src/world/interiors.js` (`keepsDown`, `shelf`, `bedside`).
 
-- [x] **Ten of the twelve are plain boxes until step 8.** Only the curio shelf has a drawing (the Appraisal
-      Office's). The window over the sill is a blue box at every hour. Each keepsake names the sprite it
-      expects (`art: 'keep_…'`); the reading lamp's should include its small table, and `windowsill` is a
-      fixture of the room, drawn whether or not the moonpetal is on it. Done in step 8: all twelve and the
-      window are drawn.
-- [ ] **Nobody but me has read these lines** (34: two for each look-at, two for each of the five gifts). Since
-      then five more gifts were added (Percy, Thessaly, Wren, Hollis, Pell): `keepsakes.js` now has 17
-      keepsakes, 10 of them gifts. *(Updated 2026-12-16.)*
-- [ ] **The mantel and the wall are each one look-at** that reads out everything there, two lines a thing. A
-      full wall is eight lines in a row.
+- [ ] **Nobody but me has read these lines:** two for each of the 17 keepsakes' look-ats and two for each of the
+      ten gifts.
+- [ ] **The mantel, the wall and the sill are each one look-at** that reads out everything there, two lines a
+      thing. A full mantel is twelve lines in a row, a full wall ten.
 - [ ] **The mantel prompt is on the right half of the hearth;** the left half and the middle still say Cook.
       Somebody who always walks up to the middle never sees it.
 - [ ] **The wall is a bay between the chest and the shelf.** To make it, the Timber House bookshelf moved
@@ -590,15 +529,14 @@ their spots are in `src/world/interiors.js` (`keepsDown`, `shelf`, `bedside`).
       is earned; the bookshelf is gone from then on.
 - [ ] **The Manor has its display case now** (plan §2), and the rift cinder is kept in it there, not on the
       mantel. The drawn case already has things in it, so its lines call them odds and ends. The Manor's
-      banner was not added: wall hangings are step 7.
+      banner (plan §2) was never added; the only hangings are the room styles'.
 - [ ] **The mounted koi is a board cut to the fish's outline,** not the fish, so the koi you caught can still
       be sold, cooked or given.
 - [ ] **The koi is the only one a save cannot be given after the fact.** The save keeps no count of fish, so
-      it is given on the catch itself; a koi caught before this build does not count. The other eleven are
+      it is given on the catch itself; a koi caught before this build does not count. The other sixteen are
       tests on the save, run whenever a map loads, so an older save gets what it has earned at once, with one
-      toast for the lot.
-- [ ] **Earning one out in the world is a toast and nothing else.** Only the gifts have a scene (ten now, five
-      when this was written). *(Updated 2026-12-16.)*
+      toast for the lot when there are more than two.
+- [ ] **Earning one out in the world is a toast and nothing else.** Only the ten gifts have a scene.
 - [ ] **A gift plays at the end of that guest's first supper,** after the evening's scenes: two lines each, so
       three new guests at once add six. A save that had already hosted someone gets their keepsake without
       the scene (only the test save is in that state).
@@ -618,8 +556,8 @@ their spots are in `src/world/interiors.js` (`keepsDown`, `shelf`, `bedside`).
 - [ ] **New in the prop code:** `lift` (a piece raised off the floor), a `box` that is a list of boxes, a
       light on a piece that has no drawing yet, and a prop kind `spot` that draws nothing and only carries a
       look-at.
-- [ ] **`reach.mjs` does not see props with an `if`.** The solid ones here stand in a corner (fire irons,
-      the lamp's table) or where a bookshelf already stood.
+- [ ] **The map check (`tools/checks/maps.mjs`) does not see props with an `if`.** The solid ones here stand in
+      a corner (fire irons, the lamp's table) or where a bookshelf already stood.
 - [ ] **The lint script reads the keepsake file:** fields, that each is unearned on a new save and earned on
       a full one, one gift for each person who comes to supper, who speaks in a gift, and no reveal word of
       a later chapter. Tried with a planted wrong speaker and a planted "Soot"; it caught both.
@@ -635,12 +573,6 @@ their spots are in `src/world/interiors.js` (`keepsDown`, `shelf`, `bedside`).
 
 Built 2026-12-14. Data in `src/data/rooms.js`; `Base.makeStyle` and `Base.setStyle` in `src/systems/base.js`.
 
-- [x] **Everything you see is a stand-in until step 8.** The four surfaces (`floor_pale`, `floor_oak`,
-      `wall_white`, `wall_oak`), both rugs and both hangings are generated in `src/art/textures.js`. A drawn
-      texture of the same name replaces a surface (`tools/process_texture.py`); a drawn sprite named
-      `rug_rush`, `rug_red`, `hanging_plain` or `hanging_red` replaces a rug or hanging (the `rug` and
-      `hanging` prop kinds look for one first). The rug sprite is laid flat and stretched to the rug's size,
-      so it wants drawing from straight above. Done in step 8: all eight are drawn.
 - [ ] **Making a style puts it on at once.** The plan only says you switch at the Home Board; I thought a
       style you have just paid for should show when you next walk in. The board switches back.
 - [ ] **The Workbench lists the two styles under "For the house"**, below the gear, once the house is
@@ -655,9 +587,8 @@ Built 2026-12-14. Data in `src/data/rooms.js`; `Base.makeStyle` and `Base.setSty
       it hangs on the strip between the hearth and the window, behind Bram's chair, with its foot hidden by
       the chair. In the Manor that strip is 0.9 wide and the hanging 0.85.
 - [ ] **Neither can be looked at,** and nobody remarks on your rooms. The plan asked for no lines here.
-- [ ] **The oak style is dark,** and the black cat by the fire and the dark placeholder boxes (fire irons)
-      are hard to see against it. I lightened the stand-in oak once; the drawn textures should be judged with
-      the cat in the room. (Judged in step 8: the drawn oak was lightened, and she is still hard to see.)
+- [ ] **The oak style is dark,** and the black cat by the fire is hard to see against it, even after the drawn
+      oak was lightened.
 - [ ] **Stairs, the doormat and the low front wall's top do not follow the style.** The treads stay plain
       wood and the mat stays red.
 - [ ] **A style adds nothing to Hearth Power** and changes no numbers. It is looks only.
@@ -667,7 +598,7 @@ Built 2026-12-14. Data in `src/data/rooms.js`; `Base.makeStyle` and `Base.setSty
       is in the yard, so only a test reaches this today.
 - [ ] **New tile types** `home_floor` and `home_wall` (textured by `topKey` and `sideKey` in `world.js`);
       **new prop kinds** `rug` and `hanging`. Both props carry an `if`, are never solid, and so do not
-      matter to `reach.mjs`.
+      matter to the map check.
 - [ ] **The lint script reads `rooms.js`:** known fields, a name and description, textures that
       `textures.js` generates, a cost in real items for all but the default, the fallback, and no reveal
       word. It now imports `src/data/items.js`.
@@ -694,9 +625,10 @@ Drew asked on 2026-12-14 that the art look 2.5D or 3D, "not flat like an image j
       but not exact, so the true sizes are a little off: the great hearth's mantel works out at 1.92 units, the
       cold grate at about 1.9, the stools at 0.69. On screen they look as drawn. It only matters to shadows and
       to what hides what.
-- [ ] **Folded pieces do not dissolve when you stand behind them.** Cards do (the dither that keeps you in
-      view). A folded table hides your feet instead. Nothing folded is tall enough to hide you whole except
-      the hearths, which stand on the wall.
+- [ ] **Folded pieces indoors do not dissolve when you stand behind them.** Cards do (the dither that keeps you
+      in view), and so do folded pieces outdoors (`fade` in `reliefProp`). A folded table hides your feet
+      instead. The folded pieces tall enough to hide you whole (the hearths, the wardrobe, Bram's shelves in the
+      cellar) stand against the north wall.
 - [ ] **Every drawn floor piece now has a soft shadow under it, in every room of the game,** not only the
       house: the tavern, the Bureau, the library and the pieces outdoors. `shade: false` on a piece turns it
       off. The tavern was looked at; the Bureau and the library were not.
@@ -708,9 +640,8 @@ Drew asked on 2026-12-14 that the art look 2.5D or 3D, "not flat like an image j
       farmhouse hearth is used for all three, at 0.8, 0.9 and full size, because the shield is the Bureau's
       and the mantel had to be empty for the keepsakes. The tavern keeps its own. `FIRES` in `interiors.js`.
 - [ ] **The mantel is a real shelf now.** Keepsakes stand on it at `MANTEL_Y` (1.92 at full size) and
-      `HEARTH_Z`; both are typed in by hand from the fold, not read from it. The three mantel keepsakes are
-      spread wider than before. They were boxes until sheets 3 and 4, and are drawn now.
-      *(Updated 2026-12-16.)*
+      `HEARTH_Z`; both are typed in by hand from the fold, not read from it. Six keepsakes now share the
+      mantel (`keepsDown` in `interiors.js`), placed by hand along it.
 - [ ] **The sheet was cut to fit (`tools/prep_home_furniture.py`).** The stools were cut off the supper table
       and are pieces of their own; the long table's plain middle was stretched 2.1 times so it seats four; the
       great hearth was widened by a quarter. The cut leaves each stool's inner edge without its outline.
@@ -723,12 +654,9 @@ Drew asked on 2026-12-14 that the art look 2.5D or 3D, "not flat like an image j
 - [ ] **The cellar hatch is drawn from straight above and laid on the floor** (a `rug` prop with `sunk`),
       with a dark gap round it. It no longer goes through the `furniture` kind.
 - [ ] **The long table has a candlestick drawn on it,** unlit. It is part of the picture.
-- [ ] **The ruin's chair is the same chair with a grey tint;** the ruin's cold grate has no tint. The plan's
-      "fallen beam" over the chair is on sheet 2.
-- [x] **Not drawn yet:** the bedside table and lamp, the windowsill, the keepsakes, the rugs and hangings, the
-      four wall and floor textures, rubble, wardrobe, washstand, guest bed, basket, and the black cat's own
-      art. They are the remaining three sheets and four textures. All drawn since.
-- [ ] **The old `armchair`, `table` and `hearth` art is still used** by the tavern and the Bureau, unchanged.
+- [ ] **The ruin's chair is the same chair with a grey tint;** the ruin's cold grate has no tint.
+- [ ] **The old `armchair`, `table` and `hearth` art is still used** by the tavern, the Bureau, the library and
+      the tower, unchanged.
 - [ ] **Tested on the `[::1]` save:** all six rooms looked at with the new pieces; walking behind the Cottage
       table and the Manor table (feet hidden, no dither); two guests seated in the Cottage; the interaction
       spots listed for the Cottage (hearth, chair, hatch, chest, mantel, bed, table). Not tested: sleeping,
@@ -753,7 +681,8 @@ Drew asked on 2026-12-14 that the art look 2.5D or 3D, "not flat like an image j
       my guess; canon gives her colour only. Asleep, she moved from beside the west wall to the left front
       of the hearth (2.2, 1.95), head toward the chair, as her line says. The files are named
       `blackcat_sit` and `blackcat_sleep`, so her name is not in the file names. It is in the game's text from
-      Chapter 2, when Tobin names her Soot (`src/data/hearth.js`, the `soot_named` flag). *(Updated 2026-12-16.)*
+      Chapter 2, when Tobin names her Soot (the `soot_named` flag; her lines are `catLines` in
+      `src/data/hearth.js`).
 - [ ] **The cat on the roof had a floor shadow floating at the ridge** after sheet 1's change (a shadow under
       every card). It is turned off for her. Nothing else stands above the ground that way, as far as I know.
 - [ ] **The guest bed is the blue one.** `bed()` in `interiors.js` takes the art as its last argument.
@@ -766,12 +695,8 @@ Drew asked on 2026-12-14 that the art look 2.5D or 3D, "not flat like an image j
       was put back as it was.
 
 ## The house, step 8: art, sheet 3 of 4, Keepsakes 1 (`HOUSE_PLAN.md`)
-- [ ] **Eight keepsakes are drawn** (`art-src/home_keepsakes1.png`): the turnip jar, the potted moonpetal, the
-      fire irons, the reading lamp on its table, the whetstone, the rift cinder, the rank certificate and the
-      mounted koi. The trial pennant, the gate token, the window and its sill were boxes until sheet 4, and are
-      drawn now. *(Updated 2026-12-16.)*
-- [ ] **They are drawn bigger than the things would be,** so they can be made out at 48 pixels to a unit: the
-      jar is 16 by 20 pixels, the cinder 18 by 12. The cinder is "no bigger than your thumb" in its line and
+- [ ] **The keepsakes are drawn bigger than the things would be,** so they can be made out at 48 pixels to a
+      unit: the jar is 16 by 20 pixels, the cinder 18 by 12. The cinder is "no bigger than your thumb" in its line and
       about a third of a unit wide on the mantel. The sizes in `tools/process_flora.py` are my guesses.
 - [ ] **Three ways of giving them depth** (`furniture` in `src/world/props.js`): a thing on the mantel or the
       sill is a card with a soft shadow under it (`rest`); a thing on the wall hangs upright a finger off the
@@ -790,8 +715,6 @@ Drew asked on 2026-12-14 that the art look 2.5D or 3D, "not flat like an image j
       Manor's case. The plan did not ask for it; its line says it is still warm.
 - [ ] **The lamp is drawn lit, so its shade looks lit by day too.** Its light was moved a little toward the
       shade. Its table is low, under half a unit.
-- [ ] **The moonpetal stands three hundredths further out on the sill** than its box did, so the leaning card
-      does not cut into the window. It leans left as drawn, which is toward the hearth.
 - [ ] **The fire irons are dark iron against the dark panelling** of Bram's own walls and are easy to miss.
 - [ ] **Looked at in the Cottage and the Manor, by day and at night:** all eight in their places, the cinder
       in the Manor's case, and in the Cottage the five look-at spots still listed (Mantel, Fire Irons, Potted
@@ -801,10 +724,6 @@ Drew asked on 2026-12-14 that the art look 2.5D or 3D, "not flat like an image j
       leaving one at a first supper.
 
 ## The house, step 8: art, sheet 4 of 4, Keepsakes 2 and styles (`HOUSE_PLAN.md`)
-- [ ] **The last eight are drawn** (`art-src/home_keepsakes2.png`): the trial pennant, the gate token, the rush
-      mat, the red wool rug, the plain and the red hanging, the table laid for supper, and the window with its
-      sill. Every sprite in the plan is now drawn. The four textures are still stand-ins (`wall_white`,
-      `wall_oak`, `floor_pale`, `floor_oak`). (Drawn since: the next section.)
 - [ ] **The pennant's cord has four knots.** Its line says five, one for each trial. The line was not changed;
       at 26 by 38 pixels nobody can count them.
 - [ ] **The token is 16 by 27 pixels,** a brass disc on a thong from an iron peg. The archway stamped on it
@@ -859,7 +778,8 @@ Drawn 2026-12-15. With these, step 8 is done: 32 sprites and 4 textures.
 - [ ] **Both floors have the same boards in the same places.** I asked for the layout of the first floor
       texture, and the second came back as a recolour of it. Bram's own floor is a different drawing.
 - [ ] **The oak was lightened after I saw it in the room:** the floor by 30 percent and the panelling by 12
-      (`--val`). As drawn, the black cat by the fire and the fire irons could hardly be seen.
+      (`--val`). As drawn, the black cat by the fire and the fire irons could hardly be seen. The docstring's
+      two oak commands leave `--val` out, so running them as written undoes it.
 - [ ] **In oak the black cat is still hard to see** on the hearthstone, and the fire irons, the pennant and the
       red hanging are dark on dark. On whitewash all of them read clearly. I stopped lightening so it would
       still be dark oak.
@@ -886,9 +806,8 @@ Built 2026-12-15. The story clock is `src/systems/chapters.js`; the chapter's da
 `src/data/story.js` (`CHAPTERS`, `ch2_open`, `ch2_letter`, `ch2_hatch`, `q2_word`).
 
 - [ ] **Any save past Chapter 1 now enters Chapter 2 the next time it sleeps on day 8 or later, and that
-      cannot be undone on that save.** The whole chapter is built since steps 2 to 9: the hatch opens in a
-      Timber House and the coach comes on Gale-day (`src/data/story.js`). A deployed build would do this to
-      every player's save. *(Updated 2026-12-16.)*
+      cannot be undone on that save.** The whole chapter is built (all twelve steps of `CHAPTER2_PLAN.md`). A
+      deployed build does this to every player's save.
 - [ ] **A chapter only opens as a day begins** (sleeping, or collapsing at 2 AM). A save already past day 8
       opens on its next morning, not on loading.
 - [ ] **The opening is the same wherever you wake:** at home, at the Inn or after a collapse. The note is
@@ -901,32 +820,17 @@ Built 2026-12-15. The story clock is `src/systems/chapters.js`; the chapter's da
 - [ ] **Mira says "Rank E" whatever rank you hold** (`ch2_letter` in `src/data/story.js`). The canon keeps you at
       E until Chapter 3 ends. Since the second round, ranks wait for their chapter once Chapter 2 has begun
       (`Game.rankWaits`), so a re-assessment to D or above by Hearth Power is only possible between the end of
-      Chapter 1 and the start of Chapter 2, and a rank won then is kept. The re-assay scene in step 5 now
-      reads your real rank (`ch2_audit`). *(Updated 2026-12-16.)*
-- [ ] **The System's morning line changes for good from that morning** (eight new lines by house level and
+      Chapter 1 and the start of Chapter 2, and a rank won then is kept. The re-assay scene in step 5 reads
+      your real rank (`ch2_audit` in `src/data/ch2.js`).
+- [ ] **The System's morning line changes for good from that morning** (seven new lines by house level and
       one for supper, `level2` and `supper2` in `src/data/hearth.js`). They say the temperature outside is
       falling from the first day, though the town only visibly cools when the cold spots quest opens. The
-      lines for the core and for a new keepsake are unchanged. *(Updated 2026-12-16.)*
-- [x] **Pell's Seedfair line no longer plays for a player who is on time.** It was written to step aside once
-      Chapter 2 starts (`pell_seedfair` in `src/data/talk/pell.js`), on the understanding that the chapter
-      brings the Seedfair back. The plan leaves the Seedfair out, so Spring 10 passes with nothing said.
-      *Done since (2026-12-16): `pell_ch2_seedfair` in `pell.js` and `town_seedfair_tobin` in `_town.js` speak
-      on Spring 10 in Chapter 2.*
-- [x] **Nobody has Chapter 2 lines yet.** The talk system now reads the story as chapter 2, and everyone
-      talks as they did in Chapter 1 until step 10. *Done since (2026-12-16): written in step 10, with new talk
-      files for Percy, Thessaly, Calloway, Lisle and Gaunt.*
+      lines for the core and for a new keepsake are unchanged.
 - [ ] **New in the quest code** (`src/systems/quests.js`): a quest marked `seq` gives its objectives one at a
       time, and the journal and the corner of the screen show only those reached; an objective `home` for
       the house's level; `reach` for standing in a map (`map:<id>`) or in any named trigger; a scene that is
       worked out from the save; and `opens`, which starts a quest some days after its chapter opened or on a
       weekday. A `flag` objective is now done at once if the flag is already set.
-- [x] **Only `seq` and the worked-out scene are used by a real quest.** The house level, standing in a map
-      and starting on a weekday were tried with a throwaway quest put in by script, and work. *Done since
-      (2026-12-16): steps 2 to 9 use all three (`home` and `map:cellar` in "What Bram Kept", the Gale-day
-      `opens` of the coach, in `src/data/story.js`).*
-- [x] **Old saves are given a bond with anyone new** (`bondDefaults` in `src/systems/bonds.js`). Nobody new
-      exists yet; it was tried by deleting Sable's bond and loading. *Done since (2026-12-16): it now gives
-      bonds to Percy and Thessaly (Chapter 2) and to Wren, Hollis and Pell (talk step 6).*
 - [ ] **What is owed is kept in the save** (`save.chapters`), because the game saves while the screen is still
       dark on a new morning. A save loaded with a chapter not yet shown plays the opening a second after it
       loads. Tried by reloading.
@@ -938,7 +842,7 @@ Built 2026-12-15. The story clock is `src/systems/chapters.js`; the chapter's da
       back as it was.
 - [ ] **Not tested:** waking into it at the Inn or after a collapse; a save still in the ruin (Tobin's other
       wording was read, not played); Mira's second answer. A player who is on time was played in the second
-      round. *(Updated 2026-12-16.)*
+      round.
 
 ## Phone play: touch controls and the phone layout (2026-12-14)
 
@@ -970,7 +874,7 @@ only for a touchscreen device, or with `?touch=1` in the address (`?touch=0` for
 - [ ] **A phone has its own save.** Saves live in the browser on each device, and the Home Screen copy keeps
       a separate one from Safari. Cloud sync carries one save across all of them (see the last section).
 - [ ] **Text sizes drop to 9 to 13 px in the phone HUD,** and the quest is two unboxed lines. The menu says
-      "Slot K / Slot L" and "Set Quick (Q)" on a phone too.
+      "Set Quick (Q)" on a phone too (its art slots are numbered 1 and 2 there).
 - [ ] **`npm run phone`** builds and serves `dist/` to the local network on port 5200. The Home Screen icon
       is the Wanderer's portrait.
 - [ ] **Six symbols now carry U+FE0E** (hearts, the two Turn arrows, the three weather signs) so iOS draws
@@ -978,7 +882,7 @@ only for a touchscreen device, or with `?touch=1` in the address (`?touch=0` for
 - [ ] **Not looked at on a phone size:** building, rooms, shipping, chest, bounty board, shelter, sanctuary,
       study, gate board, appraise, salvage, bestiary, the Workbench, a boss bar, a supper, the F8 talk debugger.
       They share the panel styles that were checked (shop, gift picker, dice). The Assay panel was looked at in
-      Chapter 2's second round. *(Updated 2026-12-16.)*
+      Chapter 2's second round.
 
 ## Hosting and cloud sync (2026-12-14)
 The Wi-Fi "shelf" built earlier the same day is gone; this replaced it.
@@ -1044,8 +948,6 @@ Built 2026-12-15. The chapter's run-time side is `src/systems/story2.js`; its sc
 - [ ] **Once Bram is known the house talks differently:** his chair, the fire, the System's morning line
       (`known`), the Warden's Core at the hearth, the stone in the keepsakes, and Soot's lines and her sill. The
       lantern hangs on a peg inside the door while you carry it; the chessboard stands by his chair once taken.
-- [ ] **The lantern is a key item with no use yet.** Thessaly's scene needs it in your pack; she sends you away
-      without it.
 - [ ] **The cold, day by day:** fires out (the Grand Tavern's hearth from the first cold night), windows going
       dark in a fixed order by building, cold spots in the plaza (three on the first day, ten by the fifth),
       the fountain giving nothing on the second day, and the System's overnight count of fires burning. The
@@ -1055,14 +957,11 @@ Built 2026-12-15. The chapter's run-time side is `src/systems/story2.js`; its sc
       8 AM to 6 PM. What you sell him is recorded in `save.gaunt` for Chapter 3; nothing reads it yet.
 - [ ] **New people: Lisle, Calloway and Gaunt are villagers** (no hearts, no gifts), **Percy and Thessaly are
       bondable.** Percy appears from the coach, Thessaly from the ward breaking. All five, Bram and the coachman
-      have drawn sheets and portraits since step 11. *(Updated 2026-12-16.)*
+      have drawn sheets and portraits since step 11.
 - [ ] **Three halls can now be entered:** the Academy (from the day it opens), the Auction House (from Gaunt) and
       the Enchanter's Tower (only once the chapter is over). Each is one room with a few things to read.
-- [ ] **Placeholder boxes stood in for drawn props:** the coach, the brazier, the cellar's ladder, hearth foot,
-      lantern, shelves, post, trunk and chess box, the lantern peg, the chess table, the covered lots, the cold
-      grate. All are drawn now (step 11's two prop sheets; `brazier` and `coldgrate` sprites), and the cold
-      spots are frost since the second round (`frostTex`). Only the pit is still a gradient with tipped paving
-      round it (`pit` in `src/world/props.js`). *(Updated 2026-12-16.)*
+- [ ] **The pit is still not drawn:** a gradient with tipped paving round it (`pit` in `src/world/props.js`). Every
+      other Chapter 2 prop that began as a placeholder box is drawn now.
 - [ ] **Things the canon does not say, mine:** the coach yard and its east road; Lisle's second desk; Percy at
       the Bureau desk beside hers; Calloway's banner; Gaunt's lines in the coach and the pit; the order nailed to a
       post; the Academy's roll of the trials and Brisa's letters; Gaunt's block plate ("The Gilded Compact"); the
@@ -1081,7 +980,7 @@ Built 2026-12-15. The chapter's run-time side is `src/systems/story2.js`; its sc
 - [ ] **Not tested:** a real trial fought in the ring (checked by reading only); the core at the forge for
       Bram's last words (read, not played); Lio's and Mira's porch hours; Percy's weekday rounds; dark windows at
       night; the second and third ways of telling Tobin. The second round played the core in the hearth, the
-      tavern hearth out, a player who is on time, and three panels on the phone layout. *(Updated 2026-12-16.)*
+      tavern hearth out, a player who is on time, and three panels on the phone layout.
 
 ## Chapter 2, step 10: the chapter's talk (`CHAPTER2_PLAN.md`)
 
@@ -1111,8 +1010,6 @@ Made 2026-12-15 in the usual ChatGPT chat, after Drew asked why step 11 was not 
 - [ ] **Six people drawn, sheet and portrait each:** Lisle, Percy, Calloway, Gaunt, Thessaly, Bram. Pose grids are
       in `art-src/ch2/`, portraits (full size) in `art-src/ch2/portraits/`; game files in `public/sprites/` and
       `public/portraits/`. Bram carries his lantern in every frame, also before he fetches it in the night.
-- [x] **The coachman is drawn now too** (2026-12-15, second round): `art-src/ch2/coachman_grid.png`, portrait in
-      `art-src/ch2/portraits/coachman.png`.
 - [ ] **Two prop sheets:** `art-src/cellar_props.png` (ladder, hearth foot, lantern, shelves, post of names,
       trunk, chess box, lantern peg) and `art-src/halls_props.png` (coach, covered lot, chess table, candle).
       The trunk, chess box, shelves, post, coach and chess table are folded for depth (`relief.js`); the ladder,
@@ -1125,7 +1022,6 @@ Made 2026-12-15 in the usual ChatGPT chat, after Drew asked why step 11 was not 
 - [ ] **Checked in the game:** the cellar dark and lit, the five living people in the plaza, Gaunt's portrait in a
       conversation, the coach in its yard. Not looked at: the chess table in the house, the candle in the niche.
       Bram's night with the drawn sheet, the lantern peg and the covered lots were played in the second round.
-      *(Updated 2026-12-16.)*
 
 ## Chapter 2, closing the gaps (2026-12-15, second round)
 
@@ -1139,15 +1035,13 @@ Drew asked for whatever was still missing in Chapter 2 to be found and finished.
 - [ ] **Lisle's audit reads your real rank,** not always E (`ch2_audit` is a function of the save now). Her
       reasoning still works at any rank below S.
 - [ ] **Percy and Thessaly come to supper:** their own lines, three private evenings each, and a pair scene with
-      each of the other guests and with each other (11 pairs, written by a helper; the lint reads supper text
+      each of the other guests and with each other (17 pairs in `_supper.js` now; the lint reads supper text
       as Chapter 1, so the pair scenes say "Mistress Wynd", "lad", "the cat" instead of names). Their private
       evenings keep clear of what their heart events and later chapters hold (Percy's rank; Thessaly's lens,
       her list, the Keepers' names).
 - [ ] **Two new first-supper keepsakes on the mantel:** Percy's pocket Ascendant Code and Thessaly's knitted tea
       cosy (`keepsakes.js`, drawn in `art-src/home_keepsakes3.png`). The gift lines say "he" and "she" for the
       same lint reason.
-- [ ] **Coming back from Bram's night no longer shows "THE CELLAR" a second time** (`loadMap(..., {quiet})`,
-      a `quiet` stage step).
 - [ ] **A reviewer read every Chapter 2 talk line against the scenes and the canon,** and the fixes were made by
       a helper. The largest: Garrick and Hollis had memories of Bram, but they came to the valley the autumn after
       he vanished; several "missed" lines said you were away for the coach or the sinking, which cannot happen;
@@ -1203,22 +1097,19 @@ is in `src/entities/skillfx.js`, one function per skill, with its colours in `PA
       `src/entities/player.js`.
 - [ ] **The sword arc follows where you face exactly**, not the nearest of four directions as before, so it lines
       up with the enemy the swing snapped to.
-- [ ] **No new sounds.** The Arts still share the old `magic`, `swing` and `heal` sounds.
+- [ ] **No new sounds for these four Arts.** Every Art plays the old `magic` as it is cast; Hearth Ward adds `heal`
+      and Cyclone `swing`. Only the later Ember Riposte and Beacon have sounds of their own.
 - [ ] **`slashSprite` and `glowSprite` were deleted** from `src/art/sprites.js` (nothing else used them).
 
 ## Talk system, step 3: the morning mood (`TALK_SYSTEM.md`, 2026-12-16)
 
 - [ ] **Moods are rolled each morning** (`src/systems/life.js`) from each person's `temper`. Weather, a gift
-      loved yesterday, the Chapter 2 cold and chance nudge the roll. Over 400 days: Lio and Wren are bright about half
-      the time, Lisle never, Gaunt never low.
+      loved yesterday, a beat's `feel`, a held festival, the Chapter 2 cold and chance nudge the roll. Lio and
+      Wren are bright about half the time; Lisle (bright weight 0) only on a festival, Gaunt (low weight 0) only
+      in the cold.
 - [ ] **Sable is busy about one day in four, Lisle and Calloway a little more.** For Sable that means a refused
       supper a quarter of the time. Lower her `busy` weight if that feels stingy.
-- [x] **No beat has a `feel` yet.** The engine supports a beat leaning someone low or bright for two days after
-      it is told, but no beat was tagged. Candidates: anniversaries, Bram's news for Tobin, Calloway's letters.
-      *Done since (2026-12-16): step 5 tagged eight low and six bright beats.*
-- [x] **No festivals yet,** so "everyone is bright on a festival" waits for the calendar (step 5). *Done since
-      (2026-12-16): step 5 added `src/data/calendar.js`, and `life.js` makes everyone bright on a held festival.*
-- [ ] **Gift reactions are still the four shared lines** (`GIFT_LINES` in `bonds.js`). A gift changes the mood
+- [ ] **Gift reactions are still the shared lines,** two per reaction (`GIFT_LINES` in `src/data/npcs.js`). A gift changes the mood
       (loved: bright at once and a lift tomorrow; disliked: a bright day turns fine), but what they say on the
       spot doesn't depend on mood or person.
 - [ ] **98 new lines** (helper-written): two greetings each for bright, low and busy, where the temper allows
@@ -1255,7 +1146,7 @@ is in `src/entities/skillfx.js`, one function per skill, with its colours in `PA
     are what will bring more people together.
   - Since then the weekly routines brought 12 more, 43 in all, most of them weekday ones open from Chapter 1
     (the pond, the south plaza, Tobin's porch). Sable has one, with Lio at the west gate on Moon-day
-    (`x_gate_goat`). Thessaly and Calloway-with-Garrick still have none. *(Updated 2026-12-16.)*
+    (`x_gate_goat`). Thessaly and Calloway-with-Garrick still have none.
 - [ ] **The lint's meeting check now reads `week` schedules,** the hours people are out, rain, and the flag a newcomer
       appears with. A Chapter 2 exchange whose `when` doesn't require that flag is an error.
 - [ ] **`x_fountain_gap` retells Mira's "I wrote 'here'" to Percy.** That is the same moment as her
@@ -1289,7 +1180,7 @@ Numbers are first guesses; none of it has been played by hand yet, only driven b
 - [ ] **"Last foe" needs a real fight:** two kills in it, or half a Kindle. Never mid-Trial, never for the Warden
       (his fall is its own scene). The flick waits for your swing to end and only plays if you stand still.
 - [ ] **K+L.** While Kindled, a lone K or L waits a tenth of a second for the other before it fires. On a phone a
-      separate glowing circle appears above the Art buttons instead (the plan said the Art buttons themselves).
+      glowing circle above the Art buttons spends it instead.
 - [ ] **My choices while building, not in the plan as agreed:**
   - The signature works from rank 1; rank 10 is its full form (bigger, heals 15%, keeps 30 Kindle).
   - Ember's two lessons are the house: a Mended Cottage for rank 4, a Timber House for rank 8.
@@ -1297,7 +1188,8 @@ Numbers are first guesses; none of it has been played by hand yet, only driven b
   - Cyclone stays an Art of no Calling (it comes with level 7) until Gale exists, so nobody loses it.
   - Old saves start at Ember rank = level, capped at 5. A level-5 save gets Watch-fire at once.
   - Ember's passives, the two new Arts (Watch-fire, Ember Riposte), their forks and Beacon's numbers are mine.
-- [ ] **The hearth asks first now** (Cook or Warm up / Sit with your Calling / Never mind): one more press to cook.
+- [ ] **The hearth asks first now** (Cook or Warm your hands / Sit with your Calling / Look at Bram's map / Never
+      mind): one more press to cook.
 - [ ] **The aura** is a copy of his silhouette 10% larger and behind him, in the Calling's colour; motes stay at his
       edges and behind him so his face is never covered. Looked at frozen at 0.5 zoom; not judged at a distance.
 - [ ] **Burn numbers** are small and orange (`.dmg.burn`). Fire never staggers or stops a sword blow landing.
@@ -1315,7 +1207,6 @@ Numbers are first guesses; none of it has been played by hand yet, only driven b
   - Moon-day lanterns with Wren and Pell.
 
   Anything inside a district waits for that district to open and falls back to the everyday spot. Ten waypoints were added, among them the bakery, Jory's cart, the bathhouse, the tavern, the library, the altar, the memorial, the tower and the grounds board.
-- [ ] **People still walk in straight lines** and hop past anything that stops them for 1.5 s. The new routines send people farther (the tavern, the library, the altar), so the hop is seen more often. Real pathing would fix it.
 - [ ] **What the routines leave out:**
   - Sable's flowers at the memorial and Lio's walk before dawn (nobody is out before 6).
   - Thessaly's tower roof (she stands at the tower door).
@@ -1336,9 +1227,8 @@ Numbers are first guesses; none of it has been played by hand yet, only driven b
       better.
 - [ ] **Sad and glad beats now lean moods** (`feel`): eight low (Garrick on Bram, the grounds, the cold fountain,
       Mira's fault) and six bright (birthdays, the rift closed).
-- [ ] **`SUPPER.routine` is still a hand copy.** Since step 6 it holds four Hearth-day refusals (Tobin's chess,
-      Wren, Hollis and Pell), typed in by hand rather than read from their `week` routines.
-      *(Updated 2026-12-16.)*
+- [ ] **`SUPPER.routine` is still a hand copy.** It holds four Hearth-day refusals (Tobin's chess, Wren, Hollis
+      and Pell), typed in by hand in `_supper.js` rather than read from their `week` routines.
 - [ ] **Played on the test save:**
   - Who stands where at 9, 12, 15 and 20 on all seven weekdays.
   - The Moon-day lantern exchange.
@@ -1365,8 +1255,9 @@ Numbers are first guesses; none of it has been played by hand yet, only driven b
 - [ ] **Some written events wait on Chapter 2.** Tobin 5 needs the cellar chessboard and the lantern back; Pell 5
       needs the grounds to have sunk (they own up to the board first). A Chapter 1 player at 5 hearts with them
       waits. No earlier variant was written, so the chessboard payoff isn't lost.
-- [ ] **Garrick 5 is told at the forge,** not the tavern mantel of canon: the tavern is shut until after Chapter 3.
-      He speaks of the letters on the mantel. If the tavern opens earlier, the scene could move there.
+- [ ] **Garrick 5 is told at the forge,** not the tavern mantel of canon: the tavern may not be open (the Leisure
+      District has to be paid for, and from Chapter 2 it is shut until Chapter 3 is done). He speaks of the letters
+      on the mantel. The scene could move to the tavern when it is open.
 - [ ] **Sable 3 has a second version** for when the Gardens (and the Memorial Stone) aren't open: you meet her
       climbing back over the Gardens wall. Without it, the slot would block anyone who hasn't paid to open the Gardens.
 - [ ] **Percy's 5 (the nightmare) uses `story.arc: 1`** to mean "before Chapter 4", because its `when` already tests
@@ -1380,8 +1271,6 @@ Numbers are first guesses; none of it has been played by hand yet, only driven b
       have no gift lines of their own.
 - [ ] **Supper with the three wasn't played at a real table.** `Supper.ask` was tested (accept, Hearth-day refusals);
       the arrive/seated/pairs path is the same code the others use.
-- [ ] **`tools/build_vo_index.mjs` was already broken** by Chapter 2's scenes written as functions; it now skips them
-      (they're unvoiced) and its output is byte-for-byte what it was.
 
 ## Documents brought up to date (2026-12-16)
 
@@ -1394,8 +1283,7 @@ Drew asked for the game bible and the other documents to be brought up to date a
       files were corrected where they described the game (README's decisions, `characters.md`, `townsfolk.md`,
       `world.md`'s cellar and supper keepsakes, `main_story.md`, `history.md`'s Bram, `mysteries.md`'s planted
       seeds, `side_stories.md`, `expansion.md`). Status lines in `WORLD_PLAN.md`, `WORLD_HANDOFF.md`,
-      `WORLD_BUILD_PROMPT.md`, `HOUSE_PLAN.md`, `CHAPTER2_PLAN.md` and `VOICE_CAST.md` were updated. Older items
-      in this file were checked against the code (see the note at the top).
+      `WORLD_BUILD_PROMPT.md`, `HOUSE_PLAN.md`, `CHAPTER2_PLAN.md` and `VOICE_CAST.md` were updated.
 - [ ] **`HOUSE_HANDOFF.md` was deleted.** It described the house before it was planned. `git show
       HEAD:HOUSE_HANDOFF.md` brings it back.
 - [ ] **Two canon names clash with the built Kindle meter:** the Flame IV Art "Kindle" in `story/main_story.md`
@@ -1407,3 +1295,367 @@ Drew asked for the game bible and the other documents to be brought up to date a
 - [ ] **Not rechecked:** `story/love_interests.md` (another session's draft) and the body of `HERO_PLAN.md`,
       which was current. Whether the Hearth-day refusals in `_supper.js` match Wren's, Hollis's and Pell's `week`
       routines was not checked.
+
+## World plan, step 0: ground rules (`WORLD_PLAN.md` §9 and §10, 2026-12-16)
+
+The stair and lane rules are in the map builder, a map check walks every map with the game's own step rule, the
+Whisperwood's south-west flight was moved, and the outdoor drawn props are folded and shadowed.
+
+- [ ] **The map check is `npm run check:maps`** (`tools/checks/maps.mjs`), and `npm run build` runs it first
+      (`prebuild`). It replaces `tools/checks/reach.mjs`, which was deleted; older notes above that name
+      `reach.mjs` mean this. The server's Docker build leaves `tools/` out, so there the prebuild step skips
+      itself rather than failing the deploy. `--show=<map>` prints a map as a grid with the narrow places marked.
+- [ ] **The step rule moved to `src/world/steps.js`**, shared by `World.canStep`/`prepStairs` and the check.
+      Behaviour should be identical; it was checked by walking the moved flight up and down and against its
+      side with `World.move`, not by replaying old movement.
+- [ ] **Guessed numbers.** Apron: one tile each side, three above and below, and two on the camera's side of a
+      flight that climbs east or west (the plan said one; one let a hedge hide the treads). Lanes: "two wide"
+      is checked as a 2 × 2 body moving a tile at a time, so a two-wide lane on a staircase diagonal fails it.
+      Dead pockets of six tiles or fewer are planted with hedge; bigger ones must be fixed or marked `shut`.
+- [ ] **What the builder now does on its own** (`MapBuilder.markAprons`, `widen`, `fillPockets`, `accent`):
+      strips trees and hedge off stair aprons (the forest lost 3 plants), takes planted trees out of the
+      narrowest place on the way to a point only reachable single file (2 bushes in the wood), hedges in small
+      unreachable pockets (41 tiles in town, 6 in the wood), and fits hand-placed accent trees so no canopy covers
+      a path. Each is done after the random draws, so the rest of every map's planting is as it was.
+- [ ] **Hand-placed town trees moved or shrank.** Ten accent trees (blossoms, oaks, autumn) used to hide 34 path
+      and paving tiles; `accent()` now tries the spot, then a tile away, then smaller. Some now stand a tile off
+      where they were and some are smaller. Not each compared by eye.
+- [ ] **Town props moved to make lanes two wide.** Tobin's Provisions one tile east (with its bench, stock and
+      the `store_porch`, `porch_a`, `porch_b` waypoints); the plaza's north-west lamp to (10.5, 14.6) and its
+      north-east lamp to (38.5, 16.6); two crates by Tobin's; the Gate Quarter braziers and the Expedition sign
+      back onto the fence line; the inn garden's fence a row south (the garden is a row shallower); the
+      Residential District's south fence a row south, laid after the trees; the memorial garden's two flowerbeds
+      a step south. Seen in game: the avenue junction, the plaza north side, the Gate Quarter court. Not seen:
+      the inn street, the shelter street, the memorial garden.
+- [ ] **A Chapter 2 cold spot was inside the apothecary** (the day-5 one at (7.6, 23.6)), where nobody could
+      reach it. It is now in front of the door at (7.6, 26.8). The text and the day are unchanged.
+- [ ] **`shut` ground**: Mira's back yard, the inn garden and the road past the barred main gate are marked as
+      fenced off on purpose. Anything added there later is not checked for reach.
+- [ ] **The Whisperwood's south-west flight** now climbs the rise from the east at (21, 37–38), with the path
+      from the glade running to its foot and a short path over the top. The old flight at (13–14, 33) is gone;
+      the old path end there is grass. Moving it changed the stands round it, so the wood's south-west looks
+      different from before.
+- [ ] **South-climbing flights** outdoors now fail the check unless their foot is paved. None exist outdoors.
+      Indoors they are allowed (the Bureau's and the house's upstairs flights climb toward the camera).
+- [ ] **Folded outdoor props** (`RELIEF` in `src/world/relief.js`): brazier, urn, statue, stele, waypoint,
+      cart, scrap heap, ingots, salvage bench, pylon, supplies, tub, kennel, trough, stone lantern, flowerbed,
+      altar, menhir, memorial, kegs, desk. Fold rows were read off the pictures by eye; none was re-asked. Tall
+      pieces fold only their base. Folded pieces outdoors still dissolve when you stand behind them.
+- [ ] **Still cards, now with a shadow**: notice board, gate board, signs, standards, the rack, the target, the
+      gong, the grindstone, the rose arch, the lantern poles, the gate wardens. They have no top to fold.
+- [ ] **Not done from §8 yet** (they belong to later steps): landmarks built as real shapes, levels and banks,
+      things that overlap the player. The fountain's drawn top is still a card on its 3D basin.
+- [ ] **Frame rate not measured.** Step 0 adds about forty small shadow meshes to the town and no lights or maps.
+      The test pane was hidden, so a number from it would mean nothing.
+- [ ] **Verified** on the `[::1]` save: the old save loads; the moved flight walked up and down by script and
+      seen in daylight on desktop and at 874 × 402 with `?touch=1`; the avenue junction, the plaza's north side
+      and the Gate Quarter court seen with the folded props. Screenshots are `screenshots/world0_*`. The map
+      check (26 maps), `npx vite build` and `npm run lint:talk` pass.
+
+## World plan, step 1: the wood becomes a place (`WORLD_PLAN.md` §10, 2026-12-16)
+
+- [ ] **All words are placeholders** (`src/data/land.js`): the camp, clamp, ruin, rift, lookout, secret and cairn
+      lines; the Merrows (Ivo, Bett, Pip); Ashjaw; the Burners' Knoll; the three Ember fragments; the six System
+      lines at Bram's cairn. Drew to rewrite.
+- [ ] **Fragments have no slot in canon.** `story/mysteries.md` counts 49 fragments from six sources (library,
+      gate chests, relics, songs, heart events, Wardens). The land's three Ember fragments are a seventh source,
+      so either a row shrinks or the count grows. Open.
+- [ ] **Guessed numbers**: 3 Timber to light a hearth; four weeks for the Hollow to heal; seven cairn stones;
+      Ashjaw at level 5, 1.35 times a hound, waking within 4.5 tiles; 120 gold under the hearthstone; one rest a day
+      at a camp. None tested for feel.
+- [ ] **No drawn art.** The hearth ring, clamp, log pile, lean-to, ruin walls, doorpost, hearthstone, lookout post,
+      pennant, wild rift and cairn are built from boxes and the ground textures. Ashjaw is a scaled hound. Drawn
+      versions need an art batch (ask Drew first).
+- [ ] **Foes change on the next visit.** The camp's and the rift's spawns are decided when the map loads; lighting
+      the hearth or closing the rift mid-visit leaves the foes already out.
+- [ ] **The Hollow heals in tile squares.** The edge between chaos and grass is blocky, and the four crystal props
+      stay purple on healed ground. Healing is read when the map is built, so it moves on at the next visit.
+- [ ] **The ford** is shallows tiles at height 0 with a water skin, not a stream bed: no reeds, no plank bridge, and
+      the stream elsewhere is still one depth.
+- [ ] **The lookout's view is told, not shown**: the camera does not move. The pennant is meant to be seen from
+      the road; not checked from every angle.
+- [ ] **Camp waypoint** is a new entry, `camp`, south of the fire. It is listed under every waypoint crystal once
+      lit; no waypoint crystal stands at the camp itself.
+- [ ] **Verified** on the `[::1]` save: an old save loads and gains `save.land`; clear, kindle and light the
+      hearth; rest by touch; read the doorpost; the night secret; Ashjaw out and down, the rift closed; the knoll
+      flight climbed; the Hollow at two weeks with three stones, a stone laid and the once-a-day limit; the ford
+      crossed; the Journal's Hearthroll and fragments; the phone layout at 874 × 402 with `?touch=1`. Screenshots
+      `screenshots/world1_*`. Map check (26 maps), `npx vite build` and `npm run lint:talk` pass. Frame rate not
+      measured.
+
+## World plan, step 2: lantern and map (`WORLD_PLAN.md` §10, 2026-12-16)
+
+- [ ] **Placeholders**: Tamsin Crow and her stone; Bram's notes on the valley map ("her road. not past the second
+      stone", "NO", "Whitlocks still. the rest gone", "nearer every year", "the old fire ring"); the cold spot,
+      lantern, map, kept and held lines. Drew to rewrite.
+- [ ] **Guessed numbers**: thin is 60% saturation; held 108%; Hearth Power 10 per kept area, 30 per held; the Ward
+      +3% heal and +0.5 s per held area; the lantern reaches 4.5 tiles (3 for the stone and the hearthstone) and
+      lights a hearth from 1 Timber. None tested for feel.
+- [ ] **The map hangs out of reach.** The north wall of every house tier is full (hearth, Bram's chair, window,
+      keepsake spots, bed), so the map is pinned high over the keepsakes and opened from the hearth's menu. The
+      Ruined Homestead has no map on its wall; M still works there. Its picture is drawn when the room is built,
+      so a newly walked area shows on the wall next time you come in.
+- [ ] **Travel** is from the house (the hearth) and the waypoint crystals' list, as before. The waypoint crystals
+      do not open the map.
+- [ ] **Map drawing** is a tile picture on parchment, not a hand-drawn map; labels near the ford overlap, more so on a
+      phone, where the map scrolls. Old saves start with a blank area map: nothing records where you walked before.
+- [ ] **No lantern path.** The plan's "a path that is not there by day" is not built; walkable ground that comes
+      and goes needs the map check to know about it.
+- [ ] **No drawn art**: the standing stone, the lantern in your hand (a small box and a glow) and the map's frame are
+      shapes. The lantern also shows on the touch layer as a drawn line icon.
+- [ ] **The colour grade** is the whole screen, so the HUD is not affected but everything in view is, including the
+      sky. Townsfolk visiting kept land and the house's seal shown in the System's morning line are not built.
+- [ ] **This test save has no lantern** (it is in Chapter 1); one was added to it by script to test. A real save
+      gets it in Chapter 2.
+- [ ] **Verified** on the `[::1]` save: an old save loads and gains the new fields; thin wood at 60% with three cold
+      spots; the hearth lit from 1 Timber with the lantern and the colour easing back; the lantern raised by key and
+      by the phone button, lighting the ford at night; the stone's name read under it; "held" announced, Held land
+      30 in the breakdown, the Ward at 38% for 5 s; the map by M, by the Journal button on a phone and from the
+      hearth, both views; travel from the house to the camp. Screenshots `screenshots/world2_*`. Map check
+      (26 maps), `npx vite build` and `npm run lint:talk` pass. Frame rate not measured.
+
+## World plan, step 3: Deepwood (`WORLD_PLAN.md` §10, 2026-12-16)
+
+- [ ] **Placeholders**: every line of *The Ember Knight's Name* (the rubbing, Hollis's verse, Garrick, the ending);
+      Aldo Fenn and the Tey twins; Old Brindle and the Hearthwardens' dog; the watch-fire, tree, Stand and edge lines;
+      the shield-and-flame crest. Drew to rewrite.
+- [ ] **Canon gaps filled by guess**: her crest is a shield with a flame; the Old Guard Sabre comes from an appraised
+      relic, not a gate chest; Calder's song step is sung by Hollis, since Calder is not drawn; Hollis's name is
+      "every first son named for her". `story/side_stories.md` should say which of these stand.
+- [ ] **Guessed numbers**: Old Brindle 150 HP, ATK 15, DEF 5 at base, level 6 (375 HP); it went down in about six
+      seconds of swings on this level-8 test save, so it may be too soft for a remnant. Quest reward 220 XP, 30
+      Power, 150 bond. Deepwood foes levels 2–4.
+- [ ] **No drawn art.** The speaking trees are the forest's oaks with glowing canvas letters; the oldest is an oak at
+      1.5 size; Old Brindle is the Rift Hound recoloured; the crest, the plaque's lettering and the standing stones
+      are shapes and canvas. The new plaque is too small to read at play size.
+- [ ] **The rank gate** is a System line at the edge, not a drawn chalk line or a warden. Travel to the Stand's
+      waypoint skips it, but only someone who has been there can have that waypoint.
+- [ ] **Canon says it ends in Chapter 3**; the game lets it end as soon as its steps are done, since Chapter 3 is not
+      built. Gating the last step on Chapter 3 is a one-line `ready` test in `sq_knight` if wanted.
+- [x] **No wild rift in the Deepwood** until Rhea Voss (step 4f); held needs only the fire and the names until then. *Done in 4f.*
+      Wren's brother (§3) is not in it.
+- [ ] **Hollis's ending** is played wherever you talk to him; the narration walks you both to the statue. His
+      portrait smiles throughout.
+- [ ] **Whispers** are floating text over the tree, the same layer as the townsfolk's barks; they do not show while
+      a scene is on screen.
+- [ ] **Verified** on the `[::1]` save: the road west, the F-rank edge and the E-rank way through; both flights climbed;
+      the quest from the heart event, and from load on a save that saw it; the Library rubbing; the oldest tree; both
+      lantern trees at night; the watch-fire cleared and lit from 1 Timber; held (Held land 60); Old Brindle's banner,
+      fight, ending and record; Hollis's verse; the sabre at the appraiser; Garrick; the next-day ending and the
+      statue's new lines; the map's Deepwood view; the phone at 874 × 402 with `?touch=1`. Screenshots
+      `screenshots/world3_*`. Map check (27 maps), `npx vite build` and `npm run lint:talk` pass. Frame rate not
+      measured.
+
+## World plan, step 4a: presence (`WORLD_PLAN.md` §10, 2026-12-16)
+
+- [ ] **Homes are guesses**: who lives where, out-of-door hours and bedtimes are mine (WORLD_PLAN.md "Step 4a as
+      built"). Canon gives none. `story/townsfolk.md` should say where each person lives.
+- [ ] **Work spots stay outdoors.** Mira's desk, Lisle's desk and Percy's spot are out in front of the Bureau because
+      Chapter 2's story and an exchange are staged there; walking into the Bureau does not find Mira. Only the
+      tavern and the Library hold people, and only on routines that already meant "inside".
+- [ ] **Shops, halls and the inn are lit all night**, as before. Only the drawn people's homes go dark. Empty
+      houses (the second cottage, the north-west house before Pell is home) are dark.
+- [ ] **Through the gate.** Someone whose home is behind a shut district walks into the gate and vanishes there;
+      there is no little door drawn for it.
+- [ ] **Rain**: no complaining lines, no running animation (they walk faster), and those who never vanished in the
+      rain (Mira, Garrick, Lio, Tobin) still stand out in it.
+- [ ] **Smoke** is a pale wisp of tilted planes; it is subtle by day and nearly invisible at night, and the chimneys
+      sit at the back of the roofs, so from in front of a building it is above the frame. `THREE.Sprite` with a
+      canvas texture did not draw in this pipeline (a plain sprite did); the cause was not found.
+- [ ] **Stuck walkers** step past whatever blocks them after three tries, as before (no teleport to the far end).
+      A walker who comes out of a door into a crowd may stand in someone for a moment.
+- [ ] **This test save**: the Leisure District was opened by script to watch Hollis go into the tavern, then shut
+      again; its calendar has moved on to Autumn.
+- [ ] **Verified** on the `[::1]` save: everyone walks home at ten and goes in (Wren and Hollis through the
+      Residential gate); windows go dark at each bedtime; everyone comes out of their own door at six; rain sends
+      Wren and Hollis under the Bureau's awning and Pell under the forge's; Hollis walks to the tavern at two on a
+      Hearth-day, is at his corner table inside, and walks out of its door at ten; the forge and tavern chimneys
+      smoke; the phone at 874 × 402 with `?touch=1`. Screenshots `screenshots/world4a_*`. Map check (27 maps),
+      `npx vite build` and `npm run lint:talk` pass. Frame rate not measured.
+
+## World plan, step 4b: small life (`WORLD_PLAN.md` §10, 2026-12-16)
+
+- [ ] **Art made 2026-12-16** in the usual ChatGPT chat: twelve pose grids (`art-src/townsfolk/*_grid.png`, prompts in
+      `art-src/townsfolk/PROMPTS.md`) and one animal sheet (`art-src/animals.png`). A few drift from the prompts: the
+      boy's tunic is grey, not blue; the farmwife's dress is olive; the market woman's basket changes arms in the side
+      view when mirrored.
+- [ ] **Everything about them is a guess**: homes, days, hours and every line in `src/data/townsfolk.js`. The lines
+      mention Lio, Wren, Hale, Odessa, Tobin and Garrick in passing; none speaks of Bram.
+- [ ] **Recolours are rough.** The second farmer's hat picks up some of the blue in its shadows, and a few brown
+      flecks stay in the second farmwife's dress. Only three recolours made; the tool can make more.
+- [ ] **The arch wardens replace two painted wardens** at the Gate Quarter arch. They stand there day and night and
+      in the rain. The painted warden inside the Gate Chamber, the bard, the barkeep and the tavern's regulars are
+      still pictures.
+- [ ] **Going home off the map**: people who live off the map vanish at the west road's spot or at their district's
+      gate, even when that district is open. Nobody is ever seen beyond.
+- [ ] **Talk prompt and their line**: the line is lifted above the Talk prompt when you stand at them; at the edge
+      of range the two can still touch.
+- [ ] **Animals**: sizes are mine; hens peck only by turns of a sine, not by choice; the duck cannot leave the water and
+      goes round a fixed ring; butterflies pass through anything; crows and pigeons do not fly, they hurry off.
+      Animals are not saved, so they are back where they were on every map change.
+- [ ] **Sounds were not listened to.** All nine play without error; their loudness and whether the hourly bell is
+      too much are untested by ear.
+- [ ] **Not built**: Kit and Tilly Whitlock, the Whitlocks' chickens (the hens stand by the pond), Goldie and the dogs,
+      Soot on a sill, sitting and working poses.
+- [ ] **Verified** on the `[::1]` save: the townsfolk are out on their days at their spots; the farm folk walk to the
+      west road at five and go; the old couple walk through the Residential gate at six; the arch wardens stand
+      their posts; talking to the old man and the old woman gives a line over their head, never the dialogue box;
+      the boy tags along; sparrows fly off when approached (town and wood); the duck is on the pond and the hens
+      by it; the phone at 874 × 402 with `?touch=1`. Screenshots `screenshots/world4b_*`. Map check (27 maps),
+      `npx vite build` and `npm run lint:talk` pass. Frame rate not measured (24 animals and 16 more people in town).
+
+## World plan, step 4c: noticed (`WORLD_PLAN.md` §10, 2026-12-16)
+
+- [ ] **Every line is mine**: 42 cast remarks in `src/data/talk/_remarks.js`, the unnamed's remarks, tremor lines,
+      cheers, calls and the soup notes in `src/data/townsfolk.js`.
+- [ ] **No wave pose.** A wave is a little bounce with a yellow hand bubble over the head, drawn in code like the
+      talk bubble. A drawn waving frame would come with the pose column (4d).
+- [ ] **A wave can come from someone in a conversation exchange's way**: it only skips people talking, chatting,
+      in a scene or walking somewhere.
+- [ ] **Stepping aside** looks at where you are heading, not at the lane: anyone stood in your way steps aside, in the
+      open plaza too. It does not happen for the posted wardens.
+- [ ] **Tremors** are only in town and only while `q_tremor` or `q_rift` is active; the hour is fixed by the day. There
+      are none after the rift is closed, and Wren's measuring them (§6 visitors) is not built.
+- [ ] **The trial crowd** walks to the ring's watching spot; the four are the unnamed nearest it when the trial
+      starts. Not tested with a real trial: the Combat District is shut on the test save, so they were seen setting
+      off but not arriving.
+- [ ] **The soup** is a Turnip Stew from the shop list, not its own item, and comes the morning after any fall that
+      was not inside a gate, however many times you fall.
+- [ ] **Remarks are once a day each** and win over ordinary barks three times in four.
+- [ ] **Verified** on the `[::1]` save: Garrick (7 hearts) waves and calls "Morning, Soren!"; with HP at a fifth, Tobin,
+      Mira and Garrick give their hurt remarks and the old woman hers; a tremor turns everyone north-west with
+      "Did you feel that?"; a fall gives the stew with Garrick's note the next morning (taken back out of the bag
+      after); a farmwife steps aside so you never come within 1.2 tiles; a head turns as you pass; the old save got
+      `notice` with the weapon not new; the phone at 874 × 402 with `?touch=1`. Screenshots `screenshots/world4c_*`.
+      Map check, `npx vite build` and `npm run lint:talk` pass.
+
+## World plan, step 4d: the week (`WORLD_PLAN.md` §10, 2026-12-16 and 17)
+
+Poses, work spots, benches:
+
+- [ ] **Garrick works behind a roof.** His spot at the forge is hidden by the house south of it from the usual camera
+      height; you see him at work from the plaza side only when you are close.
+- [ ] **Working is one frame.** A beat swaps it with standing (Garrick, Calloway, the old man, the boy); everyone
+      else holds it still. Tobin's broom does not move.
+- [ ] **Thessaly's spell lost most of its glow** to the magenta keying; a few violet sparks are left.
+- [ ] **The boy's ball barely shows**; his work pose reads as an arm thrown up.
+- [ ] **Benches are found by distance**, not by sight: someone may walk round a stall to reach one. Sitters stand
+      half a tile in front of the seat so the bench front does not cut them; a head-turn while sitting shows the side
+      sitting frame.
+- [ ] **Nobody sits indoors** (the tavern and Library have no benches as props), and the guests at your supper still
+      stand at their places.
+- [ ] **The posted wardens at the arch** keep standing; only the Residential warden uses the on-guard pose.
+- [ ] **Sheets are 10 frames wide now** (13 when loaded). An 8-wide sheet still loads, standing in for sitting and
+      working; the heroes' 11-wide sheets load as before.
+- [ ] **Verified** on the `[::1]` save: two simulated minutes in the plaza with 19 people out, 13 of them working
+      or sitting at some point and no errors; Wren and Pell side by side on a bench; the old woman on a bench; Garrick's
+      hammer strikes ring with the frame; the phone at 874 × 402 with `?touch=1`. Screenshots `screenshots/world4d_*`.
+      Map check, `npx vite build` and `npm run lint:talk` pass.
+
+Meetings, visitors, company:
+- [ ] **Every line is mine**: `src/data/outings.js` (visit lines, seven companions' lines).
+- [ ] **Meetings are any two at one spot**, not a list of pairs: whoever the routines bring together stands facing each
+      other. Nothing new is scheduled; the canon pairs with someone not yet in the game wait for 4e.
+- [ ] **Garrick fishes without a rod** (no fishing pose); he stands facing the water. Tobin stands by the cairn rather
+      than sitting (the sitting frame is drawn for a bench).
+- [x] **Visitors only in the Whisperwood**, and only while its hearth is lit; the Deepwood has none yet. *Rhea visits the Deepwood since 4f.*
+- [ ] **A visitor appears at the wood's east edge** when you are already there as their hour comes, and walks to their
+      place. Visitors stand among the wood's foes; foes do not go for them.
+- [ ] **Sable's "talk too long"** counts talks per evening (three and she goes); her second line there can be one of
+      her gate lines.
+- [ ] **A companion follows straight at you**, not along a route; in the thick of the wood they can snag on a tree and
+      catch up when you are fourteen tiles off. They stop about a tile and a half from you.
+- [x] **A companion has no gate or rift behaviour**: they are simply not there, and are back when you come out. *Since 4f a fighting companion (Jessamy, Rhea) comes in; the rest still wait outside.*
+- [ ] **Company and talking**: while walking with you they keep their own talk menu, with "That's all for today".
+      Asking happens wherever they are; the Companion Lodge (leave word, two at once) was not built in 4f.
+- [ ] **Verified** on the `[::1]` save: Garrick (7 hearts) said yes, followed through the town and into the wood,
+      spoke on arriving, at the camp and at the ford; sent home with "Good walk. Same again sometime."; Hollis at the
+      camp on Ember-day with his crate, 5 Timber bought for 30 gold; Garrick at the ford on Hearth-day facing the water;
+      Tobin at the cairn on Star-day; Wren on the road the day after a tremor; Sable at the Hollow at dusk, gone on
+      the third talk; Garrick, Tobin and Wren facing each other at the Sun-day market during an exchange; the menu on
+      the phone at 874 × 402 with `?touch=1`. Screenshots `screenshots/world4d_*`. Map check, `npx vite build` and
+      `npm run lint:talk` pass. The test save's date moved on (now Sun-day, Autumn 25).
+
+## World plan, step 4e art batch (2026-12-17)
+- [ ] **Every look is mine** (the canon gives none): Linnet, Goldie, Calder, Nell, Rusk, Agathe, Maddy, Bastian, Jory,
+      Marten, Sully, Hale, Odessa and the four Whitlocks, in `art-src/folk/PROMPTS.md`.
+- [x] **Off the description**: Bastian's portrait coat was brown, Marten's portrait cardigan brown, Odessa lighter-skinned
+      than "warm brown". Fixed 2026-12-17 by edits in a new ChatGPT chat (only that detail changed); see PROMPTS.md.
+- [ ] **New sheets come in one 6 x 3 grid** (`tools/process_sheet.py --posed`): standing, three walking, sitting,
+      working, so they are 10 columns from the start like the posed cast.
+- [x] **Not in the game yet**: placed 2026-12-17 (step 4e, below).
+
+## World plan, step 4e: more people and their lives (`WORLD_PLAN.md` §10, 2026-12-17)
+- [ ] **Every word is a placeholder**: the seventeen talk files, 18 exchanges, 12 scenes, 11 favours, 10 letters.
+- [x] **Painted figures in the tavern and the Appraisal Office**: replaced 2026-12-17 by an empty bar (`barcounter`)
+      and desk (`appraisaldesk`) from `art-src/props_4e.png`. Rusk works the end of the bar (`tavern:tap`) from three,
+      Linnet the end of her desk (`appraisal:desk`). The old `barkeep` and `appraiser` sprites are left unused.
+- [ ] **Nobody stands behind the bar or sits at the desk**: the shelves and the chair are in the same picture, so a
+      person between them and the counter can't be drawn right. Rusk and Linnet stand at the ends instead.
+- [ ] **Before three the bar has a slate and an honesty jar** (my placeholder; the shop still opens, the rumour waits
+      for Rusk). On a save where the Leisure Quarter is shut, the slate is all there is.
+- [x] **The letterbox is drawn** (flag down and up, two sprites from `props_4e.png`); the blocks stay as the fallback.
+      It is small next to the notice board; enlarge with `--heights letterbox=` if it reads too small.
+- [ ] **Goldie's dogs and cats** are spoken of but not shown; animals for the shelter wait for art.
+- [ ] **The Whitlocks come by the west road**, as the East Road (step 5) is not built; move their `{edge}` then.
+- [ ] **Odessa teaches out of doors** by the plaza: there is no school building.
+- [ ] **Residential meetings fall back**: Goldie's shelter and the Soakers' bath-house tea want the Residential Row
+      open; until then they meet at the pond or the plaza.
+- [ ] **Linnet, Goldie and Calder have no heart events** (locked slots until step 4g) and no supper lines (the
+      stand-ins).
+- [ ] **Rusk and Nell**: the canon proposal is a story fork, not built; ask Drew.
+- [ ] **Seek-out numbers are mine**: 60% a day, 8:00–21:30, 16 tiles, a call every 22 s, two hours' wait.
+- [ ] **Scene numbers are mine**: 30% for the first, 20% less for each more, two a day, retry every 40 s.
+- [ ] **Favours have no time limit** and nobody minds if you never do them; a favour not done stays offerable.
+- [ ] **The scene check is by hand**: `talk_lint` does not yet check that a scene's cast are at its spot together.
+
+## World plan, step 4f: a team (`WORLD_PLAN.md` §10, 2026-12-17)
+- [ ] **Every number, move, line and name is mine**: `src/data/team.js`, the two talk files, the company lines in
+      `data/outings.js`, Rhea's meeting (`RHEA_MEET`). Four names on the roll are invented and have no art or routine.
+- [ ] **Not built**: drill (needs the Academy), the breakthrough, gear for companions, a second companion at once
+      (the Companion Lodge), the Gate Board naming rivals.
+- [x] **Hostile shots only hit you**: projectiles do not target a companion. Melee foes can turn on her. *Fixed 2026-12-17 (audit): shots hit her too.*
+- [ ] **Bosses never turn on her** (`cfg.boss` keeps the player as target); the rift guardian is not a boss and does.
+- [ ] **Only Jessamy and Rhea fight.** Percy, Hollis and the rest on the roll would need attack frames.
+- [ ] **She fights on the forest, Deepwood and gate maps by following you**, not by any party system; on indoor maps
+      she does not come.
+- [ ] **The `meal` line is written but not said**: supper has no hook for it yet. Supper feeding her (`fed`) was
+      checked in the code only, not played; the tired rule was played.
+- [ ] **Rhea's rift copy**: until the flag she is a separate entity at the rift (`Team.meetRhea`); her closing words
+      set `rhea_rift`, then her routine self takes the same spot. Leaving before her words: the flag is set on the
+      next visit to the Deepwood.
+- [ ] **The Deepwood now counts its rift**: held needs the rift closed as well (it had `rift: false`).
+- [ ] **Wide poses are cut to the 80-px frame** round the head, so the tip of a long weapon in a sweep is trimmed.
+- [ ] **Jessamy's first portrait had long hair**; redone with the bob. Rhea's three images came right first time.
+- [ ] **A thin spot in tests**: the pane was hidden, so the Rhea fight was played by stepping the game loop by hand.
+
+## Audit fixes (`AUDIT_2026-12-17.md`, 2026-12-17)
+Checks: maps (27 pass), talk lint and build pass; played on the `[::1]` save (Hollow before and after the reveal,
+Rhea's health across maps, her fall, the map's Deepwood tab, the old-save notice, map changes with no errors).
+- [ ] **No area can be held in Chapter 1, by design now.** The name trees need Bram's lantern (Ch 2). Without it the
+      bark says another light is needed (`barkDark` in `data/land.js`). Drew to say if Ch 1 should allow holding.
+- [ ] **Old saves that held the Deepwood** get one notice that a rift opened there (`deepRiftNews`); they still drop
+      to kept until it is closed. Nothing is given back.
+- [ ] **Bram before the reveal**: the Hollow's stone ask, its two lines that name him, Tobin's cairn visit and the
+      companions' Hollow lines (`hollowBram`) wait for `bram_known`. The neutral lines before it are placeholders.
+      Mira no longer says she knew him.
+- [ ] **The Leisure District opens with the coach** (`q2_coach`, flag `leisure_by_coach`) if the town has not built
+      it, so Lisle's order shuts a tavern that was running. After Ch 3 it stays open at no cost. Not played through.
+- [ ] **Chapter 2 lines added** (placeholders): Jessamy (3), Agathe (3), Maddy (2), Hale (2), Rusk (2), Calder (1),
+      gated on Ch 2 flags. Jessamy's keys are only a line; nothing is handed over. The other townsfolk files still
+      say nothing about Chapter 2.
+- [ ] **Lines brought to canon**: the cough waits for Winter; Tobin only suspects Marten's chess; Calder guesses the
+      fountain verse (nobody knows it); Linnet's sisters went for water; Calloway says F; Percy's 7-heart event waits
+      for the cold; kill reactions name the Crimson Rift, not hounds; Jessamy's father line waits for 5 hearts.
+- [ ] **Companions**: health carries between maps through the day; a fall rests her at home (not on her visit) and
+      asking her says she is mending; the rift fight does not tire Rhea; she catches up if she starts far off; she
+      sits out ring trials; Rhea is on the roll once met; her Sun and Gale routines wait for the Market and the coach.
+- [ ] **Not fixed**: foes still pick the companion as a target only by distance; Academy supper lines can play
+      before the Academy opens; Calder's bed hour past midnight; Rhea vanishes in place at the edge of town and the
+      Deepwood (no door); `home_0` counts as outdoors; a scene set on a rainy day loses that day and its catch-up; per-frame allocations
+      in `pickTarget` and `updateHouses`.
+- [ ] **Deepwood keeps left commented out** (`maps.js`, the oldest tree's line). Turning them on reshuffles the trees
+      and leaves 76 tiles unreachable; the map check passes as it is.
+- [ ] **Canon contradictions are untouched** (audit items 16–25): Drew to choose. In-game lines that follow one side
+      (Thessaly's years with Bram, Marten and the fountain, the "winter" Bram left) wait on that choice.
+

@@ -444,7 +444,7 @@ export const EVENTS = {
       reward: { power: 20 },
     },
     { id: 'percy_heart5_after', hearts: 5, locked: 'Chapter 4' }, // what the page in his pocket says about his rank
-    { id: 'percy_heart7', hearts: 7, when: CH2_PERCY,
+    { id: 'percy_heart7', hearts: 7, when: { ...CH2_PERCY, 'flag.cold_began': true }, // his drafts speak of the drills and the cold: after both have begun
       lines: [
         ['narrator', 'Percy has six sheets of paper laid out in a row and weighted down with stones, like a man drying fish.'],
         ['percy', "It was Gale-day. I've missed the coach. I have never missed the coach. I couldn't choose."],
@@ -474,5 +474,38 @@ export const EVENTS = {
     { id: 'thessaly_heart5', hearts: 5, locked: 'Chapter 4' }, // she tells Mira about her mother (if Mira's bond is 5+), otherwise you
     { id: 'thessaly_heart7', hearts: 7, locked: 'Chapter 4' }, // she confesses about the lens
     { id: 'thessaly_heart10', hearts: 10, locked: 'hearthbond' }, // her ward chalk
+  ],
+  // Step 4e: bondable from the day they are placed; their events are written with the love interests (WORLD_PLAN.md 4g).
+  // What each slot holds is from story/townsfolk.md.
+  linnet: [
+    { id: 'linnet_heart3', hearts: 3, locked: 'step 4g' }, // her ledger
+    { id: 'linnet_heart5', hearts: 5, locked: 'step 4g' }, // Hazel's story
+    { id: 'linnet_heart7', hearts: 7, locked: 'step 4g' }, // the Brackenford shards
+    { id: 'linnet_heart10', hearts: 10, locked: 'hearthbond' }, // "Provenance unknown. Condition excellent. Not for sale."
+  ],
+  // The team (step 4f): their events are story/love_interests.md's; written with step 4g.
+  jessamy: [
+    { id: 'jessamy_heart3', hearts: 3, locked: 'step 4g' }, // she catches you out past two and walks you home the long way, citing the bylaws
+    { id: 'jessamy_heart5', hearts: 5, locked: 'step 4g' }, // the Watch Roll, and the round; you carry the lantern
+    { id: 'jessamy_heart7', hearts: 7, locked: 'step 4g' }, // the first order she has ever broken
+    { id: 'jessamy_heart10', hearts: 10, locked: 'hearthbond' },
+  ],
+  rhea: [
+    { id: 'rhea_heart3', hearts: 3, locked: 'step 4g' }, // she splits a bounty to the copper
+    { id: 'rhea_heart5', hearts: 5, locked: 'step 4g' }, // the account book: one line in your hand
+    { id: 'rhea_heart7', hearts: 7, locked: 'Chapter 5' }, // she asks you to hold her pay; after Ch 5, her brother's name
+    { id: 'rhea_heart10', hearts: 10, locked: 'hearthbond' },
+  ],
+  goldie: [
+    { id: 'goldie_heart3', hearts: 3, locked: 'step 4g' }, // why she started the shelter
+    { id: 'goldie_heart5', hearts: 5, locked: 'step 4g' }, // Tess
+    { id: 'goldie_heart7', hearts: 7, locked: 'Chapter 5' }, // she asks you to bring Garrick to dinner
+    { id: 'goldie_heart10', hearts: 10, locked: 'hearthbond' }, // a dog of your own
+  ],
+  calder: [ // kin only: married
+    { id: 'calder_heart3', hearts: 3, locked: 'step 4g' }, // a song for you
+    { id: 'calder_heart5', hearts: 5, locked: 'step 4g' }, // Merriel
+    { id: 'calder_heart7', hearts: 7, locked: 'step 4g' }, // the Quiet House
+    { id: 'calder_heart10', hearts: 10, locked: 'hearthbond' }, // a song about you (kin)
   ],
 };

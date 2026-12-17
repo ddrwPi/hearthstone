@@ -403,7 +403,7 @@ Every beat has a main line, two or three `more` follow-ups, a `missed` version (
 
 ## 8. The selector
 
-`Talk.pick(npc, kind)`, where `kind` is `'main'`, `'small'` (small talk only), `'greet'`, `'bark'` or `'about:<id>'`. "What's on your mind?" uses `Talk.more(npc)`.
+`Talk.pick(npc, kind)`, where `kind` is `'main'`, `'small'` (small talk only), `'greet'`, `'bark'` or `'about:<id>'`. *As built (world step 4c, 2026-12-16): also `'remark'`, the barks in `_remarks.js` (what is plain to see: hurt, late, a new weapon, an animal), which the floating lines try first three times in four; and the fact `you.newWeapon`. World step 4d (2026-12-17) adds `you.company`, the friend walking with you.* "What's on your mind?" uses `Talk.more(npc)`.
 
 For a main line it checks these groups **in order** and takes the first group that has a playable line:
 

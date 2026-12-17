@@ -35,6 +35,9 @@ export const Story2 = {
   // ---------------------------------------------------------------- the quests' side of things
   onQuestStart(id) {
     const s = G.save, f = s.flags;
+    if (id === 'q2_coach') { // the coach trade: Rusk opens the tavern if the town has not, so Lisle's order has something to shut
+      if (!s.town?.leisure) { (s.town ||= {}).leisure = true; G.save.flags.leisure_by_coach = true; raise('leisure_by_coach'); }
+    }
     if (id === 'q2_lessons') { // the ring becomes the Academy's; the Council pays for the gate if the town has not
       if (!s.town?.combat) { (s.town ||= {}).combat = true; G.save.flags.combat_by_order = true; }
       G.save.flags.academy_open = true; raise('academy_open');

@@ -1,6 +1,7 @@
 // Chapter 1 — "Ashes and Hearth". Scenes are arrays of [speaker, text] or {choice}/{fx} objects.
 // Chapter 2's scenes after its opening are in data/ch2.js and are part of SCENES.
 import { SCENES2 } from './ch2.js';
+import { FAVOURS, FAVOUR_SCENES } from './favours.js'; // step 4e: favours from people (WORLD_PLAN.md §6)
 export const INTRO = [
   'Ten years ago, the sky over Aurelith cracked like glass.',
   'From the wound poured Chaos — and with it, the Rifts.',
@@ -79,6 +80,36 @@ export const SCENES = {
     ['system', 'The homestead stands again. The Hearth has a place to burn.'],
     ['system', 'Your house unlocks facilities: Workbench, Kitchen, Garden beds and more. Use the Home Board to build.'],
   ],
+  // ---- The Ember Knight's Name (story/side_stories.md; WORLD_PLAN.md step 3). Every line is a placeholder for Drew.
+  knight_rubbing: [
+    ['narrator', 'The founding records are a stack of ledgers tied with tape gone brown. Between two pages of the first one, folded small, is a rubbing of a plaque in soft pencil.'],
+    ['narrator', 'Half the letters have worn through the paper: D·ME ·L···TH H·LL··, WHO K·PT THE ·IRE.'],
+    ['narrator', 'Under it, a clerk has written: "Copied from the knight\'s stone before the luck-touching ruins it entirely. Her road runs west into the old wood, to her Stand."'],
+  ],
+  knight_song: [
+    ['hollis', "You went all the way out to her Stand? On your own? Under those trees?"],
+    ['hollis', "...Elswyth. Elswyth. Huh. It sits in the mouth like it's been there before."],
+    ['hollis', "Here. That's the verse Calder hasn't got. My grandmother used to sing it doing the washing:"],
+    ['hollis', "♪ Her brother kept the fire, and his son, and his son, / and every son was named for her, till no one knew for whom. ♪"],
+    ['hollis', "I always thought that was a sad bit about the washing."],
+    ['hollis', "If it's her road, there'll be her things. Old garrison things come up out of the gates now and then. Rusty. Mira's appraiser looks at them."],
+  ],
+  knight_garrick: (sv) => [
+    ['garrick', "Put it down. Gently. It's older than both of us added together."],
+    ['narrator', 'He turns the sabre to the window. Two marks on the tang: a hammer over an anvil, and a shield with a flame on it.'],
+    ['garrick', "Hammer and anvil's this forge. My forge. Before it was mine, before it was anybody's I know. And the shield's whoever owned it."],
+    ['garrick', sv?.land?.areas?.deepwood?.remnant ? "Same shield as the one cut into the wall at that Stand, you said. And on a dog's collar. Well." : "Same shield as the one cut into the wall at that Stand, you said. Well."],
+    ['garrick', "Leave it with me. And go and tell Hollis to stop rubbing that plaque. I'll need something to cut into."],
+  ],
+  knight_done: [
+    ['narrator', 'Hollis walks you over to the knight\'s statue without a word. The plaque under her feet is new brass, still bright from Garrick\'s file.'],
+    ['narrator', 'DAME ELSWYTH HOLLIS, WHO KEPT THE FIRE.'],
+    ['hollis', "Hollis. Not Hollin's. Hers. Every first son, named for a knight, and nobody remembered which knight."],
+    ['hollis', "My dad was named for her. And his dad. All of us carrying her about and not knowing it."],
+    ['narrator', 'He wipes his face with the back of his hand.'],
+    ['hollis', "It's the wind. Lovely day for it. Wind, I mean."],
+    ['hollis', "Thank you. Folk keep saying you're good at finding things. You found my name."],
+  ],
   moon_offer: [
     ['lio', 'Um, {name}? Could I ask a favour? I need two Moonpetals for a remedy.'],
     ['lio', 'They bloom in the Whisperwood, but only at night. I\'m... not great in the dark.'],
@@ -136,6 +167,7 @@ export const SCENES = {
     ];
   },
   ...SCENES2,
+  ...FAVOUR_SCENES,
 };
 
 // The chapters after the first, and when each may open: once `after` is set and day `day` has come (the story
@@ -250,6 +282,18 @@ export const QUESTS = {
     rewards: { xp: 300, power: 20, flag: 'ch2_done' },
   },
   // Side quests (offered by NPCs once `requires` is met)
+  sq_knight: {
+    title: "The Ember Knight's Name", kind: 'side', seq: true, desc: "The knight's plaque in the plaza is blank. Hollis wants to know whose name was on it, and why every first son in his family is called Hollis.",
+    objectives: [
+      { type: 'flag', target: 'knight_rubbing', text: 'Look for the plaque in the founding records at the Library' },
+      { type: 'flag', target: 'knight_tree', text: "Follow the knight's road west into the Deepwood, to her Stand" },
+      { type: 'talk', target: 'hollis', scene: 'knight_song', text: 'Tell Hollis the name the tree said' },
+      { type: 'have', target: 'old_guard_sabre', count: 1, text: 'Find something of hers: have an old relic appraised' },
+      { type: 'talk', target: 'garrick', scene: 'knight_garrick', text: 'Show the sabre to Garrick' },
+      { type: 'talk', target: 'hollis', scene: 'knight_done', text: 'Garrick is recutting the plaque. Go and see it with Hollis tomorrow', ready: (s) => !!s.flags?.knight_cut_day && s.time.day > s.flags.knight_cut_day },
+    ],
+    rewards: { xp: 220, power: 30, flag: 'plaque_restored', bond: { hollis: 150 } },
+  },
   sq_moon: {
     title: 'Moonlight Remedy', kind: 'side', giver: 'lio', requires: 'q_faces', offerScene: 'moon_offer', desc: 'Lio needs 2 Moonpetals. They bloom in the Whisperwood at night.',
     objectives: [{ type: 'have', target: 'moonpetal', count: 2, text: 'Collect Moonpetals', consume: true }],
@@ -265,6 +309,7 @@ export const QUESTS = {
     objectives: [{ type: 'have', target: 'turnip', count: 3, text: 'Harvest turnips', consume: true }],
     turnIn: { npc: 'tobin', scene: 'turnip_done' }, rewards: { gold: 300, items: { honey: 1, egg: 1, flour: 1 }, bond: { tobin: 80 } },
   },
+  ...FAVOURS, // kind 'favour', offered when their `offerIf` holds (data/favours.js)
 };
 
 // Daily bounties on the Bureau board.

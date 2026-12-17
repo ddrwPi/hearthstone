@@ -39,6 +39,7 @@ export function spawnProjectile({ x, y, z, dx, dz, speed = 10, color = '#ff8040'
     if (p.t > life || G.world.blocked(p.x, p.z) && G.world.tile(p.x, p.z)?.t !== 'water' && G.world.tile(p.x, p.z)?.t !== 'void') { burst(0.6); return false; }
     if (hostile) {
       const pl = G.player; if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < 0.6) { pl.takeHit(damage, dx, dz); burst(0.75); return false; }
+      for (const n of G.entities) if (n.kind === 'npc' && n.cd && !n.down && n.visibleNow && (n.ally || n.plan?.follow) && n.takeHit && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 0.6) { n.takeHit(damage, dx, dz); burst(0.75); return false; } // a companion in the fight (systems/team.js)
     } else {
       for (const e of G.entities) if (e.kind === 'enemy' && e.alive && !e.dead && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 0.8 + e.radius) { onHit(e, dx, dz); burst(1.1); return false; }
     }

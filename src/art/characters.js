@@ -21,6 +21,9 @@ export const WALK_FRAMES = [1, 2, 3, 0], IDLE_FRAMES = [0, 5, 6, 7];
 // Three-hit sword combo. Each hit is a list of [frame, seconds]; the last frame holds until the hit ends.
 // Hit 1 coils then cuts close, hit 2 swings wide the other way, hit 3 coils longer and chops down.
 export const ATTACK = 4, WINDUP = 8, SLASH_WIDE = 9, FINISHER = 10;
+// Sitting and working poses (WORLD_PLAN step 4d): a drawn sheet 10 frames wide has them in its columns 8 and 9; the
+// loaded sheet keeps the combo columns where they are and puts these after them. People are built POSED_COLS wide.
+export const SIT = 11, WORK = 12, POSED_COLS = 13;
 export const COMBO = [
   [[WINDUP, 0.05], [ATTACK, 0]],
   [[ATTACK, 0.04], [SLASH_WIDE, 0]],
@@ -869,27 +872,31 @@ export function preloadSheets(looks) {
   return Promise.all(ids.map((id) => new Promise((done) => {
     const img = new Image();
     img.onload = () => {
-      const full = img.width === FRAME_W * COLS, base = img.width === FRAME_W * BASE_COLS;
-      if ((full || base) && img.height === FRAME_H * ROWS) {
-        const c = document.createElement('canvas'); c.width = FRAME_W * COLS; c.height = img.height;
-        const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const whole = img.width === FRAME_W * POSED_COLS, full = whole || img.width === FRAME_W * COLS, base = img.width === FRAME_W * BASE_COLS, posed = whole || img.width === FRAME_W * (BASE_COLS + 2); // whole: a companion's sheet with combo and poses both (step 4f)
+      if ((full || base || posed) && img.height === FRAME_H * ROWS) {
+        const c = document.createElement('canvas'); c.width = FRAME_W * POSED_COLS; c.height = img.height;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0, Math.min(img.width, FRAME_W * COLS), img.height, 0, 0, Math.min(img.width, FRAME_W * COLS), img.height);
         // A sheet without combo poses reuses its single attack frame for all three.
-        if (base) for (let k = BASE_COLS; k < COLS; k++) g.drawImage(img, ATTACK * FRAME_W, 0, FRAME_W, img.height, k * FRAME_W, 0, FRAME_W, img.height);
+        if (!full) for (let k = BASE_COLS; k < COLS; k++) g.drawImage(img, ATTACK * FRAME_W, 0, FRAME_W, img.height, k * FRAME_W, 0, FRAME_W, img.height);
+        // Sitting and working: drawn ones from a posed sheet, else the standing frame
+        for (const [k, from] of [[SIT, whole ? SIT : posed ? BASE_COLS : 0], [WORK, whole ? WORK : posed ? BASE_COLS + 1 : 0]]) g.drawImage(img, from * FRAME_W, 0, FRAME_W, img.height, k * FRAME_W, 0, FRAME_W, img.height);
+        c.posed = posed;
         SHEETS.set(id, c);
-      } else console.warn(`sprites/${id}.png is ${img.width}x${img.height}, expected ${FRAME_W * COLS}x${FRAME_H * ROWS} (or ${FRAME_W * BASE_COLS} wide); using the generator`);
+      } else console.warn(`sprites/${id}.png is ${img.width}x${img.height}, expected ${FRAME_W * COLS}x${FRAME_H * ROWS} (or ${FRAME_W * BASE_COLS} or ${FRAME_W * (BASE_COLS + 2)} wide); using the generator`);
       done();
     };
     img.onerror = () => done();
     img.src = `sprites/${id}.png`;
   })));
 }
+export const hasSheet = (id) => SHEETS.has(id); // drawn and loaded (the unnamed never appear without their art)
 const drawnSheet = (look) => (look?.sheet && SHEETS.get(look.sheet)) || null;
 
 export function buildCharacterSheet(look) {
   const drawn = drawnSheet(look); if (drawn) return drawn;
-  const sheet = new PixelBuffer(FRAME_W * COLS, FRAME_H * ROWS);
+  const sheet = new PixelBuffer(FRAME_W * POSED_COLS, FRAME_H * ROWS);
   ['down', 'up', 'left', 'right'].forEach((dir, row) => {
-    for (let f = 0; f < COLS; f++) sheet.blit(drawFrame(look, dir === 'right' ? 'left' : dir, f), f * FRAME_W, row * FRAME_H, dir === 'right');
+    for (let f = 0; f < POSED_COLS; f++) sheet.blit(drawFrame(look, dir === 'right' ? 'left' : dir, f < COLS ? f : 0), f * FRAME_W, row * FRAME_H, dir === 'right'); // no drawn sitting or working pose: standing
   });
   return sheet.toCanvas();
 }

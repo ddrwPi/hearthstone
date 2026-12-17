@@ -10,7 +10,7 @@ let touchAt = -1e9;                                         // when the screen w
 const MAP = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'], attack: ['KeyJ'], dodge: ['Space'], skill1: ['KeyK'], skill2: ['KeyL'],
-  interact: ['KeyE', 'Enter'], item: ['KeyQ'], menu: ['Tab', 'KeyI'], pause: ['Escape'], map: ['KeyM'],
+  interact: ['KeyE', 'Enter'], item: ['KeyQ'], menu: ['Tab', 'KeyI'], pause: ['Escape'], map: ['KeyM'], lantern: ['KeyR'],
   signature: [], // no key of its own: K and L together on a keyboard, the Kindle circle on a phone
 };
 

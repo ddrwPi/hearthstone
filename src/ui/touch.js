@@ -22,11 +22,12 @@ const ICON = {
   sword: svg('M19.5 4.5 8.2 15.8M5.6 13.4l5 5M6.9 17.1 4 20M19.5 4.5l-.7 3.3M19.5 4.5l-3.3.7'),
   dash: svg('M5 6l6 6-6 6M13 6l6 6-6 6'),
   menu: svg('M4 7h16M4 12h16M4 17h16'),
+  lamp: svg('M9 4h6M12 2v2M8 6h8l-1 12H9L8 6zM10 10h4M9 21h6'),
 };
 
 const param = new URLSearchParams(location.search).get('touch');
 const forced = param === '1';
-let ui = null, root = null, stickEl = null, knob = null, main = null, mainLabel = null, bubble = null;
+let ui = null, root = null, stickEl = null, knob = null, main = null, mainLabel = null, bubble = null, lamp = null;
 let stick = null;              // { id, ox, oy } while a thumb is on it
 const pinch = new Map();       // other fingers on the open view: id -> [x, y]
 let pinch0 = null;             // { d, zoom } when two of them are down
@@ -101,10 +102,11 @@ function build() {
   main = el('div', 'tc-btn main', `<span class="ico">${ICON.sword}</span><span class="lbl"></span>`); mainLabel = main.querySelector('.lbl');
   const dodge = el('div', 'tc-btn dodge', ICON.dash);
   const menu = el('button', 'tc-menu', ICON.menu); menu.setAttribute('aria-label', 'Menu');
-  root.append(stickEl, main, dodge, menu); ui.root.appendChild(root);
+  lamp = el('div', 'tc-btn lamp hide', ICON.lamp); // Bram's lantern: there only while you carry it, out of doors
+  root.append(stickEl, main, dodge, lamp, menu); ui.root.appendChild(root);
 
   wire(main, () => (mode === 'use' ? 'interact' : 'attack'), (on) => { atkHeld = on && mode !== 'use'; atkT = 0; });
-  wire(dodge, 'dodge');
+  wire(dodge, 'dodge'); wire(lamp, 'lantern');
   ['skill1', 'skill2', 'item'].forEach((a, i) => wire(slots[i], a));
   wire(ui.els.sig, 'signature'); // Kindled: spend it on the Calling's signature
   wire(prompt, 'interact'); bubble = prompt; // the bubble over whatever you are facing can be tapped too
@@ -144,6 +146,9 @@ export const Touch = {
     if (was !== live) { root.classList.toggle('off', !live); document.documentElement.classList.toggle('tc-idle', !live); if (!live) { atkHeld = false; root.querySelectorAll('.down').forEach((b) => b.classList.remove('down')); } }
     bubble.style.pointerEvents = live && G.game.focus ? 'auto' : 'none'; // unseen, it must not swallow a thumb
     if (!live) return;
+    const lampOn = !!G.save?.inv?.some((i) => i.id === 'bram_lantern') && !G.world?.def.indoor;
+    if (lampOn === lamp.classList.contains('hide')) lamp.classList.toggle('hide', !lampOn);
+    lamp.classList.toggle('lit', !!G.lantern);
     // The big button is Attack, and becomes Talk / Enter / Gather when you face something and nothing hostile is close.
     const f = G.game.focus, m = f && !G.player.nearestEnemy(7) ? 'use' : 'atk', l = m === 'use' ? f.label : '';
     if (m !== mode || l !== label) {

@@ -2,11 +2,16 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { getMap, treeShape, OCCLUDE_K } from './maps.js';
+import { stairRamp, stepRule } from './steps.js';
 import { SHOPS } from '../data/items.js';
 import { RANKS, RANK_COLORS } from '../systems/stats.js';
 import { GATE_TIERS } from '../data/gates.js';
 import { styleOf } from '../data/rooms.js';
 import { Gates } from '../systems/gates.js';
+import { Land } from '../systems/land.js';
+import { PRIVATE } from '../systems/whereabouts.js';
+import { Time } from '../systems/time.js';
+let SMOKE_TEX = null, SMOKE_GEO = null;
 import { GeoBuilder, surfaceMat, patchMaterial, LEVEL, SPRITE_PPU, SPRITE_TILT, SHARED } from './geo.js';
 import { buildBuilding, getWindowMat } from './buildings.js';
 import { buildProp, getLanternMat } from './props.js';
@@ -68,7 +73,11 @@ export class World {
     this.lamps = []; this.anims = []; this.waterTex = []; this.shafts = []; this.emitters = []; this.lightCount = 0;
     this.interactables = []; this.resources = []; this.extraBlocks = new Set(); this.treeBatches = []; this.coldSpots = [];
     this.particles = new Particles(this.group); this.vfx = new Vfx(this.group);
-    this.prepStairs(); this.buildTerrain(); this.buildDecor(); this.buildBuildings(); this.buildProps(); this.buildResources();
+    this.heal(); this.prepStairs(); this.buildTerrain(); this.buildDecor(); this.buildBuildings(); this.buildProps(); this.buildResources();
+    if (!this.def.indoor) { // Bram's lantern, when it is raised after dark: a pooled lamp that walks with you (systems/land.js)
+      const l = new THREE.PointLight(0xffc878, 0, 8, 1.6); Object.assign(l.userData, { power: 0.55, reach: 8, on: () => !!G.lantern, follow: (v) => { const p = G.player?.pos; if (p && G.lantern) v.set(p.x + 0.3, p.y + 1.2, p.z + 0.2); } });
+      this.group.add(l); this.lamps.push(l);
+    }
     // The camera keeps to the base bounds until a district has been opened, then may follow you into it.
     const b = { ...this.def.bounds };
     for (const [id, dd] of Object.entries(this.def.districts || {})) if (this.districtOpen(id)) { b.minX = Math.min(b.minX, dd.bounds.minX); b.maxX = Math.max(b.maxX, dd.bounds.maxX); b.minZ = Math.min(b.minZ, dd.bounds.minZ); b.maxZ = Math.max(b.maxZ, dd.bounds.maxZ); }
@@ -99,16 +108,7 @@ export class World {
   // Height rule between the tile under an actor's centre (ax,az) and a tile its body touches (bx,bz). Level ground
   // connects freely. A flight of stairs joins the ground only at its two ends, the low ground below its first
   // tread and the high ground above its last; its sides are closed, so nobody slips off into the gap beside it.
-  canStep(ax, az, bx, bz) {
-    const a = this.tile(ax, az), b = this.tile(bx, bz); if (!a || !b) return false;
-    if (a === b) return true;
-    const ra = a.ramp, rb = b.ramp;
-    if (!ra && !rb) return a.h === b.h || ((a.t === 'stairs' || b.t === 'stairs') && Math.abs(a.h - b.h) <= 1); // flat slab stairs keep the old rule
-    if (ra && rb) return ra.dx === rb.dx && ra.dz === rb.dz && ra.lo === rb.lo && ra.hi === rb.hi; // side by side in one flight
-    const r = ra || rb, ground = ra ? b : a, sign = ra ? 1 : -1;
-    const along = sign * ((Math.floor(bx) - Math.floor(ax)) * r.dx + (Math.floor(bz) - Math.floor(az)) * r.dz); // +1: the row above the flight, -1: the row below
-    return along === 1 ? ground.h === r.hi : along === -1 ? ground.h === r.lo : false;
-  }
+  canStep(ax, az, bx, bz) { return stepRule(this.tile(ax, az), this.tile(bx, bz), Math.floor(bx) - Math.floor(ax), Math.floor(bz) - Math.floor(az)); } // the rule itself is in steps.js, shared with the map check
   passable(x, z, fx, fz) { return !this.blocked(x, z) && this.canStep(fx, fz, x, z); }
   // Moves a circle of radius r from (px,pz) by (dx,dz) with axis-separated sliding. Returns new [x,z].
   move(px, pz, dx, dz, r = 0.3) {
@@ -125,19 +125,25 @@ export class World {
   block(x, z, on = true) { const k = `${Math.floor(x)},${Math.floor(z)}`; if (on) this.extraBlocks.add(k); else this.extraBlocks.delete(k); }
 
   // ---------------- Build ----------------
+  // A healing place (`def.heal`, the Crimson Hollow): its chaos ground greens from the edge in as Land.healed()
+  // grows, leaving only a core round the scar. The map's own tile type is kept as `t0`, so it can go either way.
+  heal() {
+    const hl = this.def.heal; this.healedTile = () => false; if (!hl) return;
+    const f = Land.healed(G.save), { w, d, tiles } = this.def, [ox, oz] = this.def.origin || [0, 0], cx = hl.cx + ox, cz = hl.cz + oz;
+    const healed = (x, z) => f > 0 && Math.hypot((x + 0.5 - cx) / hl.rx, (z + 0.5 - cz) / hl.rz) > 1 - f && Math.hypot(x + 0.5 - cx, z + 0.5 - cz) > hl.core;
+    for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { const t = tiles[z * w + x]; if (t.t0 === undefined && t.t !== 'chaos') continue; t.t0 ??= t.t; t.t = healed(x, z) ? 'grass' : t.t0; }
+    this.healedTile = (x, z) => { const t = this.tile(x, z); return !!t && t.t0 === 'chaos' && t.t === 'grass'; };
+  }
+
   // Stairs are real steps. Work out which way each stair tile climbs (a higher tile on one side, a lower one
   // opposite), how many treads it needs and what it is made of; a tile that fits no direction stays a flat slab.
   prepStairs() {
     const { w, d, tiles } = this.def; const T = (x, z) => (x < 0 || z < 0 || x >= w || z >= d) ? null : tiles[z * w + x];
     for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
       const t = T(x, z); if (t.t !== 'stairs') continue; t.ramp = null;
-      for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
-        const up = T(x + dx, z + dz), down = T(x - dx, z - dz);
-        if (!up || !down || up.t === 'stairs' || down.t === 'stairs' || up.t === 'void' || down.t === 'void' || !(up.h > t.h && down.h < t.h)) continue;
-        const paved = [up.t, down.t].some((k) => k === 'cobble' || k === 'plaza');
-        t.ramp = { dx, dz, lo: down.h, hi: up.h, n: Math.max(2, Math.round((up.h - down.h) * LEVEL / 0.25)), key: this.def.kind === 'rift' ? 'stone_dark' : up.t === 'wood' ? 'wood' : paved ? 'stone' : 'wood' };
-        break;
-      }
+      const s = stairRamp(T, x, z); if (!s) continue;
+      const { dx, dz, up, down } = s, paved = [up.t, down.t].some((k) => k === 'cobble' || k === 'plaza');
+      t.ramp = { dx, dz, lo: down.h, hi: up.h, n: Math.max(2, Math.round((up.h - down.h) * LEVEL / 0.25)), key: this.def.kind === 'rift' ? 'stone_dark' : up.t === 'wood' ? 'wood' : paved ? 'stone' : 'wood' };
     }
   }
 
@@ -189,6 +195,10 @@ export class World {
       if (t.ramp) { this.buildStair(gb, x, z, t, T); continue; }
       const y = t.h * LEVEL;
       if (t.t === 'water') { gb.top('dirt', x, z, x + 1, z + 1, y, 1, [0.3, 0.3, 0.3, 0.3]); water.top('water', x, z, x + 1, z + 1, -0.2, 2); }
+      else if (t.t === 'shallows') { // a ford: a stony bed you wade across, under a skin of water, with stepping stones
+        gb.top('dirt', x, z, x + 1, z + 1, y - 0.06, 1, [0.55, 0.55, 0.55, 0.55]); water.top('water', x, z, x + 1, z + 1, y + 0.03, 2);
+        for (let k = 0; k < 2; k++) { const sx = x + 0.2 + r() * 0.45, sz = z + 0.2 + r() * 0.45; gb.box('stone', sx, y - 0.06, sz, sx + 0.3 + r() * 0.12, y + 0.09, sz + 0.26, 1); }
+      }
       else {
         const hi = (dx, dz) => { const n = T(x + dx, z + dz); return n && n.t !== 'void' && n.h > t.h ? 1 : 0; };
         const corner = (dx, dz) => 1 - 0.3 * Math.min(1, hi(dx, 0) + hi(0, dz) + hi(dx, dz));
@@ -261,7 +271,9 @@ export class World {
     const batches = new Map();
     const add = (key, canvasFn, item, opts) => { if (!batches.has(key)) batches.set(key, { canvas: canvasFn(), list: [], opts }); batches.get(key).list.push(item); };
     const r = rng(77);
-    for (const dd of this.def.decor) {
+    // On healed ground the crystal trees are bushes again and the violet grass is green.
+    const decor = this.def.decor.map((dd) => !this.healedTile(dd.x, dd.z) ? dd : dd.kind === 'tree' && dd.tree === 'chaos' ? { ...dd, kind: 'bush', big: true } : dd.tint === 'chaos' ? { ...dd, tint: undefined } : dd);
+    for (const dd of decor) {
       const y = dd.y ?? this.heightAt(dd.x, dd.z), flip = r() < 0.5, s = dd.scale || 1;
       const item = { x: dd.x, y, z: dd.z, s, flip };
       const sh = !dd.noShadow; // sprites deep in the woods are batched apart and cast no shadow
@@ -277,22 +289,29 @@ export class World {
     for (const b of batches.values()) this.spriteBatch(b.canvas, b.list, b.opts);
   }
 
+  // The hearths you can see (WORLD_PLAN.md §6, step 4a): a home's windows light when someone is in and awake there,
+  // and its chimney smokes; the shops, halls and the inn keep their own lamps, and their chimneys smoke by day.
   buildBuildings() {
+    this.houses = [];
     for (const b of this.def.buildings) {
-      const y = this.heightAt(b.x + 0.5, b.z + 0.5);
-      this.group.add(buildBuilding(b, y, { dark: !!G.story?.darkWindow?.(b.id) })); // in the cold, more windows dark each night
+      const y = this.heightAt(b.x + 0.5, b.z + 0.5), dark = !!G.story?.darkWindow?.(b.id), home = PRIVATE.has(b.id) && this.def.id === 'town';
+      const windowMat = home && !dark ? getWindowMat().clone() : null;
+      const grp = buildBuilding(b, y, { dark, windowMat }); // in the cold, more windows dark each night
+      this.group.add(grp);
+      if (home || grp.userData.chimney) this.houses.push({ b, home, dark, mat: windowMat, l: 0, chimney: grp.userData.chimney, puffs: [], t: Math.random() });
       if (b.interact) this.interactables.push({ type: 'building', id: b.id, enter: b.enter, interact: b.interact, name: b.name, x: b.door ?? b.x + b.w / 2, z: b.z + b.d + 0.4, r: 1.2 });
     }
   }
 
   ctx() {
     return {
+      outdoor: !this.def.indoor, // drawn pieces outdoors dissolve when you walk behind them, as trees do
       lamp: (light) => { this.lamps.push(light); this.lightCount++; },
       light: (light, parent, y) => { if (this.lightCount >= 7) return; light.position.y = y; parent.add(light); this.lightCount++; },
       anim: (fn) => this.anims.push(fn),
       water: (t) => this.waterTex.push(t),
       shaft: (m) => this.shafts.push(m),
-      emitter: (e) => this.emitters.push({ rate: 4, spread: 0.6, acc: 0, ...e }),
+      emitter: (e) => { const o = { rate: 4, spread: 0.6, acc: 0, ...e }; this.emitters.push(o); return o; }, // returned, so a prop can turn its rate down (a fire that is not lit)
     };
   }
 
@@ -375,6 +394,37 @@ export class World {
   removeInteractable(i) { const k = this.interactables.indexOf(i); if (k >= 0) this.interactables.splice(k, 1); }
 
   // ---------------- Per-frame ----------------
+  // Who is home and awake (npc.js `in`, whereabouts.js `awake`): their windows ease on after dark, and off when they
+  // sleep. A home's chimney smokes while someone is up in it; the forge's while Garrick works; a shop's or a hall's
+  // from six to eleven. Nothing smokes in the Chapter 2 cold where the story has put the windows out.
+  updateHouses(dt, n) {
+    const h = Time.hour(), people = G.entities.filter((e) => e.kind === 'npc');
+    for (const hs of this.houses) {
+      const id = hs.b.id, up = hs.home && people.some((e) => e.in === id && e.plan?.awake);
+      if (hs.mat) { hs.l += ((up ? 1 : 0) - hs.l) * Math.min(1, dt * 1.5); hs.mat.emissiveIntensity = n * 2.6 * hs.l; }
+      if (!hs.chimney || hs.dark) continue;
+      const working = id === 'forge' && people.some((e) => e.id === 'garrick' && e.wp === 'forge_front' && e.visibleNow);
+      const on = hs.home ? up || working : h >= 6 && h < 23;
+      this.puff(hs, dt, on);
+    }
+  }
+  // Smoke: soft grey puffs that rise, drift east, widen and thin out.
+  puff(hs, dt, on) {
+    if (!SMOKE_TEX) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); SMOKE_TEX = new THREE.CanvasTexture(c); }
+    hs.t -= dt;
+    if (on && hs.t <= 0) {
+      hs.t = 0.8 + Math.random() * 0.5;
+      let p = hs.puffs.find((q) => q.age >= q.life);
+      if (!p && hs.puffs.length < 7) { p = new THREE.Mesh(SMOKE_GEO ||= new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: SMOKE_TEX, transparent: true, depthWrite: false, color: 0xf2eee8, fog: false })); p.rotation.x = SPRITE_TILT; p.renderOrder = 6; this.group.add(p); hs.puffs.push(p); } // a plane tilted to the camera, as the talk bubbles are
+      if (p) { p.age = 0; p.life = 4 + Math.random(); p.position.set(...hs.chimney); p.visible = true; }
+    }
+    for (const p of hs.puffs) {
+      if (p.age >= p.life) { p.visible = false; continue; }
+      p.age += dt; const f = p.age / p.life;
+      p.position.y += dt * 0.5; p.position.x += dt * 0.18;
+      p.scale.setScalar(0.5 + f * 1.6); p.material.opacity = 0.7 * Math.min(1, f * 5) * Math.max(0, 1 - f) ** 0.7;
+    }
+  }
   setNight(n) {
     if (Math.abs(n - this.night) < 0.01) return; this.night = n;
     getWindowMat().emissiveIntensity = n * 2.6;
@@ -412,18 +462,20 @@ export class World {
     for (const wt of this.waterTex) { wt.offset.x = t * 0.02; wt.offset.y = Math.sin(t * 0.3) * 0.05; }
     for (const fn of this.anims) fn(t);
     const n = Math.max(0, this.night);
-    // Lamps. Every real light costs on every lit surface, and the town has a couple of dozen lamps, so only a small
+    if (this.houses?.length) this.updateHouses(dt, n);
+    // Lamps (`userData.on`: a lamp that can be out, like a camp hearth not yet relit). Every real light costs on every lit surface, and the town has a couple of dozen lamps, so only a small
     // pool of lights exists: each frame they stand at the lamps nearest the player.
     if (this.lamps.length) {
       if (!this.lampSpots) {
         this.group.updateMatrixWorld(true);
-        this.lampSpots = this.lamps.map((l) => ({ v: l.getWorldPosition(new THREE.Vector3()), color: l.color.getHex(), id: l.id, power: l.userData.power ?? 1, reach: l.userData.reach ?? 10, decay: l.userData.decay ?? 1.6 }));
+        this.lampSpots = this.lamps.map((l) => ({ v: l.getWorldPosition(new THREE.Vector3()), color: l.color.getHex(), id: l.id, power: l.userData.power ?? 1, reach: l.userData.reach ?? 10, decay: l.userData.decay ?? 1.6, on: l.userData.on, follow: l.userData.follow }));
         for (const l of this.lamps) l.parent?.remove(l);
         this.lampPool = this.lampSpots.slice(0, LAMP_POOL).map(() => { const l = new THREE.PointLight(0xffb060, 0, 10, 1.6); this.group.add(l); return l; });
       }
-      const at = G.player?.pos || G.engine.camera.position, far = (s) => (s.v.x - at.x) ** 2 + (s.v.z - at.z) ** 2;
+      for (const s of this.lampSpots) s.follow?.(s.v);
+      const at = G.player?.pos || G.engine.camera.position, far = (s) => s.on && !s.on() ? 1e9 : (s.v.x - at.x) ** 2 + (s.v.z - at.z) ** 2; // a lamp that is out gives its place in the pool to one that is lit
       this.lampSpots.sort((a, b) => far(a) - far(b)); const gain = this.def.lampGain ?? 1;
-      this.lampPool.forEach((l, i) => { const s = this.lampSpots[i]; l.position.copy(s.v); l.color.setHex(s.color); l.distance = s.reach; l.decay = s.decay; l.intensity = n * 16 * gain * s.power * (0.92 + Math.sin(t * 9 + s.id) * 0.04 + Math.sin(t * 23 + s.id * 3) * 0.04); });
+      this.lampPool.forEach((l, i) => { const s = this.lampSpots[i]; l.position.copy(s.v); l.color.setHex(s.color); l.distance = s.reach; l.decay = s.decay; l.intensity = (s.on && !s.on() ? 0 : 1) * n * 16 * gain * s.power * (0.92 + Math.sin(t * 9 + s.id) * 0.04 + Math.sin(t * 23 + s.id * 3) * 0.04); });
     }
     // Emitters
     const P = this.particles;

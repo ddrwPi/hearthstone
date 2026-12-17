@@ -188,20 +188,21 @@ export function monsterSheet(kind) {
       const b = new PixelBuffer(20, 16); b.template(SLIME, pal, 2, 4); b.outline(0.3);
       return { canvas: b.toCanvas(), frames: 1, w: 20, h: 16 };
     }
-    if (kind === 'hound') {
-      const W = 32, H = 20, frames = 4, sheet = new PixelBuffer(W * frames, H);
+    if (kind === 'hound' || kind === 'brindle') { // Old Brindle (a remnant) is a hound gone grey and brown, with a brass collar
+      const W = 32, H = 20, frames = 4, sheet = new PixelBuffer(W * frames, H), old = kind === 'brindle';
       for (let f = 0; f < frames; f++) {
         const b = new PixelBuffer(W, H), r = rng(42);
-        const body = '#3c3650', belly = '#2a2438', rim = '#6a5a90';
+        const body = old ? '#6a5a48' : '#3c3650', belly = old ? '#4a3e32' : '#2a2438', rim = old ? '#a09078' : '#6a5a90';
         const legOff = [[0, 0, 0, 0], [-2, 1, 2, -1], [0, 0, 0, 0], [2, -1, -2, 1]][f];
         [[9, 0], [12, 1], [20, 2], [23, 3]].forEach(([x, i]) => { for (let y = 12; y < 18; y++) { b.set(x + (y > 15 ? legOff[i] : Math.round(legOff[i] / 2)), y, y > 16 ? '#1e1a28' : belly); b.set(x + 1 + (y > 15 ? legOff[i] : Math.round(legOff[i] / 2)), y, belly); } });
         for (let y = 5; y < 14; y++) for (let x = 7; x < 27; x++) { const dx = (x - 17) / 10, dy = (y - 9.5) / 4.5; if (dx * dx + dy * dy <= 1) b.set(x, y, dy < -0.4 ? rim : dy > 0.5 ? belly : body); }
         for (let y = 2; y < 11; y++) for (let x = 1; x < 11; x++) { const dx = (x - 6) / 5, dy = (y - 6) / 4; if (dx * dx + dy * dy <= 1) b.set(x, y, dy < -0.3 ? rim : body); }
         b.rect(0, 7, 4, 2, body); b.set(0, 7, '#1a1420');
         b.set(4, 1, body); b.set(5, 0, body); b.set(5, 1, rim); b.set(7, 1, body); b.set(8, 0, body); b.set(8, 1, rim);
-        b.set(3, 5, '#ff3040'); b.set(4, 5, '#ff8080');
-        for (let x = 13; x < 25; x += 3) { b.set(x, 4, '#c060f0'); b.set(x + 1, 3, '#e0a0ff'); b.set(x + 1, 4, '#9040c0'); }
-        for (let k = 0; k < 6; k++) b.set(26 + Math.floor(k / 1.5), 8 - k + (f % 2), k > 3 ? '#c060f0' : body);
+        b.set(3, 5, old ? '#e0c070' : '#ff3040'); b.set(4, 5, old ? '#fff0c0' : '#ff8080');
+        if (old) { for (let y = 5; y < 11; y++) b.set(9, y, '#c09a40'); b.set(9, 11, '#ffe080'); for (let x = 13; x < 25; x += 4) { b.set(x, 6, '#c8c0b0'); b.set(x + 1, 7, '#c8c0b0'); } }
+        else for (let x = 13; x < 25; x += 3) { b.set(x, 4, '#c060f0'); b.set(x + 1, 3, '#e0a0ff'); b.set(x + 1, 4, '#9040c0'); }
+        for (let k = 0; k < 6; k++) b.set(26 + Math.floor(k / 1.5), 8 - k + (f % 2), k > 3 ? (old ? rim : '#c060f0') : body);
         b.outline(0.3);
         sheet.blit(b, f * W, 0);
       }
@@ -277,6 +278,7 @@ const BUBBLES = {
   talk: ['.wwwwwwwwww.', 'wwwwwwwwwwww', 'ww.ww.ww.www', 'wwwwwwwwwwww', '.wwwwwwwwww.', '...ww.......', '...w........'],
   quest: ['.yyyyyyyyy.', 'yyyyyrrryyy', 'yyyyyrrryyy', 'yyyyyrrryyy', 'yyyyyyyyyyy', 'yyyyyrrryyy', '.yyyyyyyyy.', '...yy......', '...y.......'],
   turnin: ['.yyyyyyyyy.', 'yyyyrrrryyy', 'yyyyyyyrryy', 'yyyyyrrryyy', 'yyyyyyyyyyy', 'yyyyyrryyyy', '.yyyyyyyyy.', '...yy......', '...y.......'],
+  wave: ['..y.y.y..', '..y.y.y.y', 'y.y.y.y.y', 'yyyyyyyyy', 'yyyyyyyyy', '.yyyyyyy.', '..yyyyy..', '...yyy...'], // a friend's hand up (systems/notice.js)
   heart: ['.pp...pp.', 'pppp.pppp', 'ppppppppp', 'ppppppppp', '.ppppppp.', '..ppppp..', '...ppp...', '....p....'],
 };
 export function bubbleSprite(kind) {

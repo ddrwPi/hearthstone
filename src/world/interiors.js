@@ -96,17 +96,19 @@ function bureau3f() {
 }
 
 // ---------------------------------------------------------------- Artisan District
-// The Appraisal Office: one room, the appraiser at a desk facing the door, the best finds under glass.
+// The Appraisal Office: one room, Linnet's desk facing the door, the best finds under glass. Linnet works at `desk`,
+// beside it, when the Artisan Row is open (data/npcs.js, step 4e).
 function appraisal() {
   const m = room('appraisal', 10, 7);
   m.rect(5, 3, 6, 7, { t: 'carpet' });
   m.entries.door = door(m, 5, 'town', 'appraisal_door');
-  piece(m, 'appraiser', 6.0, 2.7, { use: { kind: 'appraise', name: 'Appraiser', label: 'Appraise', dz: 1.1, r: 1.5 } }); m.block(5, 2); m.block(6, 2);
+  piece(m, 'appraisaldesk', 6.0, 2.7, { use: { kind: 'appraise', name: 'Appraisal Desk', label: 'Appraise', dz: 1.1, r: 1.5 } }); m.block(5, 2); m.block(6, 2);
   piece(m, 'curioshelf', 1.9, 1.5); piece(m, 'bookshelf', 3.4, 1.5); piece(m, 'curioshelf', 8.6, 1.5); piece(m, 'curioshelf', 10.0, 1.5);
   piece(m, 'displaycase', 2.5, 4.6, { use: { kind: 'ledger', name: 'Display Case', label: 'Look', dz: 1.0 } });
   piece(m, 'displaycase', 9.5, 4.6, { use: { kind: 'ledger', name: 'Display Case', label: 'Look', dz: 1.0 } });
   m.prop('wallbanner', 6.0, 1.04, { solid: false, cloth: 'cloth_blue' });
   m.prop('lamp', 1.5, 6.9); m.prop('lamp', 10.5, 6.9); m.prop('urn', 4.3, 7.4); m.prop('urn', 7.7, 7.4);
+  m.waypoints = { desk: [7.5, 3.2] }; // where routines put people (systems/whereabouts.js): Linnet, at the end of her desk
   return finish(m, 'Appraisal Office');
 }
 
@@ -120,12 +122,13 @@ function tavern() {
   const evening = [17, 27], day = [0, 17];
   piece(m, 'hearth', 3.0, 1.5, { glow: 0xff7a30, spark: false, light: 0xff8040, lightAt: [0, 0.8], read: { name: 'Hearth', label: 'Warm up', dz: 1.2, lines: ['The fire is banked high. Somebody has carved initials into the mantel, and somebody else has crossed them out.'] },
     dyn: (s) => coldLevel(s) >= 1 ? { glow: 0, light: 0, tint: 0x8a8a96, read: { name: 'Hearth', label: 'Look', dz: 1.2, lines: CH2_TEXT.tavernCold } } : null }); m.block(2, 1); // out since the first cold night (Chapter 2)
-  piece(m, 'barkeep', 11.0, 2.9, { use: { kind: 'tavern_bar', name: 'Barkeep', label: 'Talk', dz: 1.1, r: 1.6 } }); m.block(10, 2); m.block(12, 2);
+  piece(m, 'barcounter', 11.0, 2.9, { use: { kind: 'tavern_bar', name: 'Bar', label: 'Order', dz: 1.1, r: 1.6 } }); // Rusk works its end, at `tap` m.block(10, 2); m.block(12, 2);
   piece(m, 'kegs', 13.4, 1.6); piece(m, 'kegs', 8.6, 1.6);
   piece(m, 'dicetable', 3.6, 5.2, { use: { kind: 'dice', name: 'Dice Table', label: 'Play', dz: 1.1, r: 1.4 } });
   for (const [x, z] of [[10.6, 5.6], [12.6, 7.4], [5.2, 7.6]]) { piece(m, 'patrons', x, z, { hours: evening }); piece(m, 'table', x, z, { hours: day }); }
-  piece(m, 'bard', 6.2, 2.4, { hours: [18, 27], read: { name: 'Bard', label: 'Listen', dz: 1.0, lines: ['A slow song about a gate that opened in a wheat field, and the farmer who walked in to fetch his dog.', 'The room joins in on the last line. Nobody agrees on the words.'] } });
+  // The painted bard is gone: Calder plays here himself from six (data/npcs.js, step 4e), at `stage`.
   m.prop('lamp', 1.5, 8.8); m.prop('lamp', 14.5, 8.8); m.prop('wallbanner', 6.2, 1.04, { solid: false });
+  m.waypoints = { corner: [13.7, 8.3], bar: [9.6, 4.1], stage: [6.2, 3.0], floor: [8.0, 6.2], tap: [12.5, 3.4] }; // where routines put people (systems/whereabouts.js): Hollis's corner table, facing the door; the bar; Calder's corner by the hearth; Rusk's room to work; the end of the bar, Rusk'sing the room
   return finish(m, 'Grand Tavern');
 }
 
@@ -157,8 +160,9 @@ function library() {
   for (const x of [1.8, 3.2, 4.6, 6.0, 7.4, 8.8, 10.2, 11.6]) piece(m, 'bookshelf', x, 1.5);
   piece(m, 'studydesk', 9.6, 3.3, { use: { kind: 'study', name: 'Study Desk', label: 'Study', dz: 1.1, r: 1.4 } });
   piece(m, 'lectern', 3.4, 3.2, { read: { name: 'Open Tome', label: 'Read', dz: 0.9, lines: ['A history of the first gates, in a cramped hand. Half the page is a list of villages. Most of the names have been struck through.', 'In the margin, in fresher ink: “they did not close; they were closed.”'] } });
-  piece(m, 'table', 3.0, 6.8); piece(m, 'armchair', 1.8, 7.0); piece(m, 'armchair', 4.2, 7.0); piece(m, 'table', 10.6, 6.8);
+  piece(m, 'table', 3.0, 6.8); piece(m, 'armchair', 1.8, 7.0); piece(m, 'armchair', 4.2, 7.0); piece(m, 'table', 10.6, 6.8, { use: { kind: 'knight_records', name: 'Founding Records', label: 'Read', dz: 1.0, r: 1.3 } }); // The Ember Knight's Name (systems/knight.js)
   m.prop('lamp', 1.5, 3.0); m.prop('lamp', 12.5, 7.6);
+  m.waypoints = { club: [3.0, 5.6], books: [7.4, 2.7] }; // the book club round the armchairs; arguing with the shelves (systems/whereabouts.js)
   return finish(m, 'Arcane Library');
 }
 
@@ -176,6 +180,9 @@ const hasBuilt = (id) => (s) => !!s?.home?.built?.[id];
 const homeRoom = (id, w, d) => room(id, w, d, { floor: 'home_floor', wall: 'home_wall' });
 const rug = (m, x, z, w, d) => m.prop('rug', x, z, { w, d, solid: false, if: styleHas('rug'), dyn: stylePart('rug') });
 const hanging = (m, x) => m.prop('hanging', x, 1.0, { solid: false, if: styleHas('hanging'), dyn: stylePart('hanging') });
+// Bram's map, pinned to the north wall (WORLD_PLAN.md §5): look at it, and travel from it.
+// It hangs high, over the keepsakes' strip of wall, so it is opened from the hearth (Game.hearth), not walked up to.
+const wallMap = (m, x) => m.prop('wallmap', x, 1.0, { solid: false });
 const CHAIR_WALL = 4.68; // downstairs the hanging is on the strip of wall between the hearth and the window, behind Bram's chair
 const sleepHere = (name) => ({ kind: 'home_bed', name, label: 'Sleep', dz: 1.0, r: 1.3 });
 const homeDone = (m, tier, extra = {}) => finish(m, ['Ruined Homestead', 'Mended Cottage', 'Timber House', 'Hearth Manor'][tier], { home: true, tier, lampGain: 0.4, ...extra }); // lampGain: the lamps are turned low, so after dark the fire is the light of the room
@@ -310,7 +317,7 @@ function home1() {
   const m = homeRoom('home_1', 9, 6);
   m.entries.door = door(m, 4, 'town', 'home'); lanternPeg(m, 3.3, 6.3);
   rug(m, 6.5, 4.6, 3.6, 2.1); hanging(m, CHAIR_WALL);
-  hearthSide(m, 1);
+  hearthSide(m, 1); wallMap(m, 7.2);
   m.entries.bed = bed(m, 8.5, { use: sleepHere('Bed') }); bedside(m, 8.5);
   const seats = supperTable(m, 'suppertable', 6.5, 4.5, [[5.5, 4.5, 'right'], [7.5, 4.5, 'left']]);
   m.prop('lamp', 1.5, 6.5); m.prop('lamp', 9.5, 6.5);
@@ -322,7 +329,7 @@ function home2() {
   m.entries.door = door(m, 5, 'town', 'home'); lanternPeg(m, 4.3, 7.3);
   rug(m, 6.5, 4.5, 4.2, 2.4); hanging(m, CHAIR_WALL);
   m.entries.from_up = flight(m, 10, 2, 'up', 'home_2_up', 'from_down');
-  hearthSide(m, 2);
+  hearthSide(m, 2); wallMap(m, 6.9);
   shelf(m, 9.0);
   const seats = supperTable(m, 'suppertable', 6.5, 4.5, [[5.5, 4.5, 'right'], [7.5, 4.5, 'left'], [6.5, 3.5, 'down']]);
   m.prop('lamp', 1.5, 7.5); m.prop('lamp', 11.5, 7.5);
@@ -343,7 +350,7 @@ function home3() {
   rug(m, 7.5, 5.3, 5.5, 3.15); hanging(m, CHAIR_WALL);
   m.entries.door = door(m, 6, 'town', 'home'); lanternPeg(m, 5.3, 8.3);
   m.entries.from_up = flight(m, 12, 2, 'up', 'home_3_up', 'from_down');
-  hearthSide(m, 3);
+  hearthSide(m, 3); wallMap(m, 6.6);
   piece(m, 'bookshelf', 9.0, 1.5); shelf(m, 10.4);
   const seats = supperTable(m, 'longtable', 7.5, 5.5, [[5.6, 5.5, 'right'], [9.4, 5.5, 'left'], [6.9, 4.6, 'down'], [8.1, 4.6, 'down']], [[6, 5], [8, 5]]);
   m.prop('lamp', 1.5, 8.5); m.prop('lamp', 13.5, 8.5);

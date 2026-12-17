@@ -19,6 +19,7 @@ export function hitEnemy(e, mult, dx, dz, { knock = 4, magic = false, art = fals
   if (hasTrait('night_owl') && Time.isNight()) dmg *= 1.15;
   if (hasTrait('rift_touched')) dmg *= 1.1;
   dmg *= CombatHooks.dmgMult();
+  if (e.markT > 0) dmg *= 1.3; // Hunter's Mark (systems/team.js)
   dmg = Math.round(dmg);
   e.hurt(dmg, dx, dz, knock * (crit ? 1.4 : 1));
   G.hitstop = Math.max(G.hitstop, crit ? 0.085 : 0.05);
