@@ -68,7 +68,7 @@ export const Notice = {
         const ux = -this.vz / speed, uz = this.vx / speed; // across your path
         for (const k of Math.random() < 0.5 ? [1, -1] : [-1, 1]) { // whichever side is clear
           const x = e.pos.x + ux * 0.95 * k, z = e.pos.z + uz * 0.95 * k;
-          if (!G.world.blocked(x, z)) { e.target?.set(x, z); e.idleT = 2.5; e.asideT = 2; break; }
+          if (e.freeAt(x, z)) { e.target?.set(x, z); e.idleT = 2.5; e.asideT = 2; break; } // room to stand there, and a clear step to it (world/room.js)
         }
       }
       // A friend's wave, once a day

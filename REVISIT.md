@@ -1707,3 +1707,32 @@ vow; Sable's vow past her locked 5 and 7; an old save; the Bonds tab on desktop 
       at 0 hearts.
 - [ ] **Lint notes**: the new women bring nothing to their first supper (`keepsakes.js` warns), and there are no
       supper pair scenes for them (stand-ins play).
+
+## Townsfolk spacing and stuck walkers (2026-12-18)
+
+People no longer stand inside each other or blink across the ground. Code: `src/world/room.js` (where a body fits),
+`NPC.keepApart` / `unstick` / `viaGate` in `src/entities/npc.js`, the step-aside in `systems/notice.js`.
+
+- [ ] **Spacing**: centres keep 0.72 apart side by side and 0.46 front to back (an ellipse, since people at one depth
+      draw over each other); 0.55 from you. Anyone planted (talking, sitting, working, a warden, sheltering, in a
+      scene, at your table) is never pushed. A walker bears off round someone ahead, keeping right head-on. Held up
+      near where they are going, they stop there; held up on the way, they squeeze past (after 1.2 s if the other will
+      not move, 4 s otherwise), so passing in a doorway or a stall lane still overlaps for about a second.
+- [ ] **Stuck walkers** (replaces step 4a's "step past after three tries"): they never jump while on screen. Off
+      screen, and going somewhere also off screen, they jump as before. On screen they stop (from a wander, a bench, or
+      within 0.9 of the goal) or stand 2–4 s and try again. Someone who truly cannot get somewhere stands and retries
+      for as long as you watch.
+- [ ] **Shut district gates**: someone behind one (Rhea and Jessamy, with the Residential District shut on the test
+      save) now walks to the gate, is out of sight 0.8 s and walks on from the far side. Before, they walked into it
+      and blinked about 30 tiles to the plaza. No gate opening is drawn.
+- [ ] **Wander targets, bench seats, spots, doors, awnings and step-aside** now need room for the whole body (not just
+      an open tile) and, for wanders, a clear straight walk. Spots against a wall move to the nearest place a body fits.
+- [ ] **Rain**: the awning sides were picked by counting heads, so someone who moved on to a new door could take the
+      side already taken and two stood in one place. Sides are now picked by who stands there.
+- [ ] **Cost**: spacing is about 0.06 ms a frame for 36 people. A gate search that finds no way costs about 12 ms; each
+      person remembers a miss for 20 s.
+- [ ] **Measured** on the `[::1]` save, five sped-up town days, 7:00–23:00, sun, rain and cloud (one day in each set
+      gave no data), the old code against this: jumps on screen 18 → 0; overlapping pairs 212 → 8; overlap time about
+      2,050 s → 27 s (what is left is brief passing). People still sit (17 vs 16), work (24 vs 25) and walk as much
+      (22% of the time). Walkers go round you, never closer than about 0.5. Talking still holds the person still.
+      Map check and `npm run build` pass. Not tested: the phone layout, fights with a companion, staged scenes.
