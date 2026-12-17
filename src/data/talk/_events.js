@@ -10,6 +10,7 @@
 //   reward : optional { item, items, gold, power }
 //   locked : instead of lines, what the slot waits for ('Chapter 4', 'hearthbond'): written with that part of the
 //            story. A bond waits at a locked slot; nothing after it plays first.
+import { HEART_FILES } from './hearts/index.js'; // step 4g: the women on the romance road (merged below)
 // The 3-heart scenes of the first five were written with Chapter 1 and are voiced: never change their text.
 // Lines for Chapter 1 people at 3 hearts can play in Chapter 1, so the usual rules of what people know hold.
 
@@ -509,3 +510,10 @@ export const EVENTS = {
     { id: 'calder_heart10', hearts: 10, locked: 'hearthbond' }, // a song about you (kin)
   ],
 };
+
+// Step 4g: the women on the romance road keep their events in talk/hearts/, one file each. Theirs replace the slots
+// above at the same hearts, so a slot here that a heart file writes is only its placeholder.
+for (const h of HEART_FILES) if (h.events?.length) {
+  const mine = new Set(h.events.map((e) => e.hearts));
+  EVENTS[h.id] = [...(EVENTS[h.id] || []).filter((e) => !mine.has(e.hearts)), ...h.events].sort((a, b) => a.hearts - b.hearts);
+}

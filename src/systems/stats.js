@@ -42,11 +42,11 @@ export const ARTS = {
 };
 
 // Hearth Ward grows with the house: 30 / 35 / 40 / 45% healed and 4 / 4.5 / 5 / 5.5 s warded, by house level.
-export function wardPower() { const lv = G.save?.home?.level || 0, land = Land.ward(G.save); return { heal: (30 + 5 * lv + land.heal) / 100, secs: 4 + 0.5 * lv + land.secs }; } // the house's seal, and the land you hold
+export function wardPower() { const lv = G.save?.home?.level || 0, land = Land.ward(G.save), two = G.save?.romance?.partner && G.save.romance.movedIn != null ? 1 : 0; return { heal: (30 + 5 * lv + 5 * two + land.heal) / 100, secs: 4 + 0.5 * lv + 0.5 * two + land.secs }; } // the house's seal, the land you hold, and two living at the hearth (step 4g)
 // An Art's description with its current numbers.
 export function artDesc(id) {
   if (id !== 'hearth_ward') return ARTS[id].desc;
-  const w = wardPower(); return `Heal ${Math.round(w.heal * 100)}% HP and halve damage taken for ${w.secs}s. Grows with your house and the land you hold.`;
+  const w = wardPower(); return `Heal ${Math.round(w.heal * 100)}% HP and halve damage taken for ${w.secs}s. Grows with your house, the land you hold, and who lives with you.`;
 }
 
 // Blessings of the Ancient Sanctuary: one a day, lasting until you sleep.

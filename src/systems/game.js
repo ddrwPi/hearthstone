@@ -44,10 +44,11 @@ import { callingDefaults } from './callings.js';
 import { Kindle } from './kindle.js';
 import { Land, landDefaults } from './land.js';
 import { Knight, knightDefaults } from './knight.js';
-import { ROOMS } from './whereabouts.js';
+import { ROOMS, Where } from './whereabouts.js';
 import { Seek } from './seek.js';
 import { Post } from './post.js';
 import { Team } from './team.js';
+import { Romance } from './romance.js';
 import { TEAM } from '../data/team.js';
 
 const timers = [];
@@ -66,7 +67,7 @@ export const Game = {
   inTrig: new Set(), bubbleT: 0, mapBannerShown: null,
 
   init() {
-    Memory.init(); Life.init(); Supper.init(); Keeps.init(); Story2.init(); Notice.init(); Outings.init(); Team.init(); G.teamDrive = (n, dt) => Team.drive(n, dt); // a companion who fights (systems/team.js)
+    Memory.init(); Life.init(); Supper.init(); Keeps.init(); Story2.init(); Notice.init(); Outings.init(); Team.init(); Romance.init(); G.teamDrive = (n, dt) => Team.drive(n, dt); // a companion who fights (systems/team.js)
     Events.on('kill', (d) => { if (d.kind === 'warden') this.onWardenDown(); });
     Events.on('pass_out', () => { if (!this.busyFlow) this.sleep(true); });
     Events.on('hour', () => this.updateMusic());
@@ -146,6 +147,7 @@ export const Game = {
     if (id === 'rift' && !G.save.flags.warden_defeated) this.boss = this.spawnEnemy('warden', 17, 7.6, 1);
     if (G.save.pets?.out && (!G.world.def.indoor || G.world.def.home)) G.entities.push(new Pet(G.save.pets.out)); // your pet waits outside buildings, except your own
     Supper.sync(); this.seatGuests(); // supper guests who are due sit at the table when you come in
+    Romance.sync(); this.partnerHome(); // your Hearthbond, at home when she is (systems/romance.js)
     if (G.world.def.home && this.coreInHand() && !G.save.flags.core_hint) { G.save.flags.core_hint = true; setTimeout(() => Events.emit('system', CORE.hint), 900); } // once: the hearth notices what you carry
     const gd = G.world.def.guardian; if (gd) this.spawnEnemy(gd.kind, gd.x, gd.z, gd.lvl); // a gate's guardian
     Gates.done = null;
@@ -470,9 +472,19 @@ export const Game = {
     });
     return n;
   },
+  // Your Hearthbond in your house, when she is home and awake (step 4g): at the table, in the first seat no guest
+  // has. Placed when you come in; she does not walk about indoors.
+  partnerHome() {
+    const seats = G.world?.def.seats, id = Romance.partner(); if (!seats || !id || !Romance.livesWithYou(id)) return;
+    if (G.entities.some((e) => e.kind === 'npc' && e.id === id)) return; // at the table already, as a supper guest
+    const plan = Where.now({ id, def: NPCS[id], scheduleWaypoint: () => null }); if (!plan.inside || plan.inside !== '@home' || !plan.awake) return;
+    const used = G.entities.filter((e) => e.seat).length, at = seats[Math.min(used, seats.length - 1)];
+    const g = new NPC(id, NPCS[id]), [x, z, dir] = at;
+    g.seat = true; g.atHome = true; g.pos.set(x, 0, z); g.facing = dir; g.sync(0, true); G.entities.push(g);
+  },
   // Nine o'clock and nothing served: they get up and go. Returns how many left.
   unseatGuests() {
-    const gone = G.entities.filter((e) => e.seat); for (const e of gone) { e.remove(); G.entities.splice(G.entities.indexOf(e), 1); }
+    const gone = G.entities.filter((e) => e.seat && !e.atHome); for (const e of gone) { e.remove(); G.entities.splice(G.entities.indexOf(e), 1); }
     return gone.length;
   },
 
@@ -635,6 +647,7 @@ export const Game = {
     Outings.update(dt); // a friend walking with you: their hour, and what they say as you go
     Notice.update(dt); // heads turning, waves, stepping aside, the town reacting together
     Team.update(); // someone newly able to fight beside you (systems/team.js)
+    Romance.update(dt); // courting: a place that matters to her, walking out together (systems/romance.js)
     Seek.update(); // someone with a favour may come looking for you, once a day (systems/seek.js)
     Post.update(); // Gale-day letters into the box at your gate (systems/post.js)
     TownLife.update(dt); // birds, hens, the duck, butterflies, the hammer and the hour bell (WORLD_PLAN.md §6)

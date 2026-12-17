@@ -92,6 +92,7 @@ export default {
     { id: 'sable_greet_busy_2', mood: 'busy', weight: 0.5, cooldown: 3, say: "Walking the wall. Keep up or keep quiet." },
     { id: 'sable_greet_rain_1', when: { 'time.weather': 'rain' }, weight: 0.8, cooldown: 3, say: "You're dripping on my gate." },
     { id: 'sable_greet_rain_2', when: { 'time.weather': 'rain' }, weight: 0.8, cooldown: 3, say: "Rain, and here you are. I'd call it devotion, if I thought you'd planned it." },
+    { id: 'sable_greet_courting', when: { 'npc.courting': true }, weight: 0.6, cooldown: 3, say: "You. Again. ...Good. Stand there. On my left." },
   ],
 
   smalltalk: [
@@ -107,6 +108,23 @@ export default {
     { id: 'sable_ch2_paper', when: { 'story.chapter': '>=2', 'quest.q2_price': ['active', 'done'] }, say: "The Guildmaster offered me a price for my report. Not what's in it. The paper. I don't know what that means, and I don't like not knowing." },
     { id: 'sable_low_1', mood: 'low', say: "The road's been empty for hours. I've counted the stones on it. A hundred and twelve. Nobody needed to know that.",
       more: ["Some days just sit heavy. It isn't news, so don't make it news."] },
+    // ---- Step 4g, the romance road (talk/hearts/sable.js): courting, her Hearthbond, sworn kin, living with you
+    { id: 'sable_courting_1', when: { 'npc.courting': true },
+      say: "I came off watch last night and walked past your house. It isn't on my way. Nothing's on my way. I'm reporting it before you hear it from someone worse." },
+    { id: 'sable_courting_2', when: { 'npc.courting': true },
+      say: "Your assessor looked at me today as if she knew something. She doesn't know anything. ...What does she know?" },
+    { id: 'sable_partner_1', when: { 'npc.vow': 'love' },
+      say: "A farmer at the gate asked after “your Hearthbond”. Meaning you. I didn't correct him. I've corrected people for much less." },
+    { id: 'sable_partner_2', when: { 'npc.vow': 'love' },
+      say: "Don't stand there looking at me while I'm on watch. ...Stand there. Just don't look. Fine. Look." },
+    { id: 'sable_kin_1', when: { 'npc.vow': 'kin' },
+      say: "I put it in a report. Next of kin, sworn, and your name. The Council will read the first line and nothing else. Good." },
+    { id: 'sable_kin_2', when: { 'npc.vow': 'kin' },
+      say: "If anyone in this town gives you trouble, tell me first. Not so I can help. So I can be in the way." },
+    { id: 'sable_athome_1', when: { 'npc.livesWithYou': true },
+      say: "I sleep past nine now. Nobody's ever known that about me. Now you do. Bury it." },
+    { id: 'sable_athome_2', when: { 'npc.livesWithYou': true },
+      say: "Your house. Ours. I keep calling it yours. Give me a year. Give me ten." },
   ],
 
   about: {

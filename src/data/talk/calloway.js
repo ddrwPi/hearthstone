@@ -1,6 +1,6 @@
 // Commander Ysra Calloway, 44, A-rank, Combat Academy: came on the Gale-day coach with the High Assessor and opened
-// the Academy; the trial ring is hers now and she watches every bout. Not bondable (no hearts), so her lines open
-// with the story and with how often you stop to talk. Her daughter Brisa, fourteen, is training at the Spire;
+// the Academy; the trial ring is hers now and she watches every bout. Bondable from step 4g (heart events, supper,
+// courting in hearts/calloway.js); her older lines open with the story and with how often you stop to talk. Her daughter Brisa, fourteen, is training at the Spire;
 // Calloway reads her letters on Ember-day and runs drills the same day. She asked Garrick to teach and he said no.
 // Voice: terse, honourable, respects strength that's earned (story/townsfolk.md). She speaks as v_calloway.
 // Every line is gated to Chapter 2 or later (she names people the lint keeps back until then).
@@ -34,6 +34,12 @@ export default {
       more: ["I've also seen what they're fed. I'd like this one to go hungry, if there's another way. I don't know one. Neither does Lisle.",
         "If you find another way, I'll stand behind you. Not in front. I'm not a fool."],
       bark: "A fed rift holds." },
+    { id: 'calloway_birthday', opens: { yearly: 'Autumn 14' }, closes: { days: 1 }, when: CH2,
+      say: "It's my birthday. Lyle found out somehow. He sang. Lyle cannot sing.",
+      more: ["Brisa sends a card every year. It always comes late, the coach being the coach. I keep them in order.",
+        "No, you needn't buy me anything. ...Iron ore. If you must. It's useful."],
+      missed: "It was my birthday while you were off. Lyle sang. I'm told it was meant kindly. I've recovered.",
+      bark: "Don't sing." },
   ],
 
   react: [
@@ -52,6 +58,12 @@ export default {
       say: "Ember-day. Drills at seven, letters at noon. Don't talk to me at noon." },
     { id: 'calloway_ember_letter', when: { ...CH2, 'time.weekday': 'Ember', 'time.hour': '>=12' },
       say: "Not now. Letter." },
+    { id: 'calloway_ember_evening', when: { ...CH2, 'quest.q2_lessons': ACADEMY, 'time.weekday': 'Ember', 'time.hour': '>=18' },
+      say: "Drills done. Letter read. Both went well enough. Don't ask me for more than that today." },
+    { id: 'calloway_gale', when: { ...CH2, 'quest.q2_lessons': ACADEMY, 'time.weekday': 'Gale' },
+      say: "Gale-day. Brisa's letter comes on the coach. I don't open it till Ember-day. Two days to get ready for four pages of nothing." },
+    { id: 'calloway_hearth', when: { ...CH2, 'time.weekday': 'Hearth' },
+      say: "Hearth-day. Rest day. I rest by oiling every blade in the rack. It's restful for the blades." },
     { id: 'calloway_ring', when: { ...CH2, 'quest.q2_lessons': ACADEMY, 'place.spot': 'ring_watch' },
       say: "Every bout. Every one. You learn a town by who it sends into the ring." },
     { id: 'calloway_cold', when: { ...CH2, 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
@@ -85,6 +97,13 @@ export default {
     // After she's told you about Brisa (calloway_brisa opens at three talks).
     { id: 'calloway_low_1', mood: 'low', when: { ...CH2, 'quest.q2_lessons': ACADEMY, 'npc.talks': '>=4' }, say: "Brisa's letter came. Three pages. It's usually four.",
       more: ["Don't read anything into it. I've already read everything into it. There's nothing left to read."] },
+    // Courting, partner, kin, living with you (step 4g)
+    { id: 'calloway_court_1', when: { ...CH2, 'npc.courting': true }, say: "I've told Lyle to knock before he comes into the yard after six. He asked why. I said “drills”. He's been knocking on an empty yard all week." },
+    { id: 'calloway_court_2', when: { ...CH2, 'npc.courting': true }, say: "I caught myself looking for you at the stakes today. Twice. I'm going to have to put myself on laps." },
+    { id: 'calloway_partner_1', when: { ...CH2, 'npc.vow': 'love' }, say: "The town has opinions about us. I've heard four. Three are wrong. The fourth was the cook's, and she's right." },
+    { id: 'calloway_partner_2', when: { ...CH2, 'npc.vow': 'love' }, say: "Brisa wrote back. She asked if you were strong. I wrote “earned”. She'll know what I mean." },
+    { id: 'calloway_kin_1', when: { ...CH2, 'npc.vow': 'kin' }, say: "You're on the list. I check it every night. It's a short list. It takes no time at all, and I take a long time over it." },
+    { id: 'calloway_lives_1', when: { ...CH2, 'npc.livesWithYou': true }, say: "Your house. Our house. I keep saying “your”. Correct me. I'll want correcting." },
   ],
 
   topicNames: { brisa: 'Brisa' },
@@ -96,6 +115,7 @@ export default {
     lisle: [{ id: 'calloway_about_lisle', when: CH2, say: "Lisle counts. I fight. Between us we're very nearly a Council." }],
     gaunt: [{ id: 'calloway_about_gaunt', when: { ...CH2, 'quest.q2_price': ['active', 'done'] }, say: "I don't like men who smile while they count." }],
     thessaly: [{ id: 'calloway_about_thessaly', when: { 'flag.ch2_done': true }, say: "The old woman told me my guard was “adequate for killing things”. I asked what else a guard was for. She shut the door." }],
+    maddy: [{ id: 'calloway_about_maddy', when: CH2, say: "The cook puts a bowl in my hand every morning and walks off before I can refuse it. I've been outflanked for weeks." }],
     brisa: [{ id: 'calloway_about_brisa', when: { ...CH2, 'npc.talks': '>=3' }, say: "Brisa. Fourteen. Better than I was. Some days I'd like her to be less good. Less useful. Useful gets you sent." }],
   },
 

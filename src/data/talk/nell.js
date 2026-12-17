@@ -1,7 +1,8 @@
 // Nell Wicker, 40, the baker. A widow (Tom, fever, 3 A.S.). Warm, fiercely competitive at the Harvest Weigh, the only
 // person who out-argues Tobin. Employs Wren. In love with Rusk, as everyone knows but Rusk and Nell (story/townsfolk.md).
-// Not bondable (no hearts). She speaks as v_nell. Step 4e: every line is a placeholder for Drew.
-// "Rusk and Nell" (the proposal, the wedding) is a canon fork in story/love_interests.md, so nothing here moves it on.
+// Bondable from step 4g (her heart events and courting are in talk/hearts/nell.js). She speaks as v_nell. Step 4e: every line is a placeholder for Drew.
+// "Rusk and Nell" is a canon fork in story/love_interests.md: lines after it are gated on flag.nell_spoken (Rusk asked
+// at the Harvest Weigh and she said yes) or flag.fork_nell (you said something more first). No wedding or baby here.
 // Format and rules: TALK_SYSTEM.md §6 and §13. Ids are permanent once shipped; change the words, never the id.
 export default {
   id: 'nell',
@@ -19,6 +20,25 @@ export default {
       more: ["I remember the honey loaf. I remember the smell. I don't remember the amounts, and the amounts are the whole thing.",
         "One day they'll open that road, and I'll be first through it with a basket."],
       bark: "The amounts are the whole thing." },
+    { id: 'nell_birthday', opens: { yearly: 'Spring 2' }, closes: { days: 1 }, feel: 'bright',
+      say: "Birthday. Mine. I baked my own cake, because nobody else does it right, and I've had a slice for breakfast. Don't tell Wren. She thinks it's for later.",
+      more: ["Wren did one corner of the roses. One corner of one rose. It's the best rose on it.",
+        "Every year I say I'll not make a fuss. Every year I make a cake the size of a cartwheel. I like a fuss, love. I just like to be the one making it."],
+      missed: "It was my birthday while you were off. I baked my own cake and sold slices of it by the afternoon. Waste not.",
+      bark: "Birthday cake. Hands off." },
+    // ---- Chapter 2: the cold
+    { id: 'nell_ch2_ovens', gate: { 'story.chapter': '>=2', 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
+      say: "My ovens won't hold heat. All my years of ovens and they've never once gone cold on me. I've stacked them twice and the bread comes out pale as Tobin's flour.",
+      more: ["Garrick brought me a shovel of his coals. Didn't say a word, just tipped them in. They held. His always do.",
+        "I'm baking anyway. A cold town wants bread more than a warm one. That's not a recipe. That's just true."],
+      bark: "Pale as Tobin's flour." },
+    // ---- The Harvest Weigh, Year 1 (story/love_interests.md, Nell: the fork). Only when she said yes to Rusk.
+    { id: 'nell_spoken_news', opens: { flag: 'nell_spoken', days: 0 }, closes: { days: 6 }, size: 2,
+      say: "Well. You'll have heard. Everybody's heard. Rusk entered a pie at the Weigh. In my name. It was terrible. I said yes.",
+      more: ["Burnt underneath and raw on top, and he'd put salt in for sugar. Tobin weighed it anyway, very solemn. Four years that man stood at my counter. Four years, and a pie.",
+        "Frost Market, we're thinking. If nobody's brought it back by then, Tobin says we'll hold it ourselves on the day: the two of us and a stall. I'd marry him at a stall."],
+      missed: "You missed it, love. Rusk entered a pie at the Weigh in my name. Worst pie in the north. I said yes before I'd swallowed.",
+      bark: "A pie. In my name." },
   ],
 
   react: [
@@ -28,6 +48,14 @@ export default {
       say: "Smoke from that old chimney, finally. A house wants a loaf on the table its first week. I'll put one by." },
     { id: 'nell_react_gift', when: { 'npc.knows.gift': ['saw', 'heard'] }, cooldown: 10,
       say: "Going round giving people things, are you. Good. This town's short on that." },
+    { id: 'nell_react_kill', when: { 'npc.knows.kill': ['saw', 'heard'] }, once: true,
+      say: "The thing in the wood. Down. I heard it from Wren before the ovens were hot. Here. A whole loaf. Don't argue." },
+    { id: 'nell_react_bram', when: { 'npc.knows.bram': ['saw', 'heard'] }, once: true,
+      say: "Bram Oakes. He bought the heel every Hearth-day, and then one week he didn't. I never knew why. I put one by for him for a month. ...Poor love." },
+    { id: 'nell_react_supper_came', when: { 'npc.knows.supper': 'saw' }, cooldown: 6,
+      say: "Thank you for supper. I didn't have to make a thing. I lay in bed after thinking about it, which is a terrible waste of sleep." },
+    { id: 'nell_react_vow', when: { 'npc.knows.vow': ['saw', 'heard'], 'npc.vow': '!' }, once: true,
+      say: "A Hearthbond, I hear. Good. I'll bake for it. Don't tell me what you'd like. I'll know." },
   ],
 
   situational: [
@@ -41,6 +69,16 @@ export default {
       say: "The bakery's behind that gate, and the gate's shut, so it's a basket on the Bureau steps. I've sold from worse." },
     { id: 'nell_evening', when: { 'time.hour': '>=18' },
       say: "Ovens out. Feet up. Don't ask me anything that wants an answer." },
+    { id: 'nell_sunday', when: { 'time.weekday': 'Sun', 'time.hour': '<12' },
+      say: "Sun-day. Market day. Jory's in with honey and I'm in with the elbows. First jar's mine. Every week." },
+    { id: 'nell_moonday', when: { 'time.weekday': 'Moon' },
+      say: "Moon-day. Flour comes in from Tobin's, and I tell him it's pale, and he tells me it's good, and then we've both had our exercise." },
+    { id: 'nell_galeday', when: { 'time.weekday': 'Gale', 'time.hour': '>=12' },
+      say: "Gale-day. Wren's off to watch the coach come in. I let her go. She comes back quiet. I give her the warm ones and don't ask." },
+    { id: 'nell_starday', when: { 'time.weekday': 'Star' },
+      say: "Star-day. Pastry for tomorrow's pies. If you see me with my sleeves rolled and my hair up, walk on, love. I'm at war." },
+    { id: 'nell_weigh_day', when: { 'time.festival': 'harvest_weigh' },
+      say: "Weigh day. My pumpkin's on the scale and Tobin's looking at it like it owes him money. Stand behind me. Look big." },
   ],
 
   greet: [
@@ -51,6 +89,8 @@ export default {
     { id: 'nell_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Talk while I walk. I've forty loaves wanting me and they're all jealous." },
     { id: 'nell_greet_busy_2', mood: 'busy', weight: 0.5, cooldown: 3, say: "Two minutes. Wren's minding the counter and Wren is minding the gossip." },
     { id: 'nell_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Oh. Hello. Don't mind me. Tom's day, near enough. It gets like this round now." },
+    { id: 'nell_greet_away', when: { 'npc.awayDays': '>=5' }, say: "There you are! I've been putting a bun by for you every day. The birds have done very well out of it." },
+    { id: 'nell_greet_courting', when: { 'npc.courting': true }, weight: 0.8, cooldown: 3, say: "Oh, it's you. Good. I've flour on my nose, haven't I. Leave it." },
   ],
 
   smalltalk: [
@@ -62,13 +102,27 @@ export default {
     { id: 'nell_chat_tom', when: { 'npc.talks': '>=4' }, say: "My Tom used to sing to the dough. Awful voice. Best bread I ever made was the week after he went, and I've never forgiven it." },
     { id: 'nell_low_1', mood: 'low', say: "Burnt a whole tray this morning. Stood there and watched it. Don't know where I was." },
     { id: 'nell_bright_1', mood: 'bright', say: "Sold out by ten! Wren did a little dance. I didn't. I did a bit." },
+    { id: 'nell_heart6_1', when: { 'npc.hearts': '>=6' }, say: "I put your loaf by before anyone's now. Don't tell the queue. The queue would riot." },
+    { id: 'nell_court_1', when: { 'npc.courting': true }, say: "Wren's guessed. Wren guessed before I did. She's been humming at the counter all week, and she can't hum." },
+    { id: 'nell_court_2', when: { 'npc.courting': true }, say: "Sully's opened a new page in his book. I've seen it. I've told him if he writes my name in it again I'll put salt in his buns." },
+    { id: 'nell_partner_1', when: { 'npc.vow': 'love' }, say: "Folk come in for bread and stay to look at me. I'm putting the price up. Looking's a ha'penny." },
+    { id: 'nell_partner_2', when: { 'npc.vow': 'love' }, say: "Tobin said, “About time, Nell.” Then he said my rye was still too dark. I could've kissed him. I didn't. I've a reputation." },
+    { id: 'nell_kin_1', when: { 'npc.vow': 'kin' }, say: "You're on the family shelf, love. Mind you come for your loaf. A loaf on that shelf that nobody fetches makes me sad." },
+    { id: 'nell_home_1', when: { 'npc.livesWithYou': true }, say: "I've moved the starter into your kitchen, and the big bowl and my good knife. The rest of the house is yours. The kitchen's mine. That's fair." },
+    { id: 'nell_home_2', when: { 'npc.livesWithYou': true }, say: "I'm up at four and you're asleep, and I stand in the door a minute before I go. Don't tell anyone. I'm meant to be in a hurry." },
+    { id: 'nell_spoken_1', when: { 'flag.nell_spoken': true }, say: "Rusk's taken to coming in to watch me knead. Says he's learning. He's not learning. He's standing there. I don't mind." },
+    { id: 'nell_spoken_2', when: { 'flag.nell_spoken': true, 'time.season': 'Winter' }, say: "Frost Market's close. Wren's making me a veil. It's mostly flour sack. I'm going to wear it anyway." },
   ],
 
   about: {
     wren: [{ id: 'nell_about_wren', say: "That girl hears a rumour before it's said. I don't know how. I've stopped asking." }],
-    rusk: [{ id: 'nell_about_rusk', say: "Rusk? Quiet. Pays his bills. Kind to the drunks. ...Why are you looking at me like that." }],
+    rusk: [{ id: 'nell_about_rusk', say: "Rusk? Quiet. Pays his bills. Kind to the drunks. ...Why are you looking at me like that." },
+      { id: 'nell_about_rusk_spoken', when: { 'flag.nell_spoken': true }, say: "Rusk? My Rusk, I'm meant to say now. It sounds daft. I say it anyway, when nobody's listening. I say it to the dough." },
+      { id: 'nell_about_rusk_fork', when: { 'flag.fork_nell': true }, say: "Rusk said something to you, didn't he. He's got that look. Like a man who's tidied a room and sat down in it. He's a good man, love. Be kind to him." }],
     tobin: [{ id: 'nell_about_tobin', say: "Tobin's the only man in town who'll argue with me properly. I'd miss it terribly. Don't tell him." }],
     maddy: [{ id: 'nell_about_maddy', say: "Maddy cooks better than I bake, and I bake better than anyone. Work that out." }],
+    mira: [{ id: 'nell_about_mira', say: "Mira buys a honey cake every Hearth-day for a colleague she hasn't got. I tie it with a bow. One day she'll have somebody to give it to, and I'll do two." }],
+    garrick: [{ id: 'nell_about_garrick', say: "Garrick's coals light my ovens better than anybody's. He won't take money. I leave a loaf on his anvil. He eats it standing up, like a horse." }],
   },
   topicNames: { rusk: 'Rusk Marlow', maddy: 'Maddy Ashby' },
 
@@ -76,5 +130,6 @@ export default {
     { id: 'nell_bark_fresh', say: "Fresh out!" },
     { id: 'nell_bark_mind', say: "Mind the tray, love." },
     { id: 'nell_bark_buns', when: { 'time.hour': '<11' }, say: "Buns, still warm!" },
+    { id: 'nell_bark_heel', say: "Heel's the best bit." },
   ],
 };

@@ -85,7 +85,7 @@ Opens on the first morning from Spring 8 once Chapter 1 is done; the quests come
 | **Thessaly Wynd** | The Enchanter (Chapter 2) | Seventy-two, rude, throws things. Knows what a Keeper is. Bondable. |
 | Corvina Lisle, Ysra Calloway, Marcellus Gaunt | High Assessor, Commander, Guildmaster (Chapter 2) | Villagers you can talk to; no hearts. |
 
-Every bondable has **heart events at 3, 5, 7 and 10 hearts** (`src/data/talk/_events.js`), plus gift tastes that you learn as you give gifts. The ones the story so far can tell are written; the rest wait, locked, for the chapter that tells them, and a bond waits there with them. The 10-heart Hearthbond is locked for everyone until what it does is decided (`TALK_SYSTEM.md` §12). The full cast, thirty-odd townsfolk and every bondable's heart events are in `story/`.
+Every bondable has **heart events at 3, 5, 7 and 10 hearts** (`src/data/talk/_events.js`), plus gift tastes that you learn as you give gifts. The ones the story so far can tell are written; the rest wait, locked, for the chapter that tells them, and a bond waits there with them. The 10-heart Hearthbond is written for the eleven women on the romance road (step 4g: the turn at 5, courting, the vow, moving in; `WORLD_PLAN.md` §7) and still locked for everyone else. The full cast, thirty-odd townsfolk and every bondable's heart events are in `story/`.
 
 ### Where it goes next
 The story canon is in `story/` (start with `story/README.md`). In short: three main arcs, then an open-ended post-game.
@@ -138,7 +138,7 @@ Talk daily and give gifts (loved, liked, neutral or disliked). Hearts raise Hear
 - **Moods.** Each morning everyone wakes bright, fine, low or busy, by their temper, the weather and what happened lately. It shows only in what they say.
 - **Out loud.** People say things as you walk past, and two who stand together talk to each other (the fountain regulars at 20:00, the Moon-day lanterns).
 - **The week.** Everyone has a weekly routine: the Sun-day market, the Root-day Soakers, Hearth-day chess on Tobin's porch, Star-day stories. Festival days change it (`src/data/calendar.js`; Harvest Weigh, Lanternfall and Quiet Day are held, the rest wait to be brought back). At most one big piece of news reaches the town a day.
-- **Heart events** at 3, 5, 7 and 10 hearts (`src/data/talk/_events.js`). The ones Chapters 1 and 2 can tell are written; the rest are locked and name their chapter, and the 10-heart Hearthbond is locked for everyone until what it does is decided.
+- **Heart events** at 3, 5, 7 and 10 hearts (`src/data/talk/_events.js`). The ones Chapters 1 and 2 can tell are written; the rest are locked and name their chapter, and the 10-heart Hearthbond is written for the eleven women on the romance road (step 4g) and locked for everyone else.
 
 The lines written since Chapter 1 are text only. `npm run lint:talk` checks them all, spoilers included.
 
@@ -257,6 +257,6 @@ Content is data-driven. You can add a quest, scene, item, recipe, NPC or line of
 - **Chapter 3** (the end of Arc I) needs no new outdoor maps, only the vault under the Auction House. When a chapter is built, its talk lines and its locked heart events (`_events.js`) are written with it.
 - **`WORLD_PLAN.md`**: the land outside town, the RPG loop, unnamed townsfolk, a team of Awakened and the love interests (`story/love_interests.md`). Drew's decisions so far are in its last section; the rest is a proposal.
 - **`HERO_PLAN.md`**: steps 1–3 are built; the rest (looks in layers, a wardrobe and barber, new drawn frames, the other Callings) is not agreed yet.
-- **The Hearthbond** at 10 hearts: what it does is undecided, and it overlaps the love interests draft.
+- **The Hearthbond** at 10 hearts: decided 2026-12-17 for romance (one romantic Hearthbond; she moves in once the house has room). What a kin vow does for the rest of the cast is still open.
 - Festivals other than Harvest Weigh, Lanternfall and Quiet Day wait for the Board side story. Seasons with crop rotation and seasonal bounties are not built.
 - A dungeon floor generator for repeatable rifts; gamepad support.

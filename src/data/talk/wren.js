@@ -101,6 +101,8 @@ export default {
       say: "Supper at your place! I knew who was going before they did. Who sat where? Don't tell me. Tell me." },
     { id: 'wren_react_bram', when: { 'npc.knows.bram': ['saw', 'heard'] }, once: true,
       say: "I didn't tell anyone. About Bram. Tobin told the Soakers and the Soakers told the bathhouse and I just... didn't. Some news you don't run with. You walk it." },
+    { id: 'wren_react_maddy_vow', when: { 'npc.knows.vow': ['saw', 'heard'], 'you.partner': 'maddy' }, once: true,
+      say: "You and my MOTHER. I found out from Agathe. AGATHE. I'm the one who finds things out! ...I'm happy. I'm furious and I'm happy." },
   ],
 
   situational: [
@@ -151,6 +153,11 @@ export default {
     { id: 'wren_ch2_tower', when: { 'flag.ch2_done': true }, say: "Somebody's lived in that tower the whole time, and I didn't know. ME. I'm taking it very well. I'm not." },
     { id: 'wren_low_1', mood: 'low', say: "No letter on the coach again. I didn't expect one. I just happened to be standing where it stops.",
       more: ["It's fine. My brother's busy. The capital's very busy. Everybody says so."] },
+    // Step 4g: you courting or marrying her mother (maddy.js maddy_courting sets the flag). Wren is only ever kin.
+    { id: 'wren_maddy_courting', when: { 'flag.maddy_courted': true, 'you.partner': '!' }, say: "Are you walking out with my MOTHER? Don't answer. I know. Everyone knows. I told them. Not on purpose. On purpose." },
+    { id: 'wren_maddy_warning', when: { 'flag.maddy_courted': true, 'you.partner': '!' }, say: "If you make my mother cry I'll tell the whole town something about you. I don't know what yet. I'll find something. I always find something." },
+    { id: 'wren_maddy_partner', when: { 'you.partner': 'maddy' }, say: "You're practically my— no. I'm not saying it. It's too strange. You're my friend who married my mother. That's what I'm calling it." },
+    { id: 'wren_maddy_singing', when: { 'you.partner': 'maddy' }, say: "My mother sings in the kitchen now. Badly. Like a gate. I haven't heard her sing since I was little. Don't tell her I noticed. I've noticed loudly." },
   ],
 
   about: {

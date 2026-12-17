@@ -1,5 +1,6 @@
 // Out in the land (WORLD_PLAN.md §6, layer 4, and §7; step 4d). Who goes out of town, when, and what they say.
 // Every line, hour, day and price here is a placeholder for Drew.
+import { HEART_FILES } from './talk/hearts/index.js'; // step 4g: walking-out lines for the women who had none
 
 // ---- Visitors: once an area's hearth is lit, people go there on their day (systems/outings.js). `at` is a
 // waypoint on that map, `face` the way they look while there, `pose: 'work'` their working pose. `until` the hour
@@ -40,6 +41,13 @@ export const COMPANY = {
   sable: { from: 12, until: 20 },
   jessamy: { from: 14, until: 21 }, // off the arch at two; the round at nine (step 4f)
   rhea: { from: 7, until: 20 },
+  // Step 4g: the women on the romance road who had no hours for walking out (placeholders for Drew)
+  linnet: { from: 17, until: 21 }, // after the office shuts
+  goldie: { from: 12, until: 19 }, // once the morning walks are done
+  odessa: { from: 15, until: 20 }, // after lessons
+  nell: { from: 14, until: 19 }, // the ovens are done by two
+  maddy: { from: 14, until: 18 }, // between dinner and supper
+  calloway: { days: ['Sun', 'Moon', 'Root', 'Gale', 'Hearth', 'Star'], from: 17, until: 22 }, // after drills; never Ember-day
 };
 export const COMPANY_MIN_HEARTS = 3;
 
@@ -114,3 +122,6 @@ export const COMPANY_LINES = {
     fight: ["Mine. ...Ours. Fine.", "Count that one. I didn't."],
   },
 };
+
+// Step 4g: walking-out lines for the women who had none are kept in their heart files (talk/hearts/).
+for (const h of HEART_FILES) if (h.company && !COMPANY_LINES[h.id]) COMPANY_LINES[h.id] = h.company;

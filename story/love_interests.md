@@ -3,7 +3,7 @@
 Who the player can fall in love with, how it goes, and the full story of each woman added for it.
 
 Draft of 2026-12-15. Drew asked for more women, for every woman new and old to be romanceable, and for their
-lore and stories to be built out. The eight people marked **new** are not in the rest of the canon yet, and
+lore and stories to be built out. The seven people marked **new** are not in the rest of the canon yet, and
 their names are placeholders, like every other name in this folder, until Drew says he likes them. Where this
 file changes an existing story it says so under **The fork**.
 
@@ -31,7 +31,8 @@ reed village in the Fens that was abandoned, not swallowed (Saffi). Neither is o
 
 ## The roster
 
-Twenty-four women. Eleven can fight beside you at some point.
+Twenty-three women (Delphine Astor was folded into Cressida by the trim of 2026-12-17, `roster_trim.md`). Ten
+can fight beside you at some point.
 
 | Who | Age | Where she is | First met | On the team | Source |
 |---|---|---|---|---|---|
@@ -43,12 +44,11 @@ Twenty-four women. Eleven can fight beside you at some point.
 | Otti Brack | 38 | Jeweller | Ch 4 | No | Canon |
 | **Jessamy Thorpe** | 26 | Gate Quarter arch | Ch 1 | Ch 1 | New |
 | **Rhea Voss** | 27 | The Deepwood; the inn | Ch 1 | Ch 1 | New |
-| **Idony Cobb** | 23 | A farmstead on the East Road | Ch 2 | Ch 2 | New |
-| **Cressida Montrose** | 25 | The Auction House; the inn | Ch 2 | After Ch 3 | New |
-| **Delphine Astor** | 31 | The Auction House, later the Exchange | Ch 2 | After Ch 3 | New |
-| **Saffi Withy** | 24 | A stilt hut at the Fen Edge | Ch 2 | Ch 2 | New |
-| **Elowen Reeve** | 28 | The Arcane Library | Start | No | New |
-| **Kerensa Laity** | 30 | Watch Hill | Ch 2 | No | New |
+| **Idony Cobb** | 23 | A farmstead on the East Road | With the East Road (world plan step 5) | Once met | New |
+| **Cressida Montrose** | 25 | The Auction House; the inn | Ch 3 | After Ch 3 | New |
+| **Saffi Withy** | 24 | A stilt hut at the Fen Edge | With the Fen Edge (step 6) | Once met | New |
+| **Elowen Reeve** | 28 | The Arcane Library | When the Library reads Fragments | No | New |
+| **Kerensa Laity** | 30 | Watch Hill | With Watch Hill (step 6) | No | New |
 | Odessa Finch | 27 | The schoolroom | Start | No | Canon, now bondable |
 | Marigold Vance | 33 | Real Estate Office | Ch 7 | No | Canon, now bondable |
 | Nell Wicker | 40 | Bakery | Start | No | Canon, now bondable |
@@ -73,7 +73,7 @@ Twenty-four women. Eleven can fight beside you at some point.
 
 # The new women
 
-Each is written in the same form as `townsfolk.md`. All eight are bondable, hearts to 10.
+Each is written in the same form as `townsfolk.md`. All seven are bondable, hearts to 10.
 
 ## Jessamy Thorpe — gate warden
 **26 · Birthday Autumn 19 · D-rank · Born in Emberhollow · Halberd**
@@ -251,8 +251,8 @@ Honey Cake from the capital ("tastes of home, no thank you").
 **25 · Birthday Summer 12 · B-rank on paper · House Montrose, Lumenhall · Caster**
 
 **What everyone sees.** A great lady in the wrong town, with three trunks, perfect manners and a way of
-looking at the inn's soup. She arrives with Gaunt in Chapter 2 as his best advertisement: a daughter of the
-hill, Unmarked at eighteen, B-rank at nineteen.
+looking at the inn's soup. She arrives with Gaunt in Chapter 3, after the Auction House has opened, as his best advertisement: a daughter
+of the hill, Unmarked at eighteen, B-rank at nineteen.
 > "I am sure it is a charming village. I am sure of very little else this week."
 > "Do not be kind to me. I will not know what to do with it and I shall say something dreadful."
 
@@ -277,10 +277,11 @@ cousins. **Thessaly**, who teaches her to use less of the Mark and likes her, wh
 **Kellan**, later; she is the only one who never flinches at him.
 
 **Her story.**
-- **Arc I.** In the vault she sees Brother Kell, five Marks and no name, and understands what she is the
-  first step of. She is the one who keeps Gaunt talking while Percy pockets the page. When Gaunt runs she
-  does not run with him.
-- **Arc II.** Her testimony is a chapter of the Ashdown Papers: the price list. Her house disowns her by
+- **Arc I.** In Chapter 3 the trail ends under the Auction House. She has the vault key on Gaunt's chain and
+  opens the door for you, then locks it behind you, so it is plain which side she is on. Inside she sees Brother
+  Kell, five Marks and no name, and understands what she is the first step of. She keeps Gaunt talking while
+  Percy pockets the page. When Gaunt runs she stays to be looked at by the town.
+- **Arc II.** Her testimony stands behind the Ashdown Papers' price list. Her house disowns her by
   post. She finds the Coyle family. Emrys died in a gate a year after he sold, working as a porter. His
   sister is fourteen. Cressida pays for her schooling and is not thanked, and keeps paying. Lio's tea slows
   the forgetting.
@@ -300,59 +301,6 @@ tenth of the Mark, well. **Needs the meal:** more than anyone; a day without it 
 Iron Ore, Mote Gel and turnips, which she is working on.
 
 **Ends as** the Registry's advocate for the grafted. She keeps the name Montrose and none of the house.
-
----
-
-## Delphine Astor — auctioneer
-**31 · Birthday Winter 27 · D-rank · From the Lumenhall docks · Quick hands**
-
-**What everyone sees.** The Compact's auctioneer: a voice that fills a hall, a memory for every face, and a
-gift for making you feel clever while you overpay. The whole town likes her within a week. It should not.
-> "Do I hear forty? I hear a man thinking about forty. Sir, your face has already bid."
-> "I never lie in the hall. I just decide what order to tell the truth in."
-
-**The past.** A fishwife's daughter with a loud voice, noticed at fourteen by **Marcellus Gaunt**, who paid
-for her schooling, her elocution and, when she Awakened, her registration fees. He has held her contract
-ever since. He believes he gave her a ladder, because it is the ladder a guildmaster once gave him. She is
-the best thing he ever made and he says so often.
-
-**What she's hiding.** In Arc I: she knows there is something under the Auction House and has been careful
-not to learn what. Always: the contract has a clause she has never shown anyone. If she leaves, the debt
-passes to her mother.
-
-**Wants:** to owe nobody. **Fears:** that she is good at this because she is like him.
-
-**Her week.** The hall. **Sun-day** working the market for lots. **Star-day** a public sale, which half the
-town attends for the show. Late nights at the tavern, where she and Rusk trade rumours at par.
-
-**Her people.** **Gaunt**. **Linnet**, who sees straight through her and is the first person Delphine cannot
-sell to. **Rusk**, whose debt she has been quietly misfiling. **Calder**, who admires the voice. **Benedict
-Oyle**, later, who arrives holding her paper.
-
-**Her story.**
-- **Arc I.** She runs the licence, the sales and the charm. In Chapter 3 the trail ends under her hall, and
-  she has to stop not knowing. She opens the vault door for you and locks it behind you, so that it is
-  plain which side she was on. Gaunt runs. She stays to be looked at by the town.
-- **After.** Linnet runs the Exchange, as the canon has it, and does not trust her for a season. Delphine
-  calls the sales anyway, for nothing, until she does.
-- **Arc II.** Oyle comes west with her contract to collect. The town buys it at a public auction, which she
-  is made to call herself. Bidding opens at a turnip. Her evidence on the Compact's books goes into the
-  Papers.
-- **Arc III.** She visits Gaunt once, in his cell. He asks what she sold for. She tells him.
-- **Reclamation.** The Frost Market auction for the Returned is hers, and nobody leaves it with any money.
-
-**Heart events.** **3:** she sells you something you did not want at a price you thought was a bargain,
-then hands the money back and shows you how she did it. **5:** the contract page, with her mark on it at
-fourteen. **7:** the clause, and her mother. She asks you to go south and say it to her face with her.
-**10, Hearthbond:** "Going once." She cannot finish. "I've never had to mean it before."
-
-**On the team.** After Chapter 3, at 5 hearts. Fast, light, and marks one foe so everyone hits it harder:
-"Sold." **Breakthrough:** she stops keeping an exit in view. **Needs the meal:** yes.
-
-**Gifts.** Loves Spiced Cider, Old Kingdom Coins and Glazed Shards. Likes honey, Gilded Idols and koi.
-Dislikes Mote Gel and anything bought from Jory, on principle.
-
-**Ends as** the voice of the Emberhollow Exchange.
 
 ---
 
@@ -417,15 +365,15 @@ morning. Shy until a book is late.
 > "It's due back on the ninth. I don't make the rules. I do, actually. It's due back on the ninth."
 > "Nobody burns a library. They just stop looking things up, and one day it's a room."
 
-**The past.** At eighteen she was in her first term at the **Lumen College**, and **Isolde Ashdown** was her
-tutor. On the night of the Sundering, Isolde put the College library's catalogue in her arms, said "not the
-books, the list", and sent her out by the kitchen stair. The College fell. Elowen walked west for two years
-with a list of forty thousand titles and a cart of whatever she could buy back. The Arcane Library is what
+**The past.** At eighteen she was in her first term at the **Lumen College**, working in its library for her
+board. On the night of the Sundering the old librarian put the College's catalogue in her arms, said "not the
+books, the list", and sent her out by the kitchen stair. Then he went back up it for one more book. The
+College fell. Elowen walked west for two years with a list of forty thousand titles and a cart of whatever she could buy back. The Arcane Library is what
 she made of it.
 
 **What she's hiding.** She knows who is in the Enchanter's Tower. She has left bread and a book at that door
-every Star-day for six years and has never been thanked. And she has never told Mira that she knew her
-mother, or what Isolde's last words to her were.
+every Star-day for six years and has never been thanked. And she has never said aloud that she let him
+go back up the stair.
 
 **Wants:** to cross one title off the list as *found*. **Fears:** that she saved the wrong thing.
 
@@ -434,23 +382,24 @@ join it. **Star-day** the tower door, then Linnet at the long table. **Hearth-da
 children, doing all the voices, which nobody else is permitted to know about.
 
 **Her people.** **Linnet**, a friend made entirely of silence and shared tables. **Calder**, who copies
-songs in the corner. **Thessaly**, her old professor, through a door. **Mira**, from a careful distance.
+songs in the corner. **Thessaly**, her old professor, through a door. **Mira**, who borrows the law books and brings them back early.
 **Pell**, who is allowed in the stacks.
 
 **Her story.**
-- **Arc I.** When the tower ward breaks, Thessaly's first words aloud in ten years are to Elowen: "You
-  kept bringing the wrong edition." In Chapter 2 she is the one who can read Isolde's shorthand, and so the
-  one who has to sit beside Mira while she does.
+- **Arc I.** When the tower ward breaks, Thessaly opens the door to her first: "You kept bringing the wrong
+  edition." Elowen can read Lumen College shorthand, so when Mira works through her mother's journal it is
+  Elowen who sits up with her, as a reader, not a friend of the family.
 - **Arc II.** **The Catalogue** (a side story): in the College ruins and the capital's stalls, books from
   her list can still be found. Each one brought home is un-struck, in ink, in front of you.
-- **Arc III.** The realm's Hearthroll has to be put together from parish books before Mira can read it. That
+- **Arc III.** The realm's Hearthroll comes out of the Vault in a hand nobody has read for two hundred years.
+  Elowen reads it to Mira line by line. That
   is three weeks of Elowen not sleeping.
 - **Reclamation.** Every Return brings back a village's books. The list starts getting shorter from the
   other end.
 
 **Heart events.** **3:** she fines you for a late book, then lends you her own copy with her notes in it.
-**5:** the catalogue: nine titles in ten struck through, in her hand. **7:** Isolde. She asks you to come
-with her to tell Mira. **10, Hearthbond:** "I've catalogued you under Reference. It means you don't leave
+**5:** the catalogue: nine titles in ten struck through, in her hand. **7:** the old librarian and the stair. She asks
+you to come with her, in Arc II, to the College ruins, to look for the book he went back for. **10, Hearthbond:** "I've catalogued you under Reference. It means you don't leave
 the building. That was a joke. Mostly."
 
 **Not on the team.** She is where Hearth Fragments are read: bring her a full set and she is the one who
@@ -474,7 +423,7 @@ hard cheese on Sun-days that Tobin calls a building material. Bad at indoors.
 **The past.** The Laitys have kept the **Highfire** on Watch Hill since before the town had a wall: the
 bonfire on Summer 13, and the **summer names**, every child born in the valley that year read aloud to the
 fire. She was born the morning after one. The Sundering came on Highfire night when she was twenty; she and
-her twin brother **Davy** watched the sky break from the hill. Davy Awakened B-rank, went to the Spire for
+her twin brother **Ewan** watched the sky break from the hill. Ewan Awakened B-rank, went to the Spire for
 the stipend, and has been in the **Quiet House** for four years. He does not know her.
 
 **What she's hiding.** She still lights it. Every Summer 13, while the realm keeps the Great Assay, she
@@ -485,7 +434,7 @@ last, kept in a clay pot in her wall, unbroken since before the Laitys could wri
 **Wants:** somebody else at the fire. **Fears:** being the last entry in the book.
 
 **Her week.** The hill. **Sun-day** the market. **Gale-day** a letter to the Quiet House, which is
-acknowledged by form. Dusk on the ridge, where lately an A-rank in a dark cape stands twenty yards off and
+acknowledged by form. Dawn on the ridge, where lately an A-rank in a dark cape, off the west gate, stands twenty yards off and
 they do not speak.
 
 **Her people.** **Tobin**, who remembers her grandfather's fires. **Marten**, who rang the bell that
@@ -497,7 +446,7 @@ why he is not in the book. **Calder**, who knows what the Quiet House is like to
 - **Arc II.** On Summer 13 you are in Lumenhall at the Great Assay, by order. She lights it alone again, and
   for the first time reads a name that was not born here: yours. She tells you when you are back, as if
   mentioning the weather.
-- **Arc III.** At the Quiet House, the tea and a coal from the hill bring Davy back. Highfire is restored in
+- **Arc III.** At the Quiet House, the tea and a coal from the hill bring Ewan back. Highfire is restored in
   Emberhollow in Chapter 10, and the first bonfire of the finale is lit from her pot.
 - **Reclamation.** The book needs a second volume.
 
@@ -524,7 +473,7 @@ Already bondable, already romanceable. Their stories and heart events are in `ch
 |---|---|---|---|---|
 | **Mira** | At the fountain, after she shows you the ledger. She asks, as a point of procedure, what category you fall under | The pond at lunch; the Library; in Arc II, the capital's river quarter | A regulation with one clause struck out in red | She is not alone in Tobin's cellar. At a low bond she leaves for the capital; with the vow she never considers it |
 | **Lio** | On the dawn walk, at the stone | The Fen Edge by day, and after Chapter 6 by night | A moonpetal in a pot that only flowers when you are both home | She asks you into the Fens before she asks anyone. Saffi's confession lands with you beside her |
-| **Sable** | She takes off one glove. You are in the list | Watch Hill at dusk; the memorial before dawn | The geranium, moved to your window | The evening she forgets your name is the hardest scene in the game, and the tea matters more. She cannot be courted after she takes the Seat |
+| **Sable** | She takes off one glove. You are in the list | Watch Hill at dawn, off the gate; the memorial before dawn | The geranium, moved to your window | The evening she forgets your name is the hardest scene in the game, and the tea matters more. She cannot be courted after she takes the Seat |
 | **Linnet** | She asks what you would say you are worth, and writes it down | The Sun-day market for "junk"; later the Expedition's camps | A fourth shard of the Brackenford bowl, the one she lets out of her sight | Hazel's sisters come home to an aunt and whoever she married |
 | **Goldie** | Mid-chaos, holding four leads, she asks if you meant it | The Hearth-day dog walk, all of them at once | A collar with no dog, "for whoever's next" | You are outside the door with Garrick. The dinner at 7 hearts stays a dinner between friends |
 | **Otti** | She hands you a loupe and tells you to look at her properly | The forge on Ember-day; the quarry in the wood | The stone she cuts from the sliver | In the Heart Vault, when the sliver says *Seren*, yours is the second name she hears |
@@ -630,18 +579,18 @@ what she will and will not say about the man who broke the sky for her. **10:** 
 # How it fits the rest
 
 - **Where they live.** Each new woman needs a bed, as `recruitment.md` requires of everyone. Jessamy has her
-  father's house (the north-west house on the plaza road, empty in the game today). Rhea, Cressida and
-  Delphine start at the inn, which Agathe notices. Idony, Saffi and Kerensa have their own roofs out in the
+  father's house (the north-west house on the plaza road, empty in the game today). Rhea and Cressida
+  start at the inn, which Agathe notices. Idony, Saffi and Kerensa have their own roofs out in the
   land. Elowen sleeps in the Library and pretends not to.
 - **Who knows whom.** New ties added to `townsfolk.md`'s table when this is approved: Jessamy and Agathe (a
-  debt she has not owned to); Rhea and Jory (the purse); Saffi and Lio (the cup); Elowen, Thessaly and Mira
-  (Isolde); Cressida and Percy (a match their houses once planned); Delphine and Linnet (the hall); Kerensa
-  and Sable (the ridge); Idony and the Whitlocks.
+  debt she has not owned to); Rhea and Jory (the purse); Saffi and Lio (the cup); Elowen and Thessaly
+  (the tower door); Cressida and Percy (a match their houses once planned); Kerensa
+  and Sable (the ridge at dawn); Idony and the Whitlocks.
 - **Side stories they add:** *The Watch Roll* (Jessamy), *The Account Book* (Rhea), *A Field of Rocks*
-  (Idony), *The Bill of Sale* (Cressida), *Going Once* (Delphine), *Ten Posts* (Saffi), *The Catalogue*
+  (Idony), *The Bill of Sale* (Cressida), *Ten Posts* (Saffi), *The Catalogue*
   (Elowen), *The Summer Names* (Kerensa). Each ends in an ember for the finale, like the others in
   `side_stories.md`.
-- **Art.** Eight new sheets and portraits. Ten townsfolk who had no art need it anyway (`townsfolk.md`).
+- **Art.** Seven new sheets and portraits (Jessamy's and Rhea's are done). Ten townsfolk who had no art need it anyway (`townsfolk.md`).
   Everyone on the team needs attack frames.
-- **Writing.** Twenty-four women, four heart events each, plus courting lines. It is the largest block of
+- **Writing.** Twenty-three women, four heart events each, plus courting lines. It is the largest block of
   writing in the plan and it comes in with each chapter, not all at once.

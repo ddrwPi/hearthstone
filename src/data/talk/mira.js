@@ -170,6 +170,7 @@ export default {
     { id: 'mira_greet_busy_2', mood: 'busy', weight: 0.5, cooldown: 3, say: "Hello! Can we talk while I file? I can do both. I can't do both well, but I can do both." },
     { id: 'mira_greet_rain_1', when: { 'time.weather': 'rain' }, weight: 0.8, cooldown: 3, say: "Oh, you're soaked. Come under the awning. It's Bureau property, but I'll allow it." },
     { id: 'mira_greet_rain_2', when: { 'time.weather': 'rain' }, weight: 0.8, cooldown: 3, say: "Hello! I'd shake your hand, but you'd drip on the ledger. Wave instead. There. Lovely." },
+    { id: 'mira_greet_courting', when: { 'npc.courting': true }, weight: 0.6, cooldown: 3, say: "{name}! Hello. I rehearsed hello. It went better in rehearsal. Hello." },
   ],
 
   smalltalk: [
@@ -195,6 +196,23 @@ export default {
       say: "Thessaly said “Ashdown” like a door shutting. Then she gave me my mother's handwriting. I don't know what to do with a person like that." },
     { id: 'mira_low_1', mood: 'low', say: "I've read the same line of the same form six times today. It's a short form. It's a two-line form.",
       more: ["Don't worry about me. Some days are just long on the inside. I'll be back to apologising at the usual rate tomorrow."] },
+    // ---- Step 4g, the romance road (talk/hearts/mira.js): courting, her Hearthbond, sworn kin, living with you
+    { id: 'mira_courting_1', when: { 'npc.courting': true },
+      say: "I've started taking lunch at twelve exactly instead of five to. In case you come by. I've told the fountain it's a coincidence." },
+    { id: 'mira_courting_2', when: { 'npc.courting': true },
+      say: "Linnet asked at book club why I keep smiling at chapter four. Chapter four is about a drainage dispute. I had no answer for her." },
+    { id: 'mira_partner_1', when: { 'npc.vow': 'love' },
+      say: "I've updated my own file. Under “attachments” I wrote your name. Then I crossed out “attachments” and wrote “yes”." },
+    { id: 'mira_partner_2', when: { 'npc.vow': 'love' },
+      say: "Nell's stopped asking which colleague. She just ties two bows on it now. The whole plaza knows what two bows means." },
+    { id: 'mira_kin_1', when: { 'npc.vow': 'kin' },
+      say: "I wrote “next of kin” on a real Bureau form today and put your name in the box. My hand didn't shake once." },
+    { id: 'mira_kin_2', when: { 'npc.vow': 'kin' },
+      say: "If you get yourself hurt, they send for me now. Officially. So don't. I'd come at a run, and it's undignified." },
+    { id: 'mira_athome_1', when: { 'npc.livesWithYou': true },
+      say: "I walked to the desk from our door this morning. Eleven minutes. I'll count again tomorrow, for the record. I like the record now." },
+    { id: 'mira_athome_2', when: { 'npc.livesWithYou': true },
+      say: "People at the desk keep asking what it's like, living out past the plaza. I tell them it's quiet. I don't tell them I sing." },
   ],
 
   topicNames: { bram: 'Bram' },

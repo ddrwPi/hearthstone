@@ -58,6 +58,11 @@ export const Facts = {
       'npc.talks': t.n[id] || 0,
       'npc.saidToday': t.lastTalk[id] === today || b?.talked === today,
       'npc.giftToday': b?.gifted === today,
+      'npc.turn': b?.turn || null, // the romance road (systems/romance.js)
+      'npc.vow': b?.vow || null,
+      'npc.courting': !!b && b.turn === 'more' && heartsOf(id) >= 6 && !s.romance?.partner,
+      'npc.livesWithYou': s.romance?.partner === id && s.romance?.movedIn != null,
+      'you.partner': s.romance?.partner || null,
       'town.festivalsRestored': Object.keys(s.festivals || {}).length,
     };
     for (const [k, v] of Object.entries(s.flags || {})) f['flag.' + k] = v;

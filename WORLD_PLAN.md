@@ -342,16 +342,15 @@ exploring is how you meet them.
 | **Jessamy Thorpe** (**new**) | D | Halberd; holds a line | She is one of the two wardens at the Gate Quarter arch | Ch 1, at 3 hearts |
 | **Rhea Voss** (**new**) | C | Lance; a hunter who works alone | The Deepwood, tracking the same wild rift you are | Ch 1, once you close a rift together |
 | Percy Lyle | D | Duellist; fast, fragile, dramatic | The Gale-day coach | Ch 2, at 3 hearts |
-| **Idony Cobb** (**new**) | F | Snares; fights by preparing the ground | An Old Farms homestead, resettled alone | Ch 2, once her hearth is lit |
-| **Saffi Withy** (**new**) | Unmarked | Punt-pole and net; holds and tangles | A stilt hut at the Fen Edge | Ch 2, at 3 hearts |
+| **Idony Cobb** (**new**) | F | Snares; fights by preparing the ground | An Old Farms homestead, resettled alone | With the East Road (step 5), once her hearth is lit |
+| **Saffi Withy** (**new**) | Unmarked | Punt-pole and net; holds and tangles | A stilt hut at the Fen Edge | With the Fen Edge (step 6), at 3 hearts |
 | Hollis Brand | F | Shield | The plaza | After *The Ember Knight's Name* |
-| **Cressida Montrose** (**new**) | B, grafted | Caster; the only one at range | Arrives with Gaunt | After Ch 3, at 5 hearts |
-| **Delphine Astor** (**new**) | D | Quick knife; marks a foe for everyone | The Auction House | After Ch 3, at 5 hearts |
+| **Cressida Montrose** (**new**) | B, grafted | Caster; the only one at range | Arrives with Gaunt in Ch 3 | After Ch 3, at 5 hearts |
 | Garrick, Lio, Corrie, Kellan, Hale, Calloway, Sable, Wenna Lake, Tess and Owen | | As `recruitment.md` | | Arcs II and III |
 
 Each one is the story's question in a different person: Jessamy is the Bureau's rules meeting a case
 they got wrong, Rhea is hollowing seen early in someone you can help, Idony is you without the Hearthmark,
-Cressida is what the Compact sells, Delphine is what Gaunt makes of people, and Saffi is the Unmarked, who
+Cressida is what the Compact sells and what Gaunt makes of people, and Saffi is the Unmarked, who
 were never weak. Their full lore is in `story/love_interests.md`.
 
 ### The team
@@ -400,10 +399,10 @@ alone, so going with nobody is always possible.
 Decided 2026-12-15: more women, and every woman romanceable, new and old. The people, their lore and
 their stories are in **`story/love_interests.md`**; this section is only the system.
 
-- **Twenty-four women**: the six the canon already let you court (Mira, Lio, Sable, Linnet, Goldie,
-  Otti), eight new ones (Jessamy, Rhea, Idony, Cressida, Delphine, Saffi, Elowen the librarian and
+- **Twenty-three women** (after the trim of 2026-12-17, `story/roster_trim.md`): the six the canon already let
+  you court (Mira, Lio, Sable, Linnet, Goldie, Otti), seven new ones (Jessamy, Rhea, Idony, Cressida, Saffi, Elowen the librarian and
   Kerensa of Watch Hill), and ten townsfolk who had no hearts before and now do (Odessa, Marigold, Nell,
-  Maddy, Calloway, Prue, Rosalind, Wenna Lake, Tess and Pearl). Eleven of them can be on the team.
+  Maddy, Calloway, Prue, Rosalind, Wenna Lake, Tess and Pearl). Ten of them can be on the team.
 - **Adults only.** Nobody under eighteen, ever. That rules out Wren and Pell and is not negotiable.
 - **Held back for you to overrule:** women with a living husband (Sunny, Merriel, Agathe), Bryn, who is
   promised to Jory, Thessaly at 72, and the Council's Seraphine Ault.
@@ -517,7 +516,7 @@ Each step leaves the game better by itself, as the town phases did.
 | 4d. The week | Weekday routines, work spots and poses, standing meetings, visitors out in held land, company on the road (talk system step 5) | Medium; a pose column per drawn sheet. *Weekday routines and festival days were built with the talk system.* **Built 2026-12-16 and 17** (below) |
 | 4e. More people and their lives | The thirteen townsfolk and the Whitlocks already in canon, the scene pool, being sought out, favours and the post | Large; a sheet and portrait each. **Art batch done 2026-12-17**: 17 sheets (with sitting and working frames) and portraits in `public/sprites` and `public/portraits`, prompts and looks in `art-src/folk/PROMPTS.md`. **Built 2026-12-17** (below) |
 | **4f. A team** (section 7) | A fighting companion, the roll, growth; Jessamy and Rhea first | Large; art for each new person as she arrives, attack frames. **Art batch done and built 2026-12-17** (below) |
-| **4g. Love interests** (section 7, `story/love_interests.md`) | Hearts to 10, the turn at 5, courting, the vow, moving in; the women come in with their chapters | Very large, mostly writing: 24 women, four events each |
+| **4g. Love interests** (section 7, `story/love_interests.md`) | Hearts to 10, the turn at 5, courting, the vow, moving in; the women come in with their chapters | Very large, mostly writing: the 11 women in the game now; the rest with their chapters. **Built 2026-12-17** (below) |
 | **5. East Road and the Old Farms** | New map, the coach, the Whitlocks, farmsteads to relight. Best built with Chapter 2 | Large |
 | **6. Fen Edge and Watch Hill** | Two small maps | Medium |
 | Then | Chapter 3's vault, and the Arc II lands as `main_story.md` lists them | |
@@ -997,8 +996,39 @@ come out).
 
 **The roll.** The stele in the plaza opens the Roll of Ascendants: every registered Ascendant in town by tier, your
 name at the foot of your tier, your companions' embers, and a line some mornings that a rival cleared a gate before
-breakfast. Sable shows once met, Calloway from Chapter 2, Percy once the coach has come. Tamsin Garrow (C), Bren
-Otley (C), Corwen Asher (D) and Nim Fairlie (E) are invented names with no art and no routine.
+breakfast. Sable shows once met, Calloway from Chapter 2, Percy once the coach has come. The four invented rivals
+(Tamsin Garrow, Bren Otley, Corwen Asher, Nim Fairlie) were cut by the trim on 2026-12-17; Rhea is the one who
+runs gates.
+
+### Step 4g as built (2026-12-17)
+
+Played on the `[::1]` save; maps, talk lint and build pass. Shortcuts are in `REVISIT.md` ("step 4g"). Drew's rulings of
+the day are in §12. Every line and number is a placeholder.
+
+- **Who.** Eleven women: Mira, Lio, Sable, Linnet, Goldie, Jessamy, Rhea, and Odessa, Nell, Maddy and Calloway, who
+  moved from villagers to bondable people. Each has a file in `src/data/talk/hearts/` (her events, supper lines,
+  walking-out lines and courting), merged into `_events.js`, `_supper.js` and `COMPANY_LINES`. Wren, Pell, Tilly and
+  Kit are listed as never.
+- **Deepened.** Linnet, Goldie, Jessamy, Rhea, Odessa, Nell and Maddy each have 55 to 80 talk lines (their week, their
+  people, Chapter 1 and 2 beats, a birthday, lines by hearts to 10, courting, partner, kin and at home), heart events 3
+  and 5 (Linnet, Jessamy, Rhea and Odessa also 7) and supper entries. Calloway has 51. Mira, Lio and Sable gained
+  courting lines.
+- **The turn at 5** (`systems/romance.js`): something more, family, or not yet; changeable from "About us…" until the
+  vow. Only family once someone has your vow, and for Nell once she is spoken for.
+- **Courting from 6 to 9**: two or three places per woman with their own lines when you walk out together; supper for
+  two (her own two scenes); "Keep the {fair} with me?" in the week before a held fair, and her scene on the day; a
+  keepsake at 8 hearts, listed at its spot in the house (not drawn).
+- **The vow at 10**: her words, then yours ("Say the vow back" or "Not yet"). One romantic Hearthbond; everyone else
+  gets a kin vow in her own words. The vow passes heart scenes locked to later chapters.
+- **After**: she moves in the next morning once the house is the Timber House or bigger, sleeps at yours, sits at your
+  table at breakfast and in the evening with her own lines, and keeps her week. The Hearth Ward grows a step. The town
+  has lines for the week it hears, and after.
+- **Forks**: Odessa (Hale's last poem; his poems stop) and Nell (Rusk steps aside, or from Autumn 8 of Year 1 she is
+  spoken for).
+- **Bonds tab**: where you stand (something more, courting, family, sworn kin, your Hearthbond, lives with you).
+- **New facts**: `npc.turn`, `npc.vow`, `npc.courting`, `npc.livesWithYou`, `you.partner`; flags `fork_nell`,
+  `nell_spoken`, `fork_odessa`, `hearthbond`, `moved_in`; news type `vow`. Save: `bonds[id].turn/vow` and
+  `save.romance`; old saves get defaults.
 
 ### Audit fixes (2026-12-17)
 
@@ -1026,14 +1056,14 @@ open are in `REVISIT.md` ("Audit fixes").
   plan; if you would rather the world stay as scenery for the story, sections 4 and 5 shrink a lot.
 - **Company on the road before the Companion Lodge.** The canon opens companions after Chapter 3. This plan
   lets one friend walk out with you earlier.
-- **The eight new women.** They and their names are mine: Jessamy Thorpe, Rhea Voss, Idony Cobb, Cressida
-  Montrose, Delphine Astor, Saffi Withy, Elowen Reeve and Kerensa Laity. Say which you like, which you
-  want changed, and whether you want more.
+- **The new women.** They and their names are mine: Jessamy Thorpe, Rhea Voss, Idony Cobb, Cressida
+  Montrose, Saffi Withy, Elowen Reeve and Kerensa Laity. *Trimmed 2026-12-17 (approved): Delphine folded into
+  Cressida; the others arrive with their chapters and maps (`story/roster_trim.md`).*
 - **The women I held back** (married, promised, Thessaly, the Council). Any of them can be opened.
-- **The three forks**, above all Nell and Rusk, whose wedding is one of the town's main stories.
+- **The three forks**, above all Nell and Rusk, whose wedding is one of the town's main stories. *Nell's and Odessa's built 2026-12-17 (§12); Prue's comes with her in Chapter 3.*
 - **Companions from Chapter 1.** The canon's first companion is Percy in Chapter 2. This plan lets
   Jessamy and Rhea join in Chapter 1.
-- **One romance.** One romantic Hearthbond, no jealousy, courting more than one allowed until the vow.
+- **One romance.** One romantic Hearthbond, no jealousy, courting more than one allowed until the vow. *Built so in step 4g (2026-12-17).*
 - **How strong a companion is.** About half of you at best, and never needed to win.
 - **Dated events when you are away.** Section 6 has them happen on their day and leave a companion scene
   in the pool. The other way is for them to wait until you are there.
@@ -1050,3 +1080,7 @@ open are in `REVISIT.md` ("Audit fixes").
 | 2026-12-15 | Scenes can be missed on the day, but an unseen scene keeps a chance of happening until it has been seen. |
 | 2026-12-15 | Named Awakened can be recruited to the team and grow stronger, by their own means and never like the player. |
 | 2026-12-15 | More women, and every adult woman is romanceable, new and old; their lore is in `story/love_interests.md`. |
+| 2026-12-17 | The roster trim (`story/roster_trim.md`) is approved. |
+| 2026-12-17 | The Hearthbond: after the vow she moves into your house once it has room for two (the Timber House or better). She keeps her work and her week; breakfast talk changes, the town remarks, and the Hearth Ward grows a step. |
+| 2026-12-17 | The romance road does not wait for scenes a later chapter tells: the turn plays as its own scene when her 5-heart event cannot, and the vow can come before a locked 7; the locked scene still plays when its chapter comes. |
+| 2026-12-17 | Both forks are built as `love_interests.md` has them: Nell and Rusk (something more at her turn before Autumn 8 of Year 1), and Odessa and Hale. After Autumn 8 of Year 1 Nell is spoken for and her turn offers family only. |

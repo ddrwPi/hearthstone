@@ -12,6 +12,12 @@ export default {
       more: ["Tobin's got a copper on never. Marten's got a copper on spring. Hollis won't bet against a friend, so he bets on the weather.",
         "I don't say who the barkeep is. You'll work it out. Everyone does but him."],
       bark: "The book's open!" },
+    // Step 4g, the fork (story/love_interests.md, Nell): flag.fork_nell. Rusk never proposes; the book pays nobody.
+    { id: 'sully_book_none', gate: { 'flag.fork_nell': true },
+      say: "Rusk's page in the book: closed. Paid nobody. Forty years of bets and it's the first time the book has had to write “none of the above”.",
+      more: ["Tobin had never. Marten had spring. Hollis bet on rain. The baker went and chose for herself. Nobody had that. Nobody ever has that.",
+        "Don't look so pleased with yourself. ...Oh, go on, then. Look pleased. The Soakers'll stand you a soak."],
+      bark: "None of the above!" },
   ],
 
   react: [
@@ -52,7 +58,8 @@ export default {
   about: {
     tobin: [{ id: 'sully_about_tobin', say: "Tobin's the best of us and the worst at losing. Never play him at anything you care about." }],
     marten: [{ id: 'sully_about_marten', say: "Marten's eighty-eight and the youngest of the Soakers in his head. Keeps us honest. Keeps us singing." }],
-    rusk: [{ id: 'sully_about_rusk', say: "Rusk? Ha! I've a whole page on Rusk. Long odds. Very long. Don't you dare tell him." }],
+    rusk: [{ id: 'sully_about_rusk', say: "Rusk? Ha! I've a whole page on Rusk. Long odds. Very long. Don't you dare tell him." },
+      { id: 'sully_about_rusk_fork', when: { 'flag.fork_nell': true }, say: "Rusk? I've torn his page out of the book. Kept it, mind. Pinned it over the cold pool. Saddest page I ever wrote." }],
   },
   topicNames: { rusk: 'Rusk Marlow' },
 

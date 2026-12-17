@@ -11,7 +11,7 @@ import { SPRITE_TILT, SPRITE_PPU } from '../world/geo.js';
 import { Time } from '../systems/time.js';
 import { Supper } from '../systems/supper.js';
 import { Life } from '../systems/life.js';
-import { Where, HOMES } from '../systems/whereabouts.js';
+import { Where } from '../systems/whereabouts.js';
 import { route } from '../world/routes.js';
 
 const bubbleTex = {};
@@ -196,13 +196,13 @@ export class NPC extends Actor {
     }
     if (b === '@door') { const e = def.entries.door; return e ? [e[0], e[1] + 1.2] : null; }
     if (b === '@home') { // the unnamed: off along the road, or through the gate of the district they live in
-      const h = HOMES[this.id]; if (!h || def.id !== 'town') return null;
+      const h = Where.home(this.id); if (!h || def.id !== 'town') return null;
       if (h.edge) return def.waypoints?.[h.edge] || null;
       const g = def.props.find((p) => p.kind === 'gate' && p.district === h.gate);
       return g ? [g.x, g.z + 1.4 * (g.side || 1)] : null;
     }
     const bd = def.buildings.find((x) => x.id === b); if (!bd) return null;
-    const dist = DISTRICT_OF[b] || HOMES[this.id]?.district;
+    const dist = DISTRICT_OF[b] || Where.home(this.id)?.district;
     if (dist && def.districts?.[dist] && !w.districtOpen(dist)) {
       const g = def.props.find((p) => p.kind === 'gate' && p.district === dist);
       return g ? [g.x, g.z + 1.4 * (g.side || 1)] : null;

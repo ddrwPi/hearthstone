@@ -172,7 +172,7 @@ Callings). Nothing in `WORLD_PLAN.md` has been built yet.*
 - `src/systems/team.js` and `src/data/team.js`: Jessamy (from 3 hearts) and Rhea (after her rift) fight
   beside you with health, moves and orders. A fall rests her at home for two days; her health lasts the day
   across maps; tiredness after a fight with no supper. The plaza stele opens the Roll of Ascendants
-  (`src/ui/panels.js`), with four invented placeholder rivals.
+  (`src/ui/panels.js`); the four invented rivals were cut by the trim on 2026-12-17.
 - Not built: drill, breakthroughs, companion gear, two companions at once.
 
 ### Bonds and romance (`WORLD_PLAN.md` §7, `story/love_interests.md`)

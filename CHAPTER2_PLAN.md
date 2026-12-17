@@ -232,7 +232,7 @@ A state for the town, by the day, that the chapter moves and Chapter 3 will end.
 | Step 5, East Road, "where the Gale-day coach comes in" | An east gate and a coach stop only | If the East Road is built first, the coach comes in along it and this plan's gate is its town end. |
 | Step 4a: people indoors, house lights | Steps 3 and 8 below need both | Build once, in whichever plan comes first. |
 | "Scenes you cannot lose" (decided) | Every dated moment here waits for you or is counted from the chapter's start | Agrees. |
-| Love interests arriving in Chapter 2: Idony Cobb, Cressida Montrose, Delphine Astor, Saffi Withy, Kerensa Laity; Jessamy and the Festival Grounds keys; Elowen at the tower door; Calloway bondable | Not built. Room is left: Cressida and Delphine would come with Gaunt, Elowen stands in the last scene, Jessamy carries out Lisle's order | They are marked "yours to decide" in the world plan and are not agreed. |
+| *(Trimmed 2026-12-17, `story/roster_trim.md`: none of the new women arrive in Ch 2 now; Delphine folded into Cressida, who arrives in Ch 3; Idony, Saffi and Kerensa with their maps.)* Love interests arriving in Chapter 2: Idony Cobb, Cressida Montrose, Delphine Astor, Saffi Withy, Kerensa Laity; Jessamy and the Festival Grounds keys; Elowen at the tower door; Calloway bondable | Not built. Room is left: Cressida and Delphine would come with Gaunt, Elowen stands in the last scene, Jessamy carries out Lisle's order | They are marked "yours to decide" in the world plan and are not agreed. |
 
 ## 11. Choices I made that you may want to change
 

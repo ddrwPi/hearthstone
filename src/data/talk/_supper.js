@@ -13,6 +13,7 @@
 //   private: [scene, scene, scene]              : one guest only; by hearts 3-4, 5-6, 7 and up
 // A scene is a list of [speaker, text]. In the shared scenes of `any` and `pairAny` the speaker 'guest' is the
 // one guest, and 'a' and 'b' are the two people of a pair. 'narrator' and 'player' are themselves.
+import { HEART_FILES } from './hearts/index.js'; // step 4g: each woman's own entry (merged at the end)
 export const SUPPER = {
   // ---------------------------------------------------------------- Mira
   // Apologetic run-on sentences, Bureau phrases as jokes, sudden flat honesty.
@@ -1098,3 +1099,6 @@ export const SUPPER = {
     left: 'Your guests have gone home.',
   },
 };
+
+// Step 4g: the women on the romance road keep their supper lines in their own heart file (talk/hearts/).
+for (const h of HEART_FILES) if (h.supper) SUPPER[h.id] = h.supper;

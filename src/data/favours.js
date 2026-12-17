@@ -48,7 +48,7 @@ export const FAVOURS = {
     turnIn: { npc: 'sully', scene: 'fv_sully_slip_done' }, rewards: { gold: 40 },
   },
   fv_hale_poem: {
-    title: 'A Sealed Report', kind: 'favour', giver: 'hale', offerIf: (s) => talks(s, 'hale', 2) && day(s, 'Hearth', 'Star', 'Sun'), offerScene: 'fv_hale_poem_offer',
+    title: 'A Sealed Report', kind: 'favour', giver: 'hale', offerIf: (s) => talks(s, 'hale', 2) && day(s, 'Hearth', 'Star', 'Sun') && !s.flags?.fork_odessa, offerScene: 'fv_hale_poem_offer',
     desc: 'Sergeant Hale has a sealed "report" for Odessa Finch, and Pell is not about. Deliver it, and do not read it.',
     objectives: [{ type: 'talk', target: 'odessa', text: 'Give Odessa the report', scene: 'fv_hale_poem_odessa' }],
     turnIn: { npc: 'hale', scene: 'fv_hale_poem_done' }, rewards: { gold: 30, bond: { pell: 20 } },

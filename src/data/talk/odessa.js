@@ -1,7 +1,7 @@
 // Odessa Finch, 27, schoolteacher. Teaches the Bureau's Ranking Catechism as required and slips in old stories when the
 // inspector isn't looking. Book club with Mira and Linnet. Teaches the Whitlock children. Is receiving terrible poems
 // from a secret admirer and knows exactly who it is (story/townsfolk.md). Lessons are out of doors by the old stage
-// (there is no schoolroom on the map: a placeholder). Not bondable yet (4g). Speaks as v_odessa. Placeholders for Drew.
+// (there is no schoolroom on the map: a placeholder). Bondable from step 4g (her heart events and courting are in talk/hearts/odessa.js). Speaks as v_odessa. Placeholders for Drew.
 export default {
   id: 'odessa',
   gossipDelay: 1,
@@ -13,6 +13,24 @@ export default {
       more: ["I know exactly who it is. He signs his reports with the same flourish he crosses his t's with. Wardens.",
         "I've started correcting them and leaving them where he'll find them. The last one scanned. I was almost proud."],
       bark: "Eleven poems." },
+    { id: 'odessa_birthday', opens: { yearly: 'Winter 24' }, closes: { days: 1 }, feel: 'bright',
+      say: "It's my birthday. The children made me a crown out of a slate and some string. It's very heavy. I'm wearing it all day.",
+      more: ["Tilly assessed the crown. She gave it a B. Kit says it's an S, and that he'd know, because he stole the string.",
+        "Twenty-eight. I've decided it's a good number. It divides by seven, and so do the days of the week. That's the whole lesson."],
+      missed: "It was my birthday while you were away. The children made me a crown out of a slate. I wore it all day. My neck is still recovering.",
+      bark: "Mind the crown." },
+    { id: 'odessa_rift_game', gate: { 'flag.ch1_done': true, 'npc.talks': '>=2' },
+      say: "The children have a new game at break. One of them is the rift and one of them is you. Kit is always the rift. He says it's the better part.",
+      more: ["The one who plays you has to say “I'm only an F” and then win. They argue over whose turn it is. Every day.",
+        "I haven't stopped it. I've been teaching the Catechism for years, and that game has done more against it in a week."],
+      bark: "Kit is always the rift." },
+    // ---- Chapter 2: the coach, the audit, the cold
+    { id: 'odessa_ch2_scores', opens: { flag: 'reassayed', days: 1 }, closes: { days: 4 }, when: { 'story.chapter': '>=2' },
+      say: "Since the High Assessor came I'm to send Catechism scores east every Gale-day instead of every season. The children are reciting it in their sleep. So am I.",
+      more: ["Tilly asked whether she might watch the audit. For research. I said no. She went anyway. She came back very quiet.",
+        "I've started teaching the old stories at lunch instead. Lunch isn't on the timetable. Nobody inspects a sandwich."],
+      missed: "While you were away I was told to send the Catechism scores east every week. Every week! The children are word-perfect and miserable. So am I.",
+      bark: "Scores east. Every week." },
   ],
 
   react: [
@@ -20,6 +38,18 @@ export default {
       say: "A new rank! The Catechism would say you're worth more now. The Catechism would be wrong. You were worth the same before." },
     { id: 'odessa_react_quest', when: { 'npc.knows.quest_done': ['saw', 'heard'] }, cooldown: 10,
       say: "I hear you helped somebody. I'm going to tell the children. They need a story where the hero does chores." },
+    { id: 'odessa_react_kill', when: { 'npc.knows.kill': ['saw', 'heard'] }, once: true,
+      say: "The thing in the wood. I heard. I had thirty children ask me whether it was dead and I said yes before I knew. I'm glad I wasn't lying." },
+    { id: 'odessa_react_home', when: { 'npc.knows.home': ['saw', 'heard'] }, cooldown: 10,
+      say: "You've done more to the old house! I walked the children past it. We called it a lesson on carpentry. It was a lesson on hope, but don't tell them." },
+    { id: 'odessa_react_supper_came', when: { 'npc.knows.supper': 'saw' }, cooldown: 6,
+      say: "Thank you for supper. I've told the children nothing about it, which is the hardest thing I've done all term." },
+    { id: 'odessa_react_supper_heard', when: { 'npc.knows.supper': 'heard' }, cooldown: 10,
+      say: "I hear you had people to supper. I'm not hinting. I'm a teacher. When I hint, you'll know, because there'll be a diagram." },
+    { id: 'odessa_react_bram', when: { 'npc.knows.bram': ['saw', 'heard'] }, once: true,
+      say: "The thing in the wood was the man whose house you live in. I've been teaching it as a monster. I'll have to teach it again, properly. I don't know how yet." },
+    { id: 'odessa_react_vow', when: { 'npc.knows.vow': ['saw', 'heard'], 'npc.vow': '!' }, once: true,
+      say: "I hear you've sworn a Hearthbond. Congratulations. The children have heard too. Expect drawings. Expect a great many drawings." },
   ],
 
   situational: [
@@ -31,6 +61,20 @@ export default {
       say: "Rain means indoor lessons, and indoors means the inn's back room, and the inn's back room means Mother Agathe's biscuits. The children pray for rain." },
     { id: 'odessa_evening', when: { 'time.hour': '>=17' },
       say: "School's out. Marking's in. A nine-year-old has written me four pages on why assessors should be allowed to assess teachers." },
+    { id: 'odessa_moonday', when: { 'time.weekday': 'Moon', 'time.hour': '>=15' },
+      say: "Moon-day. Book club tonight. I've read the ending, obviously. I'm going to pretend I haven't. I'm going to fail." },
+    { id: 'odessa_emberday', when: { 'time.weekday': 'Ember' },
+      say: "Ember-day is sums. The children hate sums. I tell them every rank on the crystal is just a sum somebody did. That gets their attention." },
+    { id: 'odessa_rootday', when: { 'time.weekday': 'Root' },
+      say: "Root-day is nature. We go to the pond and count frogs. The count is never the same twice. The frogs are cheating." },
+    { id: 'odessa_hearthday', when: { 'time.weekday': 'Hearth' },
+      say: "Hearth-day, no lessons. I'm going to sit somewhere and read a book nobody has assessed. It's my one wild habit." },
+    { id: 'odessa_morning', when: { 'time.hour': '<9' },
+      say: "Early! I like early. Nobody needs a lesson yet, and the chalk's all in one piece." },
+    { id: 'odessa_weigh', when: { 'time.festival': 'harvest_weigh' },
+      say: "Harvest Weigh. I've the children guessing the turnip's weight. Closest wins nothing, which is how I teach them about the Bureau." },
+    { id: 'odessa_ch2_cold', when: { 'story.chapter': '>=2', 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
+      say: "It's cold in the wrong way. The children feel it. They've stopped asking for stories with wolves in. They want ones with fires." },
   ],
 
   greet: [
@@ -39,6 +83,10 @@ export default {
     { id: 'odessa_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back again. Did you forget your homework, or do you just like me?" },
     { id: 'odessa_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "Good morning! Kit only stole one thing today. It was mine, but still. Progress." },
     { id: 'odessa_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "I've thirty slates to mark and one piece of chalk. Quickly, if you can." },
+    { id: 'odessa_greet_away', when: { 'npc.awayDays': '>=5' }, say: "There you are. You've been absent. I don't mark grown-ups absent. I do notice." },
+    { id: 'odessa_greet_bright_2', mood: 'bright', weight: 0.5, cooldown: 3, say: "Hello! Nobody cried today. Not even me. Ask me anything." },
+    { id: 'odessa_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Oh, hello. Sorry. Long morning. One of them asked me what an F-rank grows up to be." },
+    { id: 'odessa_greet_courting', when: { 'npc.courting': true }, weight: 0.8, cooldown: 3, say: "You! I've been looking for you all morning. Professionally. Through the window." },
   ],
 
   smalltalk: [
@@ -48,17 +96,37 @@ export default {
     { id: 'odessa_chat_tilly', say: "Tilly Whitlock wants to be an assessor. She's assessed me twice. I'm a D, apparently. She was very sorry." },
     { id: 'odessa_chat_kit', say: "Kit takes things. Never anything valuable. Pencils. Hats. My lunch. Always gives them back, with a story about how they were rescued." },
     { id: 'odessa_low_1', mood: 'low', say: "One of my pupils asked me today if F-ranks go to heaven. I didn't have the right answer. I gave her the kind one." },
+    { id: 'odessa_heart2_1', when: { 'npc.hearts': [2, 3] }, say: "You ask good questions. Most grown-ups stop. I'd give you a gold star, but I've only one and Kit keeps stealing it." },
+    { id: 'odessa_heart4_1', when: { 'npc.hearts': [4, 5, 6] }, say: "I keep a list of people who'd make good teachers. You're on it. It's a short list. Mira's on it, and a dog." },
+    { id: 'odessa_heart7_1', when: { 'npc.hearts': '>=7' }, say: "When the children ask what a good person looks like, I don't give them the Catechism any more. I point. It's rude. I do it anyway." },
+    { id: 'odessa_court_1', when: { 'npc.courting': true }, say: "The children have noticed. Kit asked if you were my sweetheart. I said that's not a word we use in class. He said we're not in class." },
+    { id: 'odessa_court_2', when: { 'npc.courting': true }, say: "I've started reading the middle of books first. I don't know why. I think I want to find out how it goes." },
+    { id: 'odessa_court_3', when: { 'npc.courting': true, 'npc.hearts': '>=8' }, say: "I wrote your name in the margin of a slate today. Like a girl. I rubbed it out. Then I wrote it again, smaller." },
+    { id: 'odessa_partner_1', when: { 'npc.vow': 'love' }, say: "Abe Whitlock shook your hand at the gate and then mine, very formally, as if we'd bought a field. I've never been so pleased in my life." },
+    { id: 'odessa_partner_2', when: { 'npc.vow': 'love' }, say: "Tilly's assessed us. Jointly. We got an A. She said the A is for “acceptable”. I'll take it." },
+    { id: 'odessa_kin_1', when: { 'npc.vow': 'kin' }, say: "I've put you down as the person to send for, in case I faint in a lesson. I've never fainted. It's comforting to have somebody to send for." },
+    { id: 'odessa_kin_2', when: { 'npc.vow': 'kin' }, say: "The children call you my cousin. I've stopped correcting them. It's more right than wrong, and that's a pass." },
+    { id: 'odessa_home_1', when: { 'npc.livesWithYou': true }, say: "I've moved my books into your house and now there's nowhere to sit. I'll move some out. I won't. We'll stand." },
+    { id: 'odessa_home_2', when: { 'npc.livesWithYou': true }, say: "Half the town walks past ours slowly now, to see. I've started waving. They've started waving back. It's a sort of lesson." },
+    { id: 'odessa_fork_1', when: { 'flag.fork_odessa': true }, say: "Brannock's last poem scanned. Every line. I ticked every one, and I've never been so sorry to give full marks." },
   ],
 
   about: {
     tilly: [{ id: 'odessa_about_tilly', say: "Tilly is the cleverest child I've taught and the most worried. She's nine. She should be worried about frogs." }],
-    hale: [{ id: 'odessa_about_hale', say: "The sergeant? He's very... earnest. He rhymes “duty” with “beauty” in his reports. I'm told. By no one." }],
+    hale: [{ id: 'odessa_about_hale', say: "The sergeant? He's very... earnest. He rhymes “duty” with “beauty” in his reports. I'm told. By no one." },
+      { id: 'odessa_about_hale_fork', when: { 'flag.fork_odessa': true }, say: "Brannock nods to me at the arch now, very correctly, and asks after you. He means it. That's the worst of him: he always means it." }],
     mira: [{ id: 'odessa_about_mira', say: "Mira's book-club notes are longer than the books. I love her. I've told her to stop." }],
+    linnet: [{ id: 'odessa_about_linnet', say: "Linnet brings the wine to book club and says the cleverest thing of the evening in a voice so quiet we nearly miss it. Every time." }],
+    kit: [{ id: 'odessa_about_kit', say: "Kit is six and a thief and the kindest boy in the school. He gives everything back with a story. The stories are getting better. That worries me." }],
+    pell: [{ id: 'odessa_about_pell', say: "Pell carries a great deal for the sergeant. Pell has very good manners and a face that has read every word. I like Pell enormously." }],
+    agathe: [{ id: 'odessa_about_agathe', say: "Mother Agathe lets us have the inn's back room when it rains, and feeds thirty children biscuits, and asks for nothing. I'd canonise her, if the Bureau did saints." }],
+    lisle: [{ id: 'odessa_about_lisle', when: { 'story.chapter': '>=2', 'flag.coach_arrived': true }, say: "The High Assessor. She stopped at the lesson, listened to the Catechism, and said “word-perfect” as if it were a fault. I haven't decided if she meant it as one." }],
   },
-  topicNames: { tilly: 'Tilly Whitlock', hale: 'Sergeant Hale' },
+  topicNames: { tilly: 'Tilly Whitlock', hale: 'Sergeant Hale', kit: 'Kit Whitlock', agathe: 'Mother Agathe' },
 
   barks: [
     { id: 'odessa_bark_lesson', say: "Slates out!" },
     { id: 'odessa_bark_hello', say: "Hello there!" },
+    { id: 'odessa_bark_kit', say: "Kit! Put it back!" },
   ],
 };

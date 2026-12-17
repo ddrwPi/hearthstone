@@ -1611,7 +1611,7 @@ Meetings, visitors, company:
 
 ## World plan, step 4f: a team (`WORLD_PLAN.md` §10, 2026-12-17)
 - [ ] **Every number, move, line and name is mine**: `src/data/team.js`, the two talk files, the company lines in
-      `data/outings.js`, Rhea's meeting (`RHEA_MEET`). Four names on the roll are invented and have no art or routine.
+      `data/outings.js`, Rhea's meeting (`RHEA_MEET`). The four invented names on the roll were cut by the trim (2026-12-17).
 - [ ] **Not built**: drill (needs the Academy), the breakthrough, gear for companions, a second companion at once
       (the Companion Lodge), the Gate Board naming rivals.
 - [x] **Hostile shots only hit you**: projectiles do not target a companion. Melee foes can turn on her. *Fixed 2026-12-17 (audit): shots hit her too.*
@@ -1659,6 +1659,54 @@ Rhea's health across maps, her fall, the map's Deepwood tab, the old-save notice
 - [ ] **Canon contradictions are untouched** (audit items 16–25): Drew to choose. In-game lines that follow one side
       (Thessaly's years with Bram, Marten and the fountain, the "winter" Bram left) wait on that choice.
 
+
+## World plan, step 4g: love interests (`WORLD_PLAN.md` §10, 2026-12-17)
+Checks: maps (27 pass), talk lint and build pass. Played on the `[::1]` save: Mira's turn, her 7 then her vow, her
+keepsake, moving in at the Timber House, breakfast with her at the table; Odessa's turn and Hale's last poem; Nell
+spoken for; walking out with Jessamy (her place at the arch); supper for two; Quiet Day kept with Linnet; Rhea's kin
+vow; Sable's vow past her locked 5 and 7; an old save; the Bonds tab on desktop and at 874×402.
+- [ ] **Every line is a placeholder**: 707 romance lines and 721 heart-event lines, written by five helpers, checked
+      by the lint and read in part. Only the scenes listed above were played.
+- [ ] **Numbers are mine**: bond points for a place seen together (25), a fair kept (60), a keepsake (40); Hearth
+      Power for a vow (25 love, 15 kin); the Hearth Ward +5% and +0.5 s once she lives with you; moving in from the
+      Timber House (house level 2); she stays an hour longer in the mornings (capped at 9) for breakfast; walking-out
+      hours for Linnet, Goldie, Odessa, Nell, Maddy and Calloway (`COMPANY` in `data/outings.js`); gift tastes for
+      Nell, Maddy, Odessa and Calloway (the canon gives none).
+- [ ] **The turn** is its own scene after her 5-heart event for Mira, Lio, Sable, Linnet, Goldie, Jessamy and Rhea, and
+      is the 5-heart event itself for Odessa, Nell, Maddy and Calloway. "I don't know yet" is allowed; the vow waits
+      until the answer is "more" or "family". The answer can be changed from the talk menu ("About us…") until the vow.
+- [ ] **The road does not wait for later chapters** (Drew, 2026-12-17): a 5 or 7 locked to a chapter is passed over to
+      reach the vow, and plays when its chapter comes, after the vow. A slot that waits only on the hour does not count.
+      Still locked: Lio 7, Sable 5 and 7, Goldie 7, Nell 7, Maddy 7 (Ch 5), Rhea 7 after Ch 5, Jessamy 7 after Ch 3.
+- [ ] **Sable's vow does not say her name** (Elin is a Ch 8 reveal). The canon vow could be a Ch 8 variant.
+- [ ] **One romantic Hearthbond.** Once sworn, nobody else is offered "something more", and their 10 is the kin vow.
+      There is no way to end a Hearthbond. Kin vows exist only for the eleven women; everyone else's 10 is still
+      locked as `hearthbond`, Calder's 3, 5 and 7 are still locked as `step 4g` (he is out of 4g's scope).
+- [ ] **Forks**: `fork_odessa` stops Hale's poem beat, his poem small talk, the fountain poem scene and the "A Sealed
+      Report" favour, and his last poem plays. If you later change your answer to family, the fork stays. `fork_nell`
+      is set by "more" before Autumn 8 of Year 1; from that morning `nell_spoken` is set otherwise (Rusk asked with a
+      pie; nothing shows the proposal itself). `townsfolk.md` puts the proposal in Arc II; `love_interests.md` and
+      Drew's ruling use Autumn 8 of Year 1. Prue's fork comes with her in Ch 3. The Soakers' bet is left unsettled
+      in the `nell_spoken` case. Not played: choosing "more" with Nell before the date.
+- [ ] **Courting**: places play once each while she walks with you and no foe is near (town, the Near Wood and the
+      Deepwood only, where a friend can walk). Supper for two replaces the private scene for the first two suppers
+      after "more". A fair can be asked in the week before it, one person per fair. The keepsake comes at 8 hearts.
+      Her birthday is a talk-file beat, not a courting event. "The morning after a hard fight" is not built.
+- [ ] **Keepsakes from courting are not drawn**: no art exists, so they are only in the look-at of their spot
+      (mantel, wall or sill). Drawing them needs an art batch (ask Drew).
+- [ ] **Moving in**: she sleeps at yours (`Where.home`), comes and goes by your gate, and sits at your table when she is
+      home and awake; she does not walk about indoors and has no bed of her own drawn. The house has no "two of
+      everything". She keeps her week, but supper is still asked for like anyone's.
+- [ ] **Odessa, Nell, Maddy and Calloway became bondable**: moved from `VILLAGERS` to `NPCS` (as Wren, Hollis and Pell
+      were). Their bonds start at 0 on an old save; met if you had talked to them. Hale's poem lines and scene are now
+      gated.
+- [ ] **New writing departures** (helpers' notes): Jessamy's 7 has her hand over the Festival Grounds keys at dawn
+      (no item); Goldie's 10 promises a dog that waits at the shelter (no pet is given); Linnet's sisters are unnamed;
+      Odessa's lesson is through the roofless schoolroom's window; Nell's walks add Tobin's store and the ford. The
+      existing `linnet_hazel` beat still gives Hazel's age (audit 18), and Rhea's `rhea_greet_low_1` shows forgetting
+      at 0 hearts.
+- [ ] **Lint notes**: the new women bring nothing to their first supper (`keepsakes.js` warns), and there are no
+      supper pair scenes for them (stand-ins play).
 
 ## Diagonal movement (2026-12-17)
 - [ ] **Still four drawn facings.** A diagonal walk shows the side, front or back pose while the body moves at 45

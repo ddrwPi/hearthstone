@@ -13,6 +13,7 @@ import { derived, xpToNext, skillXpToNext, hearthPower, heartsOf, SKILLS, TRAITS
 import { playerLook } from '../entities/player.js';
 import { Callings } from '../systems/callings.js';
 import { Bonds } from '../systems/bonds.js';
+import { Romance } from '../systems/romance.js';
 import { CALLINGS, FORKS, rankXp, MAX_RANK } from '../data/callings.js';
 import { el, esc, iconImg, fmt, portraitURL, frameCanvas } from './dom.js';
 import { syncSection } from './syncui.js';
@@ -192,7 +193,7 @@ export class Menu {
       const pic = el('div', 'bp'); if (met) pic.innerHTML = `<img class="pix" src="${portraitURL(id)}" alt="">`; else pic.innerHTML = '<div style="display:flex;height:100%;align-items:center;justify-content:center;font:700 30px var(--display);color:var(--ink-faint)">?</div>';
       const prefs = Object.entries(b.known || {}).map(([iid, p]) => `<span class="pref ${p}">${esc(ITEMS[iid].name)}</span>`).join('');
       const info = el('div', 'main');
-      info.innerHTML = met ? `<div style="display:flex;justify-content:space-between;align-items:baseline"><div><span style="font-family:var(--display);font-size:17px;color:${def.color}">${esc(def.name)}</span> <span class="t2" style="color:var(--ink-dim)">${esc(def.title)}</span></div>
+      info.innerHTML = met ? `<div style="display:flex;justify-content:space-between;align-items:baseline"><div><span style="font-family:var(--display);font-size:17px;color:${def.color}">${esc(def.name)}</span> <span class="t2" style="color:var(--ink-dim)">${esc(def.title)}</span>${(() => { const r = Romance.road(id); return r ? ` <span class="t2" style="color:var(--bond)">· ${r}</span>` : ''; })()}</div>
         <div style="font:600 12px var(--tech);color:var(--ink-dim)">${b.talked === G.save.time.day ? '✓ talked' : '○ talk'} · ${b.gifted === G.save.time.day ? '✓ gift' : '○ gift'}</div></div>
         <div class="hearts">${'♥\uFE0E'.repeat(h)}<i>${'♥\uFE0E'.repeat(10 - h)}</i></div><div class="bar" style="height:4px;margin-top:2px;width:200px"><i style="background:var(--bond);transform:scaleX(${(b.pts % 100) / 100})"></i></div>
         <div style="margin-top:6px">${prefs || '<span class="t2" style="color:var(--ink-faint)">Gift reactions you learn appear here.</span>'}</div>${(() => { const e = Bonds.eventStatus(id); if (!e.total) return ''; const tail = e.next == null ? 'every heart story seen' : e.locked ? `the next waits for the story to move on` : `next at ${e.next} hearts`; return `<div class="t2" style="margin-top:4px;color:var(--ink-faint)">✦ ${e.seen} of ${e.total} heart stories · ${tail}</div>`; })()}`

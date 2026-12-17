@@ -144,6 +144,7 @@ export default {
     { id: 'lio_greet_busy_2', mood: 'busy', weight: 0.5, cooldown: 3, say: "Oh! Hi! Three poultices and a tea, all at once. Talk while I stir. Stirring's mostly listening anyway." },
     { id: 'lio_greet_rain_1', when: { 'time.weather': 'rain' }, weight: 0.8, cooldown: 3, say: "You're wet! Good. No, not good. Good for the mendleaf. Come in anyway." },
     { id: 'lio_greet_rain_2', when: { 'time.weather': 'rain' }, weight: 0.8, cooldown: 3, say: "I've put every pot out on the step. They're having a bath. You look like you've had one too." },
+    { id: 'lio_greet_courting', when: { 'npc.courting': true }, weight: 0.6, cooldown: 3, say: "{name}! I was just thinking about you. I wasn't. I was. I was thinking about mint, and then you." },
   ],
 
   smalltalk: [
@@ -162,6 +163,23 @@ export default {
     { id: 'lio_ch2_soot', when: { 'story.chapter': '>=2', 'flag.lantern_returned': true }, say: "Soot came into the shop and sat on the mendleaf. On it. She's very warm. I've decided it's good for the mendleaf." },
     { id: 'lio_low_1', mood: 'low', say: "Do you ever have a day where nothing's wrong and you still feel like a pot on the wrong windowsill?",
       more: ["Not dying. Just leaning. I'll turn myself round by tomorrow. Probably. I'll turn myself round a bit."] },
+    // ---- Step 4g, the romance road (talk/hearts/lio.js): courting, her Hearthbond, sworn kin, living with you
+    { id: 'lio_courting_1', when: { 'npc.courting': true },
+      say: "I've started picking two of everything when I forage. One for the shop, and one for... I don't know who the second one's for. I do." },
+    { id: 'lio_courting_2', when: { 'npc.courting': true },
+      say: "Agathe asked why I've been humming. I said it was the kettle. She said “the kettle doesn't hum, dear.” Agathe knows everything." },
+    { id: 'lio_partner_1', when: { 'npc.vow': 'love' },
+      say: "I told the frogs. About us. Abbot took it very well. Second Abbot's still thinking it over." },
+    { id: 'lio_partner_2', when: { 'npc.vow': 'love' },
+      say: "Some nights I walk to the corner after dark now. Just the corner, and back. To see. I'm not saying it's because of you. It's because of you." },
+    { id: 'lio_kin_1', when: { 'npc.vow': 'kin' },
+      say: "I've started taking three cups down to the stone. One for her, one for me, and one for you in case you're late. You're never late. I bring it anyway." },
+    { id: 'lio_kin_2', when: { 'npc.vow': 'kin' },
+      say: "Family gets the strong tea. Everyone else gets the polite tea. You've been on the strong tea for weeks. You've probably noticed." },
+    { id: 'lio_athome_1', when: { 'npc.livesWithYou': true },
+      say: "There are nineteen pots in your house now. Our house. Twenty. I bought another on the way here. I couldn't help it." },
+    { id: 'lio_athome_2', when: { 'npc.livesWithYou': true },
+      say: "I sleep with the lamp out now. Not every night. Most nights. Don't tell anyone. ...Tell everyone." },
   ],
 
   about: {
