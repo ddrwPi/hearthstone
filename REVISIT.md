@@ -1659,3 +1659,15 @@ Rhea's health across maps, her fall, the map's Deepwood tab, the old-save notice
 - [ ] **Canon contradictions are untouched** (audit items 16–25): Drew to choose. In-game lines that follow one side
       (Thessaly's years with Bram, Marten and the fountain, the "winter" Bram left) wait on that choice.
 
+
+## Diagonal movement (2026-12-17)
+- [ ] **Still four drawn facings.** A diagonal walk shows the side, front or back pose while the body moves at 45
+      degrees, so it reads a little like a crab-walk. The facing no longer flips, but only diagonal (three-quarter)
+      rows in the sheets would make the pose itself diagonal.
+- [ ] **A diagonal on the keys looks shallower than 45 degrees on screen** (about 33, from the camera's 40-degree
+      tilt). Left as it is: world diagonals follow the maps' staircase diagonals.
+- [ ] **Letting go of a diagonal**: keys that come up more than 0.08 s apart count as a deliberate turn. A 2-frame gap
+      still bends the stop by about 2 screen pixels and a 4-frame gap by about 5 (estimated at the default zoom).
+- [ ] **`world.move` now steps the larger axis first** for everyone (NPCs, the team, foes as well as the player). An even
+      diagonal still goes x first. All 27 maps pass the map check; only the player was tried in the pane.
+- [ ] **The phone stick was driven with made-up pointer events** in the pane, not on the iPhone.

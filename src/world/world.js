@@ -117,6 +117,13 @@ export class World {
     // Already somewhere the rule forbids (an old save, a teleport, a spawn)? Then only solid tiles stop you, so you can walk out.
     const loose = (x, z) => !this.blocked(x - r, z - r) && !this.blocked(x + r, z - r) && !this.blocked(x - r, z + r) && !this.blocked(x + r, z + r);
     const ok = strict(px, pz) ? strict : loose;
+    // The larger part of the step goes first, so at a corner a push that is mostly one way keeps going that way and
+    // loses the small part, rather than sliding off sideways. An even diagonal goes x first, as it always has.
+    if (Math.abs(dz) > Math.abs(dx)) {
+      let nz = pz + dz; if (!ok(px, nz)) nz = pz;
+      let nx = px + dx; if (!ok(nx, nz)) nx = px;
+      return [nx, nz];
+    }
     let nx = px + dx, nz = pz;
     if (!ok(nx, nz)) nx = px;
     nz = pz + dz; if (!ok(nx, nz)) nz = pz;

@@ -3,6 +3,9 @@
 // Movement (HERO_PLAN.md §6): speed eases in and out; the walk advances by distance moved, so feet never slide;
 // the sprite bobs on each stride, leans into a run and back on a hard stop, shows the side pose for a moment when
 // it reverses, and crouches, stretches and lands on a roll. The lean is a shear of the sprite's quad, feet fixed.
+// Diagonals: eight ways of moving, four drawn facings. A diagonal keeps whichever of its two sides you already
+// face (see faceToward), sliding along a wall faces the way you go, and letting go of a diagonal on the keys
+// ends on the diagonal, not on whichever key came up last (see locomote).
 import * as THREE from 'three';
 import { G, Events, slowmo } from '../core/state.js';
 import { Input } from '../core/input.js';
@@ -26,8 +29,11 @@ const DECEL = 0.08;   // seconds from full speed to a stop
 const STRIDE = 0.55;  // world units per walk frame: the drawn cadence at walking speed (4.4 units/s at 8 frames/s)
 const PX = 0.0139;    // one sprite pixel, in world units
 const TURN = 0.08;    // seconds a reversal shows the in-between pose
+const HOLD = 0.17;    // radians past 45 degrees a facing is kept, so a thumb near a stick's diagonal doesn't flicker it
+const LETGO = 0.08;   // seconds two keys of a diagonal may come up apart and still count as letting go together
 const OPP = { down: 'up', up: 'down', left: 'right', right: 'left' };
 const ROW = { down: 0, up: 1, left: 2, right: 3 };
+const FACE = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 const frac = (x) => ((x % 1) + 1) % 1;
 
 export function playerLook() {
@@ -43,6 +49,7 @@ export class Player extends Actor {
     this.hitSet = new Set(); this.knock = new THREE.Vector2(); this.dodgeDir = new THREE.Vector2(); this.distAcc = 0;
     this.vel2 = new THREE.Vector2(); this.lean = 0; this.leanTo = 0; this.turnT = 0; this.turnRow = 0; this.side = 'left';
     this.settleT = 0; this.wasMoving = false; this.lastSpeed = 0; this.skidT = 0; this.pendingArt = null; this.freeDash = 0;
+    this.sinceDiag = 1; this.lastDiag = new THREE.Vector2(); this.partKey = false;
     this.radius = 0.28;
     this.basePos = Float32Array.from(this.mesh.geometry.attributes.position.array); this.shear = 0;
     this.aura = new Aura(this);
@@ -90,7 +97,7 @@ export class Player extends Actor {
   update(dt) {
     const s = G.save, d = derived();
     this.invuln = Math.max(0, this.invuln - dt); this.dodgeCd -= dt; this.comboT -= dt; this.ward = Math.max(0, this.ward - dt);
-    this.artCd[0] -= dt; this.artCd[1] -= dt; this.turnT -= dt; this.wantFlourish = Math.max(0, (this.wantFlourish || 0) - dt); this.skidT -= dt; this.settleT = Math.max(0, this.settleT - dt);
+    this.artCd[0] -= dt; this.artCd[1] -= dt; this.turnT -= dt; this.sinceDiag += dt; this.wantFlourish = Math.max(0, (this.wantFlourish || 0) - dt); this.skidT -= dt; this.settleT = Math.max(0, this.settleT - dt);
     if (!G.world.coldAt(this.pos.x, this.pos.z)) s.rp = Math.min(d.maxRp, s.rp + dt * 1.2 * (hasTrait('beloved') ? 1.3 : 1)); // nothing comes back in a cold spot (Chapter 2)
     if (G.world.def.kind === 'town' && this.state === 'move') s.hp = Math.min(d.maxHp, s.hp + dt * 0.4);
     if (G.paused || this.state === 'dead' || G.cutscene) {
@@ -227,7 +234,7 @@ export class Player extends Actor {
       }
       default: break;
     }
-    if (this.state !== 'move' && this.state !== 'flourish') { this.wasMoving = false; this.lift = 0; }
+    if (this.state !== 'move' && this.state !== 'flourish') { this.wasMoving = false; this.lift = 0; this.partKey = false; }
     if (this.settleT > 0 && (this.state === 'move' || this.state === 'flourish')) this.squash = 1 - 0.07 * Math.sin(Math.PI * this.settleT / 0.16);
     this.applyLean(dt);
     this.sync(dt);
@@ -239,9 +246,17 @@ export class Player extends Actor {
 
   // Walking and running, with weight.
   locomote(dt, ax, d) {
-    const sprint = Input.isDown('sprint'), top = d.speed * (sprint ? 1.5 : 1);
+    const sprint = Input.isDown('sprint'), top = d.speed * (sprint ? 1.5 : 1), v = this.vel2;
+    // Letting go of a diagonal on the keys: the two rarely come up on the same frame. For LETGO after the first, the
+    // key still down doesn't turn you, and if it comes up in that time the slide to a stop is put back on the
+    // diagonal (the frames on one key had bent it toward that key).
+    const keys = ax.active && !ax.stick, diag = keys && ax.x !== 0 && ax.z !== 0;
+    if (diag) { this.sinceDiag = 0; this.lastDiag.set(ax.x, ax.z); }
+    const part = keys && !diag && this.sinceDiag < LETGO && ax.x * this.lastDiag.x + ax.z * this.lastDiag.y > 0.5;
+    if (!ax.active && this.partKey) { const l = Math.hypot(v.x, v.y); v.set(this.lastDiag.x * l, this.lastDiag.y * l); }
+    this.partKey = part;
     const tx = ax.active ? ax.x * top : 0, tz = ax.active ? ax.z * top : 0;
-    const v = this.vel2, dvx = tx - v.x, dvz = tz - v.y, dl = Math.hypot(dvx, dvz), was = Math.hypot(v.x, v.y);
+    const dvx = tx - v.x, dvz = tz - v.y, dl = Math.hypot(dvx, dvz), was = Math.hypot(v.x, v.y);
     const reverse = ax.active && was > 0.5 && v.x * tx + v.y * tz < 0;
     const rate = (ax.active ? top / ACCEL * (reverse ? 1.7 : 1) : d.speed / DECEL) * dt;
     if (dl <= rate) v.set(tx, tz); else { v.x += dvx / dl * rate; v.y += dvz / dl * rate; }
@@ -252,11 +267,13 @@ export class Player extends Actor {
     }
     const ox = this.pos.x, oz = this.pos.z;
     if (speed > 0.001) this.moveBy(v.x * dt, v.y * dt);
-    const moved = Math.hypot(this.pos.x - ox, this.pos.z - oz); this.distAcc += moved;
-    if (dt > 0 && moved < speed * dt * 0.7) v.set((this.pos.x - ox) / dt, (this.pos.z - oz) / dt); // a wall took some of it: keep only the slide
+    const mx = this.pos.x - ox, mz = this.pos.z - oz, moved = Math.hypot(mx, mz); this.distAcc += moved;
+    const slid = mx * v.x + mz * v.y < 0.97 * moved * speed; // a wall (or someone in the way) turned the step aside
+    if (dt > 0 && moved < speed * dt * 0.7) v.set(mx / dt, mz / dt); // a wall took some of it: keep only the slide
     if (this.distAcc > (sprint ? 12 : 30)) { this.distAcc = 0; skillXP('athletics', 1); }
-    if (ax.active) this.turnToward(ax.x, ax.z);
     const moving = dt > 0 && moved > dt * 0.4; // pressing into a wall is standing, not walking on the spot
+    // Face the way you push; sliding along a wall that took part of the push, the way you actually go.
+    if (ax.active && !part) { if (moving && slid) this.turnToward(mx, mz); else this.turnToward(ax.x, ax.z); }
     if (moving) {
       const before = Math.floor(this.animT / 2); this.animT += moved / STRIDE;
       if (Math.floor(this.animT / 2) !== before) { // a footfall
@@ -274,8 +291,20 @@ export class Player extends Actor {
   // Face the way you are pushing; a full reversal passes through the side pose (or the front, for left and right).
   turnToward(dx, dz) {
     if (Math.abs(dx) > 0.3) this.side = dx < 0 ? 'left' : 'right';
-    const was = this.facing; this.faceToward(dx, dz);
+    const was = this.facing; this.faceToward(dx, dz, HOLD);
     if (this.facing === OPP[was]) { this.turnT = TURN; this.turnRow = (was === 'left' || was === 'right') ? ROW.down : ROW[this.side]; }
+  }
+
+  // Four drawn facings for eight ways of moving. The facing you have is kept while the way you face is within 45
+  // degrees of it (plus `hold`), so a diagonal never flips the sprite between its two sides. Turning into a
+  // diagonal from neither of its sides takes the side that is not a reversal, so it never plays the turn pose.
+  faceToward(dx, dz, hold = 0) {
+    if (!dx && !dz) return;
+    const l = Math.hypot(dx, dz), nx = dx / l, nz = dz / l, [cx, cz] = FACE[this.facing] || FACE.down;
+    this.face.set(nx, nz);
+    if (cx * nx + cz * nz > Math.cos(Math.PI / 4 + hold) - 1e-6) return;
+    const ex = Math.abs(nx), ez = Math.abs(nz), even = Math.abs(ex - ez) < 1e-6;
+    this.facing = (even ? cz !== 0 : ex > ez) ? (nx < 0 ? 'left' : 'right') : (nz < 0 ? 'up' : 'down');
   }
 
   animate(dt, moving, sprint = false) {
@@ -317,7 +346,7 @@ export class Player extends Actor {
 
   startDodge(ax) {
     this.state = 'dodge'; this.stateT = 0; this.invuln = 0.34; this.closeDone = false;
-    if (ax.active) { this.dodgeDir.set(ax.x, ax.z); this.faceToward(ax.x, ax.z); } else this.dodgeDir.copy(this.face);
+    if (ax.active) { this.dodgeDir.set(ax.x, ax.z); this.faceToward(ax.x, ax.z, HOLD); } else this.dodgeDir.copy(this.face);
     const l = this.dodgeDir.length() || 1; this.dodgeDir.divideScalar(l);
     this.ghostT = 0.04; this.dodgeCd = hasTrait('swift') ? 0.4 : 0.6; Audio.sfx('dodge'); skillXP('athletics', 1);
   }
