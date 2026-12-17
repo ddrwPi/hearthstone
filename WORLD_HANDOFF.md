@@ -254,8 +254,8 @@ npm run lint:talk    # checks the talk files
   notes), `b5db36a` (step 4g and the roster trim), `862c975` (the town re-laid), `60c87a3` (diagonal movement),
   `968a323` and `3cb7516` (the hero's three-quarter rows and four-frame walk), joined in `1913a8b`. `main` is now
   at `8107a63`, which adds `0f9ce73` (roofs keep their colour at night) and `cdaae60` (Rusk and Hale redrawn).
-- Branch `claude/npc-collision-issues-aaee0d` adds `be709bb` (the townsfolk fix) and `cd00731` (this review of the
-  notes), with `main` merged in up to `8107a63`. It is not merged into `main`.
+- Branch `claude/npc-collision-issues-aaee0d` added `be709bb` (the townsfolk fix), `cd00731` (this review of the
+  notes) and `73d6144` (the tavern bar's ends solid again). It was merged into `main` on 2026-12-18.
 
 ---
 
