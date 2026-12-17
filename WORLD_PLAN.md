@@ -498,6 +498,20 @@ Rules, enforced by the map builder so no map can break them:
    ignores stairs; run before a build) walks every map with the real step rule and
    fails on: an unreachable stair, door, exit, resource, sign or chest; a lane one tile wide; a must-see
    tile under a canopy; open ground nobody can reach.
+6. **Nothing tall hides a street** (Drew, 2026-12-17: the Fen Apothecary's roof hid the west road and everyone on
+   it: "we need to design the town better like octopath so we can see it better"). The camera looks north, so a
+   building hides the ground behind it out to where a line up toward the camera clears its roof: from about 3
+   tiles behind the back wall of a one-floor house whose ridge runs along the street, to 8 behind a two-floor one
+   with its gable to the camera and 10 behind the three-floor tower. A street lies in
+   front of the buildings that face it, never behind one. Paving, stairs and their aprons, every door's step and
+   every spot the player or anyone's routine stands at must show a person from the waist up, and no ground you can
+   walk on may lie in a building's shadow: it is a fenced back garden or yard (`shut`), hedge (`MapBuilder.hedge`),
+   forest or water. The map check enforces both (`shadowOf` and `roofAt` in `src/world/maps.js`, the same shapes
+   `buildings.js` builds). This is how Octopath does it, as far as its makers and reviewers have said: the camera is
+   fixed while you travel, places you would visit are kept on one screen, and town objects do not turn see-through
+   when you walk behind them, so what lies behind a building is either not walkable or a deliberate secret. A roof
+   whose ridge runs along the street shows the camera one whole slope square on, so it gets dormers and an eave
+   board (`buildings.js`), which keep below the ridge and so hide no more ground.
 
 ## 10. Order of work
 

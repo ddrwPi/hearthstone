@@ -115,7 +115,16 @@ export const Game = {
     if (!G.player) G.player = new Player();
     const p = G.player;
     const e = G.world.def.entries[entry] || Object.values(G.world.def.entries)[0];
-    const [x, z] = pos || [e[0], e[1]];
+    let [x, z] = pos || [e[0], e[1]];
+    if (pos && G.world.blocked(x, z)) { // saved where something stands now (the town has been re-laid since): the nearest open ground
+      let best = null;
+      for (let r = 1; r <= 10 && !best; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const tx = Math.floor(x) + dx + 0.5, tz = Math.floor(z) + dz + 0.5;
+        if (!G.world.blocked(tx, tz) && (!best || Math.hypot(dx, dz) < best[2])) best = [tx, tz, Math.hypot(dx, dz)];
+      }
+      if (best) [x, z] = best;
+    }
     p.pos.set(x, 0, z); p.state = 'move'; p.stateT = 0; p.lift = 0; p.squash = 1; p.invuln = 1;
     if (e && !pos) p.faceToward(...{ down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[e[2] || 'down']);
     p.sync(0, true);

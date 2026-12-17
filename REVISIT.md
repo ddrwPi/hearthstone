@@ -1708,6 +1708,40 @@ vow; Sable's vow past her locked 5 and 7; an old save; the Bonds tab on desktop 
 - [ ] **Lint notes**: the new women bring nothing to their first supper (`keepsakes.js` warns), and there are no
       supper pair scenes for them (stand-ins play).
 
+## The town re-laid so buildings hide no street (`WORLD_PLAN.md` §9 rule 6, 2026-12-17)
+
+Drew's report: the Fen Apothecary's roof hid the west road and the people on it. The map check now fails any
+street, stair, door step or routine spot hidden behind a building from the camera (`shadowOf` in `maps.js`), and
+the town was moved until it passes.
+
+- [ ] **What moved**: the Fen Apothecary from the south side of the west road down to the pond's north shore,
+      facing a new pond walk, with a fenced herb garden behind it and a lane down its east side (the gardens path
+      now starts from the walk). The Market District two rows north (street, shops, stalls, cart, benches, lamps).
+      The Enchanter's Tower a tile west. Pell's house three rows north, its ridge turned to run along the avenue,
+      with a fence between its yard and the avenue past the Market gate. Mira's house a row shallower and its front
+      two rows north, with a fence between its yard and the lane past the Gate Quarter gate. Tobin's roof turned to
+      run along the street (its gable end hid Mira's door). The High Assessor's roadblock notice to the road's edge.
+      The "West: Whisperwood" sign to the north side of the road, a lamp, a stump and a cold spot off the
+      apothecary's new ground.
+- [ ] **Looks changed**: Tobin's, Pell's house and Mira's house lost the gable end they showed the camera. Every
+      roof whose ridge runs along the street now has dormers (one per 4.5 tiles of width, with a window that lights
+      with the building's others) and a board along its front eave, so seen face on it is no longer one plain slab.
+      The dormer count and sizes are mine; `dormers: 0` on a building turns them off. At night a roof away from the
+      lamps is still dark, the moss roof nearly black.
+- [ ] **Two district gates moved up their lanes**: the Market gate from row 8 to row 3 and the Gate Quarter gate
+      from row 8 to row 2, each level with the back of the house beside it (Pell's, Mira's), so the house is part of
+      the district's wall and its front yard opens onto the lane outside the gate. Their arrival spots moved with
+      them. The forge's back yard and Tobin's back yard are fenced off (shut).
+- [ ] **Ground in a building's shadow is now planted out** (`MapBuilder.hedge`), and the map check fails on any left
+      open: behind the Market shops and in the gap between the tailor's and the Auction House, beside the Market
+      street's west end, between the Market street and the Artisan roofs (a flowering hedge belt), behind the
+      Bureau, behind the Academy, the rows behind the Inn and the Bathhouse (the coach yard is two rows shallower),
+      either side of the south road behind the Tavern and the Theatre, and a nook inside the Gardens gate.
+- [ ] **Saves made on ground that is solid now** (inside a moved building) load on the nearest open tile
+      (`Game.loadMap`).
+- [ ] **The rule's numbers are mine**: a person counts as seen from the waist up (`BODY_H` 1.0), and the camera's
+      slope is the trees' `OCCLUDE_K` (1.35), a little stricter than the camera itself near the middle of the screen.
+
 ## Diagonal movement (2026-12-17)
 - [ ] **Still four drawn facings.** A diagonal walk shows the side, front or back pose while the body moves at 45
       degrees, so it reads a little like a crab-walk. The facing no longer flips, but only diagonal (three-quarter)
