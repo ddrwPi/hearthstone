@@ -254,5 +254,6 @@ whether it was served), `hosted` (who has come before). Old saves get defaults o
   story (the Inn is for people without a home yet) but it is a change.
 - **Not in this build:** partners moving in; more styles and the two shops that sell them. *(Built since:
   the cellar and Bram's lantern with Chapter 2, 2026-12-15; Tobin's 5-heart event at Bram's chessboard, with
-  talk system step 6, 2026-12-16.)*
+  talk system step 6, 2026-12-16; a Hearthbond partner moving in from the Timber House on, with world plan step
+  4g, 2026-12-17.)*
 - **All numbers** (bond points, bonuses, costs) are first guesses to tune in play.

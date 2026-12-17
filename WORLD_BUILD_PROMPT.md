@@ -2,6 +2,10 @@
 
 Paste everything below the line into a new session opened in this project.
 
+*Status, 2026-12-18: steps 0 to 4g of `WORLD_PLAN.md` §10 were built on 2026-12-16 and 17; the next in that
+order is step 5, the East Road. The roster is 23 women since the trim of 2026-12-17
+(`story/roster_trim.md`).*
+
 ---
 
 You are picking up Hearthmark (this folder) to build what was planned on 2026-12-15: a bigger world with
@@ -13,7 +17,8 @@ were "ok we need to build it out".
 1. `WORLD_HANDOFF.md`: where things stand, what Drew confirmed and what he has not, what exists in the code
    with file and line references, how to run and test.
 2. `WORLD_PLAN.md`: the plan. Section 10 is the order of work; section 12 is what Drew decided.
-3. `story/love_interests.md`: the 24 women, with full lore for the eight new ones.
+3. `story/love_interests.md`: the women (24 when this was written, 23 since the trim), with full lore for the
+   new ones.
 4. `story/README.md`, then whichever story file the step in hand touches.
 5. `CHAPTER2_PLAN.md` §10, "Where this meets the world plan": two order clashes and where the new women
    would fit into the built Chapter 2.
@@ -44,18 +49,21 @@ Write them into `WORLD_PLAN.md` beside the step they belong to, not into new doc
 
 - **No technical design.** There are no data formats or save fields for areas, land states, cold hearths,
   the scene pool, whereabouts, work spots, companions, growth or courting. `HOUSE_PLAN.md` §7 shows the
-  level of detail that worked for the house: files touched and save fields named, per step.
+  level of detail that worked for the house: files touched and save fields named, per step. *Each built step's
+  is now in `WORLD_PLAN.md` §10 ("Step N as built").*
 - **No numbers.** Costs, chances, how much a held area is worth in Hearth Power, companion health and
   damage, how fast a scene's chance climbs. Pick sensible values and list each one in `REVISIT.md` as a guess.
 - **Unwritten content.** The 49 Hearth Fragments have sources in `story/mysteries.md` but no text. The
   areas have no named ruins, guardians, lookout lines or secrets yet. The eight side stories named at the
   end of `story/love_interests.md` are titles only. Write what the step in hand needs, to the tone rules in
-  `story/README.md`, and mark it as placeholder for Drew to rewrite.
+  `story/README.md`, and mark it as placeholder for Drew to rewrite. *Since built: three fragments, the ruins and
+  names of the two woods, and the Whisperwood's lookout and secret (steps 1 and 3), all placeholders.*
 - **The canon has not caught up.** `story/world.md` (map and place tables), `story/townsfolk.md` (the
   people table and "Who's close to whom"), `story/recruitment.md` (companions) and `story/side_stories.md`
   do not mention the new areas or people. Update each when the thing it describes is built, not before.
 - **Creatures.** Six kinds in `story/world.md` are not in the game, and the plan adds a named "remnant" per
-  area. None has a design, behaviour or art.
+  area. None has a design, behaviour or art. *Since step 3 the Deepwood has one remnant, Old Brindle, drawn as a
+  recoloured Rift Hound.*
 - **Sound.** `src/core/audio.js` has a track per area type. New areas need one each.
 - **Frame rate.** `REVISIT.md` records the town at the mid-50s. More maps and more people will cost more.
   Measure in a visible window before and after any step that adds either.

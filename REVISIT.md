@@ -3,10 +3,9 @@
 Decisions, shortcuts and placeholders from building the town, kept in one place so they can be reviewed later.
 Each phase adds its own section. Delete an item once it has been decided or fixed.
 
-Last updated: 2026-12-16 (through Phase 9, the last district; talk system steps 1 to 6; the house, steps 1 to 9;
-phone play, hosting and cloud sync; Chapter 2, steps 1 to 11 and closing the gaps; skill effects; the hero, steps
-1 to 3; the world plan, steps 0 to 4b). On 2026-12-16 every item above the world plan sections was checked against
-the code: items settled by later work were deleted and the rest corrected to match the build.
+Last updated: 2026-12-18. That day every item was checked against the code again, after the world plan's steps 0 to
+4g, the audit, the town's re-lay, the movement work and the townsfolk fix: items settled by later work were deleted
+and the rest corrected to match the build. Sections run in the order they were written.
 
 ## Across the whole town
 
@@ -14,11 +13,11 @@ the code: items settled by later work were deleted and the rest corrected to mat
       and sign text, shop-keeper one-liners, the "shut door" lines, item descriptions, the appraiser's verdicts.
       Most of it is in `src/world/maps.js` (signs, gates), `src/world/interiors.js`, `src/data/items.js` and
       `src/ui/panels.js`. The story canon in `story/` grew out of this text and agrees with it; rewrite to that canon.
-- [ ] **Unnamed keepers.** The baker, the pedlar, the appraiser and the salvage bench have no character behind
-      them in the game (no portrait, bond or voice; their own labels are "The baker", "The pedlar" and
-      "Appraiser"), though other people's lines call them by the names `story/townsfolk.md` gives: Nell Wicker
-      (baker), Jory Tallow (pedlar) and Linnet Grey (appraiser). `story/recruitment.md` gives the Salvage Yard
-      to Kellan (after Ch 6) and later Tansy.
+- [ ] **Unnamed keepers.** Since world plan step 4e the baker, the pedlar and the appraiser are people in the game
+      (Nell Wicker, Jory Tallow and Linnet Grey, with portraits; Nell and Linnet with bonds), but their shop panels
+      still say "The baker", "The pedlar" (`SHOPS` in `src/data/items.js`) and "The appraiser" (`src/ui/panels.js`),
+      and the tavern's says "The barkeep" for Rusk. The salvage bench has no keeper; `story/recruitment.md` gives
+      the Salvage Yard to Kellan (after Ch 6) and later Tansy.
 - [ ] **Town does not match your layout map yet.** Tobin's store, the pond and the homestead are where they
       always were, not where `layout.svg` puts them. The Combat District is north-east rather than due east.
 - [ ] **Shuttered buildings.** Tailor, Jeweller and Theatre have a sign and no function. Three halls open in
@@ -32,8 +31,8 @@ the code: items settled by later work were deleted and the rest corrected to mat
       6 Iron Ore; Artisan 350 / 14 Fieldstone / 4 Iron Ore; Leisure 500 / 20 Timber / 10 Fieldstone; Gardens
       400 / 16 Fieldstone / 8 Mendleaf; Residential 450 / 24 Timber / 12 Fieldstone. None has been balanced
       against real play. Buying every district costs 2,450 gold plus materials; the Gate Quarter is free at Rank E.
-      In Chapter 2 the story opens the Combat District (`combat_by_order`) and the Market (`market_by_gaunt`) if
-      you have not paid for them, and the Coach Stop opens by flag.
+      In Chapter 2 the story opens the Combat District (`combat_by_order`), the Market (`market_by_gaunt`) and the
+      Leisure District (`leisure_by_coach`) if you have not paid for them, and the Coach Stop opens by flag.
 - [ ] **Frame rate.** The larger town dropped the plaza from about 61 to the mid-50s fps on this machine;
       readings were noisy. In Phase 6 I capped the town at eight real lamp lights (they move to the lamps
       nearest you), which should help at night, but I could not get a trustworthy reading afterwards because
@@ -43,22 +42,23 @@ the code: items settled by later work were deleted and the rest corrected to mat
 
 ## Phase 1: Grand Plaza
 
-- [ ] The performance stage, the fountain and the knight monument only have "look" text. Fountain wishes and
-      stage performances from your design are not built.
-- [ ] The ranking monument shows only your own name and tier. A ranked roster of other Ascendants is not built.
+- [ ] The performance stage and the knight monument only have "look" text; the fountain also restores HP and RP
+      once a day. Fountain wishes and stage performances from your design are not built.
 - [ ] The Main Gate is barred with a story line and leads nowhere. (The Gate Quarter gate was dealt with in Phase 7.)
 
 ## Phase 2: Market District
 
-- [ ] Only the bakery, the pedlar's cart and, from Chapter 2, Gaunt's Auction House (it buys and sells nothing)
-      do anything; the Tailor is shut. The pedlar's stock is a fixed rotation by day number, 20% under list price.
+- [ ] Only the bakery, the pedlar's cart and, from Chapter 2, Gaunt's Auction House (he buys there and sells
+      nothing) do anything; the Tailor is shut. The pedlar's stock is a fixed rotation by day number, 20% under
+      list price.
 
 ## Phase 3: Combat District
 
 - [ ] Five trials exist; I only played the first (won) and second (lost). Difficulty and purses of trials 3 to 5
       are untested.
 - [ ] Losing a trial costs nothing (no gold, no time). Repeat clears pay a quarter of the purse.
-- [ ] Training dummies never die and give no experience.
+- [ ] Training dummies never die and give no character experience. A hit on one still trains the weapon skill and
+      gives a quarter of a hit's Calling experience.
 
 ## Phase 4: Bureau interiors
 
@@ -66,7 +66,7 @@ the code: items settled by later work were deleted and the rest corrected to mat
       only at the crystal in the basement. The Bureau's front door no longer opens the Assay panel; it lets you
       in, and only after you have registered with Mira.
 - [ ] **Nobody staffs the counter.** Mira stays at her desk outside. Routines can now put people indoors (the
-      Library and the tavern have spots for them), but nobody's day takes them into the Bureau.
+      Library, the tavern and the Appraisal Office have spots for them), but nobody's day takes them into the Bureau.
 - [ ] **Elite Lounge (A) and Council Chamber (S) are furnished but empty.** Nothing to do in either yet.
 - [ ] **Stairs going down are hard to read** from the camera's angle; a lamp beside each helps but does not fix it.
 - [ ] **Rank doors.** If you hold the rank, the door still looks shut and you walk into it to pass.
@@ -102,12 +102,15 @@ the code: items settled by later work were deleted and the rest corrected to mat
       as the house wins about 46% of hands, so it loses money slowly. No daily limit.
 - [ ] **Walking away mid-hand stands on your dice** rather than forfeiting the stake.
 - [ ] **Rumours.** Eight lines, one per day in a fixed rotation, each stating something true about the game
-      (tomorrow's pedlar stock, where relics drop, the next trial). Asking twice in a day repeats the line.
+      (tomorrow's pedlar stock, where relics drop, the next trial). On a day a town scene is set, the rumour points
+      to it instead. Rusk gives it from three; before that the slate at the bar has nothing to say. Asking twice in
+      a day repeats the line.
 - [ ] **Tavern menu and prices.** Hollow Ale 16 gold (RP +18), Spiced Cider 70 gold (HP +20, ATK +3 for three
       minutes), plus bread and three cooked meals at list price. The bar never closes.
-- [ ] **Regulars are scenery.** The patrons, the bard, the dealer and the barkeep are drawn into the furniture;
-      none is a character. The story names the barkeep Rusk Marlow and the bard Calder Strand. Patrons appear from 5 pm and the bard from 6 pm, decided when you walk in, so they
-      do not arrive or leave while you are inside.
+- [ ] **Regulars are scenery.** The patrons and the dealer are drawn into the furniture; neither is a character.
+      (Since step 4e the barkeep and the bard are people: Rusk Marlow works the end of the bar from three and Calder
+      Strand plays from six.) Patrons appear from 5 pm, decided when you walk in, so they do not arrive or leave
+      while you are inside.
 - [ ] **No music change.** The tavern plays the town theme; the "lively at night" feel is lighting and regulars only.
 - [ ] **Festival Grounds are an empty lawn** with benches and a sign. Festival days exist since talk step 5
       (`src/data/calendar.js`), with lines and routines; on Harvest Weigh Tobin stands by the grounds board. There
@@ -117,9 +120,9 @@ the code: items settled by later work were deleted and the rest corrected to mat
 ## Phase 7: Gate Quarter
 
 - [ ] **Opens by rank, not by a project.** The Bureau's seal lifts at Rank E. The other districts are bought,
-      though in Chapter 2 the story opens Combat and the Market if you have not, and the Coach Stop opens by
-      flag; this one is earned. Rank E is the reward for finishing Chapter 1 (`q_rift` in `src/data/story.js`),
-      so the quarter is closed for the whole opening of the game.
+      though in Chapter 2 the story opens Combat, the Market and the Leisure District if you have not, and the
+      Coach Stop opens by flag; this one is earned. Rank E is the reward for finishing Chapter 1 (`q_rift` in
+      `src/data/story.js`), so the quarter is closed for the whole opening of the game.
 - [ ] **Four gates only: E, D, C, B.** There is no F gate (you cannot be in the quarter at Rank F) and no A or S gate.
 - [ ] **Each gate is one fixed layout.** The same islands and the same creatures every visit; nothing is
       generated per day. Your design mentioned rare gates and anomalies; none of that exists.
@@ -137,11 +140,13 @@ the code: items settled by later work were deleted and the rest corrected to mat
 - [ ] **The healer's sign shows a red cross on a winged heart.** The red cross is a protected emblem in the real
       world; worth redrawing if the game is ever published.
 - [ ] **Not built:** Expedition Headquarters (a sign on an empty lot; the story builds it in Ch 5), Rift Observatory (the Gate Board stands in
-      for it), Preparation Hall, Containment Vault. No companions, loadouts or portals appearing in town.
+      for it), Preparation Hall, Containment Vault. No loadouts or portals appearing in town. (Companions came in
+      world plan step 4f: Jessamy or Rhea, one at a time.)
 - [ ] **Gate wardens and the healer are scenery.** The two wardens at the arch are unnamed townsfolk with
-      placeholder lines over their heads (`src/data/townsfolk.js`), the Chamber Warden is a drawn prop, and the
-      healer is only narration at the Hospital door. The story names the healer Bastian Moss and the gate
-      wardens' captain Sergeant Hale. Note that "Warden" in the
+      placeholder lines over their heads (`src/data/townsfolk.js`), except that Jessamy Thorpe holds the left-hand
+      post from six to two; the Chamber Warden is a drawn prop. Bastian Moss (the healer) and Sergeant Hale are
+      people in the game since step 4e, and Bastian stands at the Hospital by day, but the Hospital's door is
+      still narration ("A healer looks you over"). Note that "Warden" in the
       story means a person anchoring a seal inside a rift (the Rift Warden was Bram Oakes); calling the gate
       guards "wardens" too may confuse players. Consider "the watch".
 - [ ] **Saving inside a gate** and continuing puts you back inside with every creature returned.
@@ -153,12 +158,14 @@ the code: items settled by later work were deleted and the rest corrected to mat
 - [ ] **It is in the south-west, not the south-east.** Your map puts Gardens south-east and Residential
       south-west. I built Gardens south of the existing pond and apothecary, because the herbalist and the
       fishing were already there. That leaves the south-east, round your homestead, for Residential.
-- [ ] **Lio's shop did not move.** The Fen Apothecary is still on the west road; the new Greenhouse is a second,
-      separate seed-and-herb shop with an unnamed gardener. **Conflicts with the story**, where the Greenhouse
-      is Lio's and keeps the Root seal from Ch 6. **Decided (story):** the Greenhouse is Lio's, and the gardener
+- [ ] **Lio's shop did not move into the Gardens.** The Fen Apothecary is still her shop, outside the district
+      (since 2026-12-17 on the pond's north shore); the new Greenhouse is a second, separate seed-and-herb shop
+      with an unnamed gardener. **Conflicts with the story**, where the Greenhouse is Lio's and keeps the Root
+      seal from Ch 6. **Decided (story):** the Greenhouse is Lio's, and the gardener
       becomes Hob Marrow, her old teacher, whom you recruit from the capital (`story/recruitment.md`).
-- [ ] **A new dirt path** runs from the apothecary door round the pond's west shore to the Gardens gate, and the
-      grass south of the pond is now a wooded belt (so nobody walks behind the Library and Greenhouse).
+- [ ] **A new dirt path** runs from the pond walk, in front of the apothecary, round the pond's west shore to the
+      Gardens gate, and the grass south of the pond is now a wooded belt (so nobody walks behind the Library and
+      Greenhouse).
 - [ ] **Blessings are four flat bonuses**, one a day, free, until you sleep: Embers (ATK +4, MATK +4), Stone
       (DEF +5), Spring (max HP and RP +10%), Lantern (XP +15%). Numbers are guesses. "Sit among the stones"
       refills RP for an hour of the day, once a day. No offerings, no spiritual progression.
@@ -184,23 +191,26 @@ the code: items settled by later work were deleted and the rest corrected to mat
       (Starter Room, Private Cottage, Ascendant Estate, Legendary Manor) with trophy rooms, a private forge and
       servants are not built. The district is next door to the homestead, fenced off from it.
 - [ ] **No Real Estate Office, Companion Lodge or furniture.** (`story/recruitment.md` designs both: Hollis runs
-      the Lodge, Marigold Vance the Real Estate Office, with up to two companions in gates.) There are no
-      companions in the game, and housing is still upgraded from the homestead itself. `cottage_a` carries a
+      the Lodge, Marigold Vance the Real Estate Office, with up to two companions in gates.) Since world plan
+      step 4f Jessamy and Rhea fight beside you, one at a time and asked wherever they are; there is no Lodge.
+      Housing is still upgraded from the homestead itself. `cottage_a` carries a
       "To let" sign that leads nowhere. In the story Soot (Bram's cat) waits on the To-let cottage's sill and
       Sable rents it in Ch 8; in the game the cat sits on the sill of the other cottage, `cottage_b`
       (`src/world/maps.js`).
-- [ ] **Homes are placeholders.** `HOMES` in `src/systems/whereabouts.js` gives everyone one: Hollis in
-      `cottage_a` (which still has the To-let sign), Wren, Percy, Sable, Lisle and Gaunt at the Inn, Calloway at
-      the Academy, the unnamed old couple in `cottage_b`; Mira, Garrick, Lio, Tobin and Pell live outside the
-      district. Lisle, Calloway and Gaunt start and end each day at `inn_front` (`src/data/npcs.js`), and Percy
-      has Room 6.
+- [ ] **Homes are placeholders.** `HOMES` in `src/systems/whereabouts.js` (and each villager's `home` in
+      `src/data/npcs.js`) gives everyone one. In the district: Hollis in `cottage_a` (which still has the To-let
+      sign), the unnamed old couple in `cottage_b`, Goldie at the shelter, Sully at the Bathhouse, and Wren, Maddy,
+      Percy, Sable, Rhea, Odessa, Agathe, Jory, Lisle and Gaunt at the Inn. Calloway lives at the Academy; Mira,
+      Garrick, Lio, Tobin and Pell live outside the district. Lisle, Calloway and Gaunt start and end each day at
+      `inn_front` (`src/data/npcs.js`), and Percy has Room 6.
 - [ ] **Inn:** 60 gold for the night. You wake there at 6 am "well rested": max HP +10% and move speed +5%
       until you next sleep. Since the house's step 2 a night in any mended house gives the same bonus
       (`sleep` in `src/systems/game.js`); only the ruin gives none. So once the house is mended the Inn has
       nothing to offer but a bed in town. Decide whether a good house should beat it.
 - [ ] **Bathhouse:** 30 gold, one hour, HP and RP restored in full. The first bath each day adds 10 bond points
-      with a random cast member you have met, described in one placeholder line. With the Hospital (HP and RP
-      for a fee) and the Sanctuary (RP for free) there are now three ways to recover in town.
+      with a random cast member you have met, described in one placeholder line. With the fountain (HP and RP once
+      a day, free), the Hospital (HP and RP for a fee) and the Sanctuary (RP for free) there are now four ways to
+      recover in town.
 - [ ] **Pets are company only.** Cat, dog or rabbit, 120 gold each; one walks with you. They do nothing else:
       no finding items, no stats, no petting. They do not find their way round obstacles; if blocked for a
       moment or left far behind they simply appear beside you. They wait outside buildings but do follow you
@@ -217,7 +227,8 @@ the code: items settled by later work were deleted and the rest corrected to mat
 - [ ] **Gossip speeds are first guesses.** Tobin and Wren hear news in a day, Mira, Lio and Pell in two, Garrick,
       Hollis and Sable in three; Sable only hears big news. Of the Chapter 2 arrivals, Gaunt hears in a day,
       Lisle, Calloway and Percy in two, Thessaly in three. Big news travels a day faster, so Tobin and Wren
-      hear about a rank-up the same day. Each is `gossipDelay` at the top of the person's talk file.
+      hear about a rank-up the same day. Each is `gossipDelay` at the top of the person's talk file. The people
+      added since (steps 4e to 4g) run from 0 days (Rusk, Calder, Jory, Sully) to 3 (Abe, Marten).
 - [ ] **News is "fresh" for 14 days.** After that nobody brings it up (`FRESH_DAYS` in `src/systems/memory.js`).
 - [ ] **The spoiler word list is a start.** `REVEALS` in `talk_schema.js` has 25 names and words with the first
       chapter allowed to say them, taken from `story/mysteries.md` and the chapter outlines. Check the chapters,
@@ -242,7 +253,8 @@ the code: items settled by later work were deleted and the rest corrected to mat
       Options: let small news expire sooner than 14 days, or let a reaction ride along after a beat.
 - [ ] **"What's on your mind?" only shows while there's a follow-up.** It appears after a beat or a line that has
       `more` lines, then goes away. If it should always be there (small talk on demand), change `Bonds.menu`.
-- [ ] **No rain lines for Wren, Hollis or Pell.** Villagers go indoors in the rain, so there's nobody to say them.
+- [ ] **No rain lines for Wren, Hollis or Pell.** They were left out because the three went indoors in the rain.
+      Since world plan step 4a they stand under an awning in town instead, where you can talk to them.
 
 
 ## The house: where it stands (`HOUSE_PLAN.md`)
@@ -303,7 +315,7 @@ across them when the plan was done, and adds step 9's own notes.
 - [ ] Anything at the hearth to show the Hearth Kitchen is fitted (a pot, a crane, an oven).
 - [ ] The Manor's banner. Wall hangings came with the room styles, and the default style has none.
 - [ ] A sitting pose for guests, the dish on the table, anyone walking in through the door.
-- [ ] Windows upstairs. Partners moving in. More styles, and the two shops that would sell them. (The cellar
+- [ ] Windows upstairs. More styles, and the two shops that would sell them. (The cellar
       and the lantern are built, in Chapter 2.)
 
 **Never tested**
@@ -440,9 +452,10 @@ All the new text is in `src/data/hearth.js`, text only.
 
 The engine is `src/systems/supper.js`; its words are in `src/data/talk/_supper.js`.
 
-- [ ] **Guests stand at the table,** each behind a stool, with no sitting pose. The table is laid while they wait,
-      but the dish itself is never shown. Guests appear in their places when you come in (or at six if you are
-      already indoors) and vanish behind the fade when supper ends. Nobody walks through the door.
+- [ ] **Guests stand at the table,** each behind a stool. The sitting pose drawn in world plan step 4d is used on
+      benches only, not at the table. The table is laid while they wait, but the dish itself is never shown.
+      Guests appear in their places when you come in (or at six if you are already indoors) and vanish behind
+      the fade when supper ends. Nobody walks through the door.
 - [ ] **A dish with no lasting effect leaves nothing for tomorrow.** "The dish's effect lasts all day" was built
       as: the dish's ATK or DEF bonus holds all of the next day. Grilled Fish, Berry Jam, Mendleaf Tea and
       Honey Cake have no such bonus, so eaten alone they give only their usual HP and RP. With company the
@@ -520,7 +533,8 @@ their spots are in `src/world/interiors.js` (`keepsDown`, `shelf`, `bedside`).
 - [ ] **Nobody but me has read these lines:** two for each of the 17 keepsakes' look-ats and two for each of the
       ten gifts.
 - [ ] **The mantel, the wall and the sill are each one look-at** that reads out everything there, two lines a
-      thing. A full mantel is twelve lines in a row, a full wall ten.
+      thing. A full mantel is twelve lines in a row, a full wall ten. A keepsake from courting (step 4g) adds two
+      more to its spot.
 - [ ] **The mantel prompt is on the right half of the hearth;** the left half and the middle still say Cook.
       Somebody who always walks up to the middle never sees it.
 - [ ] **The wall is a bay between the chest and the shelf.** To make it, the Timber House bookshelf moved
@@ -536,7 +550,8 @@ their spots are in `src/world/interiors.js` (`keepsDown`, `shelf`, `bedside`).
       it is given on the catch itself; a koi caught before this build does not count. The other sixteen are
       tests on the save, run whenever a map loads, so an older save gets what it has earned at once, with one
       toast for the lot when there are more than two.
-- [ ] **Earning one out in the world is a toast and nothing else.** Only the ten gifts have a scene.
+- [ ] **Earning one out in the world is a toast and nothing else.** Only the ten gifts and the keepsakes from
+      courting (step 4g) have a scene.
 - [ ] **A gift plays at the end of that guest's first supper,** after the evening's scenes: two lines each, so
       three new guests at once add six. A save that had already hosted someone gets their keepsake without
       the scene (only the test save is in that state).
@@ -585,7 +600,7 @@ Built 2026-12-14. Data in `src/data/rooms.js`; `Base.makeStyle` and `Base.setSty
 - [ ] **One rug and one hanging to a room.** The rug is under the table downstairs and beside your bed
       upstairs. The hanging is over your bed upstairs. Downstairs the north wall was full after step 6, so
       it hangs on the strip between the hearth and the window, behind Bram's chair, with its foot hidden by
-      the chair. In the Manor that strip is 0.9 wide and the hanging 0.85.
+      the chair. In the Manor that strip is 0.9 wide and the hanging 0.875.
 - [ ] **Neither can be looked at,** and nobody remarks on your rooms. The plan asked for no lines here.
 - [ ] **The oak style is dark,** and the black cat by the fire is hard to see against it, even after the drawn
       oak was lightened.
@@ -872,7 +887,7 @@ only for a touchscreen device, or with `?touch=1` in the address (`?touch=0` for
 - [ ] **A phone saves whenever the page is hidden** (switching apps, locking), as well as at the usual
       points. Desktop does not.
 - [ ] **A phone has its own save.** Saves live in the browser on each device, and the Home Screen copy keeps
-      a separate one from Safari. Cloud sync carries one save across all of them (see the last section).
+      a separate one from Safari. Cloud sync carries one save across all of them (see "Hosting and cloud sync").
 - [ ] **Text sizes drop to 9 to 13 px in the phone HUD,** and the quest is two unboxed lines. The menu says
       "Set Quick (Q)" on a phone too (its art slots are numbered 1 and 2 there).
 - [ ] **`npm run phone`** builds and serves `dist/` to the local network on port 5200. The Home Screen icon
@@ -955,9 +970,9 @@ Built 2026-12-15. The chapter's run-time side is `src/systems/story2.js`; its sc
 - [ ] **Rune Power does not come back while you stand in a cold spot.** Nothing else about them hurts.
 - [ ] **Gaunt only buys:** treasure, anything with a rarity, and chaos shards, at 60% of price (shops pay 50%),
       8 AM to 6 PM. What you sell him is recorded in `save.gaunt` for Chapter 3; nothing reads it yet.
-- [ ] **New people: Lisle, Calloway and Gaunt are villagers** (no hearts, no gifts), **Percy and Thessaly are
-      bondable.** Percy appears from the coach, Thessaly from the ward breaking. All five, Bram and the coachman
-      have drawn sheets and portraits since step 11.
+- [ ] **New people: Lisle and Gaunt are villagers** (no hearts, no gifts), **Percy, Thessaly and Calloway are
+      bondable** (Calloway since step 4g). Percy appears from the coach, Thessaly from the ward breaking. All five,
+      Bram and the coachman have drawn sheets and portraits since step 11.
 - [ ] **Three halls can now be entered:** the Academy (from the day it opens), the Auction House (from Gaunt) and
       the Enchanter's Tower (only once the chapter is over). Each is one room with a few things to read.
 - [ ] **The pit is still not drawn:** a gradient with tipped paving round it (`pit` in `src/world/props.js`). Every
@@ -1035,7 +1050,7 @@ Drew asked for whatever was still missing in Chapter 2 to be found and finished.
 - [ ] **Lisle's audit reads your real rank,** not always E (`ch2_audit` is a function of the save now). Her
       reasoning still works at any rank below S.
 - [ ] **Percy and Thessaly come to supper:** their own lines, three private evenings each, and a pair scene with
-      each of the other guests and with each other (17 pairs in `_supper.js` now; the lint reads supper text
+      each of the other guests and with each other (45 pairs in `_supper.js` now; the lint reads supper text
       as Chapter 1, so the pair scenes say "Mistress Wynd", "lad", "the cat" instead of names). Their private
       evenings keep clear of what their heart events and later chapters hold (Percy's rank; Thessaly's lens,
       her list, the Keepers' names).
@@ -1144,7 +1159,7 @@ is in `src/entities/skillfx.js`, one function per skill, with its colours in `PA
   - No new Chapter 1 ones: the four places where Chapter 1 schedules meet were already used.
   - Thessaly, Sable and Calloway-with-Garrick never share a spot, so they have none. Weekday routines (step 5)
     are what will bring more people together.
-  - Since then the weekly routines brought 12 more, 43 in all, most of them weekday ones open from Chapter 1
+  - Since then the weekly routines brought 12 more and step 4e 18 more, 61 in all, most of them open from Chapter 1
     (the pond, the south plaza, Tobin's porch). Sable has one, with Lio at the west gate on Moon-day
     (`x_gate_goat`). Thessaly and Calloway-with-Garrick still have none.
 - [ ] **The lint's meeting check now reads `week` schedules,** the hours people are out, rain, and the flag a newcomer
@@ -1165,11 +1180,12 @@ is in `src/entities/skillfx.js`, one function per skill, with its colours in `PA
 Numbers are first guesses; none of it has been played by hand yet, only driven by script on the test save.
 
 - [ ] **Movement feel.** 0.1 s to full speed, 0.08 s to stop, reversals 1.7× quicker; lean 0.03 walking and 0.09
-      sprinting (a shear of the sprite, feet fixed); 1.2 px of bob walking, 2 px running; a settle on hard stops.
+      sprinting (a shear of the sprite, feet fixed); a pixel's lift on the passing frames walking, two sprinting
+      (rows from the eight-frame art carry their own, plus one sprinting); a settle on hard stops.
       All in the constants at the top of `src/entities/player.js`. The lean resamples the pixel art slightly; if it
       shimmers on your screen, lower it.
-- [ ] **Steps follow distance.** A walk frame per 0.55 units, so the cadence matches the drawing at walking speed.
-      Footstep sounds now come four a second walking, a little more often than before.
+- [ ] **Steps follow distance.** A walk frame per 0.68 units (`STRIDE`), about 150 ms a frame at walking speed.
+      Footstep sounds come every other frame, about three a second walking.
 - [ ] **The turn and roll poses are stand-ins.** A reversal shows the side (or front) standing frame for 0.08 s; the
       roll is still the walk frame, squashed and stretched. Real roll, run, hurt and cast frames are step 6.
 - [ ] **Kindle numbers.** +3.5 a blow, +6 a finisher, +2.5 an Art hit, +8 a kill, +15 a close dodge, +1.5 on the
@@ -1211,7 +1227,6 @@ Numbers are first guesses; none of it has been played by hand yet, only driven b
   - Sable's flowers at the memorial and Lio's walk before dawn (nobody is out before 6).
   - Thessaly's tower roof (she stands at the tower door).
   - Mira's daily "fountain after supper", which is only on Hearth-day because her `mira_evening` line needs her on the east plaza.
-  - People not in the game yet (Jory, Agathe, Marten, Sully, Calder, Goldie, Linnet).
 - [ ] **The lint can't check exchanges inside a routine that has a condition.** It tests only a person's fallback
       routine, so no exchange was written for the tavern, bathhouse, Library, Jory's cart or a festival day. Teach
       `spotAt` in the lint to try each `{ when, at }` alternative, then write those.
@@ -1249,9 +1264,9 @@ Numbers are first guesses; none of it has been played by hand yet, only driven b
   - Thessaly 3, 5 and 7 → Chapter 4. Her list (3) was put at Chapter 4, told as penance for the lens without
     saying what happened to the people on it (a Chapter 6 reveal). Locking it at Chapter 6 instead would hold her
     5 and 7 back until then too. A guess; change it when Chapter 4 is written.
-- [ ] **Every 10-heart slot is locked as `hearthbond`.** What a Hearthbond does in the game (a marker, a perk,
-      moving in) isn't decided, and it overlaps the romance plan in `story/love_interests.md`. Mira, Lio and Sable's
-      read as romance in canon; Tobin, Wren, Pell and Thessaly's are kin.
+- [ ] **10-heart slots locked as `hearthbond`**: decided and written for the eleven women on the romance road in
+      step 4g (see that section). Still locked for everyone else; what a kin vow does for them isn't decided.
+      Tobin, Wren, Pell and Thessaly's are kin in canon.
 - [ ] **Some written events wait on Chapter 2.** Tobin 5 needs the cellar chessboard and the lantern back; Pell 5
       needs the grounds to have sunk (they own up to the board first). A Chapter 1 player at 5 hearts with them
       waits. No earlier variant was written, so the chessboard payoff isn't lost.
@@ -1285,16 +1300,16 @@ Drew asked for the game bible and the other documents to be brought up to date a
       seeds, `side_stories.md`, `expansion.md`). Status lines in `WORLD_PLAN.md`, `WORLD_HANDOFF.md`,
       `WORLD_BUILD_PROMPT.md`, `HOUSE_PLAN.md`, `CHAPTER2_PLAN.md` and `VOICE_CAST.md` were updated.
 - [ ] **`HOUSE_HANDOFF.md` was deleted.** It described the house before it was planned. `git show
-      HEAD:HOUSE_HANDOFF.md` brings it back.
+      c26a6c3^:HOUSE_HANDOFF.md` brings it back.
 - [ ] **Two canon names clash with the built Kindle meter:** the Flame IV Art "Kindle" in `story/main_story.md`
       and Thessaly's lesson "Kindle" in `story/side_stories.md`. Both are marked "to be renamed"; the new names
       are yours to pick.
 - [ ] **New canon written into the story files from the build:** the cellar paragraph in `story/world.md` and
       Bram's night in `story/history.md` now follow Chapter 2 as built (`CHAPTER2_PLAN.md` §11 lists those
       choices as mine). The five newer first-supper keepsakes were added to `world.md`'s table.
-- [ ] **Not rechecked:** `story/love_interests.md` (another session's draft) and the body of `HERO_PLAN.md`,
-      which was current. Whether the Hearth-day refusals in `_supper.js` match Wren's, Hollis's and Pell's `week`
-      routines was not checked.
+- [ ] **The Hearth-day refusals in `_supper.js`** give the same plans as Wren's, Hollis's and Pell's `week` routines,
+      but Wren's supper at the inn and Hollis's tavern table are in the routines only once the Residential and
+      Leisure Districts are open; the refusals hold either way.
 
 ## World plan, step 0: ground rules (`WORLD_PLAN.md` §9 and §10, 2026-12-16)
 
@@ -1327,8 +1342,6 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
       Residential District's south fence a row south, laid after the trees; the memorial garden's two flowerbeds
       a step south. Seen in game: the avenue junction, the plaza north side, the Gate Quarter court. Not seen:
       the inn street, the shelter street, the memorial garden.
-- [ ] **A Chapter 2 cold spot was inside the apothecary** (the day-5 one at (7.6, 23.6)), where nobody could
-      reach it. It is now in front of the door at (7.6, 26.8). The text and the day are unchanged.
 - [ ] **`shut` ground**: Mira's back yard, the inn garden and the road past the barred main gate are marked as
       fenced off on purpose. Anything added there later is not checked for reach.
 - [ ] **The Whisperwood's south-west flight** now climbs the rise from the east at (21, 37–38), with the path
@@ -1357,9 +1370,9 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
 - [ ] **All words are placeholders** (`src/data/land.js`): the camp, clamp, ruin, rift, lookout, secret and cairn
       lines; the Merrows (Ivo, Bett, Pip); Ashjaw; the Burners' Knoll; the three Ember fragments; the six System
       lines at Bram's cairn. Drew to rewrite.
-- [ ] **Fragments have no slot in canon.** `story/mysteries.md` counts 49 fragments from six sources (library,
-      gate chests, relics, songs, heart events, Wardens). The land's three Ember fragments are a seventh source,
-      so either a row shrinks or the count grows. Open.
+- [ ] **Fragments have no settled slot in canon.** `story/mysteries.md` counts 49 fragments, seven a seal, and now
+      lists the land's three Ember fragments as a seventh row beside the six sources (library, gate chests, relics,
+      songs, heart events, Wardens), so either a row shrinks or the count grows. Open.
 - [ ] **Guessed numbers**: 3 Timber to light a hearth; four weeks for the Hollow to heal; seven cairn stones;
       Ashjaw at level 5, 1.35 times a hound, waking within 4.5 tiles; 120 gold under the hearthstone; one rest a day
       at a camp. None tested for feel.
@@ -1404,7 +1417,7 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
 - [ ] **No drawn art**: the standing stone, the lantern in your hand (a small box and a glow) and the map's frame are
       shapes. The lantern also shows on the touch layer as a drawn line icon.
 - [ ] **The colour grade** is the whole screen, so the HUD is not affected but everything in view is, including the
-      sky. Townsfolk visiting kept land and the house's seal shown in the System's morning line are not built.
+      sky. The house's seal shown in the System's morning line is not built.
 - [ ] **This test save has no lantern** (it is in Chapter 1); one was added to it by script to test. A real save
       gets it in Chapter 2.
 - [ ] **Verified** on the `[::1]` save: an old save loads and gains the new fields; thin wood at 60% with three cold
@@ -1432,8 +1445,7 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
       waypoint skips it, but only someone who has been there can have that waypoint.
 - [ ] **Canon says it ends in Chapter 3**; the game lets it end as soon as its steps are done, since Chapter 3 is not
       built. Gating the last step on Chapter 3 is a one-line `ready` test in `sq_knight` if wanted.
-- [x] **No wild rift in the Deepwood** until Rhea Voss (step 4f); held needs only the fire and the names until then. *Done in 4f.*
-      Wren's brother (§3) is not in it.
+- [ ] **Wren's brother (§3) is not in the Deepwood.** Canon finds him in the capital in Ch 4 (audit item 29).
 - [ ] **Hollis's ending** is played wherever you talk to him; the narration walks you both to the statue. His
       portrait smiles throughout.
 - [ ] **Whispers** are floating text over the tree, the same layer as the townsfolk's barks; they do not show while
@@ -1452,18 +1464,17 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
       built"). Canon gives none. `story/townsfolk.md` should say where each person lives.
 - [ ] **Work spots stay outdoors.** Mira's desk, Lisle's desk and Percy's spot are out in front of the Bureau because
       Chapter 2's story and an exchange are staged there; walking into the Bureau does not find Mira. Only the
-      tavern and the Library hold people, and only on routines that already meant "inside".
-- [ ] **Shops, halls and the inn are lit all night**, as before. Only the drawn people's homes go dark. Empty
-      houses (the second cottage, the north-west house before Pell is home) are dark.
+      tavern, the Library and (since 4e, Linnet) the Appraisal Office hold people.
+- [ ] **Shops, halls and the inn are lit all night**, as before. Only homes go dark (`PRIVATE` in
+      `systems/whereabouts.js`), when nobody is in and awake there.
 - [ ] **Through the gate.** Someone whose home is behind a shut district walks into the gate and vanishes there;
       there is no little door drawn for it.
-- [ ] **Rain**: no complaining lines, no running animation (they walk faster), and those who never vanished in the
-      rain (Mira, Garrick, Lio, Tobin) still stand out in it.
+- [ ] **Rain**: those sheltering have no complaining lines (only the unnamed's rain remark, 4c), no running
+      animation (they walk faster), and those who never vanished in the rain (Mira, Garrick, Lio, Tobin) still
+      stand out in it.
 - [ ] **Smoke** is a pale wisp of tilted planes; it is subtle by day and nearly invisible at night, and the chimneys
       sit at the back of the roofs, so from in front of a building it is above the frame. `THREE.Sprite` with a
       canvas texture did not draw in this pipeline (a plain sprite did); the cause was not found.
-- [ ] **Stuck walkers** step past whatever blocks them after three tries, as before (no teleport to the far end).
-      A walker who comes out of a door into a crowd may stand in someone for a moment.
 - [ ] **This test save**: the Leisure District was opened by script to watch Hollis go into the tavern, then shut
       again; its calendar has moved on to Autumn.
 - [ ] **Verified** on the `[::1]` save: everyone walks home at ten and goes in (Wren and Hollis through the
@@ -1484,8 +1495,8 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
 - [ ] **Recolours are rough.** The second farmer's hat picks up some of the blue in its shadows, and a few brown
       flecks stay in the second farmwife's dress. Only three recolours made; the tool can make more.
 - [ ] **The arch wardens replace two painted wardens** at the Gate Quarter arch. They stand there day and night and
-      in the rain. The painted warden inside the Gate Chamber, the bard, the barkeep and the tavern's regulars are
-      still pictures.
+      in the rain. The painted warden inside the Gate Chamber and the tavern's regulars are still pictures (the
+      bard and the barkeep went in 4e).
 - [ ] **Going home off the map**: people who live off the map vanish at the west road's spot or at their district's
       gate, even when that district is open. Nobody is ever seen beyond.
 - [ ] **Talk prompt and their line**: the line is lifted above the Talk prompt when you stand at them; at the edge
@@ -1495,8 +1506,7 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
       Animals are not saved, so they are back where they were on every map change.
 - [ ] **Sounds were not listened to.** All nine play without error; their loudness and whether the hourly bell is
       too much are untested by ear.
-- [ ] **Not built**: Kit and Tilly Whitlock, the Whitlocks' chickens (the hens stand by the pond), Goldie and the dogs,
-      Soot on a sill, sitting and working poses.
+- [ ] **Not built**: the Whitlocks' chickens (the hens stand by the pond), Goldie's dogs, Soot on a sill.
 - [ ] **Verified** on the `[::1]` save: the townsfolk are out on their days at their spots; the farm folk walk to the
       west road at five and go; the old couple walk through the Residential gate at six; the arch wardens stand
       their posts; talking to the old man and the old woman gives a line over their head, never the dialogue box;
@@ -1506,16 +1516,16 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
 
 ## World plan, step 4c: noticed (`WORLD_PLAN.md` §10, 2026-12-16)
 
-- [ ] **Every line is mine**: 42 cast remarks in `src/data/talk/_remarks.js`, the unnamed's remarks, tremor lines,
-      cheers, calls and the soup notes in `src/data/townsfolk.js`.
+- [ ] **Every line is mine**: 80 cast remarks in `src/data/talk/_remarks.js` (42 from 4c, 38 from 4e's people), the
+      unnamed's remarks, tremor lines, cheers, calls and the soup notes in `src/data/townsfolk.js`.
 - [ ] **No wave pose.** A wave is a little bounce with a yellow hand bubble over the head, drawn in code like the
-      talk bubble. A drawn waving frame would come with the pose column (4d).
+      talk bubble. The pose columns 4d added are sitting and working only; no waving frame is drawn.
 - [ ] **A wave can come from someone in a conversation exchange's way**: it only skips people talking, chatting,
       in a scene or walking somewhere.
 - [ ] **Stepping aside** looks at where you are heading, not at the lane: anyone stood in your way steps aside, in the
       open plaza too. It does not happen for the posted wardens.
 - [ ] **Tremors** are only in town and only while `q_tremor` or `q_rift` is active; the hour is fixed by the day. There
-      are none after the rift is closed, and Wren's measuring them (§6 visitors) is not built.
+      are none after the rift is closed.
 - [ ] **The trial crowd** walks to the ring's watching spot; the four are the unnamed nearest it when the trial
       starts. Not tested with a real trial: the Combat District is shut on the test save, so they were seen setting
       off but not arriving.
@@ -1533,8 +1543,6 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
 
 Poses, work spots, benches:
 
-- [ ] **Garrick works behind a roof.** His spot at the forge is hidden by the house south of it from the usual camera
-      height; you see him at work from the plaza side only when you are close.
 - [ ] **Working is one frame.** A beat swaps it with standing (Garrick, Calloway, the old man, the boy); everyone
       else holds it still. Tobin's broom does not move.
 - [ ] **Thessaly's spell lost most of its glow** to the magenta keying; a few violet sparks are left.
@@ -1555,17 +1563,16 @@ Poses, work spots, benches:
 Meetings, visitors, company:
 - [ ] **Every line is mine**: `src/data/outings.js` (visit lines, seven companions' lines).
 - [ ] **Meetings are any two at one spot**, not a list of pairs: whoever the routines bring together stands facing each
-      other. Nothing new is scheduled; the canon pairs with someone not yet in the game wait for 4e.
+      other. No pair is scheduled as such; 4e's weeks bring the canon pairs together (the Moon-day book club, the
+      porch chess, Rusk's Sun-day bun at the bakery).
 - [ ] **Garrick fishes without a rod** (no fishing pose); he stands facing the water. Tobin stands by the cairn rather
       than sitting (the sitting frame is drawn for a bench).
-- [x] **Visitors only in the Whisperwood**, and only while its hearth is lit; the Deepwood has none yet. *Rhea visits the Deepwood since 4f.*
 - [ ] **A visitor appears at the wood's east edge** when you are already there as their hour comes, and walks to their
       place. Visitors stand among the wood's foes; foes do not go for them.
 - [ ] **Sable's "talk too long"** counts talks per evening (three and she goes); her second line there can be one of
       her gate lines.
 - [ ] **A companion follows straight at you**, not along a route; in the thick of the wood they can snag on a tree and
       catch up when you are fourteen tiles off. They stop about a tile and a half from you.
-- [x] **A companion has no gate or rift behaviour**: they are simply not there, and are back when you come out. *Since 4f a fighting companion (Jessamy, Rhea) comes in; the rest still wait outside.*
 - [ ] **Company and talking**: while walking with you they keep their own talk menu, with "That's all for today".
       Asking happens wherever they are; the Companion Lodge (leave word, two at once) was not built in 4f.
 - [ ] **Verified** on the `[::1]` save: Garrick (7 hearts) said yes, followed through the town and into the wood,
@@ -1579,31 +1586,22 @@ Meetings, visitors, company:
 ## World plan, step 4e art batch (2026-12-17)
 - [ ] **Every look is mine** (the canon gives none): Linnet, Goldie, Calder, Nell, Rusk, Agathe, Maddy, Bastian, Jory,
       Marten, Sully, Hale, Odessa and the four Whitlocks, in `art-src/folk/PROMPTS.md`.
-- [x] **Off the description**: Bastian's portrait coat was brown, Marten's portrait cardigan brown, Odessa lighter-skinned
-      than "warm brown". Fixed 2026-12-17 by edits in a new ChatGPT chat (only that detail changed); see PROMPTS.md.
 - [ ] **New sheets come in one 6 x 3 grid** (`tools/process_sheet.py --posed`): standing, three walking, sitting,
       working, so they are 10 columns from the start like the posed cast.
-- [x] **Not in the game yet**: placed 2026-12-17 (step 4e, below).
 
 ## World plan, step 4e: more people and their lives (`WORLD_PLAN.md` §10, 2026-12-17)
 - [ ] **Every word is a placeholder**: the seventeen talk files, 18 exchanges, 12 scenes, 11 favours, 10 letters.
-- [x] **Painted figures in the tavern and the Appraisal Office**: replaced 2026-12-17 by an empty bar (`barcounter`)
-      and desk (`appraisaldesk`) from `art-src/props_4e.png`. Rusk works the end of the bar (`tavern:tap`) from three,
-      Linnet the end of her desk (`appraisal:desk`). The old `barkeep` and `appraiser` sprites are left unused.
 - [ ] **Nobody stands behind the bar or sits at the desk**: the shelves and the chair are in the same picture, so a
       person between them and the counter can't be drawn right. Rusk and Linnet stand at the ends instead.
 - [ ] **Before three the bar has a slate and an honesty jar** (my placeholder; the shop still opens, the rumour waits
       for Rusk). On a save where the Leisure Quarter is shut, the slate is all there is.
-- [x] **The letterbox is drawn** (flag down and up, two sprites from `props_4e.png`); the blocks stay as the fallback.
-      It is small next to the notice board; enlarge with `--heights letterbox=` if it reads too small.
 - [ ] **Goldie's dogs and cats** are spoken of but not shown; animals for the shelter wait for art.
 - [ ] **The Whitlocks come by the west road**, as the East Road (step 5) is not built; move their `{edge}` then.
 - [ ] **Odessa teaches out of doors** by the plaza: there is no school building.
 - [ ] **Residential meetings fall back**: Goldie's shelter and the Soakers' bath-house tea want the Residential Row
       open; until then they meet at the pond or the plaza.
-- [ ] **Linnet, Goldie and Calder have no heart events** (locked slots until step 4g) and no supper lines (the
-      stand-ins).
-- [ ] **Rusk and Nell**: the canon proposal is a story fork, not built; ask Drew.
+- [ ] **Calder has no heart events** (his 3, 5 and 7 are still slots locked as `step 4g`) and no supper lines (the
+      stand-ins). Linnet's and Goldie's heart events and supper lines came with step 4g (`src/data/talk/hearts/`).
 - [ ] **Seek-out numbers are mine**: 60% a day, 8:00–21:30, 16 tiles, a call every 22 s, two hours' wait.
 - [ ] **Scene numbers are mine**: 30% for the first, 20% less for each more, two a day, retry every 40 s.
 - [ ] **Favours have no time limit** and nobody minds if you never do them; a favour not done stays offerable.
@@ -1614,7 +1612,6 @@ Meetings, visitors, company:
       `data/outings.js`, Rhea's meeting (`RHEA_MEET`). The four invented names on the roll were cut by the trim (2026-12-17).
 - [ ] **Not built**: drill (needs the Academy), the breakthrough, gear for companions, a second companion at once
       (the Companion Lodge), the Gate Board naming rivals.
-- [x] **Hostile shots only hit you**: projectiles do not target a companion. Melee foes can turn on her. *Fixed 2026-12-17 (audit): shots hit her too.*
 - [ ] **Bosses never turn on her** (`cfg.boss` keeps the player as target); the rift guardian is not a boss and does.
 - [ ] **Only Jessamy and Rhea fight.** Percy, Hollis and the rest on the roll would need attack frames.
 - [ ] **She fights on the forest, Deepwood and gate maps by following you**, not by any party system; on indoor maps
@@ -1626,7 +1623,6 @@ Meetings, visitors, company:
       next visit to the Deepwood.
 - [ ] **The Deepwood now counts its rift**: held needs the rift closed as well (it had `rift: false`).
 - [ ] **Wide poses are cut to the 80-px frame** round the head, so the tip of a long weapon in a sweep is trimmed.
-- [ ] **Jessamy's first portrait had long hair**; redone with the bob. Rhea's three images came right first time.
 - [ ] **A thin spot in tests**: the pane was hidden, so the Rhea fight was played by stepping the game loop by hand.
 
 ## Audit fixes (`AUDIT_2026-12-17.md`, 2026-12-17)
@@ -1752,24 +1748,24 @@ the town was moved until it passes.
       slope is the trees' `OCCLUDE_K` (1.35), a little stricter than the camera itself near the middle of the screen.
 
 ## Diagonal movement (2026-12-17)
-- [ ] **Still four drawn facings.** A diagonal walk shows the side, front or back pose while the body moves at 45
-      degrees, so it reads a little like a crab-walk. The facing no longer flips, but only diagonal (three-quarter)
-      rows in the sheets would make the pose itself diagonal.
+- [ ] **Still four drawn facings** for the Ranger, Firebrand, Duelist and Dreamer. A diagonal walk shows the side, front
+      or back pose while the body moves at 45 degrees, so it reads a little like a crab-walk. The facing no longer
+      flips. The Wanderer and the Sentinel have three-quarter rows (below).
 - [ ] **A diagonal on the keys looks shallower than 45 degrees on screen** (about 33, from the camera's 40-degree
       tilt). Left as it is: world diagonals follow the maps' staircase diagonals.
 - [ ] **Letting go of a diagonal**: keys that come up more than 0.08 s apart count as a deliberate turn. A 2-frame gap
       still bends the stop by about 2 screen pixels and a 4-frame gap by about 5 (estimated at the default zoom).
 - [ ] **`world.move` now steps the larger axis first** for everyone (NPCs, the team, foes as well as the player). An even
-      diagonal still goes x first. All 27 maps pass the map check; only the player was tried in the pane.
+      diagonal still goes x first. All 27 maps pass the map check. The player was tried in the pane and the townsfolk
+      in the 2026-12-18 spacing runs (below); the team and foes were not tried.
 - [ ] **The phone stick was driven with made-up pointer events** in the pane, not on the iPhone.
 
 ## Hero three-quarter rows (`art-src/heroes/PROMPTS.md`, 2026-12-17)
-- [ ] **Only the Wanderer has the rows** (`art-src/heroes/hero_diag.png`, one ChatGPT grid, folded in as asked). The
-      other five heroes still walk diagonals on the straight rows until their grids are made from the prompts. The
-      Wanderer's four diagonals, letting go, a reversal and a wall slide were checked with keys in the pane; the hold
-      band for the phone stick was checked by sweeping the angle in code, not on the iPhone. ChatGPT noted the first
-      and last walking frames of its grid are close to each other, so the three-quarter stride may read a little
-      stiffer than the straight walk.
+- [ ] **Only the Wanderer and the Sentinel have the rows** (`art-src/heroes/hero_diag.png` and `hero_frost_diag.png`,
+      one ChatGPT grid each, folded in as asked). The other four heroes still walk diagonals on the straight rows
+      until their grids are made from the prompts. The Wanderer's four diagonals, letting go, a reversal and a wall
+      slide were checked with keys in the pane; the hold band for the phone stick was checked by sweeping the angle in
+      code, not on the iPhone.
 - [ ] **Drawn facing left, not right** as first asked: it keeps sword, braid and scarf on the same side as the side row,
       so they jump sides at 2 of the 8 turns (down/down-right, up/up-right) instead of 6. `--diag-right` takes a grid
       facing right.
@@ -1777,20 +1773,14 @@ the town was moved until it passes.
 - [ ] **No three-quarter attack poses.** A swing from a diagonal plays on the straight row the hero already faces, then
       the hero is back on the diagonal.
 - [ ] **Turning right round on a diagonal** shows the front three-quarter pose for 0.08 s (as left and right show the front).
-- [ ] **Each frame stands on its lowest pixel**, as in the other rows; a three-quarter stride may bob a little more than
-      the straight ones. Look at the `--debug` preview when the first grid comes in.
+- [ ] **Each frame stands on its lowest pixel** in a `--diag-into` fold, as in the other rows, so the Sentinel's
+      three-quarter stride may bob a little more than the straight ones. The Wanderer's three-quarter walk comes from
+      his eight-frame grids instead (below).
 
 ## Eight-frame walk, first try (2026-12-17)
-- [ ] **Only the Wanderer's side walk (left, and right mirrored) has eight frames.** Front, back and the three-quarter
-      rows still walk on four, so turning between them changes the smoothness. Each further facing is one grid
-      (`art-src/heroes/PROMPTS.md`, "Eight-frame walks").
-- [ ] **Hero sheets with an eight-frame walk are 19 columns wide** (1520 px); loaded, 21 (the walk sits after sitting
-      and working). The player and people now take their column count from the sheet, so a person drawn from a
-      hero's sheet works too. Companions in `team.js` still play the four-frame walk.
-- [ ] **Third grid in use.** The first looked goofy (a crouch on every step, the head moving 9 px, a raised fist),
-      the second stiff (short steps, arms pinned, 1 px). The third: the head moves 3 px, the feet 53-59 px apart at
-      each step. Its head dips a second time on the wide reaching frames (4 and 8), by 2-3 px; left as drawn. Drew
-      approved it in play; it is the look to match for the other facings and heroes.
+- [ ] **Hero sheets with an eight-frame walk are 19 columns wide** (1520 px; only the Wanderer's, all eight rows);
+      loaded, 21 (the walk sits after sitting and working). The player and people now take their column count from
+      the sheet, so a person drawn from a hero's sheet works too.
 - [ ] **Back to a four-frame walk (2026-12-17), JRPG fashion.** Drew found the eight-frame walks wrong in play and
       asked for four frames like Octopath with JRPG frame movement. The game now plays a step, passing, the other
       step, passing, each held about 150 ms at walking speed (STRIDE 0.68; it was 8 frames a second), with no smooth
@@ -1803,18 +1793,51 @@ the town was moved until it passes.
 - [ ] **Why the eight-frame walk read wrong** (for a future attempt): he moves about 3 body heights a second, a
       running speed; a walking pose at that speed slides its feet (the planted foot drifted 11 px a frame) and its
       head bobbed twice per step. A smooth walk at this speed needs a run cycle, or slower movement.
-- [ ] **Other heroes still walk on four frames** in every facing, and the Frost sheet has no eight-frame rows.
-- [ ] **The procedural bob is cut to 40%** on eight-frame rows, as the drawn down and up poses carry it. Checked in
-      the pane by stepping frames, not by eye at full speed; the frame order and rate (16 a second walking, 24
-      sprinting) were confirmed.
+- [ ] **Other heroes have no eight-frame art**: their four are the sheet's three walk frames and the standing one,
+      lifted a pixel in code on the passing frames (`player.js` `animate`).
 - [ ] **The diagonal batch is on hold**: Sentinel folded in, Ranger's grid generated in the thread but not downloaded,
-      Firebrand, Duelist and Dreamer not started. If eight-frame walks go ahead, the three-quarter rows want them too.
+      Firebrand, Duelist and Dreamer not started.
 
 ## Townsfolk proportions (2026-12-18)
 
-- [ ] **Small heads in the step 4e batch.** Rusk and Hale were redrawn with the cast's big-head proportions
-      (`art-src/folk/PROMPTS.md`, last section). Others from the same batch still have smaller heads than the first
-      cast, worst first by eye: Bastian, Abe, Jory, Marten, Sully, then Linnet, Sunny, Odessa and Maddy. Jessamy and
-      Rhea (step 4f) are taller with smaller heads too. Each can be redrawn the same way: own sheet plus a first-cast
-      sheet attached, in a new chat.
+- [ ] **Small heads in the step 4e batch.** Rusk, Hale, Sully, Maddy, Marten, Odessa, Tilly and Kit were redrawn
+      with the cast's big-head proportions (`art-src/folk/PROMPTS.md`, last two sections). Others from the same
+      batch still have smaller heads than the first cast, worst first by eye: Bastian, Abe, Jory, then Linnet and
+      Sunny. Jessamy and Rhea (step 4f) are taller with smaller heads too. Each can be redrawn the same way: own
+      sheet plus a first-cast sheet attached, in a new chat.
+- [ ] **Colours that drifted in the redraws.** Hale's tabard is dark grey-brown rather than black; Kit's dungarees
+      are grey-brown rather than blue. Portraits were not redrawn, so the sheets and portraits differ there.
 
+## Townsfolk spacing and stuck walkers (2026-12-18)
+
+People no longer stand inside each other or blink across the ground. Code: `src/world/room.js` (where a body fits),
+`NPC.keepApart` / `unstick` / `viaGate` in `src/entities/npc.js`, the step-aside in `systems/notice.js`.
+
+- [ ] **Spacing**: centres keep 0.72 apart side by side and 0.46 front to back (an ellipse, since people at one depth
+      draw over each other); 0.55 from you. Anyone planted (talking, sitting, working, a warden, sheltering, in a
+      scene, at your table) is never pushed. A walker bears off round someone ahead, keeping right head-on. Held up
+      near where they are going, they stop there; held up on the way, they squeeze past (after 1.2 s if the other will
+      not move or they are heading for a door, 4 s otherwise), so passing in a doorway or a stall lane still overlaps
+      for about a second. `SLOTS` has eight places round a spot; a ninth person there (`fountain_side` fills up in the
+      evening) shares the last place and is pushed apart from there, so such people settle touching at the edge of
+      their room.
+- [ ] **Stuck walkers** (replaces step 4a's "step past after three tries"): they never jump while on screen. Off
+      screen, and going somewhere also off screen, they jump as before. On screen they stop (from a wander, a bench, or
+      within 0.9 of the goal) or stand 2–4 s and try again. Someone who truly cannot get somewhere stands and retries
+      for as long as you watch.
+- [ ] **Shut district gates**: someone behind one (Rhea and Jessamy, with the Residential District shut on the test
+      save) now walks to the gate, is out of sight 0.8 s and walks on from the far side. Before, they walked into it
+      and blinked about 30 tiles to the plaza. No gate opening is drawn.
+- [ ] **Wander targets, bench seats, spots, doors, awnings and step-aside** now need room for the whole body (not just
+      an open tile) and, for wanders and step-aside, a clear straight walk. Spots against a wall move to the nearest
+      place a body fits.
+- [ ] **Rain**: the awning sides were picked by counting heads, so someone who moved on to a new door could take the
+      side already taken and two stood in one place. Sides are now picked by who stands there.
+- [ ] **Cost**: spacing is about 0.06 ms a frame for 36 people. A gate search that finds no way costs about 12 ms; each
+      person remembers a miss for 20 s.
+- [ ] **Measured** on the `[::1]` save, five sped-up town days, 7:00–23:00, sun, rain and cloud (one day in each set
+      gave no data), the old code against this: jumps on screen 18 → 0; overlapping pairs 212 → 8; overlap time about
+      2,050 s → 27 s (what is left is brief passing). People still sit (17 vs 16), work (24 vs 25) and walk as much
+      (22% of the time). Walkers go round you, never closer than about 0.5. Talking still holds the person still.
+      Map check and `npm run build` pass. Rechecked after merging the re-laid town: no jumps on screen in five more
+      days. Not tested: the phone layout, fights with a companion, staged scenes.

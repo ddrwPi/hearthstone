@@ -6,14 +6,14 @@ agreed. Canon is in `story/`; anything here that adds to it is marked **new**.
 
 ## 1. Where it stands
 
-*Brought up to date on 2026-12-17. Since this plan was drafted, Chapter 2, the talk system's steps 3 to 6 and the hero's steps 1 to 3 were built. Of this plan, steps 0 to 3 and 4a to 4f were built on 2026-12-16 and 17; see §10. An audit of the story, scripts and code on 2026-12-17 is in `AUDIT_2026-12-17.md`; what it fixed is under "Audit fixes" in §10 and in `REVISIT.md`. The trim of the love-interest roster is a proposal in `story/roster_trim.md`, not approved.*
+*Brought up to date on 2026-12-17. Since this plan was drafted, Chapter 2, the talk system's steps 3 to 6 and the hero's steps 1 to 3 were built. Of this plan, steps 0 to 3 and 4a to 4g were built on 2026-12-16 and 17; see §10. An audit of the story, scripts and code on 2026-12-17 is in `AUDIT_2026-12-17.md`; what it fixed is under "Audit fixes" in §10 and in `REVISIT.md`. The trim of the love-interest roster (`story/roster_trim.md`) was approved on 2026-12-17. The same day the town was re-laid so no building hides a street (§9, rule 6). Checked against the code on 2026-12-18.*
 
 | | In the canon (`story/`) | In the game |
 |---|---|---|
 | Outdoor land | Emberhollow, the Whisperwood, Moonmere, the Fens, the King's Road, Kestrel Ford, Lumenhall, Larkspur, the Sundermark | The town, the Whisperwood, the Deepwood and the Crimson Rift |
 | Main story | 10 chapters in 3 arcs | Chapters 1 and 2 |
-| Side stories | About 35 | 3 small requests |
-| People | 5 main, 10 more bondable, 20 townsfolk | 15 bondable (the main five, Wren, Hollis, Pell, Percy, Thessaly, Linnet, Goldie, Calder, Jessamy, Rhea), 17 villagers with lines, 16 unnamed townsfolk |
+| Side stories | About 35 | *The Ember Knight's Name*, 3 small requests and 11 favours |
+| People | 5 main, 10 more bondable, 20 townsfolk | 19 bondable (the main five, Wren, Hollis, Pell, Percy, Thessaly, Linnet, Goldie, Calder, Jessamy, Rhea, Odessa, Nell, Maddy, Calloway), 13 villagers with lines, 16 unnamed townsfolk |
 | Buildings with something inside | Every one has a keeper | Chapter 2 opened the Combat Academy, the Auction House and the Enchanter's tower; the Tailor, Jeweller and Theatre are still shuttered, and 6 are not built |
 | Things to find by walking | 49 Hearth Fragments, 7 idols, 7 pennies, 40 struck villages | 3 fragments, name trees and stones, views and secrets in the two woods |
 | Creatures | 11 kinds | 4, plus the Warden, Old Brindle and the two wild-rift guardians |
@@ -131,7 +131,12 @@ These are the systems the land needs. Most build on what exists.
 
 ### Where it stands
 
-*Updated 2026-12-16.*
+**In the game** (2026-12-18): steps 4a to 4e built most of this section (§10). 19 bondable people, 13 villagers
+and 16 unnamed townsfolk have homes, hours and weeks; they walk routes, go indoors and home, shelter from rain,
+work and sit, turn and wave, and some visit the woods. There are animals, lit windows, town scenes, favours and
+the post. Since 2026-12-18 they keep apart and never jump while on screen (`REVISIT.md`).
+
+**As drafted** (2026-12-16, before steps 4a to 4e):
 
 - Thirteen named people exist, and only on the town map. Nobody is ever inside a building, in the wood or on
   a road. The tavern's regulars and the gate wardens are pictures, not people.
@@ -301,22 +306,22 @@ art at all, so they come first, and the art is asked for while they are being bu
 
 Rough count of character art for all of section 6: 12 unnamed sheets, 17 named sheets with portraits, and
 a pose column on the 8 sheets that exist. It can arrive in batches; each batch puts more people on the
-street.
+street. *All of it was drawn in steps 4b, 4d and 4e (2026-12-16 and 17).*
 
 ## 7. The Awakened: a team, and love interests
 
 ### Where it stands
 
-- **In the game** (updated 2026-12-16): nobody fights beside you. Ten people are bondable, each with heart
-  events at 3, 5, 7 and 10 hearts; those Chapters 1 and 2 can tell are written, the rest are locked until
-  their chapter, and the 10-heart Hearthbond is locked for everyone until what it does is decided. The
-  ranking stele in the plaza tells you your own tier and no one else's.
+- **In the game** (updated 2026-12-17): Jessamy and Rhea fight beside you (step 4f), and the plaza stele is the
+  Roll of Ascendants. Nineteen people are bondable. Eleven women are on the romance road (step 4g): the turn at 5,
+  courting, the vow at 10 and moving in. Everyone else's 10-heart slot is still locked, and heart scenes a later
+  chapter tells stay locked until it comes.
 - **In the canon:** `recruitment.md` has eleven companions, two at a time, each with a role and three
   moves, and the shared meal that keeps the Grey-marked ones themselves. Every bondable has a vow at 10
   hearts, the **Hearthbond**, romantic or sworn kin.
-- **The gaps:** most canon companions join late (only Percy and Hollis in Arc I). Nothing says how a
-  companion gets stronger. Only two of the women you can love can also fight beside you (Lio and Sable).
-  And romance is a single choice at 10 hearts with nothing leading up to it.
+- **The gaps** (as drafted, before steps 4f and 4g): most canon companions join late (only Percy and Hollis in
+  Arc I). Nothing said how a companion gets stronger. Only two of the women you can love could fight beside you
+  (Lio and Sable). And romance was a single choice at 10 hearts with nothing leading up to it.
 
 ### The roll of Ascendants
 
@@ -728,6 +733,8 @@ Bedtimes: Garrick, Tobin and Pell half past ten; Lio and Hollis eleven; Mira hal
 **Routes.** A* over the tiles, eight ways, by the player's own step rule (stairs only at their ends, no cutting
 corners), a little cheaper on roads, then pulled straight where a straight walk is clear. 0.5–6 ms on the town.
 If something is in the way for a second and a half they look for another way; after three tries they step past.
+*Since 2026-12-18 a walker stuck on screen stops, or waits and tries again; only off screen do they still jump
+(`REVISIT.md`, "Townsfolk spacing and stuck walkers").*
 
 **Doors.** People leave a spot for home or for a room by walking to the building's door and going in, and come out
 of it at six or when their routine takes them out. Someone whose home is behind a shut district gate (the inn, the
@@ -801,6 +808,7 @@ open, the coach horn when the coach is in on Gale-day, and the animals' chirps, 
 **Not built.** Kit and Tilly Whitlock and the Whitlocks' chickens (the Whitlocks are not drawn; the hens stand by the
 pond meanwhile); Goldie walking the shelter dogs (Goldie is not drawn); Soot on a sill; the tavern's painted
 regulars (they stay pictures until the unnamed have sitting poses); sitting and working poses for anyone.
+*Since then: sitting and working poses in step 4d; Goldie and the Whitlocks drawn and in town in step 4e.*
 
 **Placeholders for Drew.** Who lives where, their days and hours, every line they say, where the animals are, and
 the sounds.
@@ -935,7 +943,9 @@ room has `stage`, `floor` and `tap`, the Appraisal Office `desk` (a routine room
 appraiser are gone: Calder plays the stage, Rusk works the end of an empty bar from three, Linnet the end of her desk
 (art batch 2026-12-17, `art-src/props_4e.png`). 18 new exchanges in
 `_exchanges.js`; hurt and weapon remarks in `_remarks.js`; Linnet's, Goldie's and Calder's heart events are locked
-slots in `_events.js` (3/5/7 until step 4g, Goldie's 7 until Chapter 5, 10 for the hearthbond).
+slots in `_events.js` (3/5/7 until step 4g, Goldie's 7 until Chapter 5, 10 for the hearthbond). *Since step 4g:
+Odessa, Nell and Maddy are bondable as well, Linnet's and Goldie's events are written (Goldie's 7 still waits for
+Chapter 5), and Calder's are all still locked.*
 
 **The scene pool** (`data/scenes.js`, `systems/scenes.js`). Twelve small scenes among the townsfolk, each with
 its cast, where, hours, weekdays, season and conditions. Numbers (mine): each morning a roll picks scenes for the day,
@@ -978,7 +988,8 @@ fighting is `src/systems/team.js`.
 **Two women in town.** Jessamy Thorpe and Rhea Voss are bondable (`NPCS`), with a 13-frame sheet each (walk, sit,
 work, and wind-up / thrust / sweep / overhead for their weapons) and a portrait, from the batch in `art-src/team/`
 (prompts and looks in `art-src/team/PROMPTS.md`). Talk files `src/data/talk/jessamy.js` and `rhea.js`; heart slots in
-`_events.js` locked to step 4g (Rhea's 7 to Chapter 5), 10 for the hearthbond.
+`_events.js` locked to step 4g (Rhea's 7 to Chapter 5), 10 for the hearthbond. *Written in step 4g; the variants of
+Jessamy's 7 for after Chapter 3 and Rhea's 7 from Chapter 5 are still locked.*
 
 | Who | Home | Her week |
 |---|---|---|
