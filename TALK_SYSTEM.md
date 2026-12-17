@@ -10,7 +10,7 @@ How Emberhollow's people come alive in conversation: what they say, when, and wh
 - 5, routines, the festival calendar and pacing;
 - 6, heart events at 3, 5, 7 and 10 hearts, with Wren, Hollis and Pell bondable.
 
-Thirteen people have talk files in `src/data/talk/`, with beats, reactions, situational lines, greetings, opinions and barks. Section 2 maps the code as it is now and then says what each step added. Sections 3 to 14 are the original design, with *As built* notes wherever the build differs. What is still open is in `REVISIT.md` (the talk system sections) and section 17.
+Since then the world plan (`WORLD_PLAN.md` §10, steps 4c to 4g, 2026-12-16 and 17) added remarks (`_remarks.js`), nineteen more people, town scenes and favours, and the romance road (`src/data/talk/hearts/`). Thirty-two people have talk files in `src/data/talk/` (19 bondable, 13 villagers), with beats, reactions, situational lines, greetings, opinions and barks; the lint counts 1,818 line ids (2026-12-18). Section 2 maps the code as it is now and then says what each step added. Sections 3 to 14 are the original design, with *As built* notes wherever the build differs. What is still open is in `REVISIT.md` (the talk system sections) and section 17.
 
 **Read first:** `story/README.md` (the canon), then `story/townsfolk.md` (who lives here and their weeks) and the per-chapter table at the end of `story/main_story.md`. Every line written for this system must agree with `story/`.
 
@@ -43,14 +43,14 @@ None of this needs simulation or AI. It needs the game to **remember** what happ
 
 | Piece | Where | What it does |
 |---|---|---|
-| A conversation | `Bonds.talk` / `Bonds.converse` in `src/systems/bonds.js` | 1. A quest hook (`Quests.talkHook`) or a line the story has put in someone's mouth for the day (`G.story.talkOver`). 2. A heart event that is due (`Bonds.dueEvent`). 3. Otherwise the selector's pick, then the menu: "What's on your mind?", "Ask about…", a gift, supper, goodbye. Villagers (Lisle, Calloway, Gaunt) get the same conversation with no bond. |
+| A conversation | `Bonds.talk` / `Bonds.converse` in `src/systems/bonds.js` | 1. A quest hook (`Quests.talkHook`) or a line the story has put in someone's mouth for the day (`G.story.talkOver`). 2. A heart event that is due (`Bonds.dueEvent`). 3. Otherwise the selector's pick, then the menu: "What's on your mind?", "Ask about…", a gift, supper, goodbye. Villagers (Lisle, Gaunt and the eleven townsfolk of world step 4e who have no hearts) get the same conversation with no bond. |
 | The selector | `Talk` in `src/systems/talk.js` | Picks the best line for this person now: beats, reactions, situational lines, small talk, greetings, barks, topics (section 8). |
 | Facts | `src/systems/facts.js`, checked by `passes(when, facts)` in `talk_schema.js` | One snapshot of the moment: time, weather, place, story, flags, quests, hearts, mood, festival, open districts, what this person knows. |
-| Memory and gossip | `src/systems/memory.js` | A capped log of news (22 kinds, `NEWS_TYPES`), who saw it, and when each person hears it (section 4). |
+| Memory and gossip | `src/systems/memory.js` | A capped log of news (23 kinds, `NEWS_TYPES`), who saw it, and when each person hears it (section 4). |
 | Moods, the week, festivals, pacing | `src/systems/life.js`, `src/data/calendar.js` | The morning mood roll, weekly routines (`week` in `npcs.js`), festival days, and at most one big beat a day. |
 | Out loud | `src/systems/voices.js` | Barks as you pass and exchanges between people standing together. |
 | Heart events | `src/data/talk/_events.js`, `Bonds.dueEvent` / `eventStatus` | Four slots each at 3/5/7/10 hearts; locked slots wait for their chapter (section 12). |
-| The lines | `src/data/talk/<person>.js`, `_exchanges.js`, `_town.js`, `_supper.js`, `_events.js` | All data. `npm run lint:talk` checks them (section 14). |
+| The lines | `src/data/talk/<person>.js`, `_exchanges.js`, `_town.js`, `_supper.js`, `_events.js`, `_remarks.js`, and `hearts/<person>.js` for the romance road | All data. `npm run lint:talk` checks them (section 14). |
 | Dialogue window | `src/ui/dialogue.js` | Line formats: `[speaker, text]`, `[speaker, text, voiceUrl]`, `{ choice: [{ label, then, fx }] }`, `{ fx }`. `{name}` becomes the player's name. Voiced Chapter 1 lines find their clips by `"speaker:text"`; new lines have none and play with typing blips. |
 | Debug overlay | `src/ui/talk_debug.js` (dev server only, F8) | Facts, mood, beats and why each line can or can't play (section 14). |
 | Save | `save.talk`, `save.bonds[id].events`, `save.festivals` | Section 11. |
@@ -184,7 +184,7 @@ Supper is not one of the steps in section 15. It was built with the player's hou
 - **Lint:** checks every event's fields, id (`<person>_heart<n>[...]`), heart order, speakers, rewards, `when`, text and spoilers (with the person's `hideUntilFlag`). It warns about a missing slot or a person with no events.
 
 **Content:**
-- **46 slots: 23 written (232 lines), 23 locked.** Every 10-heart slot is locked as `hearthbond`, because what a Hearthbond does is not decided.
+- **46 slots: 23 written (232 lines), 23 locked.** Every 10-heart slot was locked as `hearthbond`, because what a Hearthbond does was not decided. As of step 4g (2026-12-17) the 10-heart vow is written for the eleven women on the romance road (`src/data/talk/hearts/`, `WORLD_PLAN.md` §7) and still locked for everyone else. With the world plan's people the lint now counts 95 slots for 19 people, 29 of them locked, and 721 lines (2026-12-18).
 - **Written:**
   - Mira 5 (her ledger at the fountain), Mira 7 (the locket opens by itself).
   - Garrick 5 (his letters on the tavern mantel, told at the forge; before Chapter 5).
@@ -531,7 +531,7 @@ The story gives every bondable four heart events (3, 5, 7 and 10 hearts; `story/
 - Heart events stay above beats in the selector's order: a due heart event always plays first.
 - A slot that belongs to a later chapter is `locked` until that chapter writes it. A bond waits there, and the Bonds tab says so.
 - **Writing one for a later chapter:** replace the locked entry (or the locked variant) with `lines`, keeping its id. Gate it with `when` if it must wait for a scene in that chapter. The 3-heart scenes of the first five are voiced: never change their text.
-- **The 10-heart Hearthbond** is locked for everyone until what it does in the game is decided (it overlaps the romance plan in `story/love_interests.md`).
+- **The 10-heart Hearthbond**: decided for romance in step 4g (2026-12-17) and written for the eleven women on the romance road; still locked for everyone else.
 
 ---
 

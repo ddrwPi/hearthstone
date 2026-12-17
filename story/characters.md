@@ -2,7 +2,7 @@
 
 You, the five main characters, the three villains and the people inside the rifts. Everyone else in Emberhollow, including the other bondable characters, is in `townsfolk.md`.
 
-For each main character: what everyone sees, what happened, what they hide, what they don't know, their week, their people, how they talk, what they go through in each arc, their heart events and where they end up. Heart events are in the game in `src/data/talk/_events.js`. Built so far: Mira 3, 5 and 7; Garrick 3 and 5; Lio 3 and 5; Tobin 3, 5 and 7; Sable 3. The rest are locked until their chapter, and every 10-heart Hearthbond is locked until what it does is decided.
+For each main character: what everyone sees, what happened, what they hide, what they don't know, their week, their people, how they talk, what they go through in each arc, their heart events and where they end up. Heart events are in the game in `src/data/talk/_events.js`. Built so far: Mira 3, 5 and 7; Garrick 3 and 5; Lio 3 and 5; Tobin 3, 5 and 7; Sable 3. The rest are locked until their chapter, and the 10-heart Hearthbond is written for Mira, Lio and Sable (step 4g) and locked for the others.
 
 ---
 
