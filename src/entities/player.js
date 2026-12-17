@@ -12,7 +12,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Actor } from './actor.js';
 import { SPRITE_PPU } from '../world/geo.js';
-import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, COMBO, ATTACK, WINDUP, SLASH_WIDE, FINISHER, DIAG_ROWS, ROW3Q } from '../art/characters.js';
+import { buildCharacterSheet, FRAME_W, FRAME_H, CHAR_PPU, WALK_FRAMES, WALK8, IDLE_FRAMES, COMBO, ATTACK, WINDUP, SLASH_WIDE, FINISHER, DIAG_ROWS, ROW3Q } from '../art/characters.js';
 import { derived, hasTrait, skillXP, ARTS, wardPower } from '../systems/stats.js';
 import { hitEnemy, damageToPlayer } from '../systems/combat.js';
 import { Callings } from '../systems/callings.js';
@@ -26,7 +26,7 @@ import { ITEMS } from '../data/items.js';
 
 const ACCEL = 0.1;    // seconds from standing to full speed
 const DECEL = 0.08;   // seconds from full speed to a stop
-const STRIDE = 0.55;  // world units per walk frame: the drawn cadence at walking speed (4.4 units/s at 8 frames/s)
+const STRIDE = 0.68;  // world units per walk frame: at walking speed (4.4 units/s) each frame holds about 150 ms, a JRPG walk's pace
 const PX = 0.0139;    // one sprite pixel, in world units
 const TURN = 0.08;    // seconds a reversal shows the in-between pose
 const HOLD = 0.17;    // radians past 45 degrees a facing is kept, so a thumb near a stick's diagonal doesn't flicker it
@@ -34,7 +34,6 @@ const LETGO = 0.08;   // seconds two keys of a diagonal may come up apart and st
 const OPP = { down: 'up', up: 'down', left: 'right', right: 'left' };
 const ROW = { down: 0, up: 1, left: 2, right: 3 };
 const FACE = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
-const frac = (x) => ((x % 1) + 1) % 1;
 // Eight facings (see walkRow). Eighths of a turn from +x toward +z: right, down-right, down, ... up-right.
 const HOLD8 = 0.1;    // radians past 22.5 degrees an eighth is kept, so a thumb near a stick's boundary doesn't flicker it
 const OCT_ROW = [null, ROW3Q.downright, null, ROW3Q.downleft, null, ROW3Q.upleft, null, ROW3Q.upright];
@@ -47,7 +46,7 @@ export function playerLook() {
 export class Player extends Actor {
   constructor() {
     const sheet = buildCharacterSheet(playerLook()); // 4 rows, or DIAG_ROWS for a hero drawn with three-quarter rows
-    super({ canvas: sheet, cols: POSED_COLS, rows: sheet.height / FRAME_H, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, parent: G.engine.scene, shadow: 0.72, fine: true });
+    super({ canvas: sheet, cols: sheet.width / FRAME_W, rows: sheet.height / FRAME_H, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, parent: G.engine.scene, shadow: 0.72, fine: true });
     this.kind = 'player'; this.state = 'move'; this.stateT = 0; this.combo = 0; this.comboT = 0;
     this.invuln = 0; this.dodgeCd = 0; this.artCd = [0, 0]; this.animT = 0; this.idleT = 0; this.ward = 0;
     this.hitSet = new Set(); this.knock = new THREE.Vector2(); this.dodgeDir = new THREE.Vector2(); this.distAcc = 0;
@@ -62,8 +61,8 @@ export class Player extends Actor {
   }
   refreshLook() {
     const sheet = buildCharacterSheet(playerLook());
-    if (sheet.height !== this.tex.image.height) { // another hero's sheet, with or without the three-quarter rows
-      this.tex.dispose(); this.rows = sheet.height / FRAME_H; this.tex.repeat.set(1 / this.cols, 1 / this.rows); this.threeQ = this.rows >= DIAG_ROWS;
+    if (sheet.height !== this.tex.image.height || sheet.width !== this.tex.image.width) { // another hero's sheet, with or without the three-quarter rows or eight-frame walks
+      this.tex.dispose(); this.cols = sheet.width / FRAME_W; this.rows = sheet.height / FRAME_H; this.tex.repeat.set(1 / this.cols, 1 / this.rows); this.threeQ = this.rows >= DIAG_ROWS;
     }
     this.tex.image = sheet; this.tex.needsUpdate = true;
   }
@@ -322,8 +321,13 @@ export class Player extends Actor {
     const row = this.walkRow(true);
     if (moving) {
       this.idleT = 0;
-      this.setFrame(this.turnT > 0 ? 0 : WALK_FRAMES[Math.floor(this.animT) % 4], row);
-      this.lift = Math.sin(Math.PI * frac((this.animT - 0.5) / 2)) * PX * (sprint ? 2 : 1.2); // up on the passing pose
+      // Four frames, JRPG fashion, each held the same time: a step, passing, the other step, passing. A row drawn
+      // with the eight-frame art plays its frames 1, 3, 5 and 7, which carry the bob (passing a pixel higher than the
+      // steps); any other row plays its three walk frames and the standing one, lifted a pixel on walk2 and standing.
+      // The lift steps with the frames, never a smooth float; a sprint adds a pixel more.
+      const w8 = this.tex.image.walk8?.[row], k = Math.floor(this.animT) % 4;
+      this.setFrame(this.turnT > 0 ? 0 : w8 ? WALK8 + 2 * k : WALK_FRAMES[k], row);
+      this.lift = (k % 2) * PX * ((w8 ? 0 : 1) + (sprint ? 1 : 0));
       if (this.settleT <= 0) this.squash = 1;
     } else {
       this.animT = 0; this.lift = 0; this.idleT += dt;

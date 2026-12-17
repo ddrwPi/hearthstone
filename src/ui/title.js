@@ -10,7 +10,7 @@ import { Quests } from '../systems/quests.js';
 import { TRAITS } from '../systems/stats.js';
 import { INTRO } from '../data/story.js';
 import { VO_INDEX } from '../data/vo_index.js';
-import { buildCharacterSheet, buildPortrait, DEFAULT_LOOK, FRAME_W, FRAME_H, DIAG_ROWS, ROW3Q } from '../art/characters.js';
+import { buildCharacterSheet, buildPortrait, DEFAULT_LOOK, FRAME_W, FRAME_H, DIAG_ROWS, ROW3Q, WALK8 } from '../art/characters.js';
 import { HEROES } from '../data/heroes.js';
 import { Game, fade, wait } from '../systems/game.js';
 import { el, esc, frameCanvas } from './dom.js';
@@ -98,7 +98,8 @@ export const Title = {
     const turnOrder = () => (sheet.height >= FRAME_H * DIAG_ROWS ? [0, ROW3Q.downright, 3, ROW3Q.upright, 1, ROW3Q.upleft, 2, ROW3Q.downleft] : [0, 3, 1, 2]);
     wrap.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { const o = turnOrder(); row = o[(Math.max(0, o.indexOf(row)) + (+b.dataset.r) + o.length) % o.length]; Audio.sfx('ui_move'); }));
     redraw();
-    const anim = setInterval(() => { f = (f + 1) % 4; const g = cv.getContext('2d'); g.clearRect(0, 0, FRAME_W, FRAME_H); g.drawImage(sheet, [1, 2, 3, 0][f] * FRAME_W, row * FRAME_H, FRAME_W, FRAME_H, 0, 0, FRAME_W, FRAME_H); }, 160);
+    // The walk as the game plays it: four frames, about 150 ms each (a facing drawn with the eight-frame art plays its frames 1, 3, 5 and 7).
+    const anim = setInterval(() => { f = (f + 1) % 4; const col = sheet.walk8?.[row] ? WALK8 + 2 * f : [1, 2, 3, 0][f]; const g = cv.getContext('2d'); g.clearRect(0, 0, FRAME_W, FRAME_H); g.drawImage(sheet, col * FRAME_W, row * FRAME_H, FRAME_W, FRAME_H, 0, 0, FRAME_W, FRAME_H); }, 150);
     wrap.querySelector('.back').addEventListener('click', () => { clearInterval(anim); wrap.remove(); this.scr.style.display = ''; });
     wrap.querySelector('.go').addEventListener('click', () => {
       const nm = wrap.querySelector('input').value.trim() || 'Ash';

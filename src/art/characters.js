@@ -29,6 +29,10 @@ export const SIT = 11, WORK = 12, POSED_COLS = 13;
 // (drawn) and down-right and up-right (the same, mirrored) under the four. Only standing, walking and idle are drawn
 // there; the loader copies the side rows' attack and combo frames in, and the player attacks on the four rows.
 export const DIAG_ROWS = 8, ROW3Q = { downleft: 4, upleft: 5, downright: 6, upright: 7 };
+// Eight-frame walk (heroes, a facing at a time): a drawn sheet 19 columns wide has, after its 11, an eight-frame walk
+// per row (contact, down, passing, up, on each foot). The loaded sheet puts them at WALK8..WALK8+7, after the sitting
+// and working poses, and `walk8[row]` says which rows have one; the others keep the four-frame walk.
+export const WALK8 = POSED_COLS;
 export const COMBO = [
   [[WINDUP, 0.05], [ATTACK, 0]],
   [[ATTACK, 0.04], [SLASH_WIDE, 0]],
@@ -870,7 +874,7 @@ function drawFrame(look, dir, frame) {
 // ---------------------------------------------------------------- drawn sheets
 // A look with `sheet: 'mira'` uses drawn art from public/sprites/mira.png instead of the generator. The PNG
 // has the same layout as a generated sheet (8, 10, 11 or 13 columns x 4 rows of 80x120 frames; a hero's may be
-// DIAG_ROWS tall). Sheets load once at startup through preloadSheets(); a missing or wrongly sized file quietly
+// DIAG_ROWS tall, and 19 wide with eight-frame walks). Sheets load once at startup through preloadSheets(); a missing or wrongly sized file quietly
 // falls back to the generator.
 const SHEETS = new Map();
 export function preloadSheets(looks) {
@@ -878,10 +882,10 @@ export function preloadSheets(looks) {
   return Promise.all(ids.map((id) => new Promise((done) => {
     const img = new Image();
     img.onload = () => {
-      const whole = img.width === FRAME_W * POSED_COLS, full = whole || img.width === FRAME_W * COLS, base = img.width === FRAME_W * BASE_COLS, posed = whole || img.width === FRAME_W * (BASE_COLS + 2); // whole: a companion's sheet with combo and poses both (step 4f)
+      const w8 = img.width === FRAME_W * (COLS + 8), whole = img.width === FRAME_W * POSED_COLS, full = whole || w8 || img.width === FRAME_W * COLS, base = img.width === FRAME_W * BASE_COLS, posed = whole || img.width === FRAME_W * (BASE_COLS + 2); // whole: a companion's sheet with combo and poses both (step 4f)
       const tall = img.height === FRAME_H * DIAG_ROWS; // with the three-quarter rows
       if ((full || base || posed) && (img.height === FRAME_H * ROWS || tall)) {
-        const c = document.createElement('canvas'); c.width = FRAME_W * POSED_COLS; c.height = img.height;
+        const c = document.createElement('canvas'); c.width = FRAME_W * (POSED_COLS + (w8 ? 8 : 0)); c.height = img.height;
         const g = c.getContext('2d'); g.drawImage(img, 0, 0, Math.min(img.width, FRAME_W * COLS), img.height, 0, 0, Math.min(img.width, FRAME_W * COLS), img.height);
         // A sheet without combo poses reuses its single attack frame for all three.
         if (!full) for (let k = BASE_COLS; k < COLS; k++) g.drawImage(img, ATTACK * FRAME_W, 0, FRAME_W, img.height, k * FRAME_W, 0, FRAME_W, img.height);
@@ -896,8 +900,13 @@ export function preloadSheets(looks) {
           }
         }
         c.posed = posed;
+        if (w8) { // the eight-frame walks, and which rows have one drawn
+          g.drawImage(img, COLS * FRAME_W, 0, 8 * FRAME_W, img.height, WALK8 * FRAME_W, 0, 8 * FRAME_W, img.height);
+          const px = g.getImageData(WALK8 * FRAME_W, 0, 8 * FRAME_W, img.height).data, rowPx = 8 * FRAME_W * FRAME_H * 4;
+          c.walk8 = Array.from({ length: img.height / FRAME_H }, (_, r) => { for (let i = r * rowPx + 3; i < (r + 1) * rowPx; i += 4) if (px[i]) return true; return false; });
+        }
         SHEETS.set(id, c);
-      } else console.warn(`sprites/${id}.png is ${img.width}x${img.height}, expected ${FRAME_W * COLS}x${FRAME_H * ROWS} (or ${FRAME_W * BASE_COLS} or ${FRAME_W * (BASE_COLS + 2)} wide, or ${FRAME_H * DIAG_ROWS} tall); using the generator`);
+      } else console.warn(`sprites/${id}.png is ${img.width}x${img.height}, expected ${FRAME_W * COLS}x${FRAME_H * ROWS} (or ${FRAME_W * BASE_COLS}, ${FRAME_W * (BASE_COLS + 2)} or ${FRAME_W * (COLS + 8)} wide, or ${FRAME_H * DIAG_ROWS} tall); using the generator`);
       done();
     };
     img.onerror = () => done();
