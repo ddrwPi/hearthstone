@@ -17,6 +17,8 @@ usage: python3 -I tools/process_texture.py <image.png> <key> [--size 256] [--uni
                 python3 -I tools/process_texture.py art-src/tex_floor_oak.png floor_oak --sat 0.9
                 python3 -I tools/process_texture.py art-src/tex_wall_white.png wall_white --size 192 --units 3 --sat 0.85
                 python3 -I tools/process_texture.py art-src/tex_wall_oak.png wall_oak --size 192 --units 3 --sat 0.85
+  roofs (8 rows of tiles over 2.5 units; the same for roof_red, roof_slate and roof_moss):
+                python3 -I tools/process_texture.py art-src/tex_roof_teal.png roof_teal --size 160 --units 2.5
 (needs Pillow and numpy)
 """
 import sys, argparse, site, os, json

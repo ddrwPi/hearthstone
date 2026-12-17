@@ -78,7 +78,7 @@ export class MapBuilder {
     }
     return this;
   }
-  block(x, z) { const t = this.at(x, z); if (t) t.block = true; }
+  block(x, z) { const t = this.at(x, z); if (t) { t.block = true; delete t.post; } } // whatever else is put on a post's tile makes the whole tile solid again
   tree(x, z, kind = 'oak', variant = 0, scale = 1) { this.decor.push({ kind: 'tree', tree: kind, variant, x: x + this.ox, z: z + this.oz, scale }); this.block(x, z); }
   // A hand-placed tree. It goes at (x, z) if its canopy there hides no must-see ground, else a tile away, else
   // smaller, else nowhere: no tree placed by hand can cover a path, paving, stairs or kept ground.
@@ -318,7 +318,7 @@ export class MapBuilder {
       this.decor.push({ kind, x: x + r() + this.ox, z: z + r() + this.oz, variant: Math.floor(r() * 4), ...opts });
     }
   }
-  prop(kind, x, z, opts = {}) { const p = { kind, x: x + this.ox, z: z + this.oz, ...opts }; this.props.push(p); if (opts.solid !== false && !opts.if && SOLID_PROPS.has(kind)) this.block(x, z); return p; } // a prop with `if` is blocked by the world when it is there
+  prop(kind, x, z, opts = {}) { const p = { kind, x: x + this.ox, z: z + this.oz, ...opts }; this.props.push(p); if (opts.solid !== false && !opts.if && SOLID_PROPS.has(kind)) { const t = this.at(x, z), post = !!POST_PROPS[kind] && !!t && (!t.block || t.post); this.block(x, z); if (post) t.post = true; } return p; } // a prop with `if` is blocked by the world when it is there
   // A town gate across a road running north-south, w tiles wide, centred on (cx, row + 0.5). Closed gates are solid.
   gate(cx, row, w, opts = {}) {
     const x0 = Math.round(cx - w / 2);
@@ -344,6 +344,7 @@ export class MapBuilder {
     for (let i = 0; i < this.tiles.length; i++) if (this.tiles[i].apronCore && this.tiles[i].block) problems.push(`solid ground on a stair apron at ${i % this.w - this.ox},${Math.floor(i / this.w) - this.oz} (local)`);
     if (extra?.kind !== 'interior') { this.widen(); this.fillPockets(); }
     for (const p of this.props) if (p.clear) this.decor = this.decor.filter((q) => (q.kind === 'tree' && !p.clearTrees) || ((q.x - p.x) / (p.rx + 0.6)) ** 2 + ((q.z - p.z) / (p.rz + 0.6)) ** 2 > 1); // nothing grows where the ground has gone
+    for (const q of this.decor) if (q.kind === 'tree' || q.kind === 'bush') delete this.tiles[I(q.x, q.z)]?.post; // a post in a hedge or under a tree: the whole tile stays solid
     const { ox, oz } = this, P = (q) => [q[0] + ox, q[1] + oz, ...q.slice(2)];
     const def = Object.assign({ id: this.id, w: this.w, d: this.d, origin: [ox, oz], problems, stats: this.stats, tiles: this.tiles, decor: this.decor, props: this.props, buildings: this.buildings, resources: this.resources, spawns: this.spawns, waypoints: this.waypoints, entries: this.entries, exits: this.exits, triggers: this.triggers, slots: this.slots }, extra);
     if (ox || oz) { // everything assigned by hand in local coordinates moves to world coordinates here
@@ -365,6 +366,10 @@ export class MapBuilder {
 // Props you use where you stand: how far in front of the prop you stand (dz) and how close is close enough (r). As
 // World.buildProps places their interactables.
 export const REACH_PROPS = { sign: [0.6, 1.1], board: [0.7, 1.3], gong: [0.9, 1.4], waypoint: [0.9, 1.4], ranking: [0.9, 1.3], rift_gate: [1.6, 2.2], portal: [1.2, 2.0], gate: [1.5, 1.3] };
+// Thin solid props. The map still marks the tile solid, so nothing is planted there and nobody's route is planned
+// through it, but a body walking is stopped only by the post itself: a box this far either side of where it stands
+// (World.move). The tile carries `post` while the post is the only solid thing on it.
+export const POST_PROPS = { lamp: 0.15 };
 const SOLID_PROPS = new Set(['stones', 'namestone', 'campfire', 'logpile', 'lookout', 'pennant', 'wildrift', 'cairn', 'lamp', 'barrel', 'crate', 'stall', 'fountain', 'sign', 'anvil', 'well', 'crystal', 'rift_gate', 'portal', 'board', 'pillar', 'statue', 'fence', 'desk', 'urn', 'waypoint', 'ranking', 'cart', 'gatepost', 'gong', 'rack', 'target', 'standard', 'furniture', 'gateportal']);
 
 function town() {

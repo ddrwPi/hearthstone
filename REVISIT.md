@@ -1723,6 +1723,12 @@ the town was moved until it passes.
       roof whose ridge runs along the street now has dormers (one per 4.5 tiles of width, with a window that lights
       with the building's others) and a board along its front eave, so seen face on it is no longer one plain slab.
       The dormer count and sizes are mine; `dormers: 0` on a building turns them off.
+- [ ] **Roof textures are drawn now** (2026-12-18): teal glazed tiles, red terracotta, blue-grey slates and mossy
+      wooden shingles, each 8 rows of tiles over 2.5 units at the other drawn textures' density
+      (`art-src/tex_roof_*.png`, `public/textures/roof_*.png`). They were made in a new ChatGPT chat with the
+      cobble, stone and plaza textures attached for style, not in the style thread, which had someone's unsent
+      draft in its message box. The moss roof is now grey-brown wood with moss on it, less green than the old one.
+      The tile size and the four materials are my picks; `--units` in `process_texture.py` changes the size.
 - [ ] **Roofs at night**: the moon is a strong blue light, and blue light on a green or red roof came out nearly
       black. Building roofs now carry a faint sheen in their own colour after dark, stronger toward the ridge
       (`ROOF_SHEEN` 0.5 in `buildings.js`, set with the windows in `World.setNight`). The strength is my guess.

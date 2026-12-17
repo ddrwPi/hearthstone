@@ -36,7 +36,7 @@ export function spawnProjectile({ x, y, z, dx, dz, speed = 10, color = '#ff8040'
   p.update = (dt) => {
     p.t += dt; p.x += dx * speed * dt; p.z += dz * speed * dt;
     if (dt > 0) bolt.set(p.x, p.y, p.z, p.t);
-    if (p.t > life || G.world.blocked(p.x, p.z) && G.world.tile(p.x, p.z)?.t !== 'water' && G.world.tile(p.x, p.z)?.t !== 'void') { burst(0.6); return false; }
+    if (p.t > life || G.world.wall(p.x, p.z) && G.world.tile(p.x, p.z)?.t !== 'water' && G.world.tile(p.x, p.z)?.t !== 'void') { burst(0.6); return false; }
     if (hostile) {
       const pl = G.player; if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < 0.6) { pl.takeHit(damage, dx, dz); burst(0.75); return false; }
       for (const n of G.entities) if (n.kind === 'npc' && n.cd && !n.down && n.visibleNow && (n.ally || n.plan?.follow) && n.takeHit && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 0.6) { n.takeHit(damage, dx, dz); burst(0.75); return false; } // a companion in the fight (systems/team.js)

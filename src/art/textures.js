@@ -307,6 +307,7 @@ const GEN = {
   },
 };
 
+// The four roofs have drawn versions (art-src/tex_roof_*.png, tools/process_texture.py); this is the fallback.
 function roof(color, seed) {
   const s = 32, b = new PixelBuffer(s, s), r = rng(seed);
   for (let row = 0; row < 4; row++) {

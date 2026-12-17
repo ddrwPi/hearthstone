@@ -1,7 +1,7 @@
 // Builds a playable diorama from a map definition and answers spatial queries (height, collision, interactables).
 import * as THREE from 'three';
 import { G } from '../core/state.js';
-import { getMap, treeShape, OCCLUDE_K } from './maps.js';
+import { getMap, treeShape, OCCLUDE_K, POST_PROPS } from './maps.js';
 import { stairRamp, stepRule } from './steps.js';
 import { SHOPS } from '../data/items.js';
 import { RANKS, RANK_COLORS } from '../systems/stats.js';
@@ -71,7 +71,7 @@ export class World {
     this.id = mapId; this.def = getMap(mapId);
     this.group = new THREE.Group(); G.engine.scene.add(this.group);
     this.lamps = []; this.anims = []; this.waterTex = []; this.shafts = []; this.emitters = []; this.lightCount = 0;
-    this.interactables = []; this.resources = []; this.extraBlocks = new Set(); this.treeBatches = []; this.coldSpots = [];
+    this.interactables = []; this.resources = []; this.extraBlocks = new Set(); this.posts = new Map(); this.treeBatches = []; this.coldSpots = [];
     this.particles = new Particles(this.group); this.vfx = new Vfx(this.group);
     this.heal(); this.prepStairs(); this.buildTerrain(); this.buildDecor(); this.buildBuildings(); this.buildProps(); this.buildResources();
     if (!this.def.indoor) { // Bram's lantern, when it is raised after dark: a pooled lamp that walks with you (systems/land.js)
@@ -104,18 +104,35 @@ export class World {
     return Math.max(t.h, -0.4) * LEVEL;
   }
   isWater(x, z) { const t = this.tile(x, z); return !!t && t.t === 'water'; }
-  blocked(x, z) { const t = this.tile(x, z); return !t || t.block || t.t === 'water' || t.t === 'void' || this.extraBlocks.has(`${Math.floor(x)},${Math.floor(z)}`); }
+  blocked(x, z) { const t = this.tile(x, z), k = `${Math.floor(x)},${Math.floor(z)}`; return !t || t.block || t.t === 'water' || t.t === 'void' || this.extraBlocks.has(k) || this.posts.has(k); }
   // Height rule between the tile under an actor's centre (ax,az) and a tile its body touches (bx,bz). Level ground
   // connects freely. A flight of stairs joins the ground only at its two ends, the low ground below its first
   // tread and the high ground above its last; its sides are closed, so nobody slips off into the gap beside it.
   canStep(ax, az, bx, bz) { return stepRule(this.tile(ax, az), this.tile(bx, bz), Math.floor(bx) - Math.floor(ax), Math.floor(bz) - Math.floor(az)); } // the rule itself is in steps.js, shared with the map check
   passable(x, z, fx, fz) { return !this.blocked(x, z) && this.canStep(fx, fz, x, z); }
+  // Solid to a body: as `blocked`, but a tile that holds only a thin post (a street lamp) is open ground, and the
+  // post itself is what stops you (`move`). `blocked` still counts the whole tile, for planning routes and placing things.
+  wall(x, z) { const t = this.tile(x, z), k = `${Math.floor(x)},${Math.floor(z)}`; return !t || t.t === 'water' || t.t === 'void' || this.extraBlocks.has(k) || (!!t.block && !this.posts.has(k)); }
+  // Stands a post at (x, z), solid for h either side. If something else already fills the tile, the tile is simply solid.
+  post(x, z, h) {
+    const t = this.tile(x, z), k = `${Math.floor(x)},${Math.floor(z)}`; if (!t) return;
+    if (!this.posts.has(k) && !t.post && this.blocked(x, z)) { this.extraBlocks.add(k); return; }
+    if (!this.posts.has(k)) this.posts.set(k, []);
+    const l = this.posts.get(k); if (!l.some((p) => p.x === x && p.z === z)) l.push({ x, z, h }); // the homestead stands its lanterns again each time it is rebuilt
+  }
+  hitsPost(x, z, r) {
+    if (!this.posts.size) return false;
+    const tx = Math.floor(x), tz = Math.floor(z);
+    for (let j = tz - 1; j <= tz + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { const l = this.posts.get(`${i},${j}`); if (l) for (const p of l) if (Math.abs(x - p.x) < r + p.h && Math.abs(z - p.z) < r + p.h) return true; }
+    return false;
+  }
   // Moves a circle of radius r from (px,pz) by (dx,dz) with axis-separated sliding. Returns new [x,z].
   move(px, pz, dx, dz, r = 0.3) {
     // A spot is fine if the centre may step there from where it stands and the whole body fits around the new centre.
-    const strict = (x, z) => this.canStep(px, pz, x, z) && this.passable(x - r, z - r, x, z) && this.passable(x + r, z - r, x, z) && this.passable(x - r, z + r, x, z) && this.passable(x + r, z + r, x, z);
+    const pass = (x, z, fx, fz) => !this.wall(x, z) && this.canStep(fx, fz, x, z);
+    const strict = (x, z) => this.canStep(px, pz, x, z) && pass(x - r, z - r, x, z) && pass(x + r, z - r, x, z) && pass(x - r, z + r, x, z) && pass(x + r, z + r, x, z) && !this.hitsPost(x, z, r);
     // Already somewhere the rule forbids (an old save, a teleport, a spawn)? Then only solid tiles stop you, so you can walk out.
-    const loose = (x, z) => !this.blocked(x - r, z - r) && !this.blocked(x + r, z - r) && !this.blocked(x - r, z + r) && !this.blocked(x + r, z + r);
+    const loose = (x, z) => !this.wall(x - r, z - r) && !this.wall(x + r, z - r) && !this.wall(x - r, z + r) && !this.wall(x + r, z + r);
     const ok = strict(px, pz) ? strict : loose;
     // The larger part of the step goes first, so at a corner a push that is mostly one way keeps going that way and
     // loses the small part, rather than sliding off sideways. An even diagonal goes x first, as it always has.
@@ -327,7 +344,9 @@ export class World {
     const hour = (G.save?.time.min ?? 720) / 60; // 6 .. 26: the day runs past midnight
     for (let p of this.def.props) {
       if (p.hours && (hour < p.hours[0] || hour >= p.hours[1])) continue; // there only at certain hours (tavern regulars)
-      if (p.if) { if (!p.if(G.save)) continue; if (p.solid !== false) this.block(p.x, p.z); }
+      const ph = p.solid !== false && POST_PROPS[p.kind];
+      if (p.if) { if (!p.if(G.save)) continue; if (ph) this.post(p.x, p.z, ph); else if (p.solid !== false) this.block(p.x, p.z); }
+      else if (ph && this.tile(p.x, p.z)?.post) this.post(p.x, p.z, ph);
       if (p.dyn) p = { ...p, ...p.dyn(G.save) }; // what the save changes about it: the hearth with the core in it // there only when its test on the save passes (the chest indoors)
       const first = this.interactables.length;
       if (p.kind === 'gateportal') { // an arch of the Gate Chamber: lit, and a way in, only while its gate is open to you
