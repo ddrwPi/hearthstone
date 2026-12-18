@@ -1848,7 +1848,7 @@ People no longer stand inside each other or blink across the ground. Code: `src/
 ## Offline play (2026-12-18)
 
 The built game keeps a copy of itself on the device (`src/sw.js` → `dist/sw.js`, `src/systems/offline.js`,
-`ui/offlineui.js`); fonts ship in the bundle (`@fontsource`, Latin only). Not deployed yet.
+`ui/offlineui.js`); fonts ship in the bundle (`@fontsource`, Latin only). Live on the hosted game since 2026-12-18 (build `19e1162efae0`).
 
 - [ ] **Not tested on the iPhone or in Safari.** Checked in the pane's Chromium only, against `server/server.mjs`:
       first download (362 files, 39 MB), boot and a new game with the server stopped, voice clips by byte range,
