@@ -25,7 +25,8 @@ import { Trials } from './trials.js';
 
 const first = (id) => NPCS[id]?.name.split(' ')[0] || id;
 const today = () => G.save.time.day;
-const foesAlive = () => Trials.active ? [] : G.entities.filter((e) => e.kind === 'enemy' && !e.dead && !e.cfg.training); // a ring trial is yours alone: she watches
+const WARD_REACH = 7; // how near she must be for your Hearth Ward to cover her
+const foesAlive = () => Trials.active ? [] : G.entities.filter((e) => e.kind === 'enemy' && e.targetable && !e.cfg.training); // a ring trial is yours alone: she watches
 
 export const Team = {
   st(id) { const t = (G.save.team ||= {}); return (t[id] ||= { orders: 'close' }); },
@@ -57,6 +58,19 @@ export const Team = {
         G.ui.dialogue.play(RHEA_MEET.closed, () => this.rheaJoins()); };
       setTimeout(after, 1200);
     });
+    // Thessaly's first lesson (systems/story2.js): Hearth Ward covers whoever is fighting within reach of you. She is
+    // mended by the same share as you are, and takes half for as long as your own ward lasts.
+    Events.on('ward', ({ heal, secs }) => {
+      const p = G.player.pos;
+      for (const n of G.entities) {
+        if (n.kind !== 'npc' || !n.cd || n.down || !TEAM[n.id] || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > WARD_REACH) continue;
+        const got = Math.min(n.maxHp - n.hp, Math.round(n.maxHp * heal)); n.hp += got; n.wardT = secs;
+        if (!n.rheaRift) Object.assign(this.st(n.id), { hp: n.hp, hpDay: today() });
+        n.flash(0xffd070, 0.3); G.world.particles.burst('heal', n.pos.x, n.pos.y, n.pos.z, 10, 0xffd070);
+        if (got > 0) G.ui?.damage(n.pos.x, n.pos.y + 1.6, n.pos.z, got, 'heal');
+        this.bar(n, true);
+      }
+    });
     Events.on('newday', () => { // fought yesterday and did not eat at your table: tired today
       for (const [id, t] of Object.entries(G.save.team || {})) { if (TEAM[id]?.grey && t.fought === today() - 1 && t.fed !== today() - 1) t.tired = today(); t.hp = null; }
     });
@@ -80,7 +94,7 @@ export const Team = {
     this.ready(n);
     if (n.down) return true;
     for (const k of Object.keys(n.cd)) n.cd[k] -= dt;
-    n.braceT = Math.max(0, (n.braceT || 0) - dt);
+    n.braceT = Math.max(0, (n.braceT || 0) - dt); n.wardT = Math.max(0, (n.wardT || 0) - dt);
     const o = ORDERS[this.st(id).orders] || ORDERS.close, p = G.player.pos;
     const fromYou = Math.hypot(n.pos.x - p.x, n.pos.z - p.z);
     // A blow under way plays out.
@@ -111,11 +125,16 @@ export const Team = {
     n.animT += dt * 8; n.setFrame(WALK_FRAMES[Math.floor(n.animT) % 4], n.dirRow());
   },
   // A blow: wind-up, then the strike frame; it lands at `hitAt` seconds before the end.
-  swing(n, e, { mult = 1, frames = [WINDUP, ATTACK], wide = 0, dur = 0.5, sfx = 'swing' } = {}) {
-    n.cd.swing = TEAM[n.id].swing; n.swingT = dur; n.hitAt = dur * 0.45; n.landed = false; n.blow = { e, mult, frames, wide, dur };
-    n.faceToward(e.pos.x - n.pos.x, e.pos.z - n.pos.z); Audio.sfx(sfx);
+  swing(n, e, { mult = 1, frames = [WINDUP, ATTACK], wide = 0, dur = 0.5 } = {}) {
+    n.cd.swing = TEAM[n.id].swing; n.swingT = dur; n.hitAt = dur * 0.45; n.landed = false; n.blow = { e, mult, frames, wide, dur, sfx: n.id === 'jessamy' ? 'weapon_halberd' : 'weapon_lance' };
+    n.faceToward(e.pos.x - n.pos.x, e.pos.z - n.pos.z);
   },
-  animate(n) { const b = n.blow; n.setFrame(n.swingT > b.dur * 0.6 ? b.frames[0] : b.frames[1], n.dirRow()); },
+  animate(n) {
+    const b = n.blow, frame = n.swingT > b.dur * 0.6 ? b.frames[0] : b.frames[1];
+    n.setFrame(frame, n.dirRow());
+    // Release once on the first strike frame, including a lunge with no wind-up.
+    if (b.sfx && frame !== WINDUP) { Audio.sfx(b.sfx, { volume: 0.72, position: n.pos }); b.sfx = null; }
+  },
   land(n) {
     const b = n.blow, T = TEAM[n.id], s = this.stats(n.id);
     const hit = b.wide ? foesAlive().filter((f) => Math.hypot(f.pos.x - n.pos.x, f.pos.z - n.pos.z) < b.wide + f.radius) : [b.e].filter((f) => !f.dead && Math.hypot(f.pos.x - n.pos.x, f.pos.z - n.pos.z) < T.reach + f.radius + 0.4);
@@ -126,10 +145,10 @@ export const Team = {
     if (f.markT > 0) dmg *= 1.3;
     dmg = Math.round(dmg);
     const dx = f.pos.x - n.pos.x, dz = f.pos.z - n.pos.z, l = Math.hypot(dx, dz) || 1;
-    f.hurt(dmg, dx / l, dz / l, 3);
+    dmg = f.hurt(dmg, dx / l, dz / l, 3, { ally: true });
     const hy = f.pos.y + (f.lift || 0) + f.h * 0.5;
     fxImpact(f.pos.x, hy, f.pos.z, dx / l, dz / l, { pal: PAL.steel, crit: false });
-    G.ui?.damage(f.pos.x, f.pos.y + f.height, f.pos.z, dmg, 'ally'); Audio.sfx('hit');
+    G.ui?.damage(f.pos.x, f.pos.y + f.height, f.pos.z, dmg, 'ally');
   },
 
   // Her moves, when they fit.
@@ -140,15 +159,20 @@ export const Team = {
       if ((n.cd[m.id] || 0) > 0) continue;
       let go = false;
       switch (m.id) {
-        case 'hold': if (near(5.5, G.player.pos).length >= 2 || G.save.hp < derived().maxHp * 0.4) { go = true; for (const f of near(7)) if (!f.cfg.boss) { f.tauntBy = n; f.tauntT = 4; } G.world.particles.burst('hit', n.pos.x, n.pos.y + 1.2, n.pos.z, 10, 0xffd070); Audio.sfx('guard'); } break;
+        case 'hold': if (near(5.5, G.player.pos).length >= 2 || G.save.hp < derived().maxHp * 0.4) { go = true; for (const f of near(7)) if (!f.cfg.boss) { f.tauntBy = n; f.tauntT = 4; } G.world.particles.burst('hit', n.pos.x, n.pos.y + 1.2, n.pos.z, 10, 0xffd070); } break;
         case 'sweep': if (near(TEAM[id].reach + 0.6).length >= 2) { go = true; this.swing(n, e, { mult: 1.2, frames: [WINDUP, SLASH_WIDE], wide: TEAM[id].reach + 0.4, dur: 0.6 }); } break;
-        case 'brace': if (n.hp < n.maxHp * 0.5 || G.save.hp < derived().maxHp * 0.35) { go = true; n.braceT = 5; n.flash(0x90c0ff, 0.3); Audio.sfx('guard'); } break;
-        case 'lunge': if (d > 2.6 && d < 6.5) { go = true; const k = (d - 1.2) / d; const [x, z] = G.world.move(n.pos.x, n.pos.z, (e.pos.x - n.pos.x) * k, (e.pos.z - n.pos.z) * k, 0.25); n.pos.x = x; n.pos.z = z; G.world.particles.burst('hit', n.pos.x, n.pos.y + 0.6, n.pos.z, 8, 0xe8e0c0); this.swing(n, e, { mult: 1.8, frames: [ATTACK, ATTACK], dur: 0.35, sfx: 'dodge' }); } break;
+        case 'brace': if (n.hp < n.maxHp * 0.5 || G.save.hp < derived().maxHp * 0.35) { go = true; n.braceT = 5; n.flash(0x90c0ff, 0.3); } break;
+        case 'lunge': if (d > 2.6 && d < 6.5) { go = true; const k = (d - 1.2) / d; const [x, z] = G.world.move(n.pos.x, n.pos.z, (e.pos.x - n.pos.x) * k, (e.pos.z - n.pos.z) * k, 0.25); n.pos.x = x; n.pos.z = z; G.world.particles.burst('hit', n.pos.x, n.pos.y + 0.6, n.pos.z, 8, 0xe8e0c0); this.swing(n, e, { mult: 1.8, frames: [ATTACK, ATTACK], dur: 0.35 }); } break;
         case 'pin': if (d < TEAM[id].reach + 1 && !e.cfg.boss && !(e.pinT > 0)) { go = true; e.pinT = 1.6; this.swing(n, e, { mult: 0.8, frames: [WINDUP, FINISHER], dur: 0.5 }); } break;
         case 'mark': { const big = foes.reduce((a, b) => (b.maxHp > a.maxHp ? b : a)); if (big.maxHp >= 60 && !(big.markT > 0)) { go = true; big.markT = 8; big.flash(0xffa040, 0.3); n.foe = big; } break; }
         default: break;
       }
-      if (go) { n.cd[m.id] = m.every; say(m); return n.swingT > 0; }
+      if (go) {
+        const sfx = 'ally_' + m.id;
+        if (n.swingT > 0) n.blow.sfx = sfx;
+        else Audio.sfx(sfx, { volume: 0.72, position: n.pos });
+        n.cd[m.id] = m.every; say(m); return n.swingT > 0;
+      }
     }
     return false;
   },
@@ -158,9 +182,10 @@ export const Team = {
     if (n.down || !n.cd) return;
     let dmg = Math.max(1, raw * mult - this.stats(n.id).def) * (0.9 + Math.random() * 0.2);
     if (n.braceT > 0) dmg *= 0.5;
+    if (n.wardT > 0) dmg *= 0.5; // inside your Hearth Ward
     dmg = Math.round(dmg); n.hp -= dmg;
     if (!n.rheaRift) Object.assign(this.st(n.id), { hp: Math.max(0, n.hp), hpDay: today() }); // carried to the next map today
-    n.flash(0xff3030, 0.15); Audio.sfx('hurt');
+    n.flash(0xff3030, 0.15); Audio.sfx('player_hurt', { rate: 1.08, volume: 0.55, position: n.pos });
     G.ui?.damage(n.pos.x, n.pos.y + 1.6, n.pos.z, dmg, 'player');
     const l = Math.hypot(dx, dz) || 1; G.world.move && ([n.pos.x, n.pos.z] = G.world.move(n.pos.x, n.pos.z, dx / l * 0.4, dz / l * 0.4, 0.25));
     this.bar(n, true);

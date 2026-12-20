@@ -48,7 +48,7 @@ With its hearth gone, the town's rift was only a matter of time. Gaunt has a Cou
 
 ## Chapter 1 — Ashes and Hearth *(built)*
 
-**Spring 1 to about 7. F → E. Seal: Ember.**
+**Spring 1 to about 7 (four days at the least). F → E. Seal: Ember.**
 
 An F-rank arrives in a dying village. A System only you can see, a ruined homestead, three new friends, tremors, a rift, an A-rank who tells you to go home, a Warden, a sealed rift and a crystal that moves.
 
@@ -60,18 +60,20 @@ An F-rank arrives in a dying village. A System only you can see, a ruined homest
 - The **Warden's Core** is Bram's anchor. The game offers that choice in Chapter 1: forge it into the Riftsteel Blade (a piece of him fights beside you) or lay it in your hearth (he rests). It changes the line before his last words in Chapter 2.
 - The Crown Shard flickers in the capital, and the Council starts paying attention.
 
+**As built** (rebuilt 2026-12-18, `HOOK_PLAN.md`; its sections 4 and 5 list every new scene): the chapter starts with an arrival and a fight before the assay, and Mira reads out what an F may not do. The neighbours raise the roof with you, and the hearth's first fire gives Hearth Ward. Garrick tests you at his post before he hones the sword. "Whispers in the Wood" is a search for someone the wood has kept and a walk home, not a count of motes. The rift is three islands and the Warden, where the Hearth answers with an ember for each friend. The crystal moves at a hearing on the Bureau terrace, in front of the town. Nothing waits for a date: each beat opens by what you have done, with a night between only where the story needs one. The three voiced scenes are played whole inside the new ones; every new line is text.
+
 ## Chapter 2 — Embers in the Wall *(built)*
 
-**Spring 8 to about 18. E.**
+**Spring 8 to about 18 on the canon's calendar; in the game, from the morning after you first use Rank E. E.**
 
-1. **The Gale-day coach** brings **High Assessor Corvina Lisle**, **Percy Lyle** (D-rank, your new "partner") and **Commander Ysra Calloway**. Lisle audits Mira and re-assays you. The crystal says E, and she logs a fault.
+1. **The Gale-day wagon** brings **High Assessor Corvina Lisle**, **Percy Lyle** (D-rank, your new "partner") and **Commander Ysra Calloway**. Lisle audits Mira and re-assays you. The crystal says E, and she logs a fault.
 2. **Calloway opens the Combat Academy.** The trial ring becomes official, and she's always watching it.
 3. **Gaunt arrives** with the Auction House licence. He offers to buy your Mark: gold first, later "a simple procedure".
 4. **Bram's lantern.** Clearing the homestead cellar (tied to a house upgrade) turns up a Keeper's lantern. Holding it, the System replays Bram's last night. You have to tell Tobin. He takes the lantern to his porch and sits with it all day.
 5. **The town goes cold.** Hearths go out by themselves, cold spots hang in the plaza, and the fountain fails to heal you for a day. Then the Festival Grounds sink: an **inner rift** opens over the empty pit where something used to be buried. Lisle orders the Leisure District evacuated so the rift can be "fed".
 6. **The tower ward breaks.** The tremor cracks the chalk on the Enchanter's Tower and **Thessaly Wynd** comes out, furious at being found. She explains Keepers and cold hearths. She shows Mira the first half of her mother's journal. And she gives you the line that turns the arc: "It's not a wound, you fool. It's an empty grate. Somebody took the stone out of it."
 
-**As built** (`CHAPTER2_PLAN.md`; the plan's section 11 lists every choice): the cellar opens at the Timber House and is a room you climb down into, with the keepers' names cut in its post. The night is shown, in the house as it was, and Bram's last words are "Mind the roof. Feed the cat. Tell Tobin he never once beat me fair.", with a line before them that changes with the Warden's Core. Tobin gets the lantern back the next morning ("a lantern's for carrying") and names the cat **Soot**; Bram's chessboard comes home with Tobin's move still on it. The coach stops at a new yard on the east road past Tobin's. Thessaly will only speak to you if you bring the lantern. Gaunt buys finds and chaos shards and remembers what you sold him. The Leisure District, the tavern with it, stays shut by Lisle's order until Chapter 3 ends. The Seedfair is not held in Chapter 2: it stays lapsed until *The Board* brings it back. If you haven't paid for them, the Council opens the Combat District for Calloway and Gaunt pays for the Market works.
+**As built** (`CHAPTER2_PLAN.md`; the plan's section 11 lists every choice): the cellar opens at the Timber House and is a room you climb down into, with the keepers' names cut in its post. The night is shown, in the house as it was, and Bram's last words are "Mind the roof. Feed the cat. Tell Tobin he never once beat me fair.", with a line before them that changes with the Warden's Core. Tobin gets the lantern back the next morning ("a lantern's for carrying") and names the cat **Soot**; Bram's chessboard comes home with Tobin's move still on it. The wagon stops at a new yard on the east road past Tobin's. In the game it comes the morning after Mira's news, not on a Gale-day, and each beat after it opens the morning after the one before is done. Thessaly will only speak to you if you bring the lantern. Gaunt buys finds and chaos shards and remembers what you sold him. The Leisure District, the tavern with it, stays shut by Lisle's order until Chapter 3 ends. The Seedfair is not held in Chapter 2: it stays lapsed until *The Board* brings it back. If you haven't paid for them, the Council opens the Combat District for Calloway and Gaunt pays for the Market works. Bram's night is "Highfire night, ten years ago". Lisle says "this Ascendant", never "Host": that word is the System's alone. Mira notices that the rider's letter cannot be an answer to her report. After the chapter the game says the story rests, Thessaly's first lesson (Ward) can be had, and Calloway's Ember-day drill can be joined.
 
 ## Chapter 3 — The Kindling
 
@@ -91,9 +93,9 @@ An F-rank arrives in a dying village. A System only you can see, a ruined homest
    - Every townsperson you bring to the Kindling counts: the mechanic in miniature.
 3. **The vault under the Auction House.** Gaunt has been feeding the stolen **Kindlestone** into a small caged rift of his own to test how fast a gate grows. In the vault, **Brother Kell, the Patchwork**, a dockworker with five grafted Marks and no memory left, holds you down while Gaunt tries to cut out your Mark. The graft fails. *Host cannot be taken. Host can only be welcomed.* You beat Kell, free the stone, and Gaunt runs east with his ledgers, minus the one page Percy pockets.
 4. **Kindling night, Spring 27.** The Kindlestone goes back into the ground, and every hearth in Emberhollow is relit from one fire. Tobin reads the Hearthroll aloud without knowing why he's crying. The rift fights back: the **Cinderling** rises out of a year of ash and crossed-out fair bills. Sable drops off a roof to take its flank ("You were in my line of fire"). While the town keeps singing, you put it down and the rift closes. *Hearth resonance: KINDLE. A town remembers itself.*
-5. **Aftermath.** Lisle reports that the rift was starved by a successful evacuation. Mira files the truth. The Compact's Auction House is seized by the town and reopens as **the Emberhollow Exchange**, run by Linnet. The crystal reads **D**.
+5. **Aftermath.** Lisle's forms have two columns, fed and starved. Nothing was fed, so she files the rift as starved by a successful evacuation, and adds a note that her own rule says a young rift that is starved spreads, and this one closed. She leaves the note in. Mira files the truth. *(Settled 2026-12-20: in Chapter 2 as built she says "a young rift that is starved spreads", so her report cannot simply credit starving.)* The Compact's Auction House is seized by the town and reopens as **the Emberhollow Exchange**, run by Linnet. The crystal reads **D**.
 
-**Arc I ends.** Credits over the Kindling fire, with the Hearthroll read name by name. After the credits, the next Gale-day coach brings a sealed order: you will present yourself at the Great Assay in Lumenhall on Highfire, Summer 13.
+**Arc I ends.** Credits over the Kindling fire, with the Hearthroll read name by name. After the credits, the next Gale-day wagon brings a sealed order: you will present yourself at the Great Assay in Lumenhall on Highfire, Summer 13.
 
 **Left open for Arc II:** Gaunt and his ledgers, the page in Percy's pocket, Thessaly's half-journal, the report Sable didn't file, and the Crown Shard.
 **Bosses:** the Cinderling, Brother Kell.
@@ -157,7 +159,7 @@ An F-rank arrives in a dying village. A System only you can see, a ruined homest
 
 **Winter 1 to 30. A → S. Arc II climax.** *Needs: Emberhollow under siege.*
 
-1. **The Papers.** Mira assembles **the Ashdown Papers**: Isolde's journal, Marsh's ledgers, Bastian's records, her own assessments and Rook's Kestrel Ford order. The town holds the **Frost Market** on Winter 9 as if nothing's coming. On the Gale-day after, Mira sends the Papers on the mail coach to every Bureau board in the realm.
+1. **The Papers.** Mira assembles **the Ashdown Papers**: Isolde's journal, Marsh's ledgers, Bastian's records, her own assessments and Rook's Kestrel Ford order. The town holds the **Frost Market** on Winter 9 as if nothing's coming. On the Gale-day after, Mira sends the Papers on the mail wagon to every Bureau board in the realm.
 2. **The realm reads them.** Lumenhall riots. Gideon Marsh resigns in public. Seraphine Ault denounces everything. Rook marches west to take the town's crystal (the Council needs every shard), arrest Mira and bring you in.
 3. **Getting ready.** Three weeks of preparation, through the town's own stories:
    - Garrick and Hollis fortify the main gate, Hollis behind Elswyth's shield.
@@ -262,7 +264,7 @@ New Returns are the easiest way to keep adding story; `expansion.md` has a templ
 
 The game doesn't end at the Mend. The credits roll, then it's the morning of Summer 14 and play carries on with no end. The calendar keeps turning, every festival comes round each year, and the town keeps growing.
 
-**What carries on as before:** levels (no cap), the ten skills, the house, farming, fishing, cooking and crafting, bonds and Hearthbonds, the bounty board, the trial ring, relics and the Hearth Fragments.
+**What carries on as before:** levels (no cap), the ten skills, the house, farming, fishing, cooking and crafting, bonds and Hearthbonds, the bounty board and its contracts, the trial ring, relics and the Hearth Fragments.
 
 **What opens after the Mend:**
 
@@ -329,7 +331,7 @@ Hearthbond partners live in your house (from the vow, once it has room: decided 
 - **The Hollow Crown** has no post-game.
 
 ### Rank and the story (a rule for building)
-In the current build, every rank from D to S needs only Hearth Power once Chapter 1 is done, until Chapter 2 begins; from then on each rank also waits for its chapter (built 2026-12-15, `Game.rankWaits`): D after Ch 3, C after Ch 4, B after Ch 5, A after Ch 6, S after Ch 7, and the flames after Ch 10. Hearth Power keeps building up while the rank waits, so nothing a player does early is wasted.
+In the current build a rank is won by a petition of proofs, not by Hearth Power (2026-12-18, `HOOK_PLAN.md` §3.3, `src/data/rank.js`; petitions are written for E, D and C). Once Chapter 2 begins each rank also waits for its chapter (built 2026-12-15, `Game.rankWaits`): D after Ch 3, C after Ch 4, B after Ch 5, A after Ch 6, S after Ch 7, and the flames after Ch 10. Proofs go on filling and paying while the letter waits, and Hearth Power keeps building, so nothing a player does early is wasted.
 
 ---
 

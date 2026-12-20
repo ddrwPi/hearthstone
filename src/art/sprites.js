@@ -1,6 +1,7 @@
 // Procedural pixel sprites: flora, props, monsters, effects and item icons.
 import { PixelBuffer, rng, hex, shade, noise2 } from './pixel.js';
 import { FLORA_SHEETS } from './flora_sheets.js';
+import { ITEMS } from '../data/items.js';
 
 // Drawn flora: public/sprites/flora/<kind>_<n>.png, listed (with their measured shapes) in flora_sheets.js by
 // tools/process_flora.py. Loaded once at startup; a kind with no sheet, or a file that fails to load or has the
@@ -166,6 +167,28 @@ export function stumpSprite(variant = 0) {
 }
 
 // ---------- Monsters ----------
+// Each strip is drawn at three pixels per design unit. Keep the old generators
+// as fallbacks, as with the flora, so one failed download never blocks a run.
+const MONSTER_ART = new Map();
+// [frame count, width per frame, height] in tools/pack_enemies.sh.
+export const MONSTER_SHEETS = {
+  mote: [4, 66, 52], thorn: [4, 76, 68], wisp: [4, 68, 68], cragback: [4, 110, 86],
+  hound: [8, 114, 68], brindle: [8, 114, 68], greymaw: [8, 114, 68], warden: [6, 320, 204],
+};
+export function preloadMonsters() {
+  return Promise.all(Object.entries(MONSTER_SHEETS).map(([kind, [frames, w, h]]) => new Promise((done) => {
+    const img = new Image();
+    img.onload = () => {
+      if (img.width === w * frames && img.height === h) MONSTER_ART.set(kind, {
+        canvas: img, frames, w: w / 3, h: h / 3, drawn: true,
+      });
+      done();
+    };
+    img.onerror = () => done();
+    img.src = `sprites/enemies/${kind}.png`;
+  })));
+}
+
 const SLIME = [
   '......gggg......',
   '....gggggggg....',
@@ -180,6 +203,9 @@ const SLIME = [
 ];
 
 export function monsterSheet(kind) {
+  if (MONSTER_ART.has(kind)) return MONSTER_ART.get(kind);
+  if (kind === 'greymaw') return monsterSheet('hound');
+  if (kind === 'cragback') return monsterSheet('thorn');
   return memo(`mon:${kind}`, () => {
     if (kind === 'mote' || kind === 'wispmote') {
       const pal = kind === 'mote'
@@ -290,7 +316,19 @@ export function bubbleSprite(kind) {
   });
 }
 
-// ---------- Item icons (16x16) ----------
+// The bag and loose pickups share art by item ID, including the two different Old Guard Sabres.
+// Keep the original 16px generator as a fallback for missing art and interrupted downloads.
+const missingIcons = new Set();
+export function itemIcon(id) {
+  if (id !== 'gold' && !Object.hasOwn(ITEMS, id)) return iconURL('box');
+  if (missingIcons.has(id)) return fallbackItemIcon(id);
+  return `./sprites/items/${id}.webp`;
+}
+export function fallbackItemIcon(id) {
+  missingIcons.add(id);
+  return id === 'gold' ? iconURL('gold') : iconURL(ITEMS[id]?.icon || 'box', ITEMS[id]?.color);
+}
+
 function iconBuf(draw) { const b = new PixelBuffer(16, 16); draw(b); b.outline(0.3); return b.toCanvas().toDataURL(); }
 
 const ICON_DRAW = {

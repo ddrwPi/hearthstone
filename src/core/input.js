@@ -11,6 +11,7 @@ const MAP = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'], attack: ['KeyJ'], dodge: ['Space'], skill1: ['KeyK'], skill2: ['KeyL'],
   interact: ['KeyE', 'Enter'], item: ['KeyQ'], menu: ['Tab', 'KeyI'], pause: ['Escape'], map: ['KeyM'], lantern: ['KeyR'],
+  ember: ['KeyH'], // a friend's ember, once the Hearth has answered in a guardian's fight (systems/runs.js)
   signature: [], // no key of its own: K and L together on a keyboard, the Kindle circle on a phone
 };
 

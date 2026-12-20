@@ -554,7 +554,7 @@ The story gives every bondable four heart events (3, 5, 7 and 10 hearts; `story/
 - the top five candidate lines in each group, with which conditions passed or failed;
 - buttons to advance a day, roll mood and open or close a beat.
 
-As built: F8 picks the person you're facing, or the nearest within about 6 tiles. "+1 day" runs the game's real new-day step (crops, weather, bounties) without the sleep scene. "Close" on a beat marks it missed, so you can check its `missed` line. "Forget said lines" clears that person's cooldowns. The overlay is loaded only by the dev server and isn't in production builds.
+As built: F8 picks the person you're facing, or the nearest within about 6 tiles. "+1 day" runs the game's real new-day step (crops, weather, the board's contracts) without the sleep scene. "Close" on a beat marks it missed, so you can check its `missed` line. "Forget said lines" clears that person's cooldowns. The overlay is loaded only by the dev server and isn't in production builds.
 
 **`tools/talk_lint.mjs`** (run with `npm run lint:talk`). It fails on:
 - unknown fact names, bad operators, duplicate ids;

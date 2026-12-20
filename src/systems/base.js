@@ -8,10 +8,10 @@ import { POST_PROPS } from '../world/maps.js';
 import { GeoBuilder, surfaceMat, SPRITE_TILT } from '../world/geo.js';
 import { PixelBuffer, spriteTexture } from '../art/pixel.js';
 import { Inv } from './inventory.js';
-import { ITEMS } from '../data/items.js';
+import { ITEMS, worth } from '../data/items.js';
 import { sootAt } from '../data/hearth.js';
 import { STYLES, ownsStyle } from '../data/rooms.js';
-import { skillXP, hasTrait, grantTrait, wardPower } from './stats.js';
+import { skillXP, hasTrait, grantTrait, wardPower, hasPerk } from './stats.js';
 
 export const HOUSE_LEVELS = [
   { name: 'Ruined Homestead', desc: 'Four broken walls and a bedroll.' },
@@ -159,24 +159,27 @@ export const Base = {
     if (!bed.crop) {
       ui.panels.pickItem('Plant which seed?', (s) => ITEMS[s.id].type === 'seed', (id) => {
         if (!id) return; Inv.remove(id, 1); bed.crop = ITEMS[id].crop; bed.days = 0; bed.watered = G.save.time.weather === 'rain';
-        Audio.sfx('pickup'); skillXP('gardening', 2); this.refresh();
+        Audio.sfx('trade_plant'); skillXP('gardening', 2); this.refresh();
       });
       return;
     }
     const seed = Object.values(ITEMS).find((it) => it.type === 'seed' && it.crop === bed.crop); const need = seed?.days || 3;
     if (bed.days >= need) {
-      const n = (seed.yield || 1) + (hasTrait('green_thumb') ? 1 : 0);
-      const crop = bed.crop; Inv.add(crop, n); bed.crop = null; bed.days = 0; Audio.sfx('pickup'); skillXP('gardening', 4);
+      const n = (seed.yield || 1) + (hasTrait('green_thumb') ? 1 : 0) + (hasPerk('full_beds') ? 1 : 0);
+      if (!Inv.fits(bed.crop, n)) { Events.emit('toast', { text: 'Bag is full!', kind: 'warn' }); return; } // the crop stays in the bed
+      const crop = bed.crop; Inv.add(crop, n);
+      if (hasPerk('seed_saver') && Math.random() < 1 / 3) { const sid = Object.keys(ITEMS).find((k) => ITEMS[k] === seed); if (sid) Inv.add(sid, 1); } // Gardening 3 (stats.js PERKS)
+      bed.crop = null; bed.days = 0; Audio.sfx('trade_harvest'); skillXP('gardening', 4);
       G.world.particles.burst('leaf', G.player.pos.x, G.player.pos.y, G.player.pos.z, 12);
       Events.emit('harvest', { item: crop }); this.refresh(); return;
     }
-    if (!bed.watered) { G.player.busy(0.45, () => { bed.watered = true; Audio.sfx('splash'); skillXP('gardening', 1); G.world.particles.burst('splash', G.player.pos.x + G.player.face.x, G.player.pos.y + 0.3, G.player.pos.z + G.player.face.y, 16); this.refresh(); }, 'idle'); return; }
+    if (!bed.watered) { G.player.busy(0.45, () => { bed.watered = true; Audio.sfx('trade_water'); skillXP('gardening', 1); G.world.particles.burst('splash', G.player.pos.x + G.player.face.x, G.player.pos.y + 0.3, G.player.pos.z + G.player.face.y, 16); this.refresh(); }, 'idle'); return; }
     Events.emit('toast', { text: `${ITEMS[bed.crop].name}: ${need - bed.days} day(s) to harvest`, kind: 'info' });
   },
   newDay(rain) {
     const h = G.save.home; let sold = 0;
     for (const bed of h.beds) { if (bed.crop && bed.watered) bed.days++; bed.watered = rain; }
-    for (const s of h.shipping) sold += (ITEMS[s.id]?.price || 0) * s.n;
+    for (const s of h.shipping) sold += (ITEMS[s.id] ? worth(s.id) : 0) * s.n;
     h.shipping = [];
     if (sold) { G.save.gold += sold; Events.emit('gold', sold); }
     return sold;

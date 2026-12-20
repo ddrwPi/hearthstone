@@ -3,7 +3,7 @@
 // comes (story/townsfolk.md). Bondable from step 4g (her heart events, supper and courting are in hearts/maddy.js).
 // Speaks as v_maddy. Steps 4e and 4g: every line is a placeholder for Drew.
 // Her week (story/world.md): Sun-day Jory's cart, Moon-day a lamp in the kitchen window, Ember-day Garrick at the back
-// door, Gale-day Wren at the coach, Hearth-day supper with Wren, Star-day the assay crowd. Ungated lines are Chapter 1 safe.
+// door, Gale-day Wren at the wagon, Hearth-day supper with Wren, Star-day the assay crowd. Ungated lines are Chapter 1 safe.
 const CH2 = { 'story.chapter': '>=2', 'flag.coach_arrived': true };
 export default {
   id: 'maddy',
@@ -12,8 +12,8 @@ export default {
 
   beats: [
     { id: 'maddy_corrie', gate: { 'npc.talks': '>=4' },
-      say: "My boy's in the capital. Corrie. He sends money. He doesn't send letters. I'd send the money back for one letter.",
-      more: ["Wren meets the coach every Gale-day. I don't. One of us has to not be disappointed.",
+      say: "My boy Corrie's in the capital. He sends money, but he never writes. I'd send it all back for one letter.",
+      more: ["Wren meets the wagon every Gale-day. I stay here. It's hard enough watching her come back disappointed.",
         "Eat your soup. I didn't say any of that."],
       bark: "Eat your soup." },
     { id: 'maddy_rift', size: 3, opens: { flag: 'warden_defeated', days: 0 }, closes: { days: 3 },
@@ -23,14 +23,14 @@ export default {
       missed: "The night the rift shut I made soup for forty, and you weren't one of them. I kept a bowl back. It's gone cold. I'll heat it.",
       bark: "Soup for forty!" },
     { id: 'maddy_birthday', opens: { yearly: 'Winter 19' }, closes: { days: 1 }, feel: 'bright',
-      say: "My birthday. Don't. Wren's baked me a cake at Nell's, and it leans, and I'm going to eat every crumb of it.",
-      more: ["Nobody cooks for me on my birthday. Wren tries. It's the trying I eat.",
+      say: "It's my birthday, and before you start, Wren's already baked me a cake at Nell's. It leans a little. I'm going to eat every crumb.",
+      more: ["Wren's the only one who dares cook for me on my birthday. You should see how hard she tries to get it right.",
         "Agathe gave me the evening off. I sat in the kitchen anyway. I didn't know where else to sit."],
       missed: "My birthday came and went while you were off. Wren's cake leaned to the left. I ate it all. Don't fuss.",
       bark: "Birthday. Don't fuss." },
     // Courting (step 4g): Wren notices. Sets the flag Wren's lines about it wait on (wren.js).
     { id: 'maddy_courting', gate: { 'npc.courting': true }, sets: 'maddy_courted',
-      say: "Wren's noticed. Of course she's noticed. She's noticed louder than anyone has ever noticed anything.",
+      say: "Wren's figured out there's something between us. You probably heard her from the other end of town.",
       more: ["She asked me what your intentions were. I said “to eat”. She said that wasn't funny. It was a bit funny.",
         "I told her it's none of her business. She told me everything is her business. She gets that from me."],
       bark: "Wren's noticed." },
@@ -42,7 +42,7 @@ export default {
     { id: 'maddy_react_catch', when: { 'npc.knows.catch': ['saw', 'heard'] }, cooldown: 7,
       say: "Caught fish, did you? Bring me the next one. Gutted. I'm not a saint." },
     { id: 'maddy_react_home', when: { 'npc.knows.home': ['saw', 'heard'] }, once: true,
-      say: "Smoke out of Bram's old chimney, I hear. That's a kitchen fire, that is. Come and ask me what to put on it." },
+      say: "I hear there's smoke coming out of Bram's old chimney again. If you're wondering what to cook on that fire, come and ask me." },
     { id: 'maddy_react_supper', when: { 'npc.knows.supper': 'heard' }, cooldown: 10,
       say: "Supper at yours, I hear. What did you make? Don't say turnip stew. Everyone makes turnip stew. ...Was it good?" },
     { id: 'maddy_react_bram', when: { 'npc.knows.bram': ['saw', 'heard'] }, once: true,
@@ -67,28 +67,28 @@ export default {
     { id: 'maddy_evening', when: { 'time.hour': '>=18' },
       say: "Stew's on. It's been on since noon. It'll be on till the pot gives up." },
     { id: 'maddy_sunday', when: { 'time.weekday': 'Sun' },
-      say: "Sun-day. Jory's cart. He's got pepper this week. I don't ask where from. I just buy the pepper." },
+      say: "Jory's got pepper on his cart this Sun-day. I don't ask where he gets it. I just buy the pepper." },
     { id: 'maddy_moonday', when: { 'time.weekday': 'Moon', 'time.hour': '>=15' },
       say: "Moon-day. Wren's out lighting lanterns with Pell. I put one in the kitchen window. Custom. That's all it is." },
     { id: 'maddy_emberday', when: { 'time.weekday': 'Ember' },
       say: "Ember-day. Garrick fires the big forge and comes in at noon black to the elbows. I feed him at the back door so Agathe's floor survives." },
     { id: 'maddy_galeday', when: { 'time.weekday': 'Gale' },
-      say: "Gale-day. Wren's where the coach stops. I'm at the stove. Neither of us will mention it at supper. We've got very good at not mentioning it." },
+      say: "Gale-day. Wren's where the wagon stops. I'm at the stove. Neither of us will mention it at supper. We've got very good at not mentioning it." },
     { id: 'maddy_starday', when: { 'time.weekday': 'Star' },
-      say: "Star-day. Half the town queues at the Bureau and the other half eats here after. Promotions want feeding. So does the other thing." },
+      say: "Half the town queues at the Bureau on Star-day, then comes here to eat. Whether they got the promotion or missed out, they all need a hot meal." },
     { id: 'maddy_rain', when: { 'time.weather': 'rain' },
-      say: "Rain. Everyone comes into the inn to drip on Agathe's floor and want soup. I've three pots on. I'll need four." },
+      say: "When it rains, everyone comes in here to ask for soup and drip on Agathe's floor. I've got three pots on. I'll need four." },
     { id: 'maddy_ch2_cold', when: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
-      say: "The stove won't take. Lit since four and the stock's barely warm. It's not the wood. I know my wood." },
+      say: "I lit the stove at four and the stock's still barely warm. There's nothing wrong with the wood. I checked." },
   ],
 
   greet: [
-    { id: 'maddy_greet_first', when: { 'npc.met': '!' }, say: "You'll be the one Wren won't stop on about. Maddy. I cook at the inn. You've the look of someone who skips meals." },
+    { id: 'maddy_greet_first', when: { 'npc.met': '!' }, say: "You must be the one Wren keeps talking about. I'm Maddy, the cook at the inn. You look like you skip meals." },
     { id: 'maddy_greet_late', when: { 'time.hour': '>=19' }, say: "Kitchen's closing. If you're hungry, say so now, not at midnight." },
     { id: 'maddy_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Again? Either you like me or you smell the stew." },
-    { id: 'maddy_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Pot's boiling over somewhere. Quick." },
-    { id: 'maddy_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Hello. Sorry. Tired. The kind sleep doesn't fix." },
-    { id: 'maddy_greet_away', when: { 'npc.awayDays': '>=5' }, say: "There you are. Thinner. I can see it from here. Sit." },
+    { id: 'maddy_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Make it quick, love. I've got a pot about to boil over." },
+    { id: 'maddy_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Hello, love. Sorry if I'm quiet. I'm tired, and a good night's sleep won't fix it." },
+    { id: 'maddy_greet_away', when: { 'npc.awayDays': '>=5' }, say: "There you are! You've lost weight. I can see it from here. Sit down and let me feed you." },
     { id: 'maddy_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "Morning! Bread rose, hens laid, nobody's complained yet. It's a miracle. Don't you start." },
   ],
 
@@ -102,15 +102,15 @@ export default {
     { id: 'maddy_busy_1', mood: 'busy', say: "Twenty at breakfast and the hens have gone on strike. If you see an egg, it's mine." },
     // By hearts
     { id: 'maddy_heart0_1', when: { 'npc.hearts': [0, 1] }, say: "You're new, so I'll say it once: if you're hungry, say so. I'm not a mind-reader. I'm a cook." },
-    { id: 'maddy_heart2_1', when: { 'npc.hearts': [2, 3] }, say: "Back again. You're starting to have a usual. I've started keeping it back." },
+    { id: 'maddy_heart2_1', when: { 'npc.hearts': [2, 3] }, say: "Back again? I thought you might be. I've saved you a bowl of your usual." },
     { id: 'maddy_heart4_1', when: { 'npc.hearts': [4, 5, 6] }, say: "Wren says you're the best thing to happen to this town in ten years. She says it about pie, too. She means it about you." },
-    { id: 'maddy_heart7_1', when: { 'npc.hearts': '>=7' }, say: "I don't say this to people, so listen: I'm glad you came up that road. There. Said. Eat." },
+    { id: 'maddy_heart7_1', when: { 'npc.hearts': '>=7' }, say: "I don't say this often, so listen. I'm glad you came up that road. Now eat before it gets cold." },
     // Courting, partner, kin, living with you (step 4g)
     { id: 'maddy_court_1', when: { 'npc.courting': true }, say: "Agathe's started leaving the two of us the last of the pie. She thinks she's subtle. She's as subtle as a dropped pan." },
     { id: 'maddy_court_2', when: { 'npc.courting': true }, say: "I've caught myself cooking what you like. Not what's cheap, not what's quick. What you like. At my age. Honestly." },
     { id: 'maddy_court_3', when: { 'npc.courting': true }, say: "Wren asked if I'd brushed my hair. I always brush my hair. I brushed it twice. She noticed. She notices everything." },
     { id: 'maddy_partner_1', when: { 'npc.vow': 'love' }, say: "The town's got opinions. Agathe's is that it's about time. Tobin's is that you look well fed. Both right." },
-    { id: 'maddy_partner_2', when: { 'npc.vow': 'love' }, say: "I set two bowls this morning without thinking. Then I remembered there's meant to be two. That's a good kind of forgetting." },
+    { id: 'maddy_partner_2', when: { 'npc.vow': 'love' }, say: "I set out two bowls this morning without thinking. Then I remembered there were two of us for breakfast. I could get used to that." },
     { id: 'maddy_kin_1', when: { 'npc.vow': 'kin' }, say: "Your peg's still by the kitchen door. Wren dusts it. She'll deny that." },
     { id: 'maddy_lives_1', when: { 'npc.livesWithYou': true }, say: "Your kitchen's mine now. Don't argue. You can have the shed." },
     { id: 'maddy_lives_2', when: { 'npc.livesWithYou': true }, say: "I walk to the inn at five and home at eight, and the walk home is the best part of the day. It never used to be." },
@@ -119,7 +119,7 @@ export default {
   about: {
     wren: [{ id: 'maddy_about_wren', say: "My girl's going to be something. I don't know what. Something with a lot of talking in it." }],
     agathe: [{ id: 'maddy_about_agathe', say: "Agathe took us in when we came off the cart with nothing. She'll tell you she needed a cook. She didn't. She had one." }],
-    corrie: [{ id: 'maddy_about_corrie', when: { 'story.chapter': '<=4' }, say: "My boy. He sends money on the coach. Never a letter. I keep the money in a tin. I've not spent a coin of it." }],
+    corrie: [{ id: 'maddy_about_corrie', when: { 'story.chapter': '<=4' }, say: "My boy. He sends money on the wagon. Never a letter. I keep the money in a tin. I've not spent a coin of it." }],
     // After her turn (5 hearts), where she tells you about him.
     joss: [{ id: 'maddy_about_joss', when: { 'npc.turn': ['more', 'kin', 'later'] }, say: "Joss. Up before the birds, couldn't boil an egg, carried a stockpot the whole road because he knew I'd want it. That's the whole of him. It's enough." }],
     nell: [{ id: 'maddy_about_nell', say: "Nell and I have an arrangement. She doesn't make soup, I don't make bread. Kept the peace ten years. She's good to my girl. Better than good." }],

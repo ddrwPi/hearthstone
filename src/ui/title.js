@@ -8,6 +8,7 @@ import { Time } from '../systems/time.js';
 import { SaveSys, newSave } from '../systems/save.js';
 import { Quests } from '../systems/quests.js';
 import { TRAITS } from '../systems/stats.js';
+import { Story1 } from '../systems/story1.js';
 import { INTRO } from '../data/story.js';
 import { VO_INDEX } from '../data/vo_index.js';
 import { buildCharacterSheet, buildPortrait, DEFAULT_LOOK, FRAME_W, FRAME_H, DIAG_ROWS, ROW3Q, WALK8 } from '../art/characters.js';
@@ -101,8 +102,9 @@ export const Title = {
     redraw();
     // The walk as the game plays it: four frames, about 150 ms each (a facing drawn with the eight-frame art plays its frames 1, 3, 5 and 7).
     const anim = setInterval(() => { f = (f + 1) % 4; const col = sheet.walk8?.[row] ? WALK8 + 2 * f : [1, 2, 3, 0][f]; const g = cv.getContext('2d'); g.clearRect(0, 0, FRAME_W, FRAME_H); g.drawImage(sheet, col * FRAME_W, row * FRAME_H, FRAME_W, FRAME_H, 0, 0, FRAME_W, FRAME_H); }, 150);
-    wrap.querySelector('.back').addEventListener('click', () => { clearInterval(anim); wrap.remove(); this.scr.style.display = ''; });
+    wrap.querySelector('.back').addEventListener('click', () => { Audio.sfx('ui_back'); clearInterval(anim); wrap.remove(); this.scr.style.display = ''; });
     wrap.querySelector('.go').addEventListener('click', () => {
+      Audio.sfx('ui_ok');
       const nm = wrap.querySelector('input').value.trim() || 'Ash';
       clearInterval(anim); wrap.remove();
       const save = newSave({ name: nm, look: { ...look }, trait });
@@ -113,7 +115,7 @@ export const Title = {
   intro(done) {
     const ov = el('div', 'intro'); const line = el('div', 'line'); ov.append(line, el('div', 'skip', G.touch ? 'TAP TO CONTINUE' : 'CLICK / E TO CONTINUE · ESC TO SKIP'));
     let skip = null; if (G.touch) { skip = el('button', 'btn ghost skipbtn', 'Skip'); ov.appendChild(skip); } // there is no Esc on a phone
-    G.ui.root.appendChild(ov); Audio.music('night');
+    G.ui.root.appendChild(ov); Audio.music('memory', 0.42);
     let i = -1, timer = null, finished = false, vo = null;
     const end = () => { if (finished) return; finished = true; vo?.pause?.(); clearTimeout(timer); window.removeEventListener('keydown', key); ov.style.opacity = 0; setTimeout(() => { ov.remove(); }, 1200); done(); };
     const next = () => {
@@ -150,8 +152,7 @@ export const Title = {
       await wait(1.6);
       Events.emit('system', 'Hearthmark... dormant. Host identified.');
       await wait(1.2);
-      Quests.start('q_register');
-      Events.emit('toast', { text: 'The Bureau of Ascendancy is on the north terrace.', kind: 'info' });
+      Story1.arrival(); // a fight at the west gate before anything is explained (systems/story1.js); the assay follows it
     } else Events.emit('toast', { text: `Welcome back, ${save.name}.`, kind: 'quest' });
   },
 };

@@ -63,7 +63,7 @@ More people move in through recruitment: Hob Marrow, Marigold Vance, Bryn Carrow
 
 **What she's hiding.** A notebook, the **Book of Tremors**: the time and strength of every tremor since last winter, which she posts to the Bureau without a name. Mira has been relying on it for months without knowing who writes it. Wren wants to be a surveyor, and the Bureau doesn't take the Unmarked.
 
-**Her week.** The bakery with Nell from six to eleven. The north end of the plaza in the afternoons. **Sun-day** at Jory's cart trading gossip. **Gale-day** waiting for the mail coach and a letter from Corrie that doesn't come. **Moon-day** nights lighting window lanterns with Pell. **Hearth-day** supper at the inn with her mother.
+**Her week.** The bakery with Nell from six to eleven. The north end of the plaza in the afternoons. **Sun-day** at Jory's cart trading gossip. **Gale-day** waiting for the mail wagon and a letter from Corrie that doesn't come. **Moon-day** nights lighting window lanterns with Pell. **Hearth-day** supper at the inn with her mother.
 
 **Her people.** Pell (best friend). Jory (gossip partner). Nell (employer and honorary aunt). Her mother. Mira, who doesn't know she's reading Wren's notebook. Corrie.
 
@@ -152,7 +152,7 @@ More people move in through recruitment: Hob Marrow, Marigold Vance, Bryn Carrow
 
 **What everyone sees.** A sharp-tongued recluse who throws things at visitors. "I am not a mentor. I am a very old woman who is tired of watching fools hit rifts with swords."
 
-**The past.** A Lumen College scholar and Isolde Ashdown's best friend. She **built the lens that focused the Working** before she understood what it was for. She dragged half of Isolde's journal out of the burning vault and fled west in 1 A.S. She chalked a ward on the empty Enchanter's Tower that hides her from the Council's crystals. She argued about Keepers on Bram's porch for years. For ten years she asked Edmund Ashdown to watch for an unreadable Mark.
+**The past.** A Lumen College scholar and Isolde Ashdown's best friend. She **built the lens that focused the Working** before she understood what it was for. For twenty years before the Sundering she came out to Emberhollow most summers to argue about Keepers on Bram's porch, which is why it was the place she ran to. She dragged half of Isolde's journal out of the burning vault and fled west in 1 A.S.; Bram had been gone a year by then, and she told herself he had gone east. She chalked a ward on the empty Enchanter's Tower that hides her from the Council's crystals, and for ten years nobody in town knew the tower was lived in. *(Settled 2026-12-20: the game's lines had twenty years, forty, and none.)* For ten years she asked Edmund Ashdown to watch for an unreadable Mark.
 
 **What she's hiding.** She believes she killed Isolde. She keeps a list of every Awakened she has been able to learn of who has hollowed since 0 A.S. It's her penance.
 

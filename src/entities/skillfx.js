@@ -3,6 +3,7 @@
 // sparks thrown off it, and a light.
 import * as THREE from 'three';
 import { G } from '../core/state.js';
+import { Audio } from '../core/audio.js';
 import { SPRITE_TILT } from '../world/geo.js';
 import { CH, fxMesh, fxRun, quadGeo, arcGeo, stripGeo, tubeGeo, domeGeo, ballGeo, cometGeo, flareTexture, runeTexture } from '../world/vfx.js';
 
@@ -83,6 +84,9 @@ export function fxSlash(pos, face, { combo = 0, finisher = false, pal = finisher
 // The dash drags a blade of light behind it (two strips crossed, so it has body from above and from the side),
 // leaves copies of the swordsman where he passed and a bright crack along the ground, and ends in a wide cut.
 export function fxRiftDash(pl) {
+  // Keep the electric pitch constant through Long Cut and hit-stop. A wall can
+  // bring the sword forward, so release the charge on the actual arc.
+  const releaseCharge = Audio.sfx('art_rift_slash', { releasable: true, volume: 0.78 });
   const pal = PAL.rift, sx = pl.pos.x, sy = pl.pos.y, sz = pl.pos.z, fx = pl.face.x, fz = pl.face.y, phi = Math.atan2(fz, fx);
   const blade = { pal, tile: [0.3, 1.6, 0.5, 1.0], scroll: [3.5, 0, 5.5, 0.1], profile: [2, 2.0], fade: [0.7, 0.03, 0, 0], bias: 0.2, coreAt: 0.9, gain: 1.3, hot: 1.6, occlude: 0.9 };
   const flat = fxMesh(stripGeo(), blade), up = fxMesh(stripGeo(), blade);
@@ -102,7 +106,9 @@ export function fxRiftDash(pl) {
         ghostT -= dt; if (ghostT <= 0 && dt > 0) { ghostT = 0.03; fxGhost(pl); }
         if (dt > 0) for (let i = 0; i < 2; i++) vfx().sparks.spawn({ x: p.x + (Math.random() - 0.5) * 0.5, y: p.y + 0.2 + Math.random() * 1.1, z: p.z + (Math.random() - 0.5) * 0.5, vx: -fx * (4 + Math.random() * 6), vy: (Math.random() - 0.4) * 2, vz: -fz * (4 + Math.random() * 6), life: 0.22 + Math.random() * 0.15, color: Math.random() < 0.5 ? pal.mid : pal.core, width: 0.05, stretch: 0.09, drag: 0.94 });
       } else if (end < 0) { // the dash is over: the cut at the end of it
+        releaseCharge?.();
         end = t; fxSlash(p, pl.face, { pal, finisher: true, scale: 1.05 });
+        Audio.sfx('art_rift_cut');
         fxFlare(p.x + fx * 0.9, p.y + 0.8, p.z + fz * 0.9, { pal, size: 1.8, dur: 0.16 });
       }
       for (const m of meshes) { m.scale.x = len; m.u.uTime.value = t; }
@@ -111,7 +117,11 @@ export function fxRiftDash(pl) {
       flat.u.uErode.value = up.u.uErode.value = 0.16 + Math.min(1, a / 0.3) ** 1.4 * 1.8; crack.u.uErode.value = Math.min(1, a / 0.75) ** 2 * 1.7;
       return end < 0 || a < 0.75;
     },
-    remove() { for (const m of meshes) { m.parent?.remove(m); m.material.dispose(); } if (pl.riftFx === e) pl.riftFx = null; },
+    remove() {
+      if (end < 0) releaseCharge?.();
+      for (const m of meshes) { m.parent?.remove(m); m.material.dispose(); }
+      if (pl.riftFx === e) pl.riftFx = null;
+    },
   };
   pl.riftFx = e; G.entities.push(e);
 }

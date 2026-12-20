@@ -1,10 +1,12 @@
 // Relationships: daily talk, gifts with preferences, heart milestones, heart events. Bonds feed Hearth Power.
+import { Forge } from './forge.js';
 import { G, Events } from '../core/state.js';
 import { Audio } from '../core/audio.js';
 import { NPCS, GIFT_LINES } from '../data/npcs.js';
 import { ITEMS } from '../data/items.js';
 import { derived, skillXP, heartsOf, grantTrait, addPower } from './stats.js';
 import { Quests } from './quests.js';
+import { heartScene } from './score.js';
 import { Inv } from './inventory.js';
 import { SCENES } from '../data/story.js';
 import { Talk } from './talk.js';
@@ -64,7 +66,7 @@ export const Bonds = {
     b.pts = Math.max(0, Math.min(1000, b.pts + Math.round(n)));
     const after = Math.floor(b.pts / 100);
     if (after > before) {
-      Audio.sfx('bond');
+      if (!silent) Audio.sfx('bond');
       Events.emit('toast', { text: `♥\uFE0E Bond with ${NPCS[id].name} deepened — ${after} hearts`, kind: 'bond' });
       Events.emit('system', `A bond deepens. Hearth Resonance rises.`);
       if (after >= 5) grantTrait('beloved');
@@ -81,7 +83,8 @@ export const Bonds = {
     const hook = Quests.talkHook(id);
     if (hook) {
       if (hook.offer) {
-        ui.dialogue.play([...hook.scene, { choice: [{ label: 'I\'ll do it.', then: [[id, 'Thank you!']], fx: () => Quests.start(hook.offer) }, { label: 'Not right now.', then: [[id, 'Oh. Maybe later, then.']] }] }], () => { end(); });
+        const q = Quests.def(hook.offer); // a request may have its own yes and no (data/errands.js)
+        ui.dialogue.play([...hook.scene, { choice: [{ label: 'I\'ll do it.', then: q.accept || [[id, 'Thank you!']], fx: () => Quests.start(hook.offer) }, { label: 'Not right now.', then: q.decline || [[id, 'Oh. Maybe later, then.']] }] }], () => { end(); });
         return;
       }
       const scene = hook.scene || [[id, `Oh — you must be {name}, the new arrival. I'm ${def.name}, ${def.title.toLowerCase()}. Welcome to Emberhollow.`], ...Talk.render(Talk.pick(id, 'small'), id)];
@@ -97,9 +100,9 @@ export const Bonds = {
     if (ev) {
       b.events[ev.hearts] = G.save.time.day; b.eventDone = true; Talk.noteTalk(id);
       const ask = ev.vow ? Romance.vowQuestion(id, ev.vow) : ev.turn && Romance.on(id) && b.turn == null ? Romance.question(id) : []; // her vow, or her turn, is answered when it ends
-      ui.dialogue.play([...ev.lines, ...ask], () => {
+      ui.dialogue.play([...heartScene(ev), ...ask], () => {
         const r = ev.reward || {};
-        if (r.item) Inv.add(r.item, 1); if (r.items) for (const [k, n] of Object.entries(r.items)) Inv.add(k, n);
+        if (r.item) Inv.give(r.item, 1); if (r.items) for (const [k, n] of Object.entries(r.items)) Inv.give(k, n);
         if (r.gold) { G.save.gold += r.gold; Events.emit('gold', r.gold); }
         if (r.power) addPower(r.power);
         Events.emit('toast', { text: `Heart event: ${def.name}`, kind: 'bond' }); Events.emit('heart_event', { npc: id, hearts: ev.hearts, id: ev.id });
@@ -150,7 +153,7 @@ export const Bonds = {
     if (gift && Outings.companion() === id && TEAM[id] && Team.joined(id)) choices.push({ label: 'Orders…', fx: () => add({ choice: [ // in a fight (data/team.js ORDERS)
       ...Object.entries(ORDERS).map(([k, o]) => ({ label: `${Team.orders(id) === k ? '• ' : ''}${o.label}: ${o.desc}`, fx: () => add([speaker, Team.setOrders(id, k)], again()) })),
       { label: 'Never mind', fx: () => add(again()) }] }) });
-    if (gift && Outings.companion() === id) choices.push({ label: "That's all for today", fx: () => add([speaker, Outings.dismiss()]) });
+    if (gift && Outings.companion() === id) choices.push({ label: "That's all for today", fx: () => { const stay = Outings.stays(id); add(...(stay ? [[speaker, stay], again()] : [[speaker, Outings.dismiss()]])); } }); // someone the story walks beside you says why not, and stays
     else if (gift && Outings.canAsk(id)) choices.push({ label: TEAM[id] && Team.joined(id) ? 'Come out with me?' : 'Walk out with me?', fx: () => add([speaker, Outings.ask(id)], again()) });
     if (gift) choices.push(...Romance.menu(id, speaker, add, again)); // about us; a vow put off; a fair to keep together
     if (gift && Supper.canAsk(id)) choices.push({ label: 'Come to supper tonight?', fx: () => add([speaker, Supper.ask(id).line], again()) });
@@ -160,13 +163,14 @@ export const Bonds = {
   },
   dailyTalk(id, silent = false) {
     const b = G.save.bonds[id]; if (b.talked === G.save.time.day) return;
-    b.talked = G.save.time.day; skillXP('charm', 2); this.addPts(id, 15 * derived().bondMult, silent);
+    b.talked = G.save.time.day; skillXP('charm', 2); this.addPts(id, 15 * derived().bondMult, true);
+    if (!silent) Audio.sfx('trade_charm', { volume: 0.35 });
   },
   giftMenu(npc) {
     const id = npc.id, b = G.save.bonds[id];
     if (b.gifted === G.save.time.day) { G.ui.dialogue.play([[id, 'You already gave me something today. Thank you, really.']], () => { npc.talking = false; }); return; }
     npc.talking = true;
-    G.ui.panels.pickItem(`Gift for ${NPCS[id].name}`, (it) => ITEMS[it.id].type !== 'key', (itemId) => {
+    G.ui.panels.pickItem(`Gift for ${NPCS[id].name}`, (it) => ITEMS[it.id].type !== 'key' && !Forge.lastBlade(it.id), (itemId) => {
       if (!itemId) { npc.talking = false; return; }
       this.give(npc, itemId);
     });
@@ -180,7 +184,7 @@ export const Bonds = {
     const id = npc.id, def = NPCS[id], b = G.save.bonds[id];
     const pref = this.pref(id, itemId);
     const pts = { love: 80, like: 40, neutral: 15, dislike: -30 }[pref] * (pref === 'dislike' ? 1 : derived().bondMult);
-    Inv.remove(itemId, 1); b.gifted = G.save.time.day; skillXP('charm', 3);
+    Inv.remove(itemId, 1); b.gifted = G.save.time.day; skillXP('charm', 3); Audio.sfx('trade_charm', { volume: 0.5 });
     b.known = b.known || {}; b.known[itemId] = pref;
     Events.emit('gift', { npc: id, item: itemId, pref });
     G.ui.dialogue.play([[id, pick(GIFT_LINES[pref], G.save.time.day)]], () => { this.addPts(id, pts); npc.talking = false; });

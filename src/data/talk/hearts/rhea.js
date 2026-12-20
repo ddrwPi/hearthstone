@@ -9,7 +9,7 @@ export default {
     { id: 'rhea_heart3', hearts: 3,
       lines: [
         ['narrator', 'Late afternoon, the inn step. Rhea has a bounty purse open on her knee and the coins laid out on the step in two rows, like soldiers.'],
-        ['rhea', 'Last gate. Hounds. You were in for four of the eleven. I\'ve worked it out.'],
+        ['rhea', 'There were eleven hounds at the last gate. You helped bring down four, so I\'ve worked out your share.'],
         ['rhea', 'Your share. Forty-one and three coppers. The odd copper\'s yours. I don\'t keep odd coppers. They\'re bad luck and they\'re heavy.'],
         ['narrator', 'She tips your row into your hands. You put it in your pocket.'],
         ['rhea', '...You didn\'t count it.'],
@@ -23,8 +23,8 @@ export default {
           ] },
         ] },
         ['rhea', 'Good. That\'s right. That\'s what it says.'],
-        ['rhea', 'My pay goes south and nobody counts it at the other end. Not that I know of. Nothing comes back.'],
-        ['rhea', 'So I count it here. Twice. Now you\'ve counted it, that\'s three. Three\'s a witness.'],
+        ['rhea', 'When I send my pay south, I never hear whether anyone\'s there to count it at the other end.'],
+        ['rhea', 'That\'s why I count it twice before it leaves here. Now you\'ve checked it too. I\'ve got a witness.'],
         ['rhea', 'Same again next week. Keep up, and the odd copper\'s yours again. Don\'t get used to it.'],
       ],
       reward: { gold: 41, power: 15 },
@@ -34,10 +34,10 @@ export default {
       lines: [
         ['narrator', 'Evening, at the inn. Rhea has her account book open, a pen beside it, and she has been looking at the same page since you came in.'],
         ['rhea', 'Sit. Don\'t read it upside down. Everybody tries to read it upside down.'],
-        ['rhea', 'Sums this side. Facts that side. You\'ve seen. You\'ve never asked why. I noticed. I liked it.'],
+        ['rhea', 'You\'ve seen how I keep the sums on one side and the facts on the other. I like that you\'ve never asked me why.'],
         ['rhea', 'Last winter I found a line on the facts side, in my hand. “The blue door sticks in wet weather.” I don\'t know what blue door. I don\'t remember writing it.'],
-        ['rhea', 'My hand. My ink. I must have meant it. I just wasn\'t there any more when I read it back.'],
-        ['rhea', 'So I want you to write one line in here. Your hand, not mine. If I find it one day and don\'t know it, I\'ll know it\'s true. I couldn\'t have made it up.'],
+        ['rhea', 'I recognise the ink and the handwriting. But when I read it back, it was like reading a stranger\'s diary.'],
+        ['rhea', 'Would you write a line in here for me? If I read it one day and don\'t remember it, I\'ll still recognise your handwriting. I\'ll know I didn\'t make it up.'],
         ['narrator', 'She turns the book round and holds out the pen.'],
         { choice: [
           { label: 'Write: “{name} was here.”', then: [
@@ -63,16 +63,16 @@ export default {
     { id: 'rhea_heart7', hearts: 7, when: { 'story.chapter': '<5' },
       lines: [
         ['narrator', 'Sun-day, early. Rhea is at your gate before you\'re up, with a sealed purse in both hands. She has not been to Jory\'s cart.'],
-        ['rhea', 'Hold this. For a week. Don\'t open it. You can count it. Don\'t open it.'],
+        ['rhea', 'Will you keep this for me for a week? Please leave the seal on.'],
         ['player', 'What\'s wrong?'],
-        ['rhea', 'Nothing\'s wrong. Last night I sat down to write on the purse, the way I always do. Who it\'s for.'],
+        ['rhea', 'Nothing\'s wrong. I sat down last night to write the name on the purse, just like I always do.'],
         ['rhea', 'It\'s for my brother. I know it\'s for my brother. He\'s younger than me. He\'s got a gap in his teeth. He cheated at knucklebones and cried when he lost.'],
         ['rhea', 'I sat with the pen for an hour. His name wasn\'t there. It\'s never been in the book. Who writes down their brother\'s name?'],
         ['narrator', 'Her hands are perfectly steady on the purse. Her voice is perfectly steady. It is the steadiest you have ever heard anyone be.'],
-        ['rhea', 'So hold it. A week. If it comes back to me, I\'ll come for it and send it south.'],
+        ['rhea', 'Keep the purse for a week. If I remember his name, I\'ll come back for it and send it south.'],
         { choice: [
           { label: 'And if it doesn\'t, you\'ll come for it anyway.', then: [
-            ['rhea', '...Yes. I will. The money\'s still for him, even if I\'ve lost the word for him.'],
+            ['rhea', '...Yes, I will. He\'s still my brother even if I can\'t remember his name.'],
             ['rhea', 'If I stop sending it, the reason stops being true. I\'m not having that.'],
           ] },
           { label: 'I\'ll hold it as long as you need.', then: [
@@ -91,10 +91,10 @@ export default {
       lines: [
         ['narrator', 'Morning, the inn step. Rhea has the account book shut on her knee, with her hand flat on the cover.'],
         ['rhea', 'Something\'s happened. I don\'t know if it\'s good. I\'m telling you so you can tell me.'],
-        ['rhea', 'Every morning I check the book. Before the weather. Mother, the boat, the eels. Then you. Your page. Everything you\'ve said that I wanted to keep.'],
+        ['rhea', 'Every morning, before I even check the weather, I read about my mother, the boat, the eels. Then I turn to your page and read all the things you\'ve said that I wanted to remember.'],
         ['rhea', 'This morning I got to the bottom of the stairs and I hadn\'t opened it.'],
-        ['rhea', 'I went back up and sat on the bed and went through you in my head. The rift. The odd copper. Your hand, in my book. All of it.'],
-        ['rhea', 'I\'ve stopped writing things down about you. I checked this morning. You were all still there.'],
+        ['rhea', 'I went back upstairs, sat on the bed and tried to remember everything about us. The rift, the odd copper, your handwriting in my book.'],
+        ['rhea', 'I haven\'t written anything about you in days, and I could still remember every bit of it.'],
       ],
     },
     { id: 'rhea_heart10_kin', hearts: 10, vow: 'kin',
@@ -112,10 +112,10 @@ export default {
   romance: {
     // The turn at 5 hearts (after her 5-heart event; it must not lean on it).
     turn: [
-      ['rhea', 'I did a sum last night. You. How often you turn up. How often you keep up. How often I\'ve been glad.'],
-      ['rhea', 'It came out. That\'s the trouble. I can\'t make it come out wrong.'],
-      ['rhea', 'Sums one side, facts the other. I don\'t know which side you go on any more.'],
-      ['rhea', 'So tell me. I\'ll write it down either way. Just tell me what it is.'],
+      ['rhea', 'I tried to work something out last night. I counted how often you turn up, how often you keep pace with me on a hunt and how often I\'m glad to see you.'],
+      ['rhea', 'That last one\'s every time. I counted twice.'],
+      ['rhea', 'I can put the numbers in my book easily enough. What I can\'t put down is what we are to each other.'],
+      ['rhea', 'What do you think we are? Tell me and I\'ll write it down.'],
     ],
     more: [
       ['rhea', '...Something more.'],
@@ -123,11 +123,11 @@ export default {
       ['rhea', 'Don\'t grin. ...Fine. Grin. One of us should.'],
     ],
     kin: [
-      ['rhea', 'Family. ...I\'ve got one of those. South of the ford. I send it money.'],
+      ['rhea', 'Family. ...I\'ve got family south of the ford. I send them money every season.'],
       ['rhea', 'Now I\'ve got one this side of the ford as well. I\'ll need a second column. I\'ve never needed a second column.'],
     ],
     later: [
-      ['rhea', 'Don\'t know. Fine. I\'ve got a column for that. It\'s the longest one.'],
+      ['rhea', 'You\'re not sure yet? I\'ve got a column for that. It\'s the longest one.'],
     ],
     change: {
       more: 'Moving you. Facts side, top of the page. I\'ve crossed the old line out neatly. I\'m not ashamed of it.',
@@ -219,7 +219,7 @@ export default {
   supper: {
     accept: [
       'Supper. At yours. ...Fine. Six. I\'ll bring nothing, and I\'ll count the spoons on the way out.',
-      'Free food? Yes. I\'m not proud. I\'m hungry. Those used to be the same thing.',
+      'Free food? Yes. I\'m hungry enough to swallow my pride along with it.',
     ],
     busy: [
       'Can\'t. Out at dawn, and I\'m useless if I eat late. Another night. I\'ll come. I\'ll even talk.',
@@ -231,7 +231,7 @@ export default {
     taste: {
       love: ['...Oh. Don\'t talk to me. I\'m going to eat this very slowly and I don\'t want to miss any of it.'],
       like: ['Good. That\'s good. I\'d pay for this. I\'m not going to. But I would.'],
-      neutral: ['Food. Hot. Thank you. That\'s not nothing, from me.'],
+      neutral: ['A hot meal I didn\'t have to hunt for. Thank you. You won\'t hear me say that often.'],
       dislike: ['If there\'s eel in this, tell me now. ...No? Then I\'ll eat it. Slowly. With effort.'],
     },
     private: [

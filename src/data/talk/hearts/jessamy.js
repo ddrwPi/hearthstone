@@ -40,13 +40,13 @@ export default {
         ['jessamy', 'You said once you\'d come on the round. I\'m holding you to it. Here. You carry the lantern. Don\'t swing it. It isn\'t a censer.'],
         ['narrator', 'You go out along the wood road. She walks half a step behind you on the left, the way a watchman walks with the lamp-bearer.'],
         ['narrator', 'At the last lamp she stops and unties the string. Pages, foxed and water-stained, sewn together with a bootlace.'],
-        ['jessamy', 'The Watch Roll. Every watchman of Emberhollow since the founding. Forty pages. When the Bureau folded the watch in, it threw this out. I took it out of the waste behind the Bureau. That\'s theft. I\'ve logged it.'],
-        ['jessamy', 'Last page. My father\'s hand. And under it, the night the sky broke: “Sent N. Penny down the wood road to see what the light was.”'],
-        ['jessamy', 'Ned Penny. Mother Agathe\'s husband. Room 7.'],
-        ['jessamy', 'My father gave the order. Ned went. Ned didn\'t come back. Father never wrote another line in this book.'],
+        ['jessamy', 'This is the Watch Roll. It lists every watchman since Emberhollow was founded. I fished it out of the rubbish when the Bureau took over. Technically that\'s theft. I\'ve logged it.'],
+        ['jessamy', 'Look at the last entry. My father wrote it the night the sky broke. “Sent N. Penny down the wood road to see what the light was.”'],
+        ['jessamy', 'That was Ned Penny, Mother Agathe\'s husband. He\'s the one she keeps Room 7 ready for.'],
+        ['jessamy', 'My father gave the order and Ned never came back. Father never wrote another line in this book.'],
         { choice: [
           { label: 'He couldn\'t have known.', then: [
-            ['jessamy', 'That\'s what I tell myself. Then I think: that\'s what everyone says who gives orders. I\'d like a better sentence. I haven\'t found one.'],
+            ['jessamy', 'I tell myself that too. Then I remember that\'s what everyone says after giving an order that gets someone hurt. I wish I had a better answer.'],
           ] },
           { label: 'Does Agathe know?', then: [
             ['jessamy', 'She knows Ned went. She doesn\'t know who sent him. She gives me an egg every morning and won\'t let me pay.'],
@@ -95,7 +95,7 @@ export default {
       lines: [
         ['narrator', 'Hearth-day. She has cleaned her father\'s lantern on the bench, as she does every week, and then, because her hands wanted something to do, the bench.'],
         ['jessamy', 'I\'ve been to the Bureau. And the Library. And the Bureau again. The Charter, the bylaws, the wardens\' standing orders. Twice.'],
-        ['jessamy', 'Hale asked what I was looking for. I said a regulation. He asked which. I said I\'d know it when I found it.'],
+        ['jessamy', 'Hale asked which regulation I was looking for. I told him I\'d know it when I found it.'],
         ['player', 'What were you looking for?'],
         ['jessamy', 'Something that says I can\'t. That a warden of the left-hand post isn\'t to stand at somebody\'s gate every night when no round goes past it.'],
         ['narrator', 'She takes your hand the way she would take a report: with both of hers, carefully, so nothing falls out.'],
@@ -106,7 +106,7 @@ export default {
       lines: [
         ['narrator', 'Hearth-day. Her father\'s lantern is clean on the bench beside her, and she has a single sheet of paper on her knee, written in her best hand.'],
         ['jessamy', 'The Bureau lost the old next-of-kin form. I\'ve written a new one. It\'s very simple.'],
-        ['jessamy', 'Name. Relation. And a line for who comes looking, if you don\'t come back down the road.'],
+        ['jessamy', 'There\'s space for a name, a relationship and instructions on who to send looking if you don\'t make it back down the road.'],
         ['jessamy', 'Nobody went looking, the night the sky broke. Everybody waited for an order. I\'m not having that. Not for you.'],
         ['jessamy', 'Relation: family. Not by blood. By standing order, which I\'ve issued, and which can\'t be rescinded, because I\'ve lost the form for rescinding it.'],
         ['jessamy', 'I looked for a regulation that says you can choose your family. There isn\'t one, either way. So I\'m choosing. I\'d like that noted.'],
@@ -120,7 +120,7 @@ export default {
       ['jessamy', 'I need to ask you something procedural.'],
       ['jessamy', 'You\'re in my book. Not the Bureau\'s. Mine. The little one, with the good paper.'],
       ['jessamy', 'Every entry needs a heading. Yours hasn\'t got one. I\'ve left a space, and it\'s been bothering me for a month.'],
-      ['jessamy', 'So. For the record. And it is for the record.'],
+      ['jessamy', 'So, for the record, what should I write in that space?'],
     ],
     more: [
       ['jessamy', '...Something more. Right. Noted. Noted.'],
@@ -140,7 +140,7 @@ export default {
     },
     places: [
       { map: 'town', near: 'tf_arch_w', lines: [
-        ['jessamy', 'The left-hand post. Six to two, every day there is.'],
+        ['jessamy', 'This is my post, on the left. I\'m here every day from six till two.'],
         ['jessamy', 'I\'ve stood here so long the stones have two dips where my boots go. Look. Regulation width apart.'],
         ['jessamy', 'Stand in them. ...Facing out. That\'s what I see all day.'],
         ['jessamy', 'It\'s better with somebody standing there who isn\'t me. I didn\'t know that until just now.'],
@@ -151,7 +151,7 @@ export default {
         ['jessamy', 'I wasn\'t. I was a child with a lamp. ...I\'d like to be that again for about a minute. Don\'t look.'],
       ] },
       { map: 'town', near: 'gate_w', lines: [
-        ['jessamy', 'West gate. Nine o\'clock, and out. Twelve men used to muster here. Now it\'s me and whoever I\'m walking with.'],
+        ['jessamy', 'At nine, twelve men used to gather here at the west gate for the night round. Now it\'s me and whoever agrees to walk with me.'],
         ['jessamy', 'Usually nobody.'],
         ['jessamy', 'My father would say “All present” even when one was late, and then glare up the road until they weren\'t.'],
         ['jessamy', 'All present. ...Yes. That\'s right.'],
@@ -253,10 +253,10 @@ export default {
         ['jessamy', 'I\'m funny. I\'m very funny. I decided a warden can\'t be, so I put it all in the margins.'],
         ['jessamy', 'Hale\'s poems go back to him with notes. He thinks they\'re corrections. Half of them are jokes. He\'s never once noticed.'],
         ['narrator', 'She tells you one of them. It is in fact very funny, and she looks furious that you laughed.'],
-        ['jessamy', 'Don\'t. If it gets out, I\'ll have to be funny on duty, and then where would we be.']],
+        ['jessamy', 'Don\'t. If word gets out, I\'ll have to be funny on duty, and then where would we be?']],
       [['jessamy', 'I sleep in my father\'s house. I keep his room exactly as he left it. That isn\'t sentiment. It\'s inventory.'],
         ['jessamy', '...It\'s sentiment.'],
-        ['jessamy', 'This house has somebody in every room it\'s meant to. You can hear it. Mine has a clock and me.'],
+        ['jessamy', 'You can hear people talking all over the house. At mine it\'s just me and the ticking of the clock.'],
         ['narrator', 'She looks at the fire a long while, as if she has been posted to it.'],
         ['jessamy', 'I\'m staying for the washing-up. Then the round. Then I\'ll walk back past your gate. It isn\'t on the way. I\'ll walk past it anyway.']],
     ],

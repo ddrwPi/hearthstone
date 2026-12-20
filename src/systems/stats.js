@@ -17,6 +17,23 @@ export const SKILLS = {
   charm: { name: 'Charm', desc: 'Talking and giving gifts. Bonds grow faster.', stat: 'int' },
 };
 
+// Perks (HOOK_PLAN.md §7.1): a skill gives something you can feel at levels three and six, on top of its attribute.
+// [level, id, name, what it does]. `hasPerk(id)` is asked wherever the perk acts.
+export const PERKS = {
+  swordplay: [[3, 'follow_through', 'Follow-through', 'Finishing blows hit 15% harder.'], [6, 'keen_eye', 'Keen eye', 'Critical chance +4%.']],
+  arcana: [[3, 'thrift', 'Thrift', 'Arts cost 15% less RP.'], [6, 'quick_study', 'Quick study', 'Arts are ready 15% sooner.']],
+  endurance: [[3, 'thick_skin', 'Thick skin', 'DEF +2.'], [6, 'deep_breath', 'Deep breath', 'Maximum HP +6%.']],
+  athletics: [[3, 'light_feet', 'Light feet', 'Move 4% faster.'], [6, 'long_stride', 'Long stride', 'Move another 4% faster.']],
+  foraging: [[3, 'clean_strike', 'Clean strike', 'One time in three, a stump, rock or plant gives one more.'], [6, 'light_load', 'Light load', 'Gathering costs 1 less RP.']],
+  fishing: [[3, 'steady_hand', 'Steady hand', 'The mark on the line is easier to hit.']],
+  gardening: [[3, 'seed_saver', 'Seed-saver', 'One harvest in three gives a seed back.'], [6, 'full_beds', 'Full beds', 'Every harvest gives one more.']],
+  cooking: [[3, 'second_helping', 'Second helping', 'One time in four, a dish makes two portions.'], [6, 'keeps_warm', 'Keeps warm', 'What a meal does for you lasts half as long again.']],
+  crafting: [[3, 'offcuts', 'Offcuts', 'One time in four, a forging gives one Iron Ore back.']],
+  charm: [[3, 'good_listener', 'Good listener', 'Bonds grow 6% faster.'], [6, 'well_known', 'Well known', 'Shops charge you 5% less.']],
+};
+const PERK_AT = Object.fromEntries(Object.entries(PERKS).flatMap(([skill, list]) => list.map(([lv, id]) => [id, [skill, lv]])));
+export const hasPerk = (id) => { const at = PERK_AT[id], sk = at && G.save?.skills?.[at[0]]; return !!sk && sk.lv >= at[1]; };
+
 export const TRAITS = {
   iron_will: { name: 'Iron Will', desc: '+15% max HP.', start: true },
   silver_tongue: { name: 'Silver Tongue', desc: '+25% friendship from talks and gifts.', start: true },
@@ -37,7 +54,7 @@ export const ARTS = {
   ember_bolt: { name: 'Ember Bolt', desc: 'Hurl a bolt of hearthfire. Scales with MATK.', rp: 8, cd: 0.6, calling: 'ember' },
   watch_fire: { name: 'Watch-fire', desc: 'Plant a fire at your feet. Foes in it burn, and you take a quarter less harm standing in it.', rp: 18, cd: 8, calling: 'ember' },
   ember_riposte: { name: 'Ember Riposte', desc: 'Raise your guard. A blow that lands in the next moment is turned aside and answered with a burning cut.', rp: 14, cd: 4, calling: 'ember' },
-  hearth_ward: { name: 'Hearth Ward', desc: 'Heal 30% HP and halve damage taken for 4s.', rp: 22, cd: 10, unlock: 5 },
+  hearth_ward: { name: 'Hearth Ward', desc: 'Heal 30% HP and halve damage taken for 4s.', rp: 22, cd: 10, hearth: true }, // given by your own hearth the day its first fire is lit (systems/story1.js)
   cyclone: { name: 'Cyclone', desc: 'Spin, striking all enemies around you.', rp: 16, cd: 3, unlock: 7 },
 };
 
@@ -46,7 +63,7 @@ export function wardPower() { const lv = G.save?.home?.level || 0, land = Land.w
 // An Art's description with its current numbers.
 export function artDesc(id) {
   if (id !== 'hearth_ward') return ARTS[id].desc;
-  const w = wardPower(); return `Heal ${Math.round(w.heal * 100)}% HP and halve damage taken for ${w.secs}s. Grows with your house, the land you hold, and who lives with you.`;
+  const w = wardPower(); return `Heal ${Math.round(w.heal * 100)}% HP and halve damage taken for ${w.secs}s. Grows with your house, the land you hold, and who lives with you.${G.save?.flags?.ward_wide ? ' Covers a companion fighting beside you.' : ''}`;
 }
 
 // Blessings of the Ancient Sanctuary: one a day, lasting until you sleep.
@@ -59,6 +76,7 @@ export const BLESSINGS = {
 export function blessing() { const b = G.save?.blessing; return b && b.id && b.day === G.save.time.day ? BLESSINGS[b.id] : null; }
 
 export const RANKS = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+// The Hearth Power once asked for each rank. No longer a gate: a rank is earned by its petition (systems/rank.js).
 export const RANK_POWER = { F: 0, E: 150, D: 320, C: 560, B: 900, A: 1400, S: 2200 };
 export const RANK_COLORS = { F: '#8a8a8a', E: '#6ab0e0', D: '#6ad08a', C: '#e0c050', B: '#e08a40', A: '#d050e0', S: '#ff4a6a' };
 
@@ -78,6 +96,7 @@ export function equipStats() {
     const id = G.save.equip[slot]; if (!id) continue; const it = ITEMS[id];
     for (const [k, v] of Object.entries(it.stats || {})) out[k] += v;
     if (it.speed) out.speed += it.speed; if (it.bond) out.bond += it.bond;
+    if (slot === 'weapon') out.atk += G.save.forge?.heat?.[id] || 0; // a clean heat at Garrick's forge stays in the blade (systems/forge.js)
   }
   return out;
 }
@@ -94,6 +113,7 @@ export function derived() {
   let maxHp = Math.round(60 + lv * 10 + vit * 4 + hb.hp);
   let maxRp = Math.round(40 + lv * 3 + int * 2 + hb.rp);
   if (hasTrait('iron_will')) maxHp = Math.round(maxHp * 1.15);
+  if (hasPerk('deep_breath')) maxHp = Math.round(maxHp * 1.06);
   if (hasTrait('homemaker')) { maxHp = Math.round(maxHp * 1.1); maxRp = Math.round(maxRp * 1.1); }
   const bl = blessing(), bs = bl?.stats || {}, rested = s.rested === s.time.day; // a night at the Inn, or in your own mended house: +10% max HP and a quicker step for the day
   if (rested) maxHp = Math.round(maxHp * 1.1);
@@ -103,8 +123,8 @@ export function derived() {
   if (bl?.pool) { maxHp = Math.round(maxHp * (1 + bl.pool)); maxRp = Math.round(maxRp * (1 + bl.pool)); }
   return {
     str, vit, int, agi, maxHp, maxRp,
-    atk: Math.round(str * 1.2 + eq.atk + (buff.atk || 0) + fed.atk + (bs.atk || 0)), matk: Math.round(int * 1.4 + eq.matk + (bs.matk || 0)), def: Math.round(vit * 0.8 + eq.def + (buff.def || 0) + fed.def + (bs.def || 0)),
-    speed: 4.4 * (1 + agi * 0.004 + eq.speed + (hasTrait('swift') ? 0.1 : 0) + (rested ? 0.05 : 0)), crit: Math.min(0.4, 0.05 + agi * 0.003), bondMult: 1 + eq.bond + (hasTrait('silver_tongue') ? 0.25 : 0) + (sk.charm.lv - 1) * 0.02,
+    atk: Math.round(str * 1.2 + eq.atk + (buff.atk || 0) + fed.atk + (bs.atk || 0)), matk: Math.round(int * 1.4 + eq.matk + (bs.matk || 0)), def: Math.round(vit * 0.8 + eq.def + (buff.def || 0) + fed.def + (bs.def || 0)) + (hasPerk('thick_skin') ? 2 : 0),
+    speed: 4.4 * (1 + agi * 0.004 + eq.speed + (hasTrait('swift') ? 0.1 : 0) + (rested ? 0.05 : 0) + (hasPerk('light_feet') ? 0.04 : 0) + (hasPerk('long_stride') ? 0.04 : 0)), crit: Math.min(0.4, 0.05 + agi * 0.003 + (hasPerk('keen_eye') ? 0.04 : 0)), bondMult: 1 + eq.bond + (hasTrait('silver_tongue') ? 0.25 : 0) + (sk.charm.lv - 1) * 0.02 + (hasPerk('good_listener') ? 0.06 : 0),
   };
 }
 
@@ -137,6 +157,7 @@ export function skillXP(key, n = 1) {
   while (sk.xp >= skillXpToNext(sk.lv)) {
     sk.xp -= skillXpToNext(sk.lv); sk.lv++;
     Events.emit('skillup', { key, lv: sk.lv });
+    for (const [lv, , name, desc] of PERKS[key] || []) if (lv === sk.lv) Events.emit('system', `${SKILLS[key].name} ${lv}. Perk learned: ${name}. ${desc}`);
     if (key === 'fishing' && sk.lv >= 5) grantTrait('angler');
   }
 }

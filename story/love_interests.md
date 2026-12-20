@@ -160,7 +160,7 @@ could not imagine forgetting it. She keeps sending the money so that the reason 
 **Wants:** to go home with something to show for ten years. **Fears:** arriving and not knowing the faces.
 
 **Her week.** Out before dawn, back by four. **Sun-day** at Jory's cart with a sealed purse. **Gale-day** at
-the coach, not expecting anything. Evenings at the tavern's end table with the book. She lodges at the inn,
+the wagon, not expecting anything. Evenings at the tavern's end table with the book. She lodges at the inn,
 where Agathe has given up charging her for tea.
 
 **Her people.** **Jory**, who carries the purse and has never once looked inside. **Agathe**. **Sable**, a

@@ -200,7 +200,7 @@ fixes"); its shortcuts are in `REVISIT.md`. The 2026-12-17 audit is in `AUDIT_20
 ### Chapter 2 and the new women
 
 Chapter 2 (`CHAPTER2_PLAN.md`) was built without the women in `story/love_interests.md`. Since the audit,
-Jessamy has three Chapter 2 lines (the coach, Lisle's order with the keys, the cold); step 4g gave her more,
+Jessamy has three Chapter 2 lines (the wagon, Lisle's order with the keys, the cold); step 4g gave her more,
 and a 7-heart variant for while the Leisure District is shut. No item is given.
 
 ---
@@ -211,7 +211,7 @@ and a 7-heart variant for while the Leisure District is shut. No item is given.
   `tools/`. Characters: `tools/process_sheet.py` (a 4 × 3 pose grid, or 5 columns with an attack pose).
   Props and plants: `tools/process_flora.py`. Ground and wall textures: `tools/process_texture.py`.
 - Character sheets that exist: six heroes; the 34 named people in `public/sprites` (the cast, the 17 townsfolk
-  of step 4e, Jessamy and Rhea, Bram and the coachman); 15 unnamed townsfolk sheets (`tf_*`). The Wanderer's
+  of step 4e, Jessamy and Rhea, Bram and the wagon driver); 15 unnamed townsfolk sheets (`tf_*`). The Wanderer's
   and the Sentinel's sheets have three-quarter rows (8 rows); the Wanderer's also has a drawn walk for each
   facing (19 columns), of which the game plays four frames. Prompts are in `art-src/heroes/PROMPTS.md`.
 - Drew said on 2026-12-14 that drawn props must read as 2.5D or 3D, not as a flat image. The house's

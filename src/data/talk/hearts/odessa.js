@@ -13,12 +13,12 @@ export default {
         ['odessa', 'Class, we have a latecomer. Make room on the bench. No, Kit, not under the bench. On it.'],
         ['narrator', 'You are sat between Tilly Whitlock and a boy who is eating his slate pencil. The bench is very low. Your knees are somewhere near your ears.'],
         ['tilly', 'Are you being assessed?'],
-        ['odessa', 'Everybody in this class is being assessed, Tilly. By me. Kindly. {name}, the question on the board: what is a hearth for?'],
+        ['odessa', 'I\'m the one assessing everyone in this class, Tilly. And I mean everyone. {name}, can you answer the question on the board? What\'s a hearth for?'],
         { choice: [
           { label: 'Keeping warm.', then: [
             ['odessa', 'Correct, and incomplete. Kit?'],
             ['kit', 'Toast.'],
-            ['odessa', 'Also correct. Also incomplete. You\'re both on the right road and neither of you has got to the end of it.'],
+            ['odessa', 'You\'re both right so far. What else can you think of?'],
           ] },
           { label: 'Somewhere to come back to.', then: [
             ['narrator', 'The chalk stops.'],
@@ -28,7 +28,7 @@ export default {
             ['odessa', 'An honest answer. Better than half the Bureau manages. Half marks, and you may stay behind and find out.'],
           ] },
         ] },
-        ['odessa', 'The answer, class, is all of those, and the people sitting round it. Which is why we sit close. Shuffle up.'],
+        ['odessa', 'A hearth gives us somewhere warm to gather. And who you sit beside matters just as much as the fire. Make room for each other, please.'],
         ['narrator', 'At the bell, which is Odessa saying “bell”, the children scatter. She sits down on the bench beside you, which puts her knees by her ears too.'],
         ['odessa', 'You can come again. You\'ll have to do the homework. Everybody does the homework.'],
         ['odessa', 'I\'ll mark yours in green. Red\'s for the Bureau.'],
@@ -39,13 +39,13 @@ export default {
     { id: 'odessa_heart5', hearts: 5, turn: true,
       lines: [
         ['narrator', 'Evening. Odessa is on the fountain steps with a bundle of papers on her knee, tied with a ribbon in a very correct bow. There is a red pencil behind each ear.'],
-        ['odessa', 'Sit. I want to show you something, and I want a witness, and you\'re the only grown-up in town who has sat my lesson.'],
+        ['odessa', 'Sit down a moment. I want to show you something, and you\'re the only grown-up in town who\'s sat through one of my lessons.'],
         ['narrator', 'She unties the bow. Poems. Dozens of them, every one folded square three times, and every one marked in red.'],
         ['odessa', '“Your eyes are like the moon, which is a tune.” “Your eyes are like a starry sky, which is very high.” He has a great many thoughts about my eyes. None of them are about the colour.'],
         ['odessa', 'I\'ve known whose they are since the first. It came folded like a gate dispatch, three times, square. And he crosses his t\'s like a man lowering a bar.'],
         { choice: [
           { label: 'Does he know you know?', then: [
-            ['odessa', 'He knows I correct them. Pell takes the corrections back, and the next one has the corrections in. He\'s learning. Slowly. Like a very earnest glacier.'],
+            ['odessa', 'He knows I correct the poems. Pell takes them back, and in the next one he\'s fixed every mistake. He\'s learning, even if it does take him a while.'],
           ] },
           { label: 'Why haven\'t you said anything?', then: [
             ['odessa', 'Because once I say his name out loud it stops being a game and becomes a question, and then I have to answer it. I\'m a teacher. I\'m much better at asking.'],
@@ -62,7 +62,7 @@ export default {
     // 7: the inspector comes; she teaches the old stories to his face.
     { id: 'odessa_heart7', hearts: 7,
       lines: [
-        ['narrator', 'Gale-day. The coach has brought an inspector: a man in a grey Bureau coat, on the end of the lesson bench with a ledger on his knee and a pencil he licks before every word. The children sit so straight they creak.'],
+        ['narrator', 'Gale-day. The wagon has brought an inspector: a man in a grey Bureau coat, on the end of the lesson bench with a ledger on his knee and a pencil he licks before every word. The children sit so straight they creak.'],
         ['odessa', '{name}. Good. Sit at the back. If I\'m taken away, look after the chalk.'],
         ['narrator', 'The children recite the Catechism. “Rank is the measure of an Ascendant. The crystal does not lie.” Not one of them misses a word.'],
         ['narrator', 'The inspector writes “Catechism: satisfactory”, closes his ledger and stands up.'],
@@ -81,7 +81,7 @@ export default {
         ] },
         ['odessa', 'That isn\'t in the Catechism, sir. It\'s older. I teach both. I\'ll put it in the report myself, if you like. I have very good handwriting.'],
         ['narrator', 'The inspector reaches for his pencil and finds it gone. Kit is holding it, very innocently, to be returned later with a story about how it was rescued.'],
-        ['narrator', 'He leaves on the coach without a word. On the bench where he sat is a page torn from his ledger. It says: “My gran told it with a dog in.”'],
+        ['narrator', 'He leaves on the wagon without a word. On the bench where he sat is a page torn from his ledger. It says: “My gran told it with a dog in.”'],
         ['odessa', '...A dog. Of course there was a dog. There\'s always a dog in the good versions.'],
         ['odessa', 'My hands haven\'t stopped shaking since the Catechism. Don\'t tell the children. Tell me I was magnificent, and then hold this chalk, because I\'m about to drop it.'],
       ],
@@ -91,11 +91,11 @@ export default {
     { id: 'odessa_heart10', hearts: 10, vow: 'love', when: { 'npc.turn': 'more', 'you.partner': '!' },
       lines: [
         ['narrator', 'Hearth-day. No lessons. Odessa has the school register open on her knee anyway, ruled in her own hand, a column for every child.'],
-        ['odessa', 'End-of-term marks. Early. It isn\'t the end of term. Sit down. You\'re in it.'],
+        ['odessa', 'I\'m handing out marks a little early this term. Sit down, you\'re in the register too.'],
         ['narrator', 'She turns the book round. At the bottom, under all the children, in green: your name. Every column ticked.'],
         ['odessa', 'Attendance: came to my window, and never once stopped coming. Conduct: questionable. You let Kit keep your gloves.'],
         ['odessa', 'Homework: I set you a great many questions, and you answered every one of them by turning up.'],
-        ['odessa', 'I\'ve never given full marks. The Catechism says nobody is perfect, and for once I agree with it. So this isn\'t that. This is something else.'],
+        ['odessa', 'I\'ve never given anyone full marks. The Catechism says nobody\'s perfect, and for once I agree. But I can give you something better.'],
         ['narrator', 'She closes the register, keeping one finger in the page.'],
         ['odessa', 'I\'ve marked you, {name}. Top of the class. There is only you in the class.'],
       ],
@@ -104,7 +104,7 @@ export default {
     { id: 'odessa_heart10_kin', hearts: 10, vow: 'kin',
       lines: [
         ['narrator', 'Hearth-day. No lessons. Odessa has the school register open on her knee anyway, ruled in her own hand, a column for every child.'],
-        ['odessa', 'End-of-term marks. Early. Sit down. You\'re in it.'],
+        ['odessa', 'I\'m getting a head start on the end-of-term marks. Sit down a moment. There\'s an entry here for you.'],
         ['narrator', 'At the bottom, under all the children, is your name. In the column beside it, where the family goes, she has written her own.'],
         ['odessa', 'Every child in this book has somebody in the next column. Somebody the note goes home to. Somebody who comes when they fall over.'],
         ['odessa', 'You\'ve been coming when I fall over for a long while now. My own column has been blank a long time. ...So I\'ve filled it in.'],
@@ -160,7 +160,7 @@ export default {
   // Walking out (the shape of data/outings.js COMPANY_LINES).
   company: {
     yes: ["A walk! Yes. I'll leave a note on the board: “Out. Back. Behave.”", "Yes, please. I've been indoors with the Catechism all week. I need some sky."],
-    no: "Not today, I'm sorry. Slates. So many slates.",
+    no: "Sorry, I can't today. You should see the pile of slates I've got to mark.",
     done: "Thank you. That was a lovely lesson, and I didn't have to teach it.",
     home: "I'd better get back. Somebody's bound to have eaten their chalk.",
     town: "Back among the rooftops. Half the children live under those. I could name them all by chimney.",
@@ -225,7 +225,7 @@ export default {
     ],
     festival: {
       yes: "{fest}? With you? Yes. I'll have the children make us a banner. A small one. One that says nothing at all, so they can't tease.",
-      no: "Not this {fest}, I'm sorry. I've promised to mind the little ones, and they need minding more than I need you. Today. Only today.",
+      no: "I'm sorry, I've promised to look after the little ones at the {fest}. I'd much rather spend it with you.",
       day: [
         ['odessa', 'Happy {fest}. I\'ve given the children the day off, and they\'ve given me one too. They took a vote.'],
         ['narrator', 'She takes your arm and nods to everyone you pass, as if she is taking the register of the whole town.'],

@@ -36,14 +36,17 @@ export const Notice = {
   },
 
   // Lines for the morning after a fall: a bowl left on the step, and who left it (the friend you are closest to).
+  // Nothing is given or marked here: `morningSaid` does that when the lines have been read, so a game shut in the
+  // middle of them finds the bowl still on the step when it is opened again (systems/game.js).
   morning() {
-    const n = notice(); if (n.fell == null || n.fell >= G.save.time.day) return [];
-    n.fell = null;
+    const n = notice(); this.owed = false; if (n.fell == null || n.fell >= G.save.time.day) return [];
+    this.owed = true;
     const friends = Object.keys(G.save.bonds || {}).filter((id) => SOUP[id] && heartsOf(id) >= 2).sort((a, b) => heartsOf(b) - heartsOf(a));
     const who = friends[0], note = who ? SOUP[who] : SOUP._;
-    Inv.add('turnip_stew', 1, true);
     return [['narrator', `On your step this morning: a covered bowl of stew, still warm. The note under it says, "${note}"${who ? ` It is signed ${NPCS[who]?.name.split(' ')[0] || who}.` : ''}`], ['system', 'Received Turnip Stew.']];
   },
+
+  morningSaid() { if (!this.owed) return; this.owed = false; notice().fell = null; Inv.give('turnip_stew', 1, true); },
 
   update(dt) {
     if (!G.started || !G.world || !G.player || G.paused || G.cutscene || G.game.transitioning) return;

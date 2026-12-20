@@ -5,7 +5,7 @@
 // tools/process_flora.py); a creature whose art is missing is simply not there.
 // Rings on the pond where fish rise.
 // Sounds: Garrick's hammer while he is at the forge, the hour bell, the tavern through its door at night, the
-// coach horn on Gale-day. All softer with distance.
+// wagon horn on Gale-day. All softer with distance.
 //
 // Nothing here is saved; it is all rebuilt from the map, the hour and the weather.
 import * as THREE from 'three';
@@ -29,16 +29,18 @@ const POND = { town: ['pond', -2.8, 3.0] }; // the middle of the water, from the
 // The drawn frames of each creature (flora kinds), its size and how it gets away from you.
 const KINDS = {
   sparrow: { frames: ['sparrow', 'sparrowup', 'sparrowdown'], fly: true, sound: 'chirp' },
-  pigeon: { frames: ['pigeon'], scurry: 2.2 },
+  pigeon: { frames: ['pigeon'], scurry: 2.2, sound: 'pigeon' },
   hen: { frames: ['hen', 'henpeck'], scurry: 1.6, sound: 'cluck' },
-  rooster: { frames: ['rooster'], scurry: 1.4, sound: 'cluck' },
-  chick: { frames: ['chick'], scurry: 1.2 },
+  rooster: { frames: ['rooster'], scurry: 1.4, sound: 'rooster' },
+  chick: { frames: ['chick'], scurry: 1.2, sound: 'chick' },
   duck: { frames: ['duck'], swim: true, sound: 'quack' },
-  crow: { frames: ['crow'], scurry: 2.4 },
+  crow: { frames: ['crow'], scurry: 2.4, sound: 'crow' },
   butterfly: { frames: ['butterfly', 'butterflyshut'], flutter: true },
 };
 
 const hearing = (x, z, r) => { const p = G.player.pos; return Math.max(0, 1 - Math.hypot(p.x - x, p.z - z) / r); };
+
+const tavernOpen = (h) => (h >= 18 || h < 1) && G.world.districtOpen?.('leisure');
 
 // One creature: a picture per frame, only one shown at a time.
 class Critter {
@@ -132,17 +134,38 @@ class Ring {
 }
 
 export const TownLife = {
-  map: null, critters: [], rings: [], hammerT: 0, strikes: 0, lastHour: null, murmurT: 0, last: new THREE.Vector2(), speed: 0, hornDay: null,
+  map: null, critters: [], rings: [], hammerT: 0, strikes: 0, lastHour: null, clinkT: 0, last: new THREE.Vector2(), speed: 0, hornDay: null,
 
   reset() { for (const c of this.critters) c.dispose(); for (const r of this.rings) r.dispose(); this.critters = []; this.rings = []; this.map = null; },
 
   build() {
     const def = G.world.def, wps = def.waypoints || {};
+    this.fountain = def.props?.find((p) => p.kind === 'fountain');
     this.map = G.world; this.lastHour = Math.floor(Time.hour()); this.last.set(G.player.pos.x, G.player.pos.z);
     for (const [kind, spot, n, spread] of HAUNTS[def.id] || []) {
       const home = at(wps, spot); if (!home) continue;
       for (let i = 0; i < n; i++) { const c = new Critter(kind, home, spread); if (c.ok) this.critters.push(c); else { c.dispose(); break; } }
     }
+  },
+
+  // Follow the live map even during dialogue and scripted walks. The plaza
+  // fountain and the inn fade independently of the weather and the score.
+  ambience(cue, level) {
+    const { id, def } = G.world;
+    let bed = null, inn = 0, water = 0;
+    if (G.started && cue) {
+      if (id === 'tavern') inn = 0.32;
+      if (Time.t.weather === 'rain' && !def.indoor && def.kind !== 'rift') bed = 'town_rain';
+      else if (id === 'town') bed = Time.isNight() ? 'town_night' : 'town_day';
+      if (id === 'town') {
+        const tav = def.waypoints?.tavern_front, f = this.map === G.world && this.fountain;
+        if (tav && tavernOpen(Time.hour())) inn = 0.22 * hearing(tav[0], tav[1], 16);
+        if (f) water = 0.42 * hearing(f.x, f.z, 12);
+      }
+    }
+    // Quantize distance gains to avoid scheduling a new fade on every frame.
+    const quiet = cue === 'frost' || cue === 'battle' || cue === 'boss';
+    Audio.ambience(bed, Math.round(inn * 100) / 100, Math.round(water * 100) / 100, level * (quiet ? 0.5 : 1));
   },
 
   update(dt) {
@@ -163,7 +186,13 @@ export const TownLife = {
     // Rings where fish rise
     const pond = POND[id] && at(G.world.def.waypoints || {}, POND[id]);
     if (pond && day && Math.random() < dt / 2.6) {
-      for (let i = 0; i < 6; i++) { const x = pond[0] + (Math.random() - 0.5) * 3, z = pond[1] + (Math.random() - 0.5) * 2; if (G.world.isWater(x, z)) { this.rings.push(new Ring(x, z, G.world.heightAt(x, z))); break; } }
+      for (let i = 0; i < 6; i++) {
+        const x = pond[0] + (Math.random() - 0.5) * 3, z = pond[1] + (Math.random() - 0.5) * 2;
+        if (!G.world.isWater(x, z)) continue;
+        this.rings.push(new Ring(x, z, G.world.heightAt(x, z)));
+        if (Math.random() < 0.35) Audio.sfxAt('pond', hearing(x, z, 10));
+        break;
+      }
     }
     for (let i = this.rings.length - 1; i >= 0; i--) if (!this.rings[i].update(dt)) { this.rings[i].dispose(); this.rings.splice(i, 1); }
     if (id === 'town') this.sounds(dt, h);
@@ -182,15 +211,20 @@ export const TownLife = {
     const hr = Math.floor(h); // Time.hour() runs on in fractions: ring on the turn of the whole hour, not every frame
     if (hr !== this.lastHour) {
       this.lastHour = hr;
-      if (hr >= 7 && hr <= 20) { const n = hr === 12 || hr === 18 ? 3 : 1; for (let i = 0; i < n; i++) setTimeout(() => G.world?.def.id === 'town' && Audio.sfxAt('bell', 0.55), i * 1500); }
+      if (hr >= 7 && hr <= 20) {
+        const n = hr === 12 || hr === 18 ? 3 : 1, { world, save } = G;
+        for (let i = 0; i < n; i++) setTimeout(() => {
+          if (G.started && G.world === world && G.save === save) Audio.sfx('bell');
+        }, i * 1500);
+      }
     }
     // The tavern at night, heard through its door
     const tav = wps.tavern_front;
-    if (tav && (h >= 18 || h < 1) && G.world.districtOpen?.('leisure') && (this.murmurT -= dt) <= 0) {
-      this.murmurT = 1.4 + Math.random() * 1.2; const k = hearing(tav[0], tav[1], 16);
-      Audio.sfxAt('murmur', k * 0.8); if (Math.random() < 0.35) Audio.sfxAt('clink', k);
+    if (tav && tavernOpen(h) && (this.clinkT -= dt) <= 0) {
+      this.clinkT = 1.4 + Math.random() * 1.2;
+      if (Math.random() < 0.35) Audio.sfxAt('clink', hearing(tav[0], tav[1], 16));
     }
-    // The coach horn: the first moment of a Gale-day that the coach is in
+    // The wagon horn: the first moment of a Gale-day that the wagon is in
     const day = G.save.time.day;
     if (this.hornDay !== day && G.story?.coachShown?.(G.save)) { this.hornDay = day; const c = wps.coach_stop; Audio.sfxAt('horn', c ? 0.25 + hearing(c[0], c[1], 40) * 0.75 : 0.6); }
   },

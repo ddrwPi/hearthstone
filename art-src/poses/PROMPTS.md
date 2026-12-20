@@ -14,7 +14,7 @@ height on their sheet and snapped to its palette. The recoloured three were then
     tf_farmwife_b: tf_farmwife.png --band '34-60/0.3>#4a5a8a' --band '200-260/0.05>#d8c070'
     tf_warden_b:   tf_warden.png   --band '0-360/0/0-0.2>#1c2236' --band '8-30/0.18/0.72-1>#b88262'
 
-Not done: Bram, the coachman and the heroes (scene-only or the player).
+Not done: Bram, the wagon driver and the heroes (scene-only or the player).
 
 ## mira
 

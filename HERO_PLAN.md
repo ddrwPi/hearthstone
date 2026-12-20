@@ -28,7 +28,8 @@ the hero grows through the Callings. Armour still changes nothing you can see.*
   dodge roll is the walk frame squashed. Idle frames are the standing pose lowered a pixel. Arts reuse the
   attack frame. Facing snaps between four directions.
 - **Growth is generic.** A level, ten use-based skills (Swordplay, Arcana…), six starting traits, and four
-  Arts that unlock by level (Rift Slash 1, Ember Bolt 3, Hearth Ward 5, Cyclone 7) into two slots. Everyone
+  Arts that unlock by level (Rift Slash 1, Ember Bolt 3, Hearth Ward 5, Cyclone 7) into two slots (*Hearth
+  Ward has since come from the hearth's first fire, `HOOK_PLAN.md`*). Everyone
   who plays gets the same fighter.
 - **The canon already has the vocations.** `story/characters.md` has the Seven of the Greying, one Keeper
   per seal, and gives each of the main five a seal: Mira *Hearth*, Garrick *Sun*, Lio *Root*, Tobin *Moon*,

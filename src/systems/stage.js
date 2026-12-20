@@ -73,6 +73,7 @@ export const Stage = {
     this.leave(id);
     const d = def || castDef(id), n = new NPC('stage_' + id, { ...d, look: { ...(d.look || {}) }, schedule: [[0, 'none']] }, { villager: true });
     n.staged = true; n.setBubble(null); n.pos.set(...lx(at)); n.facing = at[2] || 'down'; n.target = null; n.sync(0, true);
+    n.show(true); // whatever their own day says (the story may be keeping the real one out of sight while this one stands in)
     G.entities.push(n); this.cast[id] = n; return n;
   },
   walk(id, to, speed = 1.7) {

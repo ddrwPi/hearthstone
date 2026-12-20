@@ -4,6 +4,7 @@ import { FLORA_SHEETS } from '../art/flora_sheets.js';
 import { INTERIORS } from './interiors.js';
 import { GATE_TIERS } from '../data/gates.js';
 import { sootAt, SILL } from '../data/hearth.js';
+import { CH1 } from '../data/ch1.js';
 import { CH2_TEXT, coldLevel } from '../data/ch2.js';
 import { LAND_TEXT } from '../data/land.js';
 import { G } from '../core/state.js';
@@ -432,8 +433,8 @@ function town() {
   // cottages' fenced back gardens between (ground nobody could be seen on, so nobody walks there).
   m.rect(49, 18, 53, 19, { t: 'cobble' }); m.rect(52, 20, 53, 41, { t: 'cobble' });
   m.rect(52, 29, 66, 30, { t: 'cobble' }); m.rect(52, 40, 66, 41, { t: 'cobble' });
-  // The coach stop (Chapter 2): the east road carried on past the Residential lane to a swept yard, where the
-  // capital's coach stands on Gale-days. Fenced off until the chapter begins.
+  // The wagon stop (Chapter 2): the east road carried on past the Residential lane to a swept yard, where the
+  // capital's wagon stands on Gale-days. Fenced off until the chapter begins.
   m.rect(54, 14, 66, 18, { t: 'dirt' }); m.rect(54, 16, 66, 17, { t: 'cobble' }); // north of the Inn, whose roof would hide anything nearer it (the rows it does hide are hedge)
   // Combat District: north of the gate at the end of the east road. A dirt training yard in front of the Academy,
   // and to its east the trial ring: a sand oval inside a ring of stakes, entered through a gap on its west side.
@@ -504,9 +505,9 @@ function town() {
   // Cold spots: a few on the first cold day, more each day after (the second number is the day they appear).
   for (const [x, z, lv] of [[20.5, 16.6, 1], [29.6, 23.0, 1], [16.4, 21.6, 1], [33.0, 19.6, 2], [26.8, 25.8, 2], [13.4, 19.6, 3], [28.0, 16.6, 3], [40.6, 19.0, 4], [24.5, 35.8, 4], [8.6, 25.6, 5]])
     m.prop('coldspot', x, z, { r: 1.1, solid: false, if: (s) => coldLevel(s) >= lv, read: { name: 'Cold Spot', label: 'Look', lines: CH2_TEXT.coldSpot, dz: 0, r: 1.2 } });
-  // The coach stop, past the Residential lane. Fenced off in Chapter 1; the coach is there while it is expected.
+  // The wagon stop, past the Residential lane. Fenced off in Chapter 1; the wagon is there while it is expected.
   for (let z = 14; z <= 21; z++) m.prop('fence', 54.5, z + 0.5, { axis: 'z', if: (s) => !s?.flags?.ch2_started });
-  m.prop('furniture', 60.6, 14.9, { art: 'coach', solid: false, box: [[2.6, 1.2, 1.2, 'wood', 0.5], [2.8, 0.14, 1.3, 'roof_red', 1.7], [0.16, 0.7, 0.7, 'barrel', 0, 0.62]], show: (s) => !!G.story?.coachShown(s), read: { name: 'Coach', label: 'Look', lines: CH2_TEXT.coach, dz: 1.4, r: 1.6 } });
+  m.prop('furniture', 60.6, 14.9, { art: 'coach', solid: false, box: [[2.6, 1.2, 1.2, 'wood', 0.5], [2.8, 0.14, 1.3, 'roof_red', 1.7], [0.16, 0.7, 0.7, 'barrel', 0, 0.62]], show: (s) => !!G.story?.coachShown(s), read: { name: 'Wagon', label: 'Look', lines: CH2_TEXT.coach, dz: 1.4, r: 1.6 } });
   m.prop('gatepost', 66.0, 15.2, { if: (s) => !!s?.flags?.ch2_started, read: { name: 'East Road', lines: CH2_TEXT.eastPost, dx: -0.9, dz: 0.9 } });
   m.prop('gatepost', 66.0, 18.4, { if: (s) => !!s?.flags?.ch2_started });
   m.triggers.push({ id: 'coach_stop', x: 57.6, z: 16.9, r: 1.8 }, { id: 'festival_rope', x: 24.5, z: 40.2, r: 1.6 });
@@ -680,9 +681,10 @@ function town() {
   m.scatter('grass', -12, 45, 11, 59, 0.2, r); m.scatter('flower', -12, 45, 11, 59, 0.16, r);
   m.scatter('grass', 13, 45, 35, 60, 0.18, r); m.scatter('flower', 13, 53, 35, 60, 0.08, r);
   m.waypoints = {
+    hearing_a: [26.2, 11.2], hearing_b: [29.2, 12.6], hearing_c: [31, 12.4], hearing_d: [32.6, 12], hearing_e: [33.8, 11.2], // the terrace on the day of your hearing (systems/story1.js)
     bureau_desk: [30.1, 9.8], plaza_n: [24.5, 14.6], plaza_s: [24.5, 23.6], plaza_w: [17.5, 19.5], plaza_e: [31.5, 19.5], fountain_side: [22.2, 22.2],
     forge_front: [8.6, 18.6], apoth_front: [5.5, 29.0], store_front: [40.2, 18.4], pond: [11.3, 29.6], gate_w: [4, 20.6], homestead_gate: [34.6, 32.2], mira_home: [43.6, 6.8],
-    // Chapter 2: Tobin's porch and who comes by, the arrivals' haunts, the coach stop
+    // Chapter 2: Tobin's porch and who comes by, the arrivals' haunts, the wagon stop
     store_porch: [45.3, 17.95], porch_a: [46.6, 18.9], porch_b: [43.7, 18.9], lisle_desk: [33.3, 9.9], percy_bureau: [28.6, 10.4], inn_front: [56.4, 30.0],
     academy_yard: [49.4, 3.6], ring_watch: [52.2, 8.2], auction_door: [6.2, -6.2], artisan_out: [3.6, 18.3], coach_stop: [58.2, 17.4],
     // The week (npcs.js `week` and `fest`): the porter's post, the bakery and the pedlar's cart, the bathhouse, the
@@ -711,7 +713,7 @@ function town() {
     gardens: { name: 'Gardens and Sanctuary', cost: { gold: 400, stone: 16, herb: 8 }, entry: 'gardens_gate', bounds: { minX: -4, maxX: 42, minZ: 9, maxZ: 56 } },
     residential: { name: 'Residential District', cost: { gold: 450, wood: 24, stone: 12 }, entry: 'res_gate', bounds: { minX: 9, maxX: 58, minZ: 9, maxZ: 38 } },
     leisure: { name: 'Leisure District', cost: { gold: 500, wood: 20, stone: 10 }, entry: 'leisure_gate', bounds: { minX: 9, maxX: 42, minZ: 9, maxZ: 54 }, shut: (s) => !!s?.flags?.leisure_shut && !s.flags.ch3_done }, // shut by the High Assessor's order (Chapter 2)
-    coach: { name: 'Coach Stop', flag: 'ch2_started', bounds: { minX: 9, maxX: 61, minZ: 9, maxZ: 34 } }, // opened by the story, not a project
+    coach: { name: 'Wagon Stop', flag: 'ch2_started', bounds: { minX: 9, maxX: 61, minZ: 9, maxZ: 34 } }, // opened by the story, not a project
     combat: { name: 'Combat District', cost: { gold: 450, wood: 16, iron_ore: 6 }, entry: 'combat_gate', bounds: { minX: 9, maxX: 58, minZ: 4, maxZ: 34 } },
   };
   // Training dummies stand in the yard once the district is open; `arena` is the trial ring (see systems/trials.js).
@@ -779,11 +781,11 @@ function forest() {
   [[8, 38], [12, 42], [17, 40], [9, 45], [16, 46], [6, 42]].forEach(([x, z]) => m.resource('moonpetal', x + 0.5, z + 0.5));
   // Enemies. The camp's foes go when its hearth is lit; the rift's when the rift is closed.
   // Thin land has more of them; held land fewer.
-  m.spawn('mote', 52, 27, 3, 3, 1); m.spawn('mote', 44, 30, 2, 2, 1, { if: (s) => !held(s) }); m.spawn('mote', 40, 33, 2, 2, 1, { if: (s) => !lit(s) }); m.spawn('hound', 33, 21, 1, 2, 2, { if: (s) => !lit(s) }); m.spawn('mote', 30, 36.5, 2, 2, 1, { if: (s) => !lit(s) }); m.spawn('mote', 22, 25, 2, 2, 2, { if: (s) => !held(s) });
-  m.spawn('hound', 26, 23, 1, 2, 2); m.spawn('hound', 51, 9, 2, 3, 3); m.spawn('hound', 18, 15, 1, 2, 3);
+  m.spawn('mote', 50, 27, 3, 1.4, 1); m.spawn('mote', 44, 30, 2, 2, 1, { if: (s) => !held(s) }); m.spawn('mote', 40, 33, 2, 2, 1, { if: (s) => !lit(s) }); m.spawn('hound', 33, 21, 1, 2, 2, { if: (s) => !lit(s) }); m.spawn('mote', 30, 36.5, 2, 2, 1, { if: (s) => !lit(s) }); m.spawn('mote', 22, 25, 2, 2, 2, { if: (s) => !held(s) });
+  m.spawn('hound', 26, 23, 1, 2, 2); m.spawn('hound', 51, 9, 2, 3, 3); m.spawn('hound', 18, 15.5, 1, 1.2, 3);
   m.spawn('thorn', 11, 40, 2, 3, 2); m.spawn('thorn', 33, 47.5, 1, 1, 2, { if: (s) => !lit(s) });
   m.spawn('mote', 47, 40, 2, 2, 2, { if: open }); m.spawn('wisp', 52.5, 44, 1, 1, 3, { if: open });
-  m.spawn('mote', 13, 11, 2, 2, 3);
+  m.spawn('mote', 14.5, 16.5, 2, 1.3, 3); // guard the approach, leaving room to return through the portal
   m.entries = { from_town: [59.4, 24.6, 'left'], from_rift: [11, 8.6, 'down'], camp: [30, 42.6, 'up'], from_deepwood: [1.6, 23.6, 'right'] };
   m.triggers = [{ id: 'rift_gate', x: 11, z: 8, r: 3.2 }, { id: 'wildrift', x: 49.5, z: 43.4, r: 4.5 }];
   // Must-see ground: the glades, the rift clearing with its camera-facing south side, and every point of interest.
@@ -800,10 +802,14 @@ function forest() {
   for (let z = 0; z < 52; z++) for (let x = 0; x < 62; x++) { const t = m.at(x, z); if (t.t === 'grass' && !t.block && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => m.at(x + dx, z + dz)?.t === 'water')) m.set(x, z, { t: 'dirt' }); } // muddy banks wherever the stream runs past open ground
   m.scatter('flower', 3, 3, 58, 48, 0.07, r); m.scatter('grass', 3, 3, 58, 48, 0.35, r); m.scatter('bush', 3, 3, 58, 48, 0.05, r);
   m.scatter('grass', 4, 2, 18, 12, 0.3, r, { tint: 'chaos' });
-  m.waypoints = { rift_watch: [14, 9.5], camp_fire: [31.6, 41.4],
+  m.waypoints = { rift_watch: [14, 9.5], camp_fire: [31.6, 41.4], moon_a: [12.5, 42.5], moon_b: [17.5, 40.5], wren_log: [31.5, 33.4], wren_stake: [43.5, 28.4], // Chapter 1, Root-day: where Wren is, and her second stake (systems/story1.js watches for you there; a trigger would clear the trees round it)
     ford_bank: [38.5, 43], wood_road: [56, 24.5], hollow_cairn: [16.3, 7.6], hollow_edge: [13, 10.5] }; // visitors once the hearth is lit (systems/outings.js)
   m.exits = [{ x0: 61.3, z0: 22, x1: 62, z1: 27, to: 'town', entry: 'from_forest' },
     { x0: 0, z0: 21.5, x1: 0.7, z1: 25.7, to: 'deepwood', entry: 'from_forest', need: (s) => 'FEDCBAS'.indexOf(s.rank) >= 1, needText: LAND_TEXT.edge }]; // Rank E and up (WORLD_PLAN.md §3)
+  // Wren's stakes, there while she is being looked for. Placed last, so the wood grows as it did without them.
+  const looking = (s) => !!s?.quests?.active?.q_tremor;
+  m.prop('sign', 53, 24.6, { solid: false, if: looking, read: { name: 'Hazel Stake', label: 'Look', lines: CH1.stake1, dz: 0.8 } });
+  m.prop('sign', 43.5, 28.4, { solid: false, if: looking, read: { name: 'Hazel Stake', label: 'Look', lines: CH1.stake2, dz: 0.8 } });
   return m.done({ name: 'The Whisperwood', music: 'forest', kind: 'forest', bounds: { minX: 9, maxX: 53, minZ: 8, maxZ: 44 },
     heal: { cx: 11, cz: 7, rx: 7, rz: 5.5, core: 1.6 }, // the Crimson Hollow greens from its edge in (Land.healed)
     wildRift: { kind: 'hound', x: 49.5, z: 44.2, lvl: 5, scale: 1.35 } });
@@ -848,7 +854,9 @@ m.path([[34, 21.8], [32, 14]], 1.8); // up to the thornlings' clearing
   [[26, 33], [44, 31]].forEach(([x, z]) => m.resource('berry', x + 0.5, z + 0.5));
   [[12, 30], [8, 27], [16, 34]].forEach(([x, z]) => m.resource('moonpetal', x + 0.5, z + 0.5));
   // Foes: deeper than the Whisperwood's. More while thin, fewer once held.
-  m.spawn('mote', 48, 18, 3, 3, 2); m.spawn('hound', 44, 28, 2, 3, 3, { if: (s) => !held(s) }); m.spawn('thorn', 31, 15, 2, 2, 3); m.spawn('wisp', 14, 30, 1, 2, 4);
+  m.keep(48, 18, 3.5); // room to back out of the stomp
+  m.spawn('mote', 48, 18, 2, 1.8, 2); m.spawn('cragback', 46.5, 18.5, 1, 0.7, 3);
+  m.spawn('hound', 44, 28, 2, 3, 3, { if: (s) => !held(s) }); m.spawn('thorn', 31, 15, 2, 2, 3); m.spawn('wisp', 14, 30, 1, 2, 4);
   m.spawn('hound', 26, 18, 1, 2, 4, { if: (s) => !lit(s) }); m.spawn('mote', 38, 30, 2, 2, 3, { if: (s) => !lit(s) });
   m.entries = { from_forest: [54.6, 22.6, 'left'], stand: [9.5, 13.2, 'down'] };
   m.triggers = [{ id: 'remnant', x: 22, z: 34, r: 6 }, { id: 'wildrift', x: 32.5, z: 15.4, r: 4 }, { id: 'rhea_meet', x: 34.5, z: 17.4, r: 4.2 }];
@@ -880,7 +888,10 @@ function rift() {
   m.prop('portal', 12.6, 41.8);
   [[13, 41], [21, 43], [8, 31], [24, 24], [11, 18], [10, 7], [24, 7], [12, 13], [22, 13]].forEach(([x, z]) => m.prop('crystal', x + 0.5, z + 0.5));
   [[15, 35], [18, 22]].forEach(([x, z]) => m.resource('crystalnode', x + 0.5, z + 0.5));
-  m.spawn('mote', 13, 33, 3, 2, 3); m.spawn('wisp', 21, 26, 2, 2, 3); m.spawn('hound', 15, 20, 2, 2, 4); m.spawn('wisp', 18, 38, 1, 1, 3);
+  // One pack per island. The way in stays quiet until you leave the portal.
+  m.spawn('mote', 13, 33, 2, 1.2, 3); m.spawn('thorn', 11, 32.5, 1, 0.6, 3);
+  m.spawn('wisp', 21, 26, 2, 1.2, 3); m.spawn('hound', 19, 26.5, 1, 0.7, 3);
+  m.spawn('hound', 15, 20, 2, 1.2, 4); m.spawn('mote', 13.5, 19, 1, 0.7, 4);
   m.entries = { from_forest: [16.4, 43, 'up'] };
   m.triggers = [{ id: 'boss_arena', x: 17, z: 10, r: 5.5 }];
   m.markKeep();

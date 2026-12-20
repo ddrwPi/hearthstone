@@ -1,4 +1,6 @@
 // Item database. `tags` drive recipe wildcards (e.g. '#fish'); `use` describes consumable effects.
+// `price` is one number read two ways (worth and shopPrice, below): for raw produce it is what the thing is worth,
+// and a shop asks double; for anything made or milled it is what a shop asks, and it sells for half or less.
 export const ITEMS = {
   // Materials
   wood: { name: 'Timber', icon: 'wood', type: 'material', price: 8, desc: 'Sturdy lumber. The bones of any home.' },
@@ -19,14 +21,14 @@ export const ITEMS = {
   trout: { name: 'Ember Trout', icon: 'fish', color: '#d87850', type: 'fish', price: 40, tags: ['fish'], desc: 'Its scales shimmer like coals.' },
   koi: { name: 'Moon Koi', icon: 'fish', color: '#f0f0ff', type: 'fish', price: 120, tags: ['fish'], desc: 'Said to be lucky. Only bites at night.' },
   // Ingredients / crops / seeds
-  berry: { name: 'Wild Berry', icon: 'berry', color: '#c83040', type: 'food', price: 10, use: { hp: 8, rp: 4 }, desc: 'Tart and juicy.' },
+  berry: { name: 'Wild Berry', icon: 'berry', color: '#c83040', type: 'food', raw: true, price: 10, use: { hp: 8, rp: 4 }, desc: 'Tart and juicy.' },
   flour: { name: 'Flour', icon: 'sack', color: '#e8e0d0', type: 'ingredient', price: 20, desc: 'Milled wheat from the capital.' },
   egg: { name: 'Egg', icon: 'egg', type: 'ingredient', price: 15, desc: 'Fresh from Tobin\'s hens.' },
   honey: { name: 'Honey', icon: 'jar', color: '#e8a830', type: 'ingredient', price: 35, desc: 'Golden wildflower honey.' },
   turnip: { name: 'Turnip', icon: 'veg', color: '#f0e8f0', type: 'crop', price: 45, use: { hp: 12 }, desc: 'Crisp and earthy. Home-grown.' },
   turnip_seed: { name: 'Turnip Seeds', icon: 'seed', color: '#f0e8f0', type: 'seed', price: 20, crop: 'turnip', days: 3, desc: 'Grows in 3 days. Water daily.' },
   herb_seed: { name: 'Mendleaf Seeds', icon: 'seed', color: '#5aa040', type: 'seed', price: 15, crop: 'herb', days: 2, yield: 2, desc: 'Grows in 2 days. Yields 2.' },
-  moon_seed: { name: 'Moonpetal Bulb', icon: 'seed', color: '#b8e0ff', type: 'seed', price: 60, crop: 'moonpetal', days: 4, desc: 'Grows in 4 days.' },
+  moon_seed: { name: 'Moonpetal Bulb', icon: 'seed', color: '#b8e0ff', type: 'seed', price: 30, crop: 'moonpetal', days: 4, desc: 'Grows in 4 days.' },
   // Cooked food
   grilled_fish: { name: 'Grilled Fish', icon: 'fish', color: '#b87040', type: 'food', price: 50, use: { hp: 45, rp: 10 }, desc: 'Simple and satisfying.' },
   berry_jam: { name: 'Berry Jam', icon: 'jar', color: '#c83050', type: 'food', price: 60, use: { rp: 40 }, desc: 'Restores a good deal of RP.' },
@@ -40,9 +42,15 @@ export const ITEMS = {
   // Medicine
   potion: { name: 'Mending Draught', icon: 'potion', color: '#e04050', type: 'medicine', price: 60, use: { hp: 60 }, desc: 'Restores 60 HP.' },
   ether: { name: 'Rune Tonic', icon: 'potion', color: '#4080e0', type: 'medicine', price: 80, use: { rp: 50 }, desc: 'Restores 50 RP.' },
+  // Lio's still (data/forge.js STILL_STEPS): learned by making a run with her
+  strong_draught: { name: 'Strong Draught', icon: 'potion', color: '#c02848', type: 'medicine', price: 130, use: { hp: 130 }, desc: 'Restores 130 HP. It tastes of berries and regret.' },
+  steadier: { name: 'Steadier', icon: 'potion', color: '#c8a040', type: 'medicine', price: 150, use: { hp: 40, buff: { def: 5, secs: 240 } }, desc: 'Restores 40 HP. +DEF for four minutes. Mostly turnip.' },
+  night_eye: { name: 'Night-eye Tonic', icon: 'potion', color: '#8a70e0', type: 'medicine', price: 190, use: { rp: 70, buff: { atk: 5, secs: 240 } }, desc: 'Restores 70 RP. +ATK for four minutes.' },
   // Equipment
-  rusty_sword: { name: 'Rusty Shortsword', icon: 'sword', color: '#a08070', type: 'weapon', price: 40, stats: { atk: 4 }, desc: 'Your father\'s. It has seen better days.' },
+  rusty_sword: { name: 'Rusty Shortsword', icon: 'sword', color: '#a08070', type: 'weapon', price: 40, stats: { atk: 4 }, desc: 'It came out of the Ash Quarter with you. It has seen better days.' },
+  honed_sword: { name: 'Honed Shortsword', icon: 'sword', color: '#b8a898', type: 'weapon', price: 70, stats: { atk: 7 }, desc: 'The same bad sword. Garrick put an edge on it and said nothing kind.' },
   iron_sword: { name: 'Iron Sword', icon: 'sword', color: '#b8c0d0', type: 'weapon', price: 420, stats: { atk: 12 }, desc: 'Garrick\'s honest work.' },
+  fang_sword: { name: 'Fangsteel Sword', icon: 'sword', color: '#d0c8b0', type: 'weapon', price: 900, stats: { atk: 17 }, desc: 'Rift fangs folded into the iron. It hums near a rift.' },
   oak_staff: { name: 'Moonoak Staff', icon: 'staff', color: '#b8e0ff', type: 'weapon', price: 380, stats: { atk: 5, matk: 14 }, desc: 'Channels Arts with ease.' },
   chaos_blade: { name: 'Riftsteel Blade', icon: 'sword', color: '#c070f0', type: 'weapon', price: 1600, stats: { atk: 24, matk: 8 }, desc: 'Forged with a Warden\'s core. It whispers.' },
   traveler_garb: { name: 'Traveler\'s Garb', icon: 'armor', color: '#3a5a8a', type: 'armor', price: 30, stats: { def: 2 }, desc: 'Comfortable, not protective.' },
@@ -68,6 +76,27 @@ export const ITEMS = {
   aegis_heart: { name: 'Heart of the Aegis', icon: 'core', color: '#60d0e0', type: 'accessory', rarity: 'legendary', price: 2200, stats: { def: 8, vit: 6 }, desc: 'The boss of a shield that no longer exists. It is still doing its job.' },
   bond_locket: { name: 'Hearth Locket', icon: 'ring', color: '#ff8aa8', type: 'accessory', price: 0, stats: { vit: 2 }, bond: 0.25, desc: '+25% friendship gains.' },
 };
+
+// ---- What a thing is worth, and what a shop asks. One rule, so that no round of buying, making and selling pays:
+// tools/checks/economy.mjs proves it for every item, recipe, shop and discount.
+// - Raw produce (what the land, the water, a foe or a dig gives) is worth its price, and the Shipping Bin pays that.
+//   A shop that stocks it asks double.
+// - Anything else (milled, cooked, brewed, forged, sewn) is worth half its price. If there is a recipe for it, it is
+//   worth no more than its parts and a quarter over for the work.
+// - A shop pays half of worth, at once. Gaunt pays a fifth over worth for what he deals in (SHOPS.auction).
+const RAW_TYPES = new Set(['material', 'fish', 'crop', 'treasure']);
+export const isRaw = (id) => { const it = ITEMS[id]; return !!it && (RAW_TYPES.has(it.type) || !!it.raw || !!it.rarity); };
+const cheapest = (tag) => Math.min(...Object.keys(ITEMS).filter((k) => (ITEMS[k].tags || []).includes(tag)).map((k) => worth(k)));
+export function worth(id) {
+  const it = ITEMS[id], p = it?.price || 0; if (!p) return 0;
+  if (isRaw(id)) return p;
+  const rec = [...RECIPES.craft, ...RECIPES.cook].find((q) => q.out === id), half = Math.floor(p / 2);
+  if (!rec) return half;
+  const parts = Object.entries(rec.req).reduce((a, [k, n]) => a + n * (k.startsWith('#') ? cheapest(k.slice(1)) : worth(k)), 0);
+  return Math.max(1, Math.min(half, Math.floor(parts * 1.25)));
+}
+export const shopPrice = (id, cut = 1) => Math.max(1, Math.round((ITEMS[id].price || 0) * (isRaw(id) ? 2 : 1) * cut));
+export const shopPays = (id, shop) => Math.max(1, Math.floor(worth(id) * (shop?.pays || 0.5)));
 
 export const RARITY = {
   common: { name: 'Common', color: '#b8b8b8' }, uncommon: { name: 'Uncommon', color: '#6ad08a' },
@@ -97,13 +126,16 @@ export const RECIPES = {
   craft: [
     { out: 'potion', req: { herb: 2, slime_gel: 1 } },
     { out: 'ether', req: { moonpetal: 1, slime_gel: 1 } },
-    { out: 'iron_sword', req: { iron_ore: 3, wood: 2 } },
     { out: 'oak_staff', req: { wood: 4, moonpetal: 1 } },
     { out: 'leather_vest', req: { hound_fang: 3, herb: 2 } },
     { out: 'iron_mail', req: { iron_ore: 6, stone: 4 } },
     { out: 'ember_ring', req: { iron_ore: 2, chaos_shard: 2 } },
     { out: 'swift_charm', req: { hound_fang: 4, moonpetal: 1 } },
-    { out: 'chaos_blade', req: { iron_ore: 5, chaos_shard: 4, warden_core: 1 } },
+    // Blades are not made here: they are forged with Garrick, a step at a time (data/forge.js WEAPON_STEPS).
+    // Tonics learned at Lio's still (STILL_STEPS); `still` is the step that teaches it.
+    { out: 'strong_draught', req: { herb: 3, berry: 2 }, still: 1 },
+    { out: 'steadier', req: { turnip: 1, thornbud: 1, herb: 1 }, still: 2 },
+    { out: 'night_eye', req: { moonpetal: 2, herb: 1 }, still: 3 },
   ],
   cook: [
     { out: 'grilled_fish', req: { '#fish': 1 } },
@@ -117,18 +149,18 @@ export const RECIPES = {
 
 export const SHOPS = {
   general: { name: 'Tobin\'s Provisions', owner: 'tobin', open: [7, 19], stock: ['turnip_seed', 'herb_seed', 'moon_seed', 'flour', 'egg', 'honey', 'berry', 'potion'] },
-  forge: { name: 'Vane Forge', owner: 'garrick', open: [8, 18], stock: ['iron_sword', 'oak_staff', 'leather_vest', 'iron_mail', 'stone', 'wood'] },
-  apothecary: { name: 'Fen Apothecary', owner: 'lio', open: [9, 20], stock: ['potion', 'ether', 'herb', 'herb_seed', 'ember_ring', 'swift_charm'] },
+  forge: { name: 'Vane Forge', owner: 'garrick', open: [8, 18], stock: ['oak_staff', 'leather_vest', 'iron_mail', 'stone', 'wood'] }, // blades are forged, not bought (systems/forge.js)
+  apothecary: { name: 'Fen Apothecary', owner: 'lio', open: [9, 20], stock: (day, s) => ['potion', 'ether', ...['strong_draught', 'steadier', 'night_eye'].slice(0, s?.forge?.still || 0), 'herb', 'herb_seed', 'ember_ring', 'swift_charm'] }, // what the still has taught is on the shelf
   // Market District. A shop with no cast owner names its `keeper`; `stock` may be a function of the day, and
   // `discount` scales its prices.
   tavern: { name: 'Grand Tavern', keeper: { name: 'The barkeep', line: 'The kitchen is open as long as the fire is.' }, open: [6, 27], stock: ['ale', 'cider', 'bread', 'grilled_fish', 'turnip_stew', 'hearth_pie'] },
   greenhouse: { name: 'Botanical Greenhouse', keeper: { name: 'The gardener', line: 'Everything in here wants watering. So do you, by the look of it.' }, open: [7, 19], stock: ['herb_seed', 'turnip_seed', 'moon_seed', 'herb', 'thornbud', 'moonpetal', 'berry'] },
   bakery: { name: 'Emberhollow Bakery', keeper: { name: 'The baker', line: 'Still warm. Mind your fingers.' }, open: [6, 18], stock: ['bread', 'honey_cake', 'hearth_pie', 'berry_jam', 'herb_tea', 'flour', 'egg', 'honey'] },
-  // Chapter 2: Gaunt's Auction House. Nothing for sale; he buys finds and chaos shards at a fifth over what a shop
-  // pays, and the game remembers what you sold him (save.gaunt), for Chapter 3 (CHAPTER2_PLAN.md §11).
+  // Chapter 2: Gaunt's Auction House. Nothing for sale; he buys finds and chaos shards at a fifth over what they
+  // are worth (the bin pays worth, a shop half), and the game remembers what you sold him (save.gaunt), for Chapter 3 (CHAPTER2_PLAN.md §11).
   auction: { name: 'Auction House', keeper: { name: 'Marcellus Gaunt', line: 'Friend. I pay better than anybody in the valley, and I remember who sold me what.' }, open: [8, 18], stock: [],
-    buys: (id) => ITEMS[id].type === 'treasure' || ITEMS[id].rarity || id === 'chaos_shard', pays: 0.6, foot: 'Gaunt pays a fifth over what a shop pays, and remembers. ',
+    buys: (id) => ITEMS[id].type === 'treasure' || ITEMS[id].rarity || id === 'chaos_shard', pays: 1.2, foot: 'Gaunt pays a fifth over what the Shipping Bin pays, and remembers. ',
     sold: (s, id, n, gold) => { const g = (s.gaunt ||= { gold: 0, items: {} }); g.gold += gold; g.items[id] = (g.items[id] || 0) + n; } },
   pedlar: { name: "Pedlar's Cart", keeper: { name: 'The pedlar', line: 'Different every day. Gone tomorrow.' }, open: [8, 18], discount: 0.8,
-    stock: (day) => { const pool = ['iron_ore', 'moonpetal', 'moon_seed', 'ether', 'potion', 'hound_fang', 'slime_gel', 'honey', 'trout', 'thornbud', 'wood', 'stone']; return [0, 1, 2, 3].map((i) => pool[(day * 5 + i * 7) % pool.length]).filter((v, i, a) => a.indexOf(v) === i); } },
+    stock: (day, s) => { const pool = ['iron_ore', 'moonpetal', 'moon_seed', 'ether', 'potion', 'hound_fang', 'slime_gel', 'honey', 'trout', 'thornbud', 'wood', 'stone']; return [0, 1, 2, 3, ...(s?.works?.done?.pitch ? [4, 5] : [])].map((i) => pool[(day * 5 + i * 7) % pool.length]).filter((v, i, a) => a.indexOf(v) === i); } },
 };

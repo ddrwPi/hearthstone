@@ -180,7 +180,7 @@ Within the hour the five outer seals split. Grey-light falls across the land. An
 ## The present (Spring, 10 A.S.)
 
 - Three days before the game opens, in the Ash Quarter of Lumenhall, a young nobody fixing up a burned-out house for the street children **Awakens**. The capital office can't read the Mark and files it as "anomalous, refer for regional assessment". At the Records Hall, a quiet archivist named **Edmund Ashdown**, Mira's father, sees the file. For ten years Thessaly has asked him to watch for exactly this. He routes it to Emberhollow.
-- The Bureau coach takes two and a half days. You arrive on Spring 1.
+- The Bureau wagon takes two and a half days. You arrive on Spring 1.
 - Bram's homestead is a ruin with a cat on the neighbour's sill. The Ember Warden is weeks from failing. The tremors are the third this week.
 - Sable is in the Whisperwood on Council business: assessing the failing Ember seal for the Council's map of the Swell.
 - In the Spire, the Crown Shard has not flickered in ten years.
@@ -213,7 +213,7 @@ Within the hour the five outer seals split. Grey-light falls across the land. An
 - **K 230.** The Ember hearth passes, by marriage, to the **Oakes** family.
 - **K 480 – 560.** Prosperity. The valley is farms, as Tobin says. 1,200 people.
 - **K 580s.** Brackenford, on the forest edge, is swallowed. The names go on the new memorial stone.
-- **0 A.S.** At midnight on Highfire, the fountain stops singing. Bram walks into the wood and is never seen again. In autumn, refugees from Kestrel Ford arrive, among them Hollis and the Ashbys.
+- **0 A.S.** At midnight on Highfire, Bram walks into the wood and is never seen again. (The fountain had stopped singing long before, the winter Marten Crane was nine: he is the last who remembers its songs. *Settled 2026-12-20; this line used to put it at this midnight.*) In autumn, refugees from Kestrel Ford arrive, among them Hollis and the Ashbys.
 - **2 A.S.** The Bureau office opens. The last Kindling is held.
 - **3 – 9 A.S.** People leave. The Gate Chamber, the Hospital and the Academy are built by the Bureau as a frontier outpost that never quite fills up. Mira comes in year 7 and Lio in year 8. In year 9 the shops close and the tremors start.
 - **10 A.S., Spring 1.** You arrive.

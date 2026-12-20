@@ -20,7 +20,7 @@ Recruitment runs through the whole game. In the main arcs it mostly happens thro
    - **a home** (see *Housing*);
    - sometimes **a building**, opened with a town project.
 4. **The invitation.** When everything's ready, you ask. Most say yes. A few say "not yet" and tell you why.
-5. **Moving day.** They arrive on the next Gale-day coach, or walk in. Tobin writes their name in the Hearthroll that evening, and the whole town has something to say about it for a week.
+5. **Moving day.** They arrive on the next Gale-day wagon, or walk in. Tobin writes their name in the Hearthroll that evening, and the whole town has something to say about it for a week.
 
 **What a recruit gives:** a shop or service, a weekly routine, their own side story, **+Hearth Power** (each person you've brought to town), and one more name read at Hearthnight. Story recruits who come by the main plot still need a home and still count.
 
@@ -76,7 +76,7 @@ The recruitment system brings in a few people who aren't in `townsfolk.md`.
 
 ### Hob Marrow — gardener
 **61 · Birthday Spring 3.** The old gardener at the Orchard House, the capital charity house where Lio grew up. He taught her the difference between a weed and a volunteer. He's been "too old to move" for ten years.
-**Recruitment:** at Lio 4 hearts she mentions him. Write to him. He writes back to say no. Send him a moonpetal from Lio's garden, grown in daylight (her 3-heart event). He arrives on the next coach with eleven pots and no luggage.
+**Recruitment:** at Lio 4 hearts she mentions him. Write to him. He writes back to say no. Send him a moonpetal from Lio's garden, grown in daylight (her 3-heart event). He arrives on the next wagon with eleven pots and no luggage.
 **After:** he runs the Greenhouse shop, and Lio finally has someone who calls her by her childhood nickname, which she makes everyone else promise never to use.
 > "Plant it, water it, leave it alone. Same as children."
 

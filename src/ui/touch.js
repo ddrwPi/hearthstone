@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { Input } from '../core/input.js';
-import { el, esc } from './dom.js';
+import { el, esc, iconImg, skillIcon } from './dom.js';
+import { TAB } from './menu.js';
 
 const R = 50;          // px the knob travels for a full walk
 const R_RUN = 66;      // past this the walk becomes a run
@@ -19,10 +20,7 @@ const ZOOM = [0.6, 1.35];
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON = {
-  sword: svg('M19.5 4.5 8.2 15.8M5.6 13.4l5 5M6.9 17.1 4 20M19.5 4.5l-.7 3.3M19.5 4.5l-3.3.7'),
-  dash: svg('M5 6l6 6-6 6M13 6l6 6-6 6'),
   menu: svg('M4 7h16M4 12h16M4 17h16'),
-  lamp: svg('M9 4h6M12 2v2M8 6h8l-1 12H9L8 6zM10 10h4M9 21h6'),
 };
 
 const param = new URLSearchParams(location.search).get('touch');
@@ -99,10 +97,10 @@ function build() {
   const { slots, status, quest, prompt } = ui.els;
   root = el('div', 'tc off');
   stickEl = el('div', 'tc-stick ghost', '<i class="base"></i><i class="knob"></i>'); knob = stickEl.querySelector('.knob');
-  main = el('div', 'tc-btn main', `<span class="ico">${ICON.sword}</span><span class="lbl"></span>`); mainLabel = main.querySelector('.lbl');
-  const dodge = el('div', 'tc-btn dodge', ICON.dash);
+  main = el('div', 'tc-btn main', `<span class="ico">${skillIcon('attack', 'Attack')}</span><span class="lbl"></span>`); mainLabel = main.querySelector('.lbl');
+  const dodge = el('div', 'tc-btn dodge', skillIcon('dodge', 'Dodge'));
   const menu = el('button', 'tc-menu', ICON.menu); menu.setAttribute('aria-label', 'Menu');
-  lamp = el('div', 'tc-btn lamp hide', ICON.lamp); // Bram's lantern: there only while you carry it, out of doors
+  lamp = el('div', 'tc-btn lamp hide', iconImg('bram_lantern', 'Lantern')); // Bram's lantern: there only while you carry it, out of doors
   root.append(stickEl, main, dodge, lamp, menu); ui.root.appendChild(root);
 
   wire(main, () => (mode === 'use' ? 'interact' : 'attack'), (on) => { atkHeld = on && mode !== 'use'; atkT = 0; });
@@ -112,7 +110,7 @@ function build() {
   wire(prompt, 'interact'); bubble = prompt; // the bubble over whatever you are facing can be tapped too
   menu.addEventListener('click', () => { if (G.started && !G.cutscene && !ui.dialogue.active && !ui.panels.open) ui.menu.toggle(); });
   status.addEventListener('click', () => { if (G.touch && live) ui.menu.show(0); });
-  quest.addEventListener('click', () => { if (G.touch && live) ui.menu.show(5); });
+  quest.addEventListener('click', () => { if (G.touch && live) ui.menu.show(TAB.Quests); });
   document.documentElement.classList.add('tc-idle');
 }
 

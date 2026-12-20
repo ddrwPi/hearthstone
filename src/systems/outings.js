@@ -19,7 +19,7 @@ import { talkSave } from './memory.js';
 import { NPCS } from '../data/npcs.js';
 import { ITEMS } from '../data/items.js';
 import { AREAS } from '../data/land.js';
-import { VISITS, VISIT_LINES, SABLE_LEAVES, COMPANY, COMPANY_MIN_HEARTS, COMPANY_LINES } from '../data/outings.js';
+import { VISITS, VISIT_LINES, SABLE_LEAVES, COMPANY, COMPANY_MIN_HEARTS, COMPANY_LINES, STORY_STAYS } from '../data/outings.js';
 import { TEAM, REST_DAYS } from '../data/team.js';
 // A friend on the team (data/team.js) who can fight: she comes with you anywhere out of doors, gates and rifts too.
 const fights = (id) => !!TEAM[id]?.joins(G.save);
@@ -75,7 +75,7 @@ export const Outings = {
   buy(id) {
     const o = this.sells(id); if (!o) return null;
     if (G.save.gold < o.gold) return "You're short. Come back when you've got it.";
-    G.save.gold -= o.gold; Events.emit('gold', -o.gold); Inv.add(o.item, o.n);
+    G.save.gold -= o.gold; Events.emit('gold', -o.gold); Inv.give(o.item, o.n);
     return `There. ${o.n} ${ITEMS[o.item]?.name || o.item}, good and dry.`;
   },
 
@@ -100,8 +100,11 @@ export const Outings = {
     Events.emit('toast', { text: `${first(id)} walks with you.`, kind: 'bond' });
     return pick(L.yes);
   },
+  // Someone you asked along can be sent home; someone the story walks beside you stays till the story is done
+  // with them, and says so (data/outings.js STORY_STAYS).
+  stays(id) { return this.companion() === id && G.save.company.story ? pick(STORY_STAYS[id] || STORY_STAYS.anyone) : null; },
   dismiss(line = 'done') {
-    const id = this.companion(); if (!id) return null;
+    const id = this.companion(); if (!id || G.save.company.story) return null;
     G.save.company.id = null; Events.emit('toast', { text: `${first(id)} heads home.`, kind: 'bond' });
     return COMPANY_LINES[id][line];
   },
@@ -113,7 +116,7 @@ export const Outings = {
   },
 
   update() {
-    const id = this.companion(); if (!id || !G.started || !G.world || G.cutscene || G.game.transitioning) return;
+    const id = this.companion(); if (!id || G.save.company.story || !G.started || !G.world || G.cutscene || G.game.transitioning) return; // `story`: walked in by the story (systems/story1.js)
     const c = G.save.company, L = COMPANY_LINES[id], here = G.world.def.id;
     if (Time.hour() >= COMPANY[id].until) { // their hour: a word, and off home
       const e = this.near(20); if (e) Voices.sayText(e, L.home);

@@ -36,9 +36,9 @@ export default {
       lines: [
         ['narrator', 'The trial ring after hours. The stakes are pulled, the sand is raked, and Calloway stands in the middle of it with her hands behind her back, as if about to inspect it.'],
         ['calloway', 'Stand there. No. There. Good.'],
-        ['calloway', "I don't do this. I want that on the record before anything else is."],
-        ['calloway', "I've been posted all over the realm. I don't stay, so I don't start. It's tidier for everybody."],
-        ['calloway', "And then you. Every bout. Getting up off my sand. I've noticed I look for you at the stakes, and I don't like noticing things I can't account for."],
+        ['calloway', "I don't usually do this. Let's get that on the record first."],
+        ['calloway', "I've been posted all over the realm. I never know how long I'll be anywhere, so I keep my distance. It's easier on everyone."],
+        ['calloway', "Then you came along. Every bout, I'd watch you get back on your feet. Now I catch myself looking for you at the stakes before the gong sounds."],
         ['calloway', "So. I've drawn up terms. Hear them out."],
         ['calloway', "One. I don't talk at noon on Ember-day. That isn't about you. Two. If the Council posts me, I go, and you hear it from me, never off a board. Three. You keep your guard up. That isn't about this either. It's about everything."],
         { choice: [
@@ -49,7 +49,7 @@ export default {
             ['calloway', "They're the only terms I know how to write. I've drawn up a great many deployments. I've never drawn up one of these."],
           ] },
         ] },
-        ['calloway', "I don't know what this is. So the terms cover both. Whatever you say next, they stand."],
+        ['calloway', "I don't know what we are to each other yet. Whatever you decide, those terms stand."],
         ['narrator', 'She waits, at ease, the way she waits for a bout to begin. Her hands, behind her back, are not quite still.'],
         ['calloway', 'Well, {name}? Report.'],
       ],
@@ -63,7 +63,7 @@ export default {
         ['calloway', "Brisa's letter. Read it. Go on. It won't take long. That's the trouble."],
         ['narrator', 'It is a list. Rose. Drills. Breakfast. Lessons. Drills. Supper. Bed. Then her name. Nothing else on the page.'],
         ['calloway', "Four pages, every week, since she went. The porridge. A girl who snores. A tutor with a moustache she gave a name. Four pages of nothing, and I read the gaps three times."],
-        ['calloway', "This hasn't any gaps. There's nothing to read into. It's just the day, as if that's all a day is."],
+        ['calloway', "This time there's nothing to read between the lines. Just a list of what she did all day. I'd like to know how she felt about it."],
         ['calloway', "I know what it can mean when they stop telling you about the porridge. I've seen it in grown officers. I have never once let myself think it about her."],
         { choice: [
           { label: 'Write back. Tonight.', then: [
@@ -134,11 +134,11 @@ export default {
       "Can't. Reports to the Council. They don't write themselves, and I'd not trust them if they did.",
     ],
     arrive: ["Six. On the dot. I waited at your gate four minutes so as not to be early."],
-    seated: ["I've sat. Back to the wall. Habit. It isn't about your house."],
-    alone: ["Only me. Good. I'm better one at a time."],
+    seated: ["I always sit with my back to the wall. Old habit. Your house is fine."],
+    alone: ["Just the two of us? Good. I'm better company that way."],
     taste: {
       love: ["...This is very good. I'm going to finish it, and then I'm going to ask for the method. In writing."],
-      like: ["Good. Plain and hot. That's how a field kitchen should be, and never is."],
+      like: ["Plain and hot. That's how a field kitchen ought to serve it. They rarely do."],
       neutral: ["Adequate. That's a compliment. Ask anyone I've trained."],
       dislike: ["I've eaten worse on campaign. Not much worse. I'll finish it. Waste is a discipline problem."],
     },
@@ -190,7 +190,7 @@ export default {
       ['calloway', "Family. Understood. That's a word I can carry."],
       ['calloway', "The terms stand. Especially three. Guard up, {name}. Always."],
     ],
-    later: [['calloway', "Don't know. Honest. Report again when you do. I'm patient. Ask the smith."]],
+    later: [['calloway', "You don't know yet? Fair enough. Report back when you do. I'm patient. Ask the smith."]],
     change: {
       more: "You've revised your report. ...So had I. I was waiting to see who'd file first.",
       kin: "Family, then. Noted. Nothing in the terms changes. Nothing in me does either.",
@@ -211,7 +211,7 @@ export default {
     ],
     supper: [
       [['narrator', 'The Commander arrives exactly at six. You know it is exactly six because she says so at the door, before hello.'],
-        ['calloway', "Six. I've brought bread. It's from the bakery. I didn't make it. I want that clear."],
+        ['calloway', "Six on the dot. I brought bread from the bakery. Let's be clear about who baked it."],
         ['calloway', "I don't know how this goes. I eat standing up at the inn. The cook has given up on me."],
         ['narrator', 'She sits. She sits very straight. After a while, and a second helping, she sits less straight.'],
         ['calloway', "This is good. ...I'm out of practice at saying things are good. I mostly say “adequate”. This isn't adequate."]],

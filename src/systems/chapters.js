@@ -6,7 +6,8 @@
 // Everything owed is worked out from the save, never held in memory: the game is saved while the screen is
 // still dark on a new morning, so whatever was about to be said must survive a reload.
 import { G, Events } from '../core/state.js';
-import { CHAPTERS, QUESTS, SCENES } from '../data/story.js';
+import { CHAPTERS, QUESTS, STORY_RESTS } from '../data/story.js';
+import { sceneOf } from './score.js';
 import { Quests } from './quests.js';
 import { Time } from './time.js';
 import { talkSave } from './memory.js';
@@ -23,38 +24,67 @@ export const Chapters = {
   newDay() {
     const s = G.save, today = s.time.day;
     for (const [n, c] of Object.entries(CHAPTERS)) {
-      if (s.flags[`ch${n}_started`] || !s.flags[c.after] || today < c.day) continue;
+      if (s.flags[`ch${n}_started`] || !s.flags[c.after] || (c.day && today < c.day) || (c.ready && !c.ready(s))) continue; // by a deed, not a date (HOOK_PLAN.md §11)
       book()[n] = { day: today, told: false };
       s.flags[`ch${n}_started`] = true; Events.emit('flag', { id: `ch${n}_started` });
       break;
     }
   },
 
-  // Quests whose day has come: `opens: { ch, days?, weekday?, after?, gap? }`. `days` is counted from the morning
-  // the chapter opened; `weekday` waits for that day of the week; `after` waits for another quest to be finished,
-  // and `gap` for that many mornings after it was.
+  // The first morning a quest may start, or null while what it waits for is not done. `opens: { ch, days?, after?,
+  // gap? }`: `days` is counted from the morning the chapter opened; `after` waits for another quest (or several) to
+  // be finished, and the quest then starts `gap` mornings later (one, if no gap is given). So a beat that follows
+  // another is always a night away, never the same day, however the day is reached (a reload wakes nobody).
+  opensOn(q) {
+    const o = q.opens, from = this.day(o.ch); if (from == null) return null;
+    let day = from + (o.days || 0);
+    if (o.after) {
+      const need = [].concat(o.after); if (!need.every((x) => Quests.done(x))) return null;
+      const t = talkSave().flagDay, last = Math.max(...need.map((x) => t['q:' + x] ?? G.save.time.day));
+      day = Math.max(day, last + (o.gap || 1));
+    }
+    return day;
+  },
+  // Quests whose morning has come. `weekday`, if given, also waits for that day of the week.
   due() {
     const today = G.save.time.day, out = [];
     for (const [id, q] of Object.entries(QUESTS)) {
       const o = q.opens; if (!o || Quests.active(id) || Quests.done(id)) continue;
-      const from = this.day(o.ch); if (from == null || today < from + (o.days || 0)) continue;
+      const day = this.opensOn(q); if (day == null || today < day) continue;
       if (o.weekday && Time.weekday() !== o.weekday) continue;
-      if (o.after && !Quests.done(o.after)) continue;
-      if (o.gap && today < (talkSave().flagDay['q:' + o.after] ?? today) + o.gap) continue;
       out.push(id);
     }
     return out;
+  },
+
+  // The next dated thing the story has promised: a quest waiting for its morning, or the next chapter. For the
+  // tracker: { day, text }, or null. `day` may be today or earlier, when it only waits for you to sleep.
+  upcoming() {
+    const s = G.save, out = [];
+    for (const [id, q] of Object.entries(QUESTS)) {
+      const o = q.opens; if (!o || !q.tease || Quests.active(id) || Quests.done(id)) continue;
+      const day = this.opensOn(q); if (day == null) continue;
+      out.push({ day, text: q.tease });
+    }
+    for (const [n, c] of Object.entries(CHAPTERS)) {
+      if (s.flags[`ch${n}_started`] || !s.flags[c.after]) continue;
+      if (c.ready && !c.ready(s)) out.push({ day: null, text: `Chapter ${n}: ${c.waits || 'not yet'}` }); // waits on a deed: no day to give
+      else out.push({ day: c.day || 0, text: `Chapter ${n}` });
+    }
+    const next = out.sort((a, b) => (a.day ?? 1e9) - (b.day ?? 1e9))[0]; if (next) return next;
+    return s.flags[STORY_RESTS.after] ? { day: null, text: STORY_RESTS.tracker, rests: true } : null; // the last chapter built is told: say so, where a promise would be
   },
 
   // What the story owes you now: the opening of a chapter you have not been shown, and any quest that is due.
   // `lines` are for the dialogue window; call `then` when they have been read (or at once if there are none).
   wake() {
     const owed = Object.entries(book()).filter(([n, b]) => !b.told && CHAPTERS[n]), lines = [];
-    const scene = (key) => { const sc = SCENES[key]; if (sc) lines.push(...(typeof sc === 'function' ? sc(G.save) : sc)); };
+    const scene = (key) => lines.push(...(sceneOf(key) || []));
     for (const [n] of owed) scene(CHAPTERS[n].scene);
     const due = this.due(); for (const id of due) if (QUESTS[id].wake) scene(QUESTS[id].wake); // what that morning brings
     lines.push(...(G.story?.morning?.() || [])); // what the story has to report today (systems/story2.js)
     const then = () => {
+      G.story?.morningSaid?.(); // the morning's report has been read
       for (const [n, b] of owed) {
         b.told = true; const c = CHAPTERS[n];
         G.ui?.banner(`CHAPTER ${n}`, c.title);
@@ -66,6 +96,7 @@ export const Chapters = {
   },
   // The same, played by itself: for a save loaded with something still owed.
   resume() {
+    for (const id of G.save.quests.completed) for (const n of QUESTS[id]?.next || []) if (!Quests.active(n) && !Quests.done(n)) Quests.start(n); // shut during the closing scene that hands over
     const w = this.wake(); if (!w.lines.length) return w.then();
     G.ui?.dialogue ? G.ui.dialogue.play(w.lines, w.then) : w.then();
   },

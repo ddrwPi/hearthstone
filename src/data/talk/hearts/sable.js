@@ -14,7 +14,7 @@ export default {
     { id: 'sable_heart10', hearts: 10, vow: 'love', when: { 'npc.turn': 'more', 'you.partner': '!' },
       lines: [
         ['narrator', 'The west gate, a little before eleven. The last cart went through an hour ago. Sable has not said a word since.'],
-        ['sable', 'Eleven. Watch ends. Normally I go back to a room with one cup in it.'],
+        ['sable', 'My watch ends at eleven. Most nights I go back to a room with one cup in it.'],
         ['sable', 'The Spire gave me a rank. The Council gave me this gate. The road gave me a hundred and twelve stones to count. I didn\'t choose any of it.'],
         ['sable', 'I\'d like to choose something. Once. Before somebody orders me not to.'],
         { choice: [
@@ -23,13 +23,13 @@ export default {
           ] },
           { label: 'Say nothing.', then: [
             ['narrator', 'You wait. She glances at you sidelong.'],
-            ['sable', 'Silence. My move. You keep stealing it.'],
+            ['sable', 'I thought I was the one who got to go quiet. You keep stealing my tricks.'],
           ] },
         ] },
-        ['sable', 'You came to this gate when everyone else walked round it. You stood there and got in the way of things. You still do.'],
-        ['sable', 'I told you once I didn\'t need help. That\'s still true. I don\'t. I need you in the way.'],
+        ['sable', 'You came to this gate when everyone else went out of their way to avoid it. You\'ve been underfoot ever since.'],
+        ['sable', 'I told you once I didn\'t need help. I meant it. But when I look up and you\'re not there, I miss you.'],
         ['narrator', 'She pulls off one glove, lining folded in, out of sight, and holds out her bare hand palm up, the way you would hand someone a blade.'],
-        ['sable', 'So. Stand in the way of things with me. Every day, not just the watch. That\'s the question. Answer it.'],
+        ['sable', 'Will you stay by my side, even after my watch ends? I want to wake up with you there too.'],
       ],
       reward: { power: 30 },
     },
@@ -37,7 +37,7 @@ export default {
     { id: 'sable_heart10_kin', hearts: 10, vow: 'kin',
       lines: [
         ['narrator', 'The west gate, at eleven. Sable unbuckles her sword belt, which she never does on the road, and sits on the edge of the trough.'],
-        ['sable', 'The Spire has a word for the one who watches your back in a fight. Second. Not partner. Not friend. Second.'],
+        ['sable', 'At the Spire, we called the person who watched your back in a fight your second.'],
         ['sable', 'I had one, once. I\'m not telling you about it. I\'m telling you I know what it\'s worth.'],
         { choice: [
           { label: 'What happened?', then: [
@@ -49,8 +49,8 @@ export default {
           ] },
         ] },
         ['sable', 'I don\'t have family. The Spire doesn\'t issue it. I\'ve never minded. I\'m told I should.'],
-        ['sable', 'You\'re the nearest thing. You have been for a while. I\'d like it to have a word.'],
-        ['sable', 'So. Be my kin. Sworn. The one at my back, and I\'m at yours. Don\'t mistake this for friendship. It\'s a great deal worse.'],
+        ['sable', 'You\'re the closest thing I\'ve got to family. You have been for a while. I\'d like to make it official.'],
+        ['sable', 'Will you be my sworn kin? You\'ll watch my back and I\'ll watch yours. Don\'t mistake this for friendship. It\'s a great deal worse.'],
       ],
       reward: { power: 30 },
     },
@@ -63,9 +63,9 @@ export default {
       ['narrator', 'The west gate, past ten. The road is empty and the lamps are low. Sable has been quiet so long you begin to wonder if you have been dismissed.'],
       ['sable', 'Spire rule. You don\'t take a glove off on watch. A cold hand\'s no use to anybody.'],
       ['narrator', 'She pulls off her right glove anyway, a finger at a time. There is ink on the lining, very small; she folds it inward before you can read a word, and holds out the bare hand.'],
-      ['sable', 'Not that. That\'s mine. ...This is the hand.'],
+      ['sable', 'Eyes off the glove. That\'s private. ...I\'m offering you my hand.'],
       ['sable', 'People ask me things all day. Orders, reports, ranks. Nobody asks what I\'d say off watch. I\'m never off watch.'],
-      ['sable', 'So I\'m asking. What are you to me. Answer it straight. I\'ll know if you don\'t.'],
+      ['sable', 'So I\'ll ask you. What are we to each other? Give me a straight answer. I\'ll know if you don\'t.'],
     ],
     more: [
       ['sable', '...Fine. Good. That\'s the answer I\'d have filed.'],
@@ -76,7 +76,7 @@ export default {
       ['sable', '...I\'ll find a use for it. Don\'t mistake this for friendship. It\'s worse. It\'s permanent.'],
     ],
     later: [
-      ['sable', 'Don\'t know. Honest. Rarer than you\'d think. I\'ll ask again when I feel like it. Not soon.'],
+      ['sable', 'You\'re not sure? At least you\'re honest. That\'s rarer than you\'d think. I\'ll ask again when I\'m ready.'],
     ],
     change: {
       more: 'You\'ve changed your answer. Good. The first one was wrong. I didn\'t say so. I\'m saying so.',
@@ -123,7 +123,7 @@ export default {
     ],
     festival: {
       yes: 'The {fest}. With you. ...I\'ll ask for the night off the gate. I\'ve never asked. They\'ll think I\'m ill. Let them.',
-      no: 'No. Not this one. Too late to find anyone for the gate, and somebody has to stand it for the {fest}. Ask me early next time. Earlier than that.',
+      no: 'I can\'t. It\'s too late to find someone to cover my watch for the {fest}. Ask me early next time. Earlier than that.',
       day: [
         ['narrator', 'The {fest}. Sable has come without her armour and looks very much as if she misses it.'],
         ['sable', 'I\'m off watch. Everyone keeps looking at me. I keep looking for the gate.'],

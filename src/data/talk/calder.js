@@ -10,14 +10,14 @@ export default {
 
   beats: [
     { id: 'calder_knight', gate: { 'npc.talks': '>=3' },
-      say: "There's a song called The Knight Who Kept the Fire. Old. Most of the verses are lost. One of the ones left names this town.",
+      say: "There's an old song called The Knight Who Kept the Fire. We've lost most of the verses, but one of the few we have left mentions this town.",
       more: ["That's why I came here, if you want the truth. A line in a song. Bards are fools for a line in a song.",
         "I'm still hunting the other verses. Ask the oldest people you meet if they know a tune about a knight and a hearth. Marten knows half of one."],
       bark: "A line in a song." },
     { id: 'calder_merriel', gate: { 'npc.talks': '>=6', 'npc.hearts': '>=2' },
-      say: "I was half of a duo once. Strand and Strand. She had the voice. I had the lute and the luck to stand next to her.",
-      more: ["She's in the capital now. In a quiet place. She doesn't know me when I visit. I visit anyway. Every summer.",
-        "Lately I've been forgetting how she sang the high part. That isn't her. That's only time. It frightens me more."],
+      say: "My wife and I used to play together as Strand and Strand. She had the voice. I had the lute and the luck to stand next to her.",
+      more: ["She lives somewhere quiet in the capital now. She doesn't recognise me when I visit, but I still go every summer.",
+        "Lately I can't quite remember how she sang the high part. That's just time passing, and somehow it frightens me more."],
       bark: "Strand and Strand." },
   ],
 
@@ -42,25 +42,25 @@ export default {
   ],
 
   greet: [
-    { id: 'calder_greet_first', when: { 'npc.met': '!' }, say: "Ah. The new face from the old house. Calder Strand. I sing at the Grand. Come by. I'll play something you don't know you know." },
+    { id: 'calder_greet_first', when: { 'npc.met': '!' }, say: "So you're the new face at the old house! I'm Calder Strand. Come hear me sing at the Grand. I bet I can get you singing along before the first chorus is over." },
     { id: 'calder_greet_late', when: { 'time.hour': '>=22' }, say: "The late crowd. My favourite. They listen to the quiet songs." },
-    { id: 'calder_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back for an encore? I've only the one voice. It's tired. Go on." },
+    { id: 'calder_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back for an encore? My voice is about worn out, but go on, what would you like to hear?" },
     { id: 'calder_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Evening. Forgive me. One of those days where every song has the same ending." },
-    { id: 'calder_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "Ha! A good day. Found a verse in a hymn-book I thought was lost. Only a verse. A good verse." },
+    { id: 'calder_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "I found a verse in an old hymn book today that I thought was lost for good. Just the one, but what a verse!" },
   ],
 
   smalltalk: [
     { id: 'calder_chat_songs', say: "Every song is somebody refusing to forget something. Most of them are refusing to forget a girl." },
     { id: 'calder_chat_pell', say: "I'm teaching Pell the old songs. They've a voice like a reed pipe. They don't believe me. I've stopped telling them and started giving them harder songs." },
-    { id: 'calder_chat_rusk', say: "Rusk keeps the bar and I keep the room. Between us there's a tavern. Separately we're a quiet man and a noisy one." },
+    { id: 'calder_chat_rusk', say: "Rusk tends the bar and I keep the crowd singing. It's a fine arrangement for two men who can't agree on how loud a tavern ought to be." },
     { id: 'calder_chat_lute', say: "This lute's older than the town. I bought it from a man who said it was cursed. It is. It only plays sad songs before midnight." },
     { id: 'calder_chat_road', say: "Twenty years on the road. You learn every inn's best bed, every town's worst ale, and that nobody sings the same song the same way twice." },
     { id: 'calder_chat_heart', when: { 'npc.hearts': '>=3' }, say: "I'm writing something with you in it. Don't ask. It hasn't got an ending yet. Neither have you." },
-    { id: 'calder_low_1', mood: 'low', say: "Sang a duet tonight. With nobody. Took the low part and left a gap where the high part goes. Nobody noticed but me." },
+    { id: 'calder_low_1', mood: 'low', say: "I sang my half of a duet tonight. I left a space for the high part, and nobody noticed but me." },
   ],
 
   about: {
-    pell: [{ id: 'calder_about_pell', say: "Pell has a better ear than I had at their age and a worse opinion of themself. I'm working on the second." }],
+    pell: [{ id: 'calder_about_pell', say: "Pell has a better ear than I had at their age. Now if I could just get them to believe it." }],
     rusk: [{ id: 'calder_about_rusk', say: "Rusk is the kindest man in this town and has been in love with the baker for four years. Neither of those is a secret except to him." }],
     marten: [{ id: 'calder_about_marten', say: "Marten remembers a tune the fountain sang. Hums it when he thinks nobody's listening. I'm always listening. It's in a key I've never heard." }],
   },

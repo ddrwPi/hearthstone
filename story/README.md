@@ -71,6 +71,7 @@ Six hundred years ago the world nearly came apart, and seven people held it toge
 | [recruitment.md](recruitment.md) | Who runs every building, how each keeper is recruited, strays rescued from gates, who stays after each Return, housing, and companions |
 | [love_interests.md](love_interests.md) | Draft: every woman the player can court, the rules, eight new women with full lore and stories, and what courting each canon woman changes |
 | [mysteries.md](mysteries.md) | Every mystery with its seeds and payoff, how the System's voice changes, lore fragments, the backstory of each relic |
+| [../HOOK_PLAN.md](../HOOK_PLAN.md) | Not canon: how Chapter 1 was rebuilt to hook, how rank works in the game, and how the story is paced by deeds. Has a reading guide for playing unspoiled |
 | [../TALK_SYSTEM.md](../TALK_SYSTEM.md) | Not story: how the talk system turns all of this into what people say, and the rules for writing lines for it (all six steps built) |
 | [expansion.md](expansion.md) | Open threads, three possible later arcs, rules any addition must keep, and templates for new arcs, Returns, townsfolk and side stories |
 
@@ -78,6 +79,9 @@ Six hundred years ago the world nearly came apart, and seven people held it toge
 
 - **Romance** (Drew, 2026-12-15): more women, and every adult woman can be courted, 24 in all (23 since the trim Drew approved on 2026-12-17, `roster_trim.md`); nobody under eighteen is a love interest (Wren 17 and Pell 16 are kin only, always). The draft is `love_interests.md`. Drew settled more on 2026-12-17 (moving in, the road past locked scenes, Nell's and Odessa's forks); the rest of what it proposes is not yet agreed (`WORLD_PLAN.md` §11–12).
 - **Unnamed townsfolk** are drawn in the cast's style with the cast's animations, never with generated stand-ins (Drew, 2026-12-15).
+- **Chapter 1 rebuilt** (2026-12-18, `../HOOK_PLAN.md`; Drew chose the mechanics and is not reading the new scenes before he plays them). Rank is won by a petition of proofs, an F is held down by five visible rules, the story unlocks by deeds and never by the date, and the stipend is one rule (a fixed sum by rank each Star-day, in a week with a contract cleared). The hero's past from `characters.md` is on screen for the first time. The new scenes and lines are mine and are placeholders.
+- **"Wagon", not "coach"** (Drew, 2026-12-18): the Gale-day wagon in every line of text and in these files. Code names still say coach.
+- **Plain lines** (Drew, 2026-12-18): dialogue is short and in plain words, without losing the story. Chapter 1's new text was cut to about twelve words a line; Chapter 2's scenes and the everyday talk have not had that pass.
 - **Text only.** The expansion has no voice-over for now. Only the Chapter 1 lines already recorded are voiced (`VOICE_CAST.md`); everything new is text, and voiced lines are never reworded.
 
 ## Decisions I made that you may want to change
@@ -90,6 +94,6 @@ Six hundred years ago the world nearly came apart, and seven people held it toge
 - **Children.** Hearthbond partners move in after the vow, once the house has room (the Timber House; Drew, 2026-12-17), not only after the story. Whether the player can have children, as in Rune Factory, is left open.
 - **Marten's fate is open.** He either lives to hear the fountain sing or hears it and dies that night. Both are written to work. Pick one.
 - **The bad ending exists** (you take the Council's offer and wear the Hollow Crown). It can be cut without touching anything else.
-- **New maps.** Chapter 2's places are built (the cellar, Bram's house as it was, the coach stop, the Academy, the Auction House, Thessaly's tower). Arc I still needs the vault under the Auction House. Arc II needs the King's Road, Lumenhall, Kestrel Ford, the Fens and Moonmere, plus Emberhollow dressed for a siege. Arc III needs Larkspur and the Howling, the Heart Vault and the Sundermark. Each chapter in `main_story.md` lists what it needs.
-- **New art.** Chapter 2's arrivals, Bram and the coachman are drawn, and since 2026-12-17 the seventeen townsfolk who are in town from the start, Jessamy and Rhea. Those who arrive in later chapters still need sprites and portraits. `townsfolk.md` suggests an order based on when each one first appears.
+- **New maps.** Chapter 2's places are built (the cellar, Bram's house as it was, the wagon stop, the Academy, the Auction House, Thessaly's tower). Arc I still needs the vault under the Auction House. Arc II needs the King's Road, Lumenhall, Kestrel Ford, the Fens and Moonmere, plus Emberhollow dressed for a siege. Arc III needs Larkspur and the Howling, the Heart Vault and the Sundermark. Each chapter in `main_story.md` lists what it needs.
+- **New art.** Chapter 2's arrivals, Bram and the driver are drawn, and since 2026-12-17 the seventeen townsfolk who are in town from the start, Jessamy and Rhea. Those who arrive in later chapters still need sprites and portraits. `townsfolk.md` suggests an order based on when each one first appears.
 - **Names.** I named the capital (Lumenhall), the antagonists and about seventy others. All are placeholders until you say you like them, though Chapter 2's (Lisle, Percy, Calloway, Gaunt, Thessaly, Bram, Soot) are now in the live game.

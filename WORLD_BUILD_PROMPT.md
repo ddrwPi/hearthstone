@@ -68,8 +68,8 @@ Write them into `WORLD_PLAN.md` beside the step they belong to, not into new doc
 - **Frame rate.** `REVISIT.md` records the town at the mid-50s. More maps and more people will cost more.
   Measure in a visible window before and after any step that adds either.
 - **Things that wait on Chapter 2.** The lantern comes from the cellar in Chapter 2, drill needs the Academy
-  open, and the East Road is where the Chapter 2 coach arrives. *Chapter 2 has been built since this was
-  written (2026-12-15, `CHAPTER2_PLAN.md`): the lantern, the Academy and the coach stop exist now.* Chapter 3
+  open, and the East Road is where the Chapter 2 wagon arrives. *Chapter 2 has been built since this was
+  written (2026-12-15, `CHAPTER2_PLAN.md`): the lantern, the Academy and the wagon stop exist now.* Chapter 3
   is not built. Where a step needs it, say so to Drew and build the part that does not.
 
 If you find something else missing, add it to this list in the plan and deal with it the same way.

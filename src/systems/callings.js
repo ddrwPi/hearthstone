@@ -3,7 +3,7 @@
 // Data is in data/callings.js; HERO_PLAN.md §3 is the design.
 import { G, Events } from '../core/state.js';
 import { CALLINGS, FORKS, rankXp, MAX_RANK } from '../data/callings.js';
-import { ARTS, derived } from './stats.js';
+import { ARTS, derived, hasPerk } from './stats.js';
 import { CombatHooks } from './combat.js';
 import { Time } from './time.js';
 import { Kindle } from './kindle.js';
@@ -59,8 +59,8 @@ export const Callings = {
   },
 
   // ------------------------------------------------ effective cost and wait, with forks
-  rp(art) { const a = ARTS[art]; if (art === 'ember_bolt' && this.hasFork('quick_hand')) return 6; if (art === 'ember_riposte' && this.hasFork('quick_guard')) return 9; return a.rp; },
-  cd(art) { const a = ARTS[art]; if (art === 'ember_bolt' && this.hasFork('quick_hand')) return a.cd / 2; if (art === 'ember_riposte' && this.hasFork('quick_guard')) return a.cd / 2; return a.cd; },
+  rp(art) { const k = hasPerk('thrift') ? 0.85 : 1, a = ARTS[art]; if (art === 'ember_bolt' && this.hasFork('quick_hand')) return Math.round(6 * k); if (art === 'ember_riposte' && this.hasFork('quick_guard')) return Math.round(9 * k); return Math.round(a.rp * k); }, // Thrift: Arcana 3 (stats.js PERKS)
+  cd(art) { const k = hasPerk('quick_study') ? 0.85 : 1, a = ARTS[art]; if (art === 'ember_bolt' && this.hasFork('quick_hand')) return a.cd / 2 * k; if (art === 'ember_riposte' && this.hasFork('quick_guard')) return a.cd / 2 * k; return a.cd * k; }, // Quick study: Arcana 6
 
   // ------------------------------------------------ growth
   gain(n) {
@@ -83,7 +83,7 @@ export const Callings = {
       s.unlockedArts.push(art); if (!s.arts[1]) s.arts[1] = art;
       Events.emit('system', `New Art: ${ARTS[art].name}. Set it in a slot from the Calling menu.`);
     }
-    for (const p of def.passives) if (p.rank === rank) Events.emit('toast', { text: `${p.name}: ${p.desc}`, kind: 'skill' });
+    for (const p of def.passives) if (p.rank === rank) Events.emit('toast', { text: `${p.name}: ${p.desc}`, kind: 'skill', skill: p.id });
     Events.emit('calling_rank', { id, rank }); Events.emit('stats');
   },
   // A gate met since (the house was raised): let the held XP through.

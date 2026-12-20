@@ -5,12 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "[ ! -f tools/checks/maps.mjs ] || node tools/checks/maps.mjs --quiet",
+    "prebuild": "([ ! -f tools/checks/maps.mjs ] || node tools/checks/maps.mjs --quiet) && ([ ! -f tools/checks/economy.mjs ] || node tools/checks/economy.mjs --quiet) && ([ ! -f tools/checks/enemies.mjs ] || node tools/checks/enemies.mjs --quiet)",
     "build": "vite build",
     "preview": "vite preview",
     "phone": "vite build && vite preview --host --port 5200 --strictPort",
     "lint:talk": "node tools/talk_lint.mjs",
     "check:maps": "node tools/checks/maps.mjs",
+    "check:music": "node tools/checks/music.mjs",
+    "check:sfx": "node tools/checks/sfx.mjs",
+    "check:enemies": "node tools/checks/enemies.mjs",
+    "check:economy": "node tools/checks/economy.mjs",
     "serve": "vite build && node server/server.mjs",
     "deploy": "sh deploy/deploy.sh"
   },

@@ -9,7 +9,7 @@ export default {
     { id: 'linnet_heart3', hearts: 3,
       lines: [
         ['narrator', 'Evening. Linnet is putting her magnifying glass away in its case, one finger at a time, and stops when she sees you.'],
-        ['linnet', 'You. Good. Sit. Don\'t touch the tray. It\'s three hundred years old and it bites.'],
+        ['linnet', 'Good, you\'re here. Have a seat. Mind the tray, it\'s three hundred years old and it bites.'],
         ['linnet', 'I told you I keep a second ledger. You never asked to see it. Everybody else asks. That\'s why you\'re seeing it.'],
         ['narrator', 'A thick book in grey boards. Inside, a hand so small and square it could be type. Most of the entries are black. Some are red.'],
         ['linnet', 'Black is lost. Red is taken. The difference is whether anybody came home to go looking for it.'],
@@ -34,7 +34,7 @@ export default {
     { id: 'linnet_heart5', hearts: 5,
       lines: [
         ['narrator', 'Late, by the fountain. Linnet is sitting on the rim with her gloves off. You have never seen her hands before.'],
-        ['linnet', 'I told you about my grandmother. Hazel. I told you the short version. You\'ve earned the long one. That\'s not a compliment. It\'s long.'],
+        ['linnet', 'I told you a little about my grandmother Hazel. Would you like to hear the whole story? I should warn you, it takes a while.'],
         ['linnet', 'Brackenford was a potters\' village on the edge of the wood. Bracken in the clay, she said, so every bowl came out the colour of autumn.'],
         ['linnet', 'Her sisters took the buckets down to the stream. The little one and the big one. Hazel was told to mind the fire. She was always being told to mind the fire.'],
         ['linnet', 'She said the light went wrong first. Grey, like a window nobody had cleaned. Then the sounds stopped. Then she was standing on the road with the poker still in her hand, and there was no village behind her.'],
@@ -117,7 +117,7 @@ export default {
         ['linnet', 'Hazel kept a column for family. When she died, it had one name left in it. Mine. It\'s been a very short column.'],
         ['narrator', 'She writes under your name and turns the book round.'],
         ['linnet', 'Provenance unknown. Condition excellent. Not for sale. Kept in the family.'],
-        ['linnet', 'I\'d like to write you under her. Kin. If you\'ll have the old appraiser.'],
+        ['linnet', 'I\'d like to write your name under hers. Will you be my kin?'],
       ],
     },
   ],
@@ -134,7 +134,7 @@ export default {
     ],
     arrive: ["I'm here. I've walked round your gate twice. The hinges are older than the gate. Somebody kept them."],
     seated: ["I've sat in the plain chair. The armchair has a dent in it the exact shape of someone. I don't sit in other people's dents."],
-    alone: ["Only me. Good. I'm better at one than at a table. A table's an audience. One is a conversation."],
+    alone: ["Just the two of us? Good. I always feel like I'm giving a lecture at a crowded table."],
     taste: {
       love: ["Oh. This is very good. Don't tell me what's in it. I'd rather work it out. I'll be some time."],
       like: ["Good. Honest. Nothing pretending to be anything else. That's my highest praise, for food or people."],
@@ -153,7 +153,7 @@ export default {
         ['narrator', 'The fire settles. She watches it with her chin in her hand.'],
         ['linnet', "Nobody in this house has ever said “that was that” to me. It's restful. It's the most restful room I know."]],
       [['narrator', 'Halfway through supper, Linnet takes off her gloves and lays them on the table beside her plate, side by side, fingers together.'],
-        ['linnet', "I don't, usually. In company. The gloves are for the finds. Tonight I don't seem to be working."],
+        ['linnet', "I don't usually take my gloves off in company. They're there to protect the finds, and I suppose I'm off duty tonight."],
         ['linnet', "You'd think I'd know what that feels like. I don't. I've never had an evening that wasn't a little bit an appraisal."],
         ['linnet', "This one isn't. I checked. Twice. That's a habit."],
         ['linnet', "...Pass the bread. My hands are cold. No. They're not. I just wanted to say something with my hands out."]],
@@ -203,11 +203,11 @@ export default {
       ['linnet', 'Hazel\'s in it. Now you are. In black, under her. That\'s the best place in the book.'],
     ],
     later: [
-      ['linnet', 'Not yet. Sensible. Never appraise in a hurry. I\'ll leave the column blank. I own a great deal of patience.'],
+      ['linnet', 'You need time? Sensible. Never rush an appraisal. I\'ll leave the column blank till you\'re ready.'],
     ],
     change: {
       more: "Something more, after all. I'd left a little room on the line. I always leave a little room.",
-      kin: "Family, then. That isn't less. In my books it's the column I'd never sell from.",
+      kin: "Family, then. That's the one column in my books where nothing has a price.",
     },
     places: [
       { map: 'town', near: 'jory_cart', lines: [
@@ -220,7 +220,7 @@ export default {
         ['linnet', 'The oldest names on this stone are the hardest to read. Brackenford\'s. Rain\'s had a long time at them.'],
         ['linnet', 'I came here the day I arrived. Before the office, before the inn. I put my hand flat on them like a fool.'],
         ['narrator', 'She puts her hand flat on them now, gloved, and leaves it there. After a moment she takes the glove off.'],
-        ['linnet', 'It\'s less foolish with company. Slightly. Thank you for being the slightly.'],
+        ['linnet', 'I feel a little less foolish doing this with you here. Thank you for coming.'],
       ] },
       { map: 'forest', lines: [
         ['linnet', 'I bring you to the loveliest places and then I look at the ground. You\'ll forgive me.'],
@@ -245,7 +245,7 @@ export default {
       yes: "{fest}. With you. Yes. I'll bring nothing to sell and nothing to buy. I'll be naked without it. Figuratively.",
       no: "Not this {fest}. I've promised the day to a bereaved family's attic. Ask me next time. Ask me first.",
       day: [
-        ['linnet', '{fest}. I\'ve kept it before. I\'ve never kept it with anyone. I\'ve only appraised the things other people kept it with.'],
+        ['linnet', 'I\'ve spent every {fest} appraising things people brought to sell. This is the first time I\'ve had someone to celebrate with.'],
         ['narrator', 'She takes your arm without looking, as if she has done it for years, and then looks, to check that she has.'],
         ['linnet', 'Hazel kept every one. Even alone. She said a fair is how a village remembers it\'s a village.'],
         ['linnet', 'I think it\'s also how two people remember they\'re two people. Don\'t quote me. I\'ll deny it in writing.'],
@@ -279,7 +279,7 @@ export default {
     home: {
       breakfast: [
         "Toast, and the ledger, and you. I used to have only the ledger. It was very quiet. It didn't pass the butter.",
-        "I've left a list of things in this house I'd like the stories of. It's long. You're at the top. I'll start tonight.",
+        "There are plenty of things in this house I'd like to hear the story behind. Yours is the one I want to hear first.",
         "Office at nine. I'll be late. I'm never late. I'm going to be late because I want another cup with you. Write that down.",
       ],
       evening: [

@@ -1,19 +1,23 @@
 // Chapter 2 at run time (CHAPTER2_PLAN.md): what the quests in data/story.js cannot say by themselves. The cellar
-// and Bram's last night, Tobin's day on his porch, the coach and the pit as staged scenes, the town going cold, and
+// and Bram's last night, Tobin's day on his porch, the wagon and the pit as staged scenes, the town going cold, and
 // where people stand on the days the story moves them. Everything it remembers is in save.ch2 and save.flags, so a
 // reload finds the same day. Its words are in data/ch2.js.
 import * as THREE from 'three';
 import { G, Events } from '../core/state.js';
 import { Audio } from '../core/audio.js';
 import { SCENES } from '../data/story.js';
-import { CH2_TEXT, coldLevel } from '../data/ch2.js';
+import { CH2_TEXT, coldLevel, COLD_MAX, DRILL } from '../data/ch2.js';
+import { NPCS } from '../data/npcs.js';
+import { skillXP } from './stats.js';
 import { Quests } from './quests.js';
 import { Inv } from './inventory.js';
 import { Stage } from './stage.js';
 import { Time } from './time.js';
 import { Base } from './base.js';
+import { Story1 } from './story1.js';
+import { Errands } from './errands.js';
+import { sceneOf as sc } from './score.js';
 
-const sc = (k) => { const v = SCENES[k]; return typeof v === 'function' ? v(G.save) : v; };
 const st = () => (G.save.ch2 ||= {});
 const today = () => G.save.time.day;
 const hour = () => Math.floor(G.save.time.min / 60) % 24;
@@ -35,7 +39,7 @@ export const Story2 = {
   // ---------------------------------------------------------------- the quests' side of things
   onQuestStart(id) {
     const s = G.save, f = s.flags;
-    if (id === 'q2_coach') { // the coach trade: Rusk opens the tavern if the town has not, so Lisle's order has something to shut
+    if (id === 'q2_coach') { // the wagon trade: Rusk opens the tavern if the town has not, so Lisle's order has something to shut
       if (!s.town?.leisure) { (s.town ||= {}).leisure = true; G.save.flags.leisure_by_coach = true; raise('leisure_by_coach'); }
     }
     if (id === 'q2_lessons') { // the ring becomes the Academy's; the Council pays for the gate if the town has not
@@ -51,6 +55,7 @@ export const Story2 = {
   },
   onObjective(id, i) {
     const s = G.save, f = s.flags;
+    if (id === 'q2_word' && i === 0) { G.save.flags.audit_told = true; raise('audit_told'); } // the town's lines about it wait for this
     if (id === 'q2_kept' && i === 3) { // Tobin has the lantern until the morning, and the town will know within the week
       Inv.remove('bram_lantern', 1); st().porch = today();
       G.save.flags.tobin_told = true; raise('tobin_told');
@@ -72,6 +77,7 @@ export const Story2 = {
   // ---------------------------------------------------------------- where people are
   // A waypoint for this person now, or null to follow their schedule. Ids are talk ids (no v_).
   spotFor(id) {
+    const one = Story1.spotFor(id) || Errands.spotFor(id); if (one) return one; // Chapter 1's beats (systems/story1.js), a request's meeting place (systems/errands.js)
     const s = G.save; if (!s?.ch2 && !s?.flags?.coach_arrived) return null;
     const c = st(), h = hour();
     if (c.porch === today() && h >= 6 && h < 22) { // Tobin's day on his porch, and who comes by
@@ -88,13 +94,34 @@ export const Story2 = {
     if (id === 'calloway' && Quests.active('q2_lessons') && h >= 7 && h < 20) return Quests.objectiveDone('q2_lessons', 0) ? 'ring_watch' : 'academy_yard';
     return null;
   },
-  hidden() { return false; },
+  hidden(id) { return Story1.hidden(id); },
   // What somebody says instead of their usual talk, today. Quest business is still first (Bonds.talk).
   talkOver(id) {
-    const s = G.save;
+    const s = G.save, er = Errands.talkOver(id); if (er) return er; // a delivery they are waiting on, or the bellows
     if (id === 'tobin' && s.ch2?.porch === today()) return sc('porch');
-    if (id === 'thessaly' && Quests.active('q2_grate') && !Inv.count('bram_lantern')) return sc('thessaly_no');
+    if (id === 'thessaly' && Quests.active('q2_grate') && !(s.flags.lantern_returned && Inv.count('bram_lantern'))) return sc('thessaly_no');
+    const friend = this.friend(); // her first lesson, the day you bring somebody (story/side_stories.md, "Thessaly's Lessons")
+    if (id === 'thessaly' && s.flags.ch2_done && !s.flags.ward_wide && friend) return [...SCENES.ward_lesson(NPCS[friend]?.name.split(' ')[0] || 'your friend'), { fx: () => this.wardLearned() }, ...CH2_TEXT.wardLearned];
+    if (id === 'calloway' && this.drillOn()) return [...CH2_TEXT.drillOffer, { choice: [
+      { label: 'Fall in', fx: () => setTimeout(() => this.drill(), 80) },
+      { label: 'Not today', then: CH2_TEXT.drillNo, fx: () => { st().drillNo = today(); } },
+    ] }];
     return null;
+  },
+  // Whoever is walking with you today (systems/outings.js), not somebody the story walked in.
+  friend() { const c = G.save.company; return c?.id && c.day === today() && !c.story ? c.id : null; },
+  wardLearned() { const f = G.save.flags; if (f.ward_wide) return; G.save.flags.ward_wide = true; raise('ward_wide'); G.game.bonds.addPts('thessaly', 40, true); Audio.sfx('heal'); Events.emit('stats'); },
+
+  // ---------------------------------------------------------------- Ember-day drill at the Academy
+  // Once the Academy is open: Ember-day mornings, from seven until her letter at noon, once a day. Two hours in the line.
+  drillOn() { const h = hour(), c = G.save.ch2 || {}; return Quests.done('q2_lessons') && Time.weekday() === 'Ember' && h >= DRILL.from && h < DRILL.until && c.drill !== today() && c.drillNo !== today(); },
+  drill() {
+    if (Stage.active) return;
+    const s = G.save, c = st(), n = c.drills || 0;
+    Stage.run([
+      { fade: 1, t: 0.7 }, { fx: () => { s.time.min += DRILL.minutes; Audio.sfx('weapon_' + (s.equip.weapon ?? 'unarmed')); } }, { wait: 0.9 }, { fade: 0, t: 0.9 },
+      { say: [...CH2_TEXT.drillAfter(!!s.flags.coach_arrived), ['calloway', CH2_TEXT.drillWord[n % CH2_TEXT.drillWord.length]], CH2_TEXT.drillDone] },
+    ], () => { c.drill = today(); c.drills = n + 1; for (const k of DRILL.skills) skillXP(k, DRILL.xp); G.game.bonds.addPts('calloway', DRILL.bond, true); Events.emit('stats'); });
   },
   storeShut() { return G.save.ch2?.porch === today(); },
   coachShown(s) { if (!s?.quests?.active || !s.flags) return false; return !!(Stage.flags.coach || (Quests.active('q2_coach') && !s.flags.coach_arrived) || (s.flags.coach_arrived && Time.weekday() === 'Gale' && hour() < 16)); },
@@ -102,23 +129,32 @@ export const Story2 = {
   // ---------------------------------------------------------------- the cold (§7)
   coldLevel() { return coldLevel(G.save); },
   // The cold wears on people (life.js): from the third cold day until the grate is mended, everyone leans low.
-  moodLean() { const n = this.coldLevel(); return n >= 3 && !G.save.flags.ch2_done ? { low: n >= 6 ? 3 : 2 } : null; },
+  // After Chapter 2 the cold has not lifted, so neither has the mood, quite: people have got used to it, no more.
+  moodLean() { const n = this.coldLevel(); return n < 3 ? null : G.save.flags.ch2_done ? { low: 1 } : { low: n >= 6 ? 3 : 2 }; },
   darkWindow(id) { const n = this.coldLevel(); if (!n) return false; const k = DARK_ORDER.indexOf(id); return k >= 0 && k < 2 + n * 2; },
   fountainDead() { const c = G.save.ch2?.cold; return c != null && today() === c + 1; },
   // The System's report on waking, once a morning: the grounds sinking the day after the first cold night, then the
-  // readings. The first cold morning has its own (the quest's `wake` scene).
+  // readings for as long as they change. The cold stops deepening at COLD_MAX, and the last report says so; after
+  // that the mornings are quiet. The first cold morning has its own (the quest's `wake` scene).
+  // Nothing is marked as said here: `morningSaid` does that once the lines have been read (systems/chapters.js), so a
+  // game shut in the middle of them says them again when it is opened.
   morning() {
+    this.said = null;
+    const one = Story1.morning(); if (one.length) { this.said = () => Story1.morningSaid(); return one; } // Chapter 1: brought home after a night you did not choose (systems/story1.js)
     const s = G.save; if (!s.ch2 || s.ch2.morn === today()) return [];
-    const c = st(); c.morn = today(); const n = this.coldLevel();
-    if (Quests.active('q2_cold') && c.cold != null && today() > c.cold && !s.flags.grounds_sank) { s.flags.grounds_sank = true; raise('grounds_sank'); return sc('sank_wake'); }
-    if (n >= 3) {
-      const fires = Math.max(9, 26 - n * 3);
-      return [['system', `Overnight readings. Fires burning at dawn: ${fires}. Temperature in the plaza: lower than yesterday.${s.flags.bram_known ? ' This house: holding.' : ''}`]];
+    const c = st(), day = today(), n = this.coldLevel();
+    if (Quests.active('q2_cold') && c.cold != null && day > c.cold && !s.flags.grounds_sank) { this.said = () => { c.morn = day; G.save.flags.grounds_sank = true; raise('grounds_sank'); }; return sc('sank_wake'); }
+    if (n >= 3 && c.read !== n) {
+      this.said = () => { c.morn = day; c.read = n; }; const fires = Math.max(9, 26 - n * 3);
+      return [['system', `Overnight readings. Fires burning at dawn: ${fires}.`],
+        ['system', n < COLD_MAX ? `The plaza is colder than yesterday.${s.flags.bram_known ? ' This house: holding.' : ''}` : `The plaza is no colder than yesterday. It has stopped falling. It has not risen.${s.flags.bram_known ? ' This house: holding.' : ''}`]];
     }
-    return [];
+    c.morn = day; return [];
   },
+  morningSaid() { const f = this.said; this.said = null; f?.(); },
   // Standing in a cold spot: RP stops coming back (player.js), and the first time it counts for "Cold Spots".
   update() {
+    const f = G.save?.flags; if (f && !f.audit_told && (Quests.done('q2_word') || Quests.objectiveDone('q2_word', 0))) { f.audit_told = true; raise('audit_told'); } // a save from before this flag
     const p = G.player?.pos, w = G.world; if (!p || !w?.coldSpots?.length) return;
     const inside = w.coldAt(p.x, p.z);
     if (inside && !this.inCold) Events.emit('reach', { id: 'coldspot' });
@@ -128,7 +164,7 @@ export const Story2 = {
   // ---------------------------------------------------------------- the cellar (§6)
   hatch() {
     const s = G.save;
-    if (!s.flags.ch2_started || s.home.level < 2) return play(CH2_TEXT.hatchCottage.map((l) => ['narrator', l]));
+    if (!(Quests.done('q2_word') || s.flags.seen_cellar) || s.home.level < 2) return play(CH2_TEXT.hatchCottage.map((l) => ['narrator', l]));
     const go = () => G.game.transition('cellar', 'ladder');
     if (s.flags.seen_cellar) return go();
     play(sc('cellar_open'), go);
@@ -156,6 +192,7 @@ export const Story2 = {
         { say: sc('night_3') },
         { walk: 'bram', to: [5.5, 2.5] }, { face: 'bram', dir: 'up' }, { set: 'violet' }, { fx: () => Audio.sfx('rift') },
         { wait: 1.2 }, { say: sc('night_4') },
+        { walk: 'bram', to: [5.6, 2.9] }, { face: 'bram', dir: 'up' }, { wait: 0.5 }, { fx: () => Audio.sfx('pickup') }, { set: 'chessGone' }, { say: sc('night_box') },
         { walk: 'bram', to: [1.6, 4.1] }, { leave: 'bram' },
         { say: sc('night_5') }, { wait: 1.6 },
         { put: 'bram', at: [1.6, 4.1, 'right'] }, { light: 'bram', color: 0xffb050 }, { wait: 0.6 },
@@ -177,11 +214,11 @@ export const Story2 = {
     });
   },
 
-  // ---------------------------------------------------------------- the coach (§4, step 5)
+  // ---------------------------------------------------------------- the wagon (§4, step 5): the morning after "Word from the Capital"
   coachScene() {
     const f = G.save.flags;
     Stage.run([
-      { set: 'coach' }, { player: [56.4, 17.1, 'right'] },
+      { set: 'music', to: 'bureau' }, { set: 'coach' }, { player: [56.4, 17.1, 'right'] },
       { put: 'coachman', at: [61.8, 15.9, 'down'] },
       { wait: 0.4 }, { say: sc('coach_arrive_1') },
       { put: 'percy', at: [59.8, 15.9, 'down'] }, { walk: 'percy', to: [59.0, 16.9] },
@@ -199,13 +236,13 @@ export const Story2 = {
   pitScene() {
     const f = G.save.flags;
     Stage.run([
-      { player: [24.5, 40.2, 'down'] },
+      { set: 'music', to: 'rift' }, { player: [24.5, 40.2, 'down'] },
       { look: [18.4, 52.6] }, { wait: 1.2 },
       { say: sc('pit_1') },
       { put: 'lisle', at: [22.4, 50.6, 'left'] }, { put: 'percy', at: [21.2, 51.0, 'left'] },
       { say: sc('pit_2') },
       { look: null }, { put: 'gaunt', at: [26.4, 40.0, 'left'] }, { wait: 0.6 },
-      { say: sc('pit_3') },
+      { set: 'music', to: 'bureau' }, { say: sc('pit_3') },
       { walk: 'gaunt', to: [24.6, 33.0] },
     ], () => {
       G.save.flags.pit_seen = true; G.save.flags.leisure_shut = true; raise('leisure_shut'); raise('pit_seen');

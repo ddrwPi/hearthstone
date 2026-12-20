@@ -8,15 +8,21 @@ export default {
 
   beats: [
     { id: 'jory_bryn', gate: { 'npc.talks': '>=6' },
-      say: "Ever loved somebody on the far side of a barred road? Course you haven't. Nobody has. Hypothetically.",
-      more: ["Hypothetically you'd write. Hypothetically the letters would have to go somewhere they didn't get read.",
-        "Hypothetically I'd be very grateful if you forgot I said any of that. Honey?"],
+      say: "Have you ever loved somebody on the other side of a barred road? I'm asking hypothetically, of course.",
+      more: ["You'd want to write to them, wouldn't you? You'd need a way to get those letters through without anybody reading them.",
+        "And I'd be very grateful if you forgot we had this conversation. Can I interest you in some honey?"],
       bark: "Hypothetically." },
+    // ---- Chapter 2: the cold
+    { id: 'jory_ch2_cold', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
+      say: "I've sold every blanket on the cart, and two that were mine. Cold's good for trade. I don't like saying so.",
+      more: ["The axle grease went stiff in the plaza and soft again by the gate. Same morning. Same sun.",
+        "Wren and I can't work out who started this story. Usually it's one of us."],
+      bark: "Stiff as a board." },
   ],
 
   react: [
     { id: 'jory_react_find', when: { 'npc.knows.find': ['saw', 'heard'] }, cooldown: 7,
-      say: "Found something good, I hear! If the appraiser turns her nose up, you know where my cart is. I turn my nose up for less." },
+      say: "I hear you found something good! If the appraiser turns her nose up at it, bring it round to my cart. I'm much less fussy." },
     { id: 'jory_react_rank', when: { 'npc.knows.rank': ['saw', 'heard'] }, cooldown: 10,
       say: "Up a rank! I'll put the price of everything up to match. Joking. Mostly." },
   ],
@@ -29,11 +35,11 @@ export default {
     { id: 'jory_rain', when: { 'time.weather': 'rain' },
       say: "Rain's good for selling oilcloth and bad for everything else. I sell a lot of oilcloth." },
     { id: 'jory_evening', when: { 'time.hour': '>=17' },
-      say: "Cart's covered for the night. What's under the cover is cart. Just cart." },
+      say: "I've covered the cart for the night. You can take my word for it that there's nothing interesting under there." },
   ],
 
   greet: [
-    { id: 'jory_greet_first', when: { 'npc.met': '!' }, say: "A new face! Jory Tallow, pedlar, purveyor, cart. What do you need? Don't say nothing. Everybody needs string." },
+    { id: 'jory_greet_first', when: { 'npc.met': '!' }, say: "A new face! I'm Jory Tallow, the pedlar. What can I get you? Before you say “nothing”, everybody needs string." },
     { id: 'jory_greet_late', when: { 'time.hour': '>=20' }, say: "We're shut, friend. Unless it's honey. It's always honey." },
     { id: 'jory_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back so soon! You've thought about the pan." },
     { id: 'jory_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "There they are! Fine day, fine cart, finer company." },
@@ -42,11 +48,11 @@ export default {
 
   smalltalk: [
     { id: 'jory_chat_cart', say: "Everything's for sale except the cart. Don't ask about the cart." },
-    { id: 'jory_chat_wren', say: "Wren and I trade news on Sun-days. She brings what's said, I bring what's sold. Between us there's nothing this town does we don't know by noon." },
+    { id: 'jory_chat_wren', say: "Wren and I trade news on Sun-days. She knows who's been talking and I know who's been buying. By noon we've got the whole story." },
     { id: 'jory_chat_honey', say: "This honey's from a hive past the south road. How'd it get here? Bees. Very determined bees." },
     { id: 'jory_chat_goldie', say: "Goldie at the shelter's my oldest friend in town. We have an arrangement about strays. She takes them. I find them. Don't ask where." },
-    { id: 'jory_chat_road', say: "I've walked every road in the north twice. The barred one I've only heard of. Heard of a lot." },
-    { id: 'jory_low_1', mood: 'low', say: "Some weeks the road gives you nothing back. You keep walking it anyway. That's pedlaring." },
+    { id: 'jory_chat_road', say: "I've walked every road in the north twice. Except the barred one, of course. I've only heard stories about that one." },
+    { id: 'jory_low_1', mood: 'low', say: "Some weeks you walk for miles and come home empty-handed. That's life on the road, I suppose." },
   ],
 
   about: {

@@ -34,7 +34,7 @@ export const Gates = {
   loot(it) {
     const t = GATE_TIERS[G.world.def.gate], W = G.world;
     W.interactables.splice(W.interactables.indexOf(it), 1);
-    G.save.gold += t.gold; for (const [k, n] of Object.entries(t.loot)) Inv.add(k, n);
+    G.save.gold += t.gold; for (const [k, n] of Object.entries(t.loot)) Inv.give(k, n);
     Events.emit('gold', t.gold); Events.emit('stats'); Audio.sfx('coin');
     return [`${t.gold} gold`, ...Object.entries(t.loot).map(([k, n]) => `${n} ${ITEMS[k].name}`)];
   },

@@ -13,7 +13,7 @@ import { Audio } from '../core/audio.js';
 import { Actor } from './actor.js';
 import { SPRITE_PPU } from '../world/geo.js';
 import { buildCharacterSheet, FRAME_W, FRAME_H, CHAR_PPU, WALK_FRAMES, WALK8, IDLE_FRAMES, COMBO, ATTACK, WINDUP, SLASH_WIDE, FINISHER, DIAG_ROWS, ROW3Q } from '../art/characters.js';
-import { derived, hasTrait, skillXP, ARTS, wardPower } from '../systems/stats.js';
+import { derived, hasTrait, skillXP, ARTS, wardPower, hasPerk } from '../systems/stats.js';
 import { hitEnemy, damageToPlayer } from '../systems/combat.js';
 import { Callings } from '../systems/callings.js';
 import { Kindle } from '../systems/kindle.js';
@@ -27,6 +27,10 @@ import { ITEMS } from '../data/items.js';
 const ACCEL = 0.1;    // seconds from standing to full speed
 const DECEL = 0.08;   // seconds from full speed to a stop
 const STRIDE = 0.68;  // world units per walk frame: at walking speed (4.4 units/s) each frame holds about 150 ms, a JRPG walk's pace
+const FOOTSTEPS = {
+  wood: 'step_wood', floor_wood: 'step_wood', home_floor: 'step_wood', carpet: 'step_wood',
+  grass: 'step_grass', dirt: 'step_dirt', path: 'step_dirt', sand: 'step_dirt', farmland: 'step_dirt',
+};
 const PX = 0.0139;    // one sprite pixel, in world units
 const TURN = 0.08;    // seconds a reversal shows the in-between pose
 const HOLD = 0.17;    // radians past 45 degrees a facing is kept, so a thumb near a stick's diagonal doesn't flicker it
@@ -89,7 +93,7 @@ export class Player extends Actor {
   nearestEnemy(range, frontOnly = false) {
     let best = null, bd = range;
     for (const e of G.entities) {
-      if (e.kind !== 'enemy' || e.dead) continue;
+      if (e.kind !== 'enemy' || !e.targetable) continue;
       const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz);
       if (d < bd && (!frontOnly || (dx * this.face.x + dz * this.face.y) / (d || 1) > 0.2)) { bd = d; best = e; }
     }
@@ -97,7 +101,7 @@ export class Player extends Actor {
   }
   foesWithin(r, front = false) {
     return G.entities.filter((e) => {
-      if (e.kind !== 'enemy' || e.dead) return false;
+      if (e.kind !== 'enemy' || !e.targetable) return false;
       const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz);
       return d < r + e.radius && (!front || d < 0.5 || (dx * this.face.x + dz * this.face.y) / d > 0.1);
     });
@@ -177,10 +181,11 @@ export class Player extends Actor {
         const ox = this.pos.x, oz = this.pos.z;
         this.moveBy(this.face.x * sp * dt, this.face.y * sp * dt);
         const step = Math.hypot(this.pos.x - ox, this.pos.z - oz);
-        for (const e of G.entities) if (e.kind === 'enemy' && !e.dead && !this.hitSet.has(e) && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 1.3 + e.radius) { this.hitSet.add(e); hitEnemy(e, this.slashMult, this.face.x, this.face.y, { knock: 6, art: true, pal: PAL.rift, critAdd: this.slashCrit }); }
+        for (const e of G.entities) if (e.kind === 'enemy' && e.targetable && !this.hitSet.has(e) && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 1.3 + e.radius) { this.hitSet.add(e); hitEnemy(e, this.slashMult, this.face.x, this.face.y, { knock: 6, art: true, pal: PAL.rift, critAdd: this.slashCrit }); }
         if (this.slashSear) { this.searAcc += step; if (this.searAcc > 0.6) { this.searAcc = 0; groundFire(this.pos.x, this.pos.z, { r: 0.55, dur: 2, mult: 0.25, every: 0.4 }); } }
         this.setFrame(4, this.dirRow()); this.leanTo = this.face.x * 0.12;
-        if (this.stateT >= this.slashDur || (step < 0.01 && this.stateT > 0.04)) {
+        // Hit-stop freezes movement for a few frames. Only a live step can hit a wall.
+        if (this.stateT >= this.slashDur || (dt > 0 && step < 0.01 && this.stateT > 0.04)) {
           this.state = 'move';
           if (Callings.hasFork('double_back') && !this.slashFree) this.freeDash = G.elapsed + 1.0; // Double Back: one more, free
         }
@@ -190,7 +195,7 @@ export class Player extends Actor {
         const rows = [0, 3, 1, 2]; this.setFrame(4, rows[Math.floor(this.stateT * 18) % 4]);
         if (!this.hitDone && this.stateT > 0.12) {
           this.hitDone = true;
-          for (const e of G.entities) if (e.kind === 'enemy' && !e.dead && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 2.7 + e.radius) { const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1; hitEnemy(e, 1.4, dx / l, dz / l, { knock: 7, art: true, pal: PAL.wind }); }
+          for (const e of G.entities) if (e.kind === 'enemy' && e.targetable && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 2.7 + e.radius) { const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1; hitEnemy(e, 1.4, dx / l, dz / l, { knock: 7, art: true, pal: PAL.wind }); }
         }
         if (this.stateT >= 0.45) this.state = 'move';
         break;
@@ -224,7 +229,7 @@ export class Player extends Actor {
         const t = this.stateT;
         this.setFrame(t < 0.16 ? SLASH_WIDE : 0, t < 0.16 ? this.dirRow() : this.walkRow());
         if (!this.flicked && t >= 0.16) {
-          this.flicked = true; this.settleT = 0.16; Audio.sfx('shing');
+          this.flicked = true; this.settleT = 0.16; Audio.sfx('player_flourish');
           fxFlare(this.pos.x + this.face.x * 0.6, this.pos.y + 0.85, this.pos.z + this.face.y * 0.6, { pal: PAL.steel, size: 0.9, dur: 0.2 });
         }
         if (t >= 0.75) this.state = 'move';
@@ -256,7 +261,8 @@ export class Player extends Actor {
 
   // Walking and running, with weight.
   locomote(dt, ax, d) {
-    const sprint = Input.isDown('sprint'), top = d.speed * (sprint ? 1.5 : 1), v = this.vel2;
+    if (this.snareT > 0) this.snareT -= dt;
+    const sprint = Input.isDown('sprint'), top = d.speed * (sprint ? 1.5 : 1) * (this.snareT > 0 ? 0.5 : 1), v = this.vel2; // snared by a Rooter's marked ground (systems/packs.js)
     // Letting go of a diagonal on the keys: the two rarely come up on the same frame. For LETGO after the first, the
     // key still down doesn't turn you, and if it comes up in that time the slide to a stop is put back on the
     // diagonal (the frames on one key had bent it toward that key).
@@ -272,7 +278,7 @@ export class Player extends Actor {
     if (dl <= rate) v.set(tx, tz); else { v.x += dvx / dl * rate; v.y += dvz / dl * rate; }
     const speed = Math.hypot(v.x, v.y);
     if (reverse && sprint && was > 0.55 * top && this.skidT <= 0) { // a skid
-      this.skidT = 0.3; Audio.sfx('step');
+      this.skidT = 0.3; Audio.sfx('skid');
       for (let i = 0; i < 6; i++) G.world.particles.spawn({ x: this.pos.x + (Math.random() - 0.5) * 0.3, y: this.pos.y + 0.08, z: this.pos.z + (Math.random() - 0.5) * 0.2, vx: v.x * 0.25 + (Math.random() - 0.5), vy: 0.4 + Math.random() * 0.4, vz: v.y * 0.25, life: 0.5, size: 0.22, color: 0x9a8a70, alpha: 0.5, drag: 0.92 });
     }
     const ox = this.pos.x, oz = this.pos.z;
@@ -287,7 +293,7 @@ export class Player extends Actor {
     if (moving) {
       const before = Math.floor(this.animT / 2); this.animT += moved / STRIDE;
       if (Math.floor(this.animT / 2) !== before) { // a footfall
-        Audio.sfx('step'); this.aura.step();
+        Audio.sfx(FOOTSTEPS[G.world.tile(this.pos.x, this.pos.z)?.t] ?? 'step'); this.aura.step();
         if (sprint) G.world.particles.spawn({ x: this.pos.x, y: this.pos.y + 0.1, z: this.pos.z, vy: 0.6, vx: -v.x / top, vz: -v.y / top, life: 0.5, size: 0.2, color: 0x8a7a60, alpha: 0.5 });
       }
     }
@@ -365,15 +371,18 @@ export class Player extends Actor {
     this.atkDur = finisher ? 0.42 : 0.28;
     const hit = this.combo;
     this.cutAt = COMBO[hit]?.[0]?.[1] || 0.04;
-    this.atkFx = () => fxSlash(this.pos, this.face, { combo: hit, finisher });
-    Audio.sfx('swing');
+    const weaponId = G.save.equip.weapon ?? 'unarmed';
+    this.atkFx = () => {
+      fxSlash(this.pos, this.face, { combo: hit, finisher });
+      Audio.sfx('weapon_' + weaponId, { rate: finisher ? 0.89 : hit === 1 ? 1.07 : 1, volume: finisher ? 1 : 0.85 });
+    };
     this.atkHit = () => {
       for (const e of G.entities) {
-        if (e.kind !== 'enemy' || e.dead) continue;
+        if (e.kind !== 'enemy' || !e.targetable) continue;
         const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, dist = Math.hypot(dx, dz);
         if (dist > 1.8 + e.radius) continue;
         if (dist > 0.5 && (dx * this.face.x + dz * this.face.y) / dist < 0.2) continue;
-        if (hitEnemy(e, finisher ? 1.5 : 1, this.face.x, this.face.y, { knock: finisher ? 8 : 3, finisher }) && finisher && Callings.has('kindled_edge')) ignite(e); // Kindled Edge
+        if (hitEnemy(e, finisher ? (hasPerk('follow_through') ? 1.72 : 1.5) : 1, this.face.x, this.face.y, { knock: finisher ? 8 : 3, finisher }) && finisher && Callings.has('kindled_edge')) ignite(e); // Kindled Edge
       }
     };
   }
@@ -382,7 +391,7 @@ export class Player extends Actor {
     this.state = 'dodge'; this.stateT = 0; this.invuln = 0.34; this.closeDone = false;
     if (ax.active) { this.dodgeDir.set(ax.x, ax.z); this.faceToward(ax.x, ax.z, HOLD); } else this.dodgeDir.copy(this.face);
     const l = this.dodgeDir.length() || 1; this.dodgeDir.divideScalar(l);
-    this.ghostT = 0.04; this.dodgeCd = hasTrait('swift') ? 0.4 : 0.6; Audio.sfx('dodge'); skillXP('athletics', 1);
+    this.ghostT = 0.04; this.dodgeCd = hasTrait('swift') ? 0.4 : 0.6; Audio.sfx('player_dodge'); skillXP('athletics', 1);
   }
 
   // A blow passed through the roll: nothing to spare. Time slows a breath and the Kindle jumps.
@@ -393,7 +402,7 @@ export class Player extends Actor {
     G.engine.gradePass.material.uniforms.flash.value.set(0.85, 0.92, 1, 0.22);
     fxRing(this.pos.x, this.pos.y + 0.8, this.pos.z, { pal: PAL.wind, r0: 0.3, r1: 1.5, dur: 0.32, face: true, gain: 1.2, power: 6 });
     fxGhost(this, { color: 0xffffff, alpha: 0.5, life: 0.35 });
-    Audio.sfx('close');
+    Audio.sfx('player_close');
   }
 
   // K and L. With a full Kindle, a keyboard waits a tenth of a second after one of them, in case the other
@@ -416,9 +425,10 @@ export class Player extends Actor {
     const free = id === 'rift_slash' && this.freeDash > G.elapsed;
     if (this.artCd[slot] > 0 && !free) return;
     const rp = free ? 0 : Callings.rp(id);
-    if (s.rp < rp) { Events.emit('toast', { text: 'Not enough RP', kind: 'warn' }); Audio.sfx('ui_back'); return; }
+    if (s.rp < rp) { Events.emit('toast', { text: 'Not enough RP', kind: 'warn' }); Audio.sfx('ui_error'); return; }
     s.rp -= rp; this.artCd[slot] = free ? Math.max(this.artCd[slot], 0) : Callings.cd(id); if (free) this.freeDash = 0;
-    skillXP('arcana', 2); Audio.sfx('magic');
+    skillXP('arcana', 2);
+    if (id !== 'rift_slash') Audio.sfx('art_' + id);
     Events.emit('art_cast', { slot, id });
     const t = this.nearestEnemy(9, true);
     if (id === 'rift_slash') {
@@ -451,12 +461,13 @@ export class Player extends Actor {
       this.pose(0.25);
     } else if (id === 'ember_riposte') {
       this.state = 'guard'; this.stateT = 0; this.guardDur = fk('long_guard') ? 1.0 : 0.6;
-      this.guardFx = fxGuard(this); Audio.sfx('guard');
+      this.guardFx = fxGuard(this);
     } else if (id === 'hearth_ward') {
       const d = derived(), w = wardPower(), heal = Math.round(d.maxHp * w.heal); s.hp = Math.min(d.maxHp, s.hp + heal); this.ward = w.secs; // both grow with the house
-      fxWard(this, w.secs); G.world.particles.burst('heal', this.pos.x, this.pos.y, this.pos.z, 12, 0xffd070); Audio.sfx('heal');
+      fxWard(this, w.secs); G.world.particles.burst('heal', this.pos.x, this.pos.y, this.pos.z, 12, 0xffd070);
       G.ui?.damage(this.pos.x, this.pos.y + 1.6, this.pos.z, heal, 'heal');
-    } else if (id === 'cyclone') { this.state = 'spin'; this.stateT = 0; this.hitDone = false; Audio.sfx('swing'); fxCyclone(this); }
+      if (s.flags.ward_wide) Events.emit('ward', { heal: w.heal, secs: w.secs }); // Thessaly's first lesson: it covers a companion too (systems/team.js)
+    } else if (id === 'cyclone') { this.state = 'spin'; this.stateT = 0; this.hitDone = false; fxCyclone(this); }
   }
   // A short casting pose (the attack frame, no lunge) for Arts that leave the hand.
   pose(dur) { this.state = 'attack'; this.stateT = 0; this.atkDur = dur; this.hitDone = true; this.noLunge = true; this.queued = false; this.atkFx = null; }
@@ -467,7 +478,7 @@ export class Player extends Actor {
     if (dx || dz) this.faceToward(-dx, -dz);
     const wide = Callings.hasFork('wide_answer');
     for (const e of this.foesWithin(wide ? 2.6 : 2.4, !wide)) { const [ex, ez] = this.away(e); hitEnemy(e, 2.4, ex, ez, { knock: 9, art: true, pal: PAL.ember }); ignite(e); }
-    fxAnswer(this, wide); Audio.sfx('answer');
+    fxAnswer(this, wide); Audio.sfx('art_answer');
     slowmo(0.35, 0.25); G.hitstop = Math.max(G.hitstop, 0.08); G.shake = Math.max(G.shake, 0.35);
     Kindle.add(Callings.hasFork('full_kindle') ? 100 : 25); Callings.gain(3);
   }
@@ -478,7 +489,7 @@ export class Player extends Actor {
     Kindle.spend();
     const m = Callings.mastered(), r = m ? 4.0 : 3.2;
     this.state = 'beacon'; this.stateT = 0; this.hitDone = false; this.invuln = Math.max(this.invuln, 0.6); this.beaconR = r; this.beaconM = m; this.vel2.set(0, 0);
-    Audio.sfx('beacon'); fxBeacon(this, r, PAL.ember);
+    Audio.sfx(m ? 'art_beacon_mastered' : 'art_beacon'); fxBeacon(this, r, PAL.ember);
     G.shake = Math.max(G.shake, 0.5); slowmo(0.3, 0.4); G.engine.push(0.06, 0.5);
     G.engine.gradePass.material.uniforms.flash.value.set(1, 0.7, 0.4, 0.3);
     this.aura.flare(); Events.emit('signature', { id: Callings.cur().id });
@@ -491,15 +502,17 @@ export class Player extends Actor {
 
   busy(t, done, anim = 'attack') { this.state = 'busy'; this.stateT = 0; this.busyT = t; this.busyDone = done; this.busyAnim = anim; this.vel2.set(0, 0); }
 
+  snare(secs) { if (this.state === 'dead' || this.invuln > 0) return; if (!(this.snareT > 0)) { Events.emit('toast', { text: 'Rooted! You are slowed.', kind: 'warn' }); Audio.sfx('player_snare'); } this.snareT = Math.max(this.snareT || 0, secs); this.flash(0x60c060, 0.2); }
   takeHit(raw, dx = 0, dz = 0, mult = 1) {
     if (this.state === 'dead' || G.cutscene) return;
     if (this.state === 'guard') { this.answer(dx, dz); return; } // Ember Riposte
     if (this.invuln > 0) { if (this.state === 'dodge' && !this.closeDone) this.closeDodge(); return; }
     let dmg = damageToPlayer(raw, mult); if (this.ward > 0) { dmg = Math.max(1, Math.round(dmg * 0.5)); this.wardFx?.hit(); }
     if (firesAt(this.pos.x, this.pos.z).some((f) => f.guard)) dmg = Math.max(1, Math.round(dmg * 0.75)); // standing in your Watch-fire
-    const s = G.save; s.hp -= dmg;
+    const help = G.runs?.help() || 0; if (help) dmg = Math.max(1, Math.round(dmg * (1 - help))); // the Hearth's help, if it is switched on (systems/runs.js)
+    const s = G.save; s.hp -= dmg; Events.emit('hit_taken', { dmg });
     G.ui?.damage(this.pos.x, this.pos.y + 1.6, this.pos.z, dmg, 'player');
-    this.flash(0xff3030, 0.15); Audio.sfx('hurt'); G.shake = Math.max(G.shake, 0.3); G.hitstop = Math.max(G.hitstop, 0.04);
+    this.flash(0xff3030, 0.15); Audio.sfx('player_hurt'); G.shake = Math.max(G.shake, 0.3); G.hitstop = Math.max(G.hitstop, 0.04);
     this.invuln = 0.9; this.state = 'hurt'; this.stateT = 0; const l = Math.hypot(dx, dz) || 1; this.knock.set(dx / l * 7, dz / l * 7);
     this.vel2.set(0, 0); Kindle.lose(35);
     skillXP('endurance', 1);

@@ -258,7 +258,7 @@ The default player name, Ash, is what F-ranks get called. Wearing it is a choice
 | **Moon** | Ilse | Night of lights | Lanterns in windows. Calder sings the old songs. Good night fishing. |
 | **Ember** | Elswyth | Fire day | Garrick fires the big forge. Academy drills. |
 | **Root** | Bryony | Planting day | Lio holds an open clinic. Tobin sells seed cheap. |
-| **Gale** | Aldwin | Post day | The mail coach from the capital: letters and Council directives. |
+| **Gale** | Aldwin | Post day | The mail wagon from the capital: letters and Council directives. |
 | **Hearth** | Aurel | Rest day | Shops close early. The tavern fills. Families eat together. |
 | **Star** | Seren | Assay day | Promotions at the Bureau. Tobin tells stories on his porch after dark. |
 

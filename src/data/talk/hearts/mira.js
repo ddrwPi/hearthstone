@@ -11,7 +11,7 @@ export default {
     { id: 'mira_heart10', hearts: 10, vow: 'love', when: { 'npc.turn': 'more', 'you.partner': '!' },
       lines: [
         ['narrator', 'After supper, the fountain. Mira has the green ledger in her lap and a pen she has plainly been holding for some time.'],
-        ['mira', '{name}. Sit. No, stand. No— sit. I drafted this four times and every draft began with an apology, so I struck the apologies out, and now it\'s very short.'],
+        ['mira', '{name}, come and sit with me. I\'ve drafted this four times. Every draft began with an apology, so I crossed those out. It\'s very short now.'],
         ['narrator', 'She opens the ledger past your page, past every page, to the very back, where the paper is clean. At the top, in her careful hand, one word: Mine.'],
         ['mira', 'The front of the book is everyone I\'ve ever measured. The back has always been empty. I couldn\'t think what went there. I think I was waiting to find out.'],
         { choice: [
@@ -22,7 +22,7 @@ export default {
             ['mira', 'Three times. The third was a slip. I\'m keeping it.'],
           ] },
         ] },
-        ['mira', 'All day I write down what people are. Rank, district, date. Nobody has ever asked me what I\'d write if nobody was ever going to read it.'],
+        ['mira', 'I spend all day recording people\'s ranks and where they live. Nobody\'s ever asked what I\'d write if I knew I\'d be the only person to read it.'],
         ['mira', 'I\'d write that you came to the fountain when I said it was quiet. Every time. That you let me be wrong about the regulations and right about you.'],
         ['mira', 'There isn\'t a form for this. I looked. I went through the whole cabinet, and then I sat on the floor of the records room and laughed, and Hollis put his head round the door and went away again very quietly.'],
         ['narrator', 'She holds the pen out to you nib first, notices, and turns it round.'],
@@ -35,20 +35,20 @@ export default {
     { id: 'mira_heart10_kin', hearts: 10, vow: 'kin',
       lines: [
         ['narrator', 'After supper, the fountain. Mira has the green ledger open at your page, and down its margin she has ruled a new column in red.'],
-        ['mira', '{name}! Good. Sit. I\'ve done something to the ledger and I need a second opinion before I lose my nerve, and you\'re the only person I\'d trust to give it.'],
+        ['mira', '{name}! Good, you\'re here. I\'ve made a change to the ledger. Will you have a look before I lose my nerve? You\'re the only person I\'d trust with it.'],
         ['narrator', 'The column has a heading, small and neat: Next of kin.'],
         ['mira', 'Every Bureau form has that box. Mine has said my father since the day I joined. He answers every letter by return. I post one in three. That\'s my fault, not his.'],
         ['mira', 'Yours says “none on record”. I\'ve been looking at that line for months. I hate it. I hate it more than any line I\'ve ever filed.'],
         { choice: [
           { label: 'What does next of kin mean?', then: [
-            ['mira', 'It means the person they send for. If anything happens. The person who comes.'],
+            ['mira', 'It\'s the person they send for if anything happens to you. Someone you know will come.'],
           ] },
           { label: 'Who else is in the column?', then: [
             ['mira', 'Nobody yet. You\'d be the first. It\'s a very exclusive column. I ruled it myself.'],
           ] },
         ] },
         ['mira', 'I never had a brother or a sister. On forms I used to put a little dash in that line. I hated the dash.'],
-        ['mira', 'You don\'t have to be anything to me but what you already are. Only I\'d like it written down, somewhere that isn\'t the Bureau\'s.'],
+        ['mira', 'I\'m happy with what we are to each other already. I\'d just like to have it in writing somewhere the Bureau has no say.'],
         ['mira', 'I\'d like to put you in my ledger. Not the Bureau\'s. Mine. Under kin, in ink, where nobody can strike it out.'],
       ],
       reward: { power: 30 },
@@ -60,8 +60,8 @@ export default {
     turn: [
       ['narrator', 'The fountain again, a few evenings after the ledger. Mira has brought two honey cakes and is pretending one of them was an accident.'],
       ['mira', 'I\'ve been thinking about the ledger. About your line in it. It\'s the only line in the book I keep going back to, and that\'s a finding, I suppose.'],
-      ['mira', 'Everyone in there has a category. Farmer. Porter. Grandmother, with wooden sword. Yours says your name, and then I stopped, and I\'ve been stopped for a week.'],
-      ['mira', 'So. As a point of procedure. Purely for the record. What category do you fall under?'],
+      ['mira', 'Everybody in there has a category. Farmer, porter, grandmother with wooden sword... I wrote your name a week ago, and I still haven\'t worked out what to put beside it.'],
+      ['mira', 'So, purely for the record, what are we to each other?'],
       ['narrator', 'She has her pen ready. Her hand is not quite steady.'],
     ],
     more: [
@@ -69,8 +69,8 @@ export default {
       ['mira', 'There isn\'t a category for it. I\'ll make one. I\'m allowed. It\'s my book.'],
     ],
     kin: [
-      ['mira', 'Family. Oh. I haven\'t much of that. One father, and one letter in three.'],
-      ['mira', 'I\'ll write it in properly. With the good ink. Nobody\'s ever been family on purpose before.'],
+      ['mira', 'Family. Oh. There aren\'t many of us. It\'s just my father and me, and I don\'t write to him nearly enough.'],
+      ['mira', 'I\'ll put that in the ledger in my best ink. Nobody\'s ever chosen to be part of my family before.'],
     ],
     later: [
       ['mira', 'Pending. That\'s allowed. Half my tray is pending. I\'ll leave your line open, in pencil.'],
@@ -156,7 +156,7 @@ export default {
       breakfast: [
         'The desk opens at eight. I leave at quarter to. I\'ve left at quarter to for years. I\'m going to leave at ten to today, and be late, and blame you.',
         'I\'ve made toast. It started out as toast and made its own decisions. Eat it anyway. It\'s a ruling.',
-        'Gale-day. Post. I\'ll be short with everyone. Not you. You get me before the post, which is the nice one.',
+        'It\'s Gale-day. I\'ll be short with everyone once the post comes in. You get to see me beforehand, while I\'m still good company.',
         'I\'ve filed your boots by the door. Pairs together. Left on the left. Don\'t look at me like that, it\'s how I show affection.',
       ],
       evening: [

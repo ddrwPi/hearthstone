@@ -9,8 +9,14 @@ export default {
   beats: [
     { id: 'kit_rescue', gate: { 'npc.talks': '>=2' },
       say: "I rescued a hat. It was on a man's head and it looked sad. I'm going to give it back when it's happier.",
-      more: ["It's happier now. I'm going to give it back now. Unless you want it. You can't have it. It's rescued."],
+      more: ["The hat looks happier now, so I'd better give it back. You weren't going to ask if you could keep it, were you?"],
       bark: "Rescued it." },
+    // ---- Chapter 2: the cold
+    { id: 'kit_ch2_cold', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
+      say: "My breath makes smoke in the square! I was a dragon. Then Mister Hollis said come away from there.",
+      more: ["It's cold in the round bits. I stood in one. My feet went to sleep.",
+        "Tilly's drawn all the round bits in her book. I'm not allowed to steal that page."],
+      bark: "I was a dragon!" },
   ],
 
   react: [
@@ -34,10 +40,10 @@ export default {
   ],
 
   smalltalk: [
-    { id: 'kit_chat_dog', say: "I want a dog. Goldie has all the dogs. She says one day. One day is a very long time." },
+    { id: 'kit_chat_dog', say: "I asked Goldie if I could have a dog. She said “one day”. Do you know how long that is?" },
     { id: 'kit_chat_pell', say: "Pell can draw anything. They drew me as a hero. I'm going to be a hero. Or a pedlar. Pedlars get carts." },
     { id: 'kit_chat_sword', say: "Is that a real sword? Can I hold it? Can I hold it with you holding it too?" },
-    { id: 'kit_chat_tilly', say: "Tilly writes everything in a book. I took the book once. It was all about me. I gave it back. I was in it a lot." },
+    { id: 'kit_chat_tilly', say: "I took Tilly's notebook once. I gave it right back when I saw how many times she'd written my name in it." },
   ],
 
   about: {

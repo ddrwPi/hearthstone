@@ -9,7 +9,7 @@ import { Trials } from './trials.js';
 
 const foesNear = (r) => {
   const p = G.player?.pos; if (!p) return false;
-  return G.entities.some((e) => e.kind === 'enemy' && !e.dead && !e.cfg.training && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < r);
+  return G.entities.some((e) => e.kind === 'enemy' && e.targetable && !e.cfg.training && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < r);
 };
 
 export const Kindle = {
@@ -27,7 +27,7 @@ export const Kindle = {
   },
   lose(n) { this.v = Math.max(0, this.v - n); this.clean = 0; },
   onFull() {
-    Audio.sfx('kindle'); G.player?.aura?.flare();
+    Audio.sfx('player_kindle'); G.player?.aura?.flare();
     const sig = Callings.cur().def.signature.name;
     if (!G.save.flags.kindle_told) { G.save.flags.kindle_told = true; Events.emit('system', `Kindled. ${G.touch ? 'Tap the glowing circle' : 'Press K and L together'} for ${sig}.`); }
   },

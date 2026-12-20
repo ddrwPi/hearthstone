@@ -9,7 +9,7 @@ Stories that run alongside the three main arcs. The main story asks who will hol
 - **Each step sets a flag** (`ss_<story>_<step>`). The talk system reads these flags, so the whole town reacts to a side story's progress, not just the person it's about.
 - **Some stories change what the main story looks like.** These are marked ⟶. A side story never blocks the main story, but it can make a main scene richer: Corrie fights in the siege, Calloway stands down, Hollis carries the right shield.
 - **Some stories end with an ember** for the finale (Chapter 9). These are marked 🜂.
-- **The three side quests already built** (`sq_moon`, `sq_ore`, `sq_turnip` in `src/data/story.js`) become the first step of Lio's, Garrick's and Tobin's threads, and *Seeds of Hope* also opens "The Whitlock Farm".
+- **The three side quests already built** (`sq_moon`, `sq_ore`, `sq_turnip` in `src/data/story.js`) become the first step of Lio's, Garrick's and Tobin's threads, and *Seeds of Hope* also opens "The Whitlock Farm". Since 2026-12-18 none of them is a fetch errand: Lio is walked into the wood at dusk and guarded while she picks, Garrick's ore ends in a turn at his bellows, and Tobin's turnips end in a supper he comes to (`src/systems/errands.js`). Their voiced offers and thanks are unchanged.
 
 | Kind | What it is | How many |
 |---|---|---|
@@ -116,7 +116,7 @@ Jory restocks every Sun-day. Some weeks he restocks with people.
 - **Tell Hale.** Jory spends a week in the lock-up. Hale is promoted and miserable. The Pennocks are sent back south. Jory forgives you in Ch 5, once Bryn arrives, but the cart is never the same.
 
 **Ending:** Jory and Bryn run the cart together, and it carries goods both ways on the open road.
-⟶ **Main story:** if you covered for Jory, his smuggling route gets the Ashdown Papers out to the south in Ch 7, a week faster than the mail coach.
+⟶ **Main story:** if you covered for Jory, his smuggling route gets the Ashdown Papers out to the south in Ch 7, a week faster than the mail wagon.
 
 ---
 
@@ -192,7 +192,7 @@ The plaque on the knight's statue is blank. Hollis thinks it's a shame and doesn
 
 1. **The anonymous notebook.** Mira mentions the tremor reports someone has been sending. You find out it's Wren.
 2. **Wren wants to be a surveyor.** The Bureau won't take the Unmarked. You can take her readings to Mira, who starts signing them *W. Ashby, field observer* on her own authority.
-3. **No letter.** Every Gale-day Wren waits for the coach, and nothing comes from Corrie. Maddy has stopped asking.
+3. **No letter.** Every Gale-day Wren waits for the wagon, and nothing comes from Corrie. Maddy has stopped asking.
 4. **The Gilded Hall (Ch 4).** You find Corrie on Gaunt's door. Read him one of Wren's letters, or don't.
 5. **Home.** He comes back cold and shaking, and flinches at Bureau badges. Maddy doesn't know what to say. She feeds him.
 6. **The tea (Ch 6).** At Wren's table, with Maddy, Lio and you. Corrie remembers Wren's birthday, then their father's laugh.
@@ -222,11 +222,11 @@ Marten is eighty-eight, and he's the last person alive who remembers the fountai
 ### Thessaly's Lessons
 **Thessaly · Opens Ch 2 · One lesson per seal kept**
 
-Thessaly teaches the **Hearth Arts**, one at a time, each after a seal is kept. The Arts already in the game (Hearth Ward and Cyclone by level, and the Callings' Arts by Calling rank, `HERO_PLAN.md`) stay as they are; her lessons add to them. Each lesson is a short trial in or around the tower, and she's rude throughout.
+Thessaly teaches the **Hearth Arts**, one at a time, each after a seal is kept. The Arts already in the game (Hearth Ward from your hearth's first fire, Cyclone by level, and the Callings' Arts by Calling rank, `HERO_PLAN.md`) stay as they are; her lessons add to them. Each lesson is a short trial in or around the tower, and she's rude throughout.
 
 | Art | When | Trial | What it does |
 |---|---|---|---|
-| **Ward** | Ch 2 | Hold a ward around her teapot while she throws books at it | Widens the **Hearth Ward** you already have to cover others. In the siege, it's as wide as the town. |
+| **Ward** | Ch 2 *(built 2026-12-20, told in words: bring a companion to her after the chapter ends)* | Hold a ward around her teapot while she throws books at it | Widens the **Hearth Ward** you already have to cover others. In the siege, it's as wide as the town. |
 | **Kindle** | After Ch 3 | Relight a cold hearth without fire | Heals places: clears cold spots, revives dead crops. (The name now clashes with the hero's Kindle meter, `HERO_PLAN.md` §4; to be renamed.) |
 | **Dawnstrike** | After Ch 5 | Cut a candle flame without touching the wick | A light-based strike, strong against Grey creatures |
 | **Rootbind** | After Ch 6 (Fens) | Hold a sapling still in a gale | Roots enemies, holds ground |

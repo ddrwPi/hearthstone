@@ -1,9 +1,19 @@
 # Build plan: Chapter 2, Embers in the Wall
 
 Written 2026-12-15 and agreed step by step. **Built:** all twelve steps (2026-12-15); their shortcuts are in
-`REVISIT.md`; a second round the same day drew the coachman and closed the gaps listed there. It follows the canon in `story/` (the chapter is
+`REVISIT.md`; a second round the same day drew the wagon driver and closed the gaps listed there. It follows the canon in `story/` (the chapter is
 `story/main_story.md`, "Chapter 2"); anything that adds to the canon is marked **new** and listed again in
 section 11. The code it names was read on the same day.
+
+**Changed since (2026-12-18, `HOOK_PLAN.md` §11).** The chapter no longer opens on Spring 8: it opens the
+morning after the player first uses Rank E (an E-column contract cleared, or the E-Rank Gate).
+
+**Changed again (2026-12-19).** No beat waits for a day now. Each quest opens the morning after the one before
+it is done: the wagon after "Word from the Capital", then the Academy, Gaunt, the cold, and the tower; the
+cellar still waits only for the house. The wagon quest is titled "The High Assessor" and no longer needs a
+Gale-day. The cold deepens for six days and then holds. Every scene was rewritten in shorter lines. The days in
+section 4 are the plan as it was. "Coach" became "wagon" in every line of text; code names (`q2_coach`,
+`coach_wake`, the `coach` district) still say coach.
 
 ## 1. What was decided
 
@@ -25,7 +35,7 @@ first date has come; a slow player is never failed.
 
 **The six beats** (`story/main_story.md:67-72`):
 
-1. The Gale-day coach brings High Assessor **Corvina Lisle**, **Percy Lyle** and Commander **Ysra Calloway**.
+1. The Gale-day wagon brings High Assessor **Corvina Lisle**, **Percy Lyle** and Commander **Ysra Calloway**.
    Lisle audits Mira and re-assays you. The crystal says E, and she logs a fault.
 2. Calloway opens the **Combat Academy**. The trial ring becomes official.
 3. **Gaunt** arrives with the Auction House licence and offers to buy your Mark: gold first, later "a simple
@@ -61,7 +71,7 @@ he never once beat me fair." They are heard in Chapter 2, through his lantern, a
 | People indoors | Everybody is spawned in the town map only. Supper guests are the one exception. |
 | Scenes that are staged | A scene is lines of dialogue with a flash or a shake. Nobody can walk, turn or appear during one. |
 | A flashback look | The grade pass has `tint` and `saturation` uniforms that nothing uses (`src/core/engine.js`). |
-| A coach | None. The town's only way out is west. The main gate (south) is barred until Chapter 5. |
+| A wagon | None. The town's only way out is west. The main gate (south) is barred until Chapter 5. |
 | The Academy, the Tower, the Auction House | Buildings with a sign and no door that opens. |
 | The Festival Grounds | A paved oval with a board, benches and lantern poles. |
 | Fires that can go out | The tavern hearth is a prop with a light. The forge has no fire at all. Lamps have no on-or-off state of their own. The fountain's daily heal is one flag (`flags.fountain`). |
@@ -71,15 +81,16 @@ he never once beat me fair." They are heard in Chapter 2, through his lantern, a
 
 ## 4. The chapter, quest by quest
 
-The chapter opens on the first morning that is Spring 8 or later with Chapter 1 done. Days below are for a
-player who is on time; for anyone later, each is counted from the day the chapter opened, and the coach comes
+As planned, the chapter opened on the first morning that is Spring 8 or later with Chapter 1 done (now: the
+morning after Rank E is first used; see the note at the top). Days below are for a
+player who is on time; for anyone later, each is counted from the day the chapter opened, and the wagon comes
 on the first Gale-day after that.
 
 | Day | Quest | What happens | Ends when |
 |---|---|---|---|
-| Spring 8 | **Word from the Capital** | The System speaks in its new voice. Mira has a letter: the High Assessor is coming on the Gale-day coach to audit her, because of you. Tobin, asked, says Bram kept things under the floor and the hatch has been stuck since the wet year; raise the frame of the house and it will come free. | You have spoken to Mira |
+| Spring 8 | **Word from the Capital** | The System speaks in its new voice. Mira has a letter: the High Assessor is coming on the Gale-day wagon to audit her, because of you. Tobin, asked, says Bram kept things under the floor and the hatch has been stuck since the wet year; raise the frame of the house and it will come free. | You have spoken to Mira |
 | any | **What Bram Kept** (section 6) | Raise the Timber House. Go down. Take the lantern and see Bram's last night. Tell Tobin. Find him the next day. | Tobin gives the lantern back |
-| Spring 12 | **The Gale-day Coach** | The coach comes in. Lisle, Percy and Calloway get down. At the Bureau Lisle audits Mira's ledgers and re-assays you. The crystal says E. Lisle logs a fault. Percy is assigned to you as a partner. | The re-assay is over |
+| Spring 12 | **The Gale-day Wagon** | The wagon comes in. Lisle, Percy and Calloway get down. At the Bureau Lisle audits Mira's ledgers and re-assays you. The crystal says E. Lisle logs a fault. Percy is assigned to you as a partner. | The re-assay is over |
 | Spring 13 | **Lessons Have Begun** | The Academy opens. Calloway asks to see one bout in the ring. She asks Garrick to teach and he says no. | You have fought one trial in front of her |
 | Spring 14 | **A Fair Price** | Gaunt arrives in his own carriage with the licence. The Auction House opens. He offers gold for your Mark, and more gold. You say no; he is not offended. | You have heard the offer |
 | Spring 15 | **Cold Spots** | The night of the full moon the tavern hearth goes out by itself. Windows go dark. Cold spots hang in the plaza. Next day the fountain does nothing. Lio's seedlings die. The System reports temperatures. Then the Festival Grounds sink, the inner rift opens over the pit, and Lisle orders the Leisure District cleared. Gaunt mentions, pleasantly, a simple procedure. | You have seen the pit |
@@ -108,7 +119,7 @@ chapter can be built and tested first.
 | **Thessaly Wynd**, the Enchanter, 72 | The tower | The last scene; then rude, and in | Kin only, as the canon has it. Heart events later. |
 | **Bram Oakes** | The past | Seen once, on his last night | None |
 
-Also needed, unnamed: a coachman, for one scene.
+Also needed, unnamed: a wagon driver, for one scene.
 
 ## 6. The cellar and Bram's lantern
 
@@ -154,7 +165,7 @@ The last words change with the Warden's Core (`save.home.core`): one ending if i
 it was forged, one if you still carry it. The System then names him, and says what the house keeps.
 
 Staging this needs three things the game does not have: people in an interior, people who walk and turn
-during a scene, and the flashback grade. They are step 3 and are used again for the coach and the tower.
+during a scene, and the flashback grade. They are step 3 and are used again for the wagon and the tower.
 
 ### Telling Tobin
 The quest sends you to Tobin with the lantern. You choose how to begin (say it plainly; show him the lantern;
@@ -197,7 +208,7 @@ A state for the town, by the day, that the chapter moves and Chapter 3 will end.
 
 | Place | What is built |
 |---|---|
-| **East gate and coach stop** | A gate in the town's east side near Tobin's store, a stretch of road, and a coach that is there on Gale-days. What lies beyond is the East Road of `WORLD_PLAN.md` §3, which is not part of this plan. |
+| **East gate and wagon stop** | A gate in the town's east side near Tobin's store, a stretch of road, and a wagon that is there on Gale-days. What lies beyond is the East Road of `WORLD_PLAN.md` §3, which is not part of this plan. |
 | **The cellar** | Section 6 |
 | **The house as it was** | The Cottage's own floor plan, dressed as Bram had it, for the one scene |
 | **The Academy** | One room: the roll of the trials, Calloway's desk. The trial ring outside gets her banner. |
@@ -230,7 +241,7 @@ A state for the town, by the day, that the chapter moves and Chapter 3 will end.
 | World plan | This plan | Note |
 |---|---|---|
 | Step 2, "Lantern and map": the lantern as a tool | Section 6 puts the lantern in your hands | The world plan lists its step 2 before Chapter 2. The tool cannot exist before the cellar does, so one of the two orders has to move. *Settled: Chapter 2 was built first (2026-12-15), the tool on 2026-12-16.* |
-| Step 5, East Road, "where the Gale-day coach comes in" | An east gate and a coach stop only | If the East Road is built first, the coach comes in along it and this plan's gate is its town end. |
+| Step 5, East Road, "where the Gale-day wagon comes in" | An east gate and a wagon stop only | If the East Road is built first, the wagon comes in along it and this plan's gate is its town end. |
 | Step 4a: people indoors, house lights | Steps 3 and 8 below need both | Build once, in whichever plan comes first. |
 | "Scenes you cannot lose" (decided) | Every dated moment here waits for you or is counted from the chapter's start | Agrees. |
 | *(Trimmed 2026-12-17, `story/roster_trim.md`: none of the new women arrive in Ch 2 now; Delphine folded into Cressida, who arrives in Ch 3; Idony, Saffi and Kerensa with their maps. Since then Calloway is bondable (step 4g), and Jessamy has Chapter 2 lines (three from the audit, more and a 7-heart variant from step 4g); no item is given.)* Love interests arriving in Chapter 2: Idony Cobb, Cressida Montrose, Delphine Astor, Saffi Withy, Kerensa Laity; Jessamy and the Festival Grounds keys; Elowen at the tower door; Calloway bondable | Not built. Room is left: Cressida and Delphine would come with Gaunt, Elowen stands in the last scene, Jessamy carries out Lisle's order | They are marked "yours to decide" in the world plan and are not agreed. |
@@ -258,7 +269,7 @@ A state for the town, by the day, that the chapter moves and Chapter 3 will end.
   rehearsal". It needs festival code the game does not have. It could be a small extra step here.
 - **Percy and Thessaly are bondable from the day they appear,** with gifts and daily talk. *Their heart events came
   with the talk system's step 6: Percy's 3, 5 and 7 are written; Thessaly's wait for Chapter 4.*
-- **The days.** The full moon for the first cold night, and one beat a day from the coach on, are mine. The
+- **The days.** The full moon for the first cold night, and one beat a day from the wagon on, are mine. The
   canon gives only "Spring 8 to about 18" and the Gale-day.
 - **Rank stays E** and the chapter gives no rank reward.
 - **Six people drawn** in the cast's style, with portraits. That is the largest cost in the plan.
@@ -274,13 +285,13 @@ use the generated look and furniture the plain boxes.
 | **2. The cellar** | The hatch opens at the Timber House; the `cellar` map; the lantern and chessboard as items; "What Bram Kept" as far as lifting the lantern, with the night told in text for now | You can go down, look at everything and take the lantern |
 | **3. Staged scenes** | People in interiors; walking, turning, appearing and leaving during a scene; the flashback grade; the house as it was; Bram's last night shown | The night plays as section 6 has it, with a generated Bram |
 | **4. Tobin** | Telling him; his day on the porch; the lantern returned; the chessboard on the table; the hook by the door; every changed line in the house; Soot named; the town hearing | The quest can be finished and the house reads differently afterwards |
-| **5. The coach** | The east gate and coach stop; Lisle, Percy and Calloway; the audit and the re-assay; their days in town | "The Gale-day Coach" can be played |
+| **5. The wagon** | The east gate and wagon stop; Lisle, Percy and Calloway; the audit and the re-assay; their days in town | "The Gale-day Wagon" can be played |
 | **6. The Academy** | Its room; Calloway at the ring; the bout; Garrick's no | "Lessons Have Begun" can be played |
 | **7. Gaunt** | The Auction House hall; the offer; trade, if you want it | "A Fair Price" can be played |
 | **8. The cold** | Lit and dark windows; the tavern hearth out and the forge fire; cold spots; the fountain's dead day; the pit and the rift; the order and the shut gate; the System's reports | From Spring 15 the town visibly cools day by day |
 | **9. The tower** | Its room; the ward breaking; the last scene, with and without the lantern; `ch2_done` | The chapter can be finished |
 | **10. The chapter's talk** | Chapter 2 lines for the eight people who have talk files (the audit, the Academy, the cold, the lantern, the new arrivals), and files for Percy, Thessaly, Calloway, Lisle and Gaunt. About 400 lines, text only. | Everyone has something new to say every couple of days through the chapter |
-| **11. Art** | Six people (a sheet and a portrait each), a cellar sheet, a tower sheet, a sheet for the coach and the two halls, two cellar textures. Each batch asked for first. | No stand-in is left |
+| **11. Art** | Six people (a sheet and a portrait each), a cellar sheet, a tower sheet, a sheet for the wagon and the two halls, two cellar textures. Each batch asked for first. | No stand-in is left |
 | **12. Paperwork** | `REVISIT.md`, `GAME_DESIGN.md`, `TALK_SYSTEM.md`, and the story files this chapter adds to | The documents match the game |
 
 The cellar, which is where this started, is steps 2 to 4.

@@ -1,4 +1,4 @@
-// Letters (WORLD_PLAN.md §6, "Favours and letters"; step 4e). The coach brings the post on Gale-day (systems/post.js):
+// Letters (WORLD_PLAN.md §6, "Favours and letters"; step 4e). The wagon brings the post on Gale-day (systems/post.js):
 // each of these comes once, the first Gale-day its `when` holds, and waits in the letterbox at your gate. A favour
 // whose giver came looking for you and missed you comes as a letter too, written from the favour (systems/post.js).
 // `lines` are read in the dialogue box as the letter. Every letter is a placeholder for Drew.
@@ -15,7 +15,7 @@ export const LETTERS = [
       'A note in a teacher\'s hand: “We did “people who help” this week. You came up. So did the frog. — O. Finch”'] },
   { id: 'l_goldie_news', from: 'Goldie Moray', title: 'Shelter News, Issue One (of One)', when: (s) => talks(s, 'goldie', 1),
     lines: ['Written in four colours of ink, with paw prints: “THE GOAT HAS BEEN ADOPTED. Admiral is still brave. Mrs Puddle had kittens, which we did not know was possible.”',
-      '“Visitors welcome. Bring a coat you don\'t mind. — Goldie (and Admiral)”'] },
+      '“Visitors welcome! Wear a coat you don\'t mind getting muddy. — Goldie (and Admiral)”'] },
   { id: 'l_jory_list', from: 'Jory Tallow', title: 'Goods Lately Come By', when: (s) => talks(s, 'jory', 2),
     lines: ['A list on the back of a feed bill: pans (very good), pins, string, honey, a bell, “something in a box, ask”.',
       'At the bottom: “Prices on request. Questions on request. Answers not guaranteed. — J.T.”'] },
@@ -35,6 +35,6 @@ export const LETTERS = [
     lines: ['“The water wakes, the water warms, / the hearth is kept through all the storms.” Written out three times, the last time with a little drawing of the fountain.',
       '“Grandpa sang it all evening. Thank you. Don\'t tell anyone I sang it in the bath. — P.”'] },
   { id: 'l_hale_thanks', from: 'Sgt. B. Hale', title: 'Official Correspondence', when: (s) => done(s, 'fv_hale_poem'),
-    lines: ['“Delivery noted. Discretion noted. Commendation noted, in my notebook, which is not official, but is a notebook.”',
+    lines: ['“I have made a note of your discretion in delivering my report. The commendation is unofficial, but you have my thanks.”',
       '“Regarding any rhymes for “Odessa”: none are needed. — B.H.”'] },
 ];

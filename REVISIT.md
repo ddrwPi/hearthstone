@@ -3,9 +3,11 @@
 Decisions, shortcuts and placeholders from building the town, kept in one place so they can be reviewed later.
 Each phase adds its own section. Delete an item once it has been decided or fixed.
 
-Last updated: 2026-12-18. That day every item was checked against the code again, after the world plan's steps 0 to
+Last updated: 2026-12-19. On 2026-12-18 every item was checked against the code again, after the world plan's steps 0 to
 4g, the audit, the town's re-lay, the movement work and the townsfolk fix: items settled by later work were deleted
-and the rest corrected to match the build. Sections run in the order they were written.
+and the rest corrected to match the build. On 2026-12-19 the same was done for what the hook plan changed (rank by
+petition, contracts, forged blades, falls, Chapter 1 and when Chapter 2 opens), and Chapter 2 was reviewed against
+those changes (last section). Sections run in the order they were written.
 
 ## Across the whole town
 
@@ -32,7 +34,7 @@ and the rest corrected to match the build. Sections run in the order they were w
       400 / 16 Fieldstone / 8 Mendleaf; Residential 450 / 24 Timber / 12 Fieldstone. None has been balanced
       against real play. Buying every district costs 2,450 gold plus materials; the Gate Quarter is free at Rank E.
       In Chapter 2 the story opens the Combat District (`combat_by_order`), the Market (`market_by_gaunt`) and the
-      Leisure District (`leisure_by_coach`) if you have not paid for them, and the Coach Stop opens by flag.
+      Leisure District (`leisure_by_coach`) if you have not paid for them, and the Wagon Stop opens by flag.
 - [ ] **Frame rate.** The larger town dropped the plaza from about 61 to the mid-50s fps on this machine;
       readings were noisy. In Phase 6 I capped the town at eight real lamp lights (they move to the lamps
       nearest you), which should help at night, but I could not get a trustworthy reading afterwards because
@@ -81,9 +83,9 @@ and the rest corrected to match the build. Sections run in the order they were w
       Rift-scarred Relic: 60 gold, 22/38/30/10 %. Drop rates: 4 to 8 % from ordinary foes, always from the
       Rift Warden, one per first trial clear.
 - [ ] **Relic drops were not watched in play.** They use the existing drop code; I did not kill anything to see one.
-- [ ] **Dawnbrand (legendary) beats the best craftable sword** (ATK 28 against 24). Decide whether luck should
-      beat crafting.
-- [ ] **Your father's Rusty Shortsword can be dismantled** at the Salvage Yard if unequipped. So can anything
+- [ ] **Dawnbrand (legendary) beats the best forged sword** (ATK 28 against the Riftsteel Blade's 24, or 26 with
+      a clean heat). Decide whether luck should beat the forge.
+- [ ] **The Rusty Shortsword, and any blade Garrick forged, can be dismantled** at the Salvage Yard if unequipped. So can anything
       else: there is no confirmation step.
 - [ ] **Salvage yields** are half the recipe for craftable gear, otherwise scrap by rarity. Arbitrary.
 - [ ] **Camera in town now follows four tiles further west** (so the Artisan gate is in frame near the forest exit).
@@ -111,7 +113,7 @@ and the rest corrected to match the build. Sections run in the order they were w
       (Since step 4e the barkeep and the bard are people: Rusk Marlow works the end of the bar from three and Calder
       Strand plays from six.) Patrons appear from 5 pm, decided when you walk in, so they do not arrive or leave
       while you are inside.
-- [ ] **No music change.** The tavern plays the town theme; the "lively at night" feel is lighting and regulars only.
+- [x] The Grand Tavern plays "One More Round" until its fire goes out in Chapter 2.
 - [ ] **Festival Grounds are an empty lawn** with benches and a sign. Festival days exist since talk step 5
       (`src/data/calendar.js`), with lines and routines; on Harvest Weigh Tobin stands by the grounds board. There
       are still no stalls or events on the grounds. From Chapter 2 they sink into a pit and the district is shut
@@ -121,8 +123,8 @@ and the rest corrected to match the build. Sections run in the order they were w
 
 - [ ] **Opens by rank, not by a project.** The Bureau's seal lifts at Rank E. The other districts are bought,
       though in Chapter 2 the story opens Combat, the Market and the Leisure District if you have not, and the
-      Coach Stop opens by flag; this one is earned. Rank E is the reward for finishing Chapter 1 (`q_rift` in
-      `src/data/story.js`), so the quarter is closed for the whole opening of the game.
+      Wagon Stop opens by flag; this one is earned. Rank E is won at Chapter 1's hearing (the E petition, `src/data/rank.js`),
+      so the quarter is closed for the whole opening of the game.
 - [ ] **Four gates only: E, D, C, B.** There is no F gate (you cannot be in the quarter at Rank F) and no A or S gate.
 - [ ] **Each gate is one fixed layout.** The same islands and the same creatures every visit; nothing is
       generated per day. Your design mentioned rare gates and anomalies; none of that exists.
@@ -172,8 +174,8 @@ and the rest corrected to match the build. Sections run in the order they were w
 - [ ] **Library study** is one skill a day: two hours and 40 + 20 x level gold for 14 + 6 x level skill
       experience. At level 1 that is more than a whole level for 60 gold, which may be too generous.
 - [ ] **No spellbooks or skill research.** Since the hero's step 3 most Arts come with a Calling's rank (1, 3,
-      5 and 8, `src/data/callings.js`); only Hearth Ward (level 5) and Cyclone (level 7) still unlock by
-      character level. The lectern's lore text ("they did not close; they were closed") is now canon: see
+      5 and 8, `src/data/callings.js`); Hearth Ward comes from the hearth's first fire and only Cyclone (level 7) still
+      unlocks by character level. The lectern's lore text ("they did not close; they were closed") is now canon: see
       `story/mysteries.md`.
 - [ ] **Forage nodes** in the garden regrow daily like those elsewhere: three Mendleaf, two berry bushes, two
       Moonpetal. Together with the Greenhouse this makes herbs much easier to come by.
@@ -239,7 +241,7 @@ and the rest corrected to match the build. Sections run in the order they were w
 
 ## Talk system, step 2: Chapter 1 and the weeks after (`TALK_SYSTEM.md`)
 
-- [ ] **Check the dated beats against Chapter 2.** Chapter 2 is built and opens on Spring 8, but this check has
+- [ ] **Check the dated beats against Chapter 2.** Chapter 2 is built (it opens once Rank E has been used, Spring 5 at the earliest), but this check has
       not been done. Pell's Seedfair line stops once `ch2_started` is set (a Chapter 2 version takes its place);
       the cow (`lio_cow`, day 9), Kit (`hollis_kit`, 10), Agathe's birthday (`tobin_agathe`, Spring 14) and Lio's
       birthday (`lio_birthday`, Spring 19) have no Chapter 2 gate, and may clash with what Chapter 2 has people
@@ -820,11 +822,12 @@ Drawn 2026-12-15. With these, step 8 is done: 32 sprites and 4 textures.
 Built 2026-12-15. The story clock is `src/systems/chapters.js`; the chapter's data and scenes are in
 `src/data/story.js` (`CHAPTERS`, `ch2_open`, `ch2_letter`, `ch2_hatch`, `q2_word`).
 
-- [ ] **Any save past Chapter 1 now enters Chapter 2 the next time it sleeps on day 8 or later, and that
-      cannot be undone on that save.** The whole chapter is built (all twelve steps of `CHAPTER2_PLAN.md`). A
+- [ ] **Any save past Chapter 1 enters Chapter 2 the next time it sleeps after using Rank E once (an E contract
+      or the E gate; a save from before 2026-12-18 that is past day 8 goes straight in), and that cannot be
+      undone on that save.** The whole chapter is built (all twelve steps of `CHAPTER2_PLAN.md`). A
       deployed build does this to every player's save.
-- [ ] **A chapter only opens as a day begins** (sleeping, or collapsing at 2 AM). A save already past day 8
-      opens on its next morning, not on loading.
+- [ ] **A chapter only opens as a day begins** (sleeping, or collapsing at 2 AM), never on
+      loading.
 - [ ] **The opening is the same wherever you wake:** at home, at the Inn or after a collapse. The note is
       "under the door" in all three.
 - [ ] **Three scenes are mine, text only** (about 25 lines). Things in them that the canon does not say: the
@@ -932,10 +935,9 @@ Built 2026-12-15. The chapter's run-time side is `src/systems/story2.js`; its sc
 
 - [ ] **The whole chapter is in and can be finished.** Any save past Chapter 1 that sleeps into the chapter now
       gets all six quests on their days, and a deployed build would give them to every player.
-- [ ] **Every quest after the first opens on the story clock, not on the calendar** (`opens` in
-      `src/data/story.js`): the coach on the first Gale-day a day or more into the chapter; the Academy five days
-      in and the day after the coach; Gaunt six days in and two after; the cold seven days in and three after;
-      the tower ten days in and three after the cold. A late player sees the same spacing, in whatever season.
+- [ ] **Every quest after the first opens the morning after the one before it is done** (`opens` in
+      `src/data/story.js`, since 2026-12-19): the wagon after "Word from the Capital", then the Academy, Gaunt,
+      the cold and the tower. No weekday and no count of days. The cellar waits only for the house.
 - [ ] **Districts the chapter needs are opened by the story if you have not paid for them:** the Council opens
       the Combat District when the Academy opens (`combat_by_order`), and Gaunt pays for the Market works when he
       comes (`market_by_gaunt`). The money is not refunded to anyone who paid. The wake scenes say so only when
@@ -944,11 +946,11 @@ Built 2026-12-15. The chapter's run-time side is `src/systems/story2.js`; its sc
       `src/world/maps.js`), whatever you paid. The tavern, the theatre and the grounds are out of reach for the
       rest of Chapter 2. Chapter 3 does not exist, so it stays shut.
 - [ ] **A new district kind, `coach`, opens by flag** (`ch2_started`) rather than by payment. It widens the
-      walkable town east of Tobin's to the coach yard. The yard sits north of the Adventurer's Inn, because the
+      walkable town east of Tobin's to the wagon yard. The yard sits north of the Adventurer's Inn, because the
       Inn's roof hid anything nearer it from the camera.
 - [ ] **Staged scenes** (`src/systems/stage.js`) move people about while a scene plays, can load a map, take a
       flashback grade, fade and look somewhere else. Marks are in the map's own coordinates. Three scenes use
-      it: Bram's night, the coach, the pit.
+      it: Bram's night, the wagon, the pit.
 - [ ] **Bram's night is played in a copy of the Cottage's floor plan dressed as he had it** (`past_cottage`),
       whatever your house is now. It is never walkable; a save made there loads in the cellar.
 - [ ] **The cellar is dark until the lantern is lifted** (`lightAs: 'cellar'` in `src/systems/time.js`), then lit
@@ -966,19 +968,21 @@ Built 2026-12-15. The chapter's run-time side is `src/systems/story2.js`; its sc
 - [ ] **The cold, day by day:** fires out (the Grand Tavern's hearth from the first cold night), windows going
       dark in a fixed order by building, cold spots in the plaza (three on the first day, ten by the fifth),
       the fountain giving nothing on the second day, and the System's overnight count of fires burning. The
-      forge's new fire never goes out. All of it stops at `ch3_done`, which nothing sets yet.
+      forge's new fire never goes out. The cold deepens for six days and then holds (`COLD_MAX`): fourteen of
+      eighteen windows dark, and the morning readings stop once they stop changing. It ends at `ch3_done`,
+      which nothing sets yet.
 - [ ] **Rune Power does not come back while you stand in a cold spot.** Nothing else about them hurts.
 - [ ] **Gaunt only buys:** treasure, anything with a rarity, and chaos shards, at 60% of price (shops pay 50%),
       8 AM to 6 PM. What you sell him is recorded in `save.gaunt` for Chapter 3; nothing reads it yet.
 - [ ] **New people: Lisle and Gaunt are villagers** (no hearts, no gifts), **Percy, Thessaly and Calloway are
-      bondable** (Calloway since step 4g). Percy appears from the coach, Thessaly from the ward breaking. All five,
-      Bram and the coachman have drawn sheets and portraits since step 11.
+      bondable** (Calloway since step 4g). Percy appears from the wagon, Thessaly from the ward breaking. All five,
+      Bram and the wagon driver have drawn sheets and portraits since step 11.
 - [ ] **Three halls can now be entered:** the Academy (from the day it opens), the Auction House (from Gaunt) and
       the Enchanter's Tower (only once the chapter is over). Each is one room with a few things to read.
 - [ ] **The pit is still not drawn:** a gradient with tipped paving round it (`pit` in `src/world/props.js`). Every
       other Chapter 2 prop that began as a placeholder box is drawn now.
-- [ ] **Things the canon does not say, mine:** the coach yard and its east road; Lisle's second desk; Percy at
-      the Bureau desk beside hers; Calloway's banner; Gaunt's lines in the coach and the pit; the order nailed to a
+- [ ] **Things the canon does not say, mine:** the wagon yard and its east road; Lisle's second desk; Percy at
+      the Bureau desk beside hers; Calloway's banner; Gaunt's lines in the wagon and the pit; the order nailed to a
       post; the Academy's roll of the trials and Brisa's letters; Gaunt's block plate ("The Gilded Compact"); the
       covered lot "reserved for a friend"; Thessaly's teapot note and chalk circle; the cellar's post of names.
 - [ ] **Rewards are guesses:** 150 XP and the lantern; 120 XP; 150 XP and 200 gold; 80 XP; 120 XP; 300 XP and
@@ -988,7 +992,7 @@ Built 2026-12-15. The chapter's run-time side is `src/systems/story2.js`; its sc
 - [ ] **Tested on the `[::1]` save** (day 50, Chapter 1 done, Cottage), by script, through every quest: the
       chapter opening; the hatch shut, the house raised to Timber by script, the hatch open; the cellar dark,
       the lantern, the night (with the core still carried), the chessboard, the ladder; Tobin told (first
-      opening), his porch day with Garrick at noon, the lantern back and Soot named; the coach and the audit;
+      opening), his porch day with Garrick at noon, the lantern back and Soot named; the wagon and the audit;
       Calloway, a trial cleared by a faked event, Garrick's no; Gaunt's offer and a sale; a cold spot; the
       fountain; the pit; the shut Leisure gate; Thessaly without and with the lantern; the tower and the Academy.
       The test save was put back as it was.
@@ -1026,8 +1030,8 @@ Made 2026-12-15 in the usual ChatGPT chat, after Drew asked why step 11 was not 
       in `art-src/ch2/`, portraits (full size) in `art-src/ch2/portraits/`; game files in `public/sprites/` and
       `public/portraits/`. Bram carries his lantern in every frame, also before he fetches it in the night.
 - [ ] **Two prop sheets:** `art-src/cellar_props.png` (ladder, hearth foot, lantern, shelves, post of names,
-      trunk, chess box, lantern peg) and `art-src/halls_props.png` (coach, covered lot, chess table, candle).
-      The trunk, chess box, shelves, post, coach and chess table are folded for depth (`relief.js`); the ladder,
+      trunk, chess box, lantern peg) and `art-src/halls_props.png` (wagon, covered lot, chess table, candle).
+      The trunk, chess box, shelves, post, wagon and chess table are folded for depth (`relief.js`); the ladder,
       hearth foot, peg post, lantern, candle and covered lot stand as cards.
 - [ ] **The ladder and the hearth foot moved off the cellar's north wall** (to z 1.75 and 1.6): tall cards lean
       back and their tops went into the wall.
@@ -1035,7 +1039,7 @@ Made 2026-12-15 in the usual ChatGPT chat, after Drew asked why step 11 was not 
 - [ ] **In Bram's past house the chess game now stands on the chess table by his chair,** not lying on the supper
       table (the drawn chess box is a crate).
 - [ ] **Checked in the game:** the cellar dark and lit, the five living people in the plaza, Gaunt's portrait in a
-      conversation, the coach in its yard. Not looked at: the chess table in the house, the candle in the niche.
+      conversation, the wagon in its yard. Not looked at: the chess table in the house, the candle in the niche.
       Bram's night with the drawn sheet, the lantern peg and the covered lots were played in the second round.
 
 ## Chapter 2, closing the gaps (2026-12-15, second round)
@@ -1059,14 +1063,14 @@ Drew asked for whatever was still missing in Chapter 2 to be found and finished.
       same lint reason.
 - [ ] **A reviewer read every Chapter 2 talk line against the scenes and the canon,** and the fixes were made by
       a helper. The largest: Garrick and Hollis had memories of Bram, but they came to the valley the autumn after
-      he vanished; several "missed" lines said you were away for the coach or the sinking, which cannot happen;
+      he vanished; several "missed" lines said you were away for the wagon or the sinking, which cannot happen;
       Gaunt's birthday joke was told six times; Thessaly said too much about Mira's mother and hinted at her lens.
       Kept on purpose: Gaunt "knows of" Percy's mother, the one thread between them.
 - [ ] **The cold spots are drawn as frost now,** not flat white discs: a soft speckled patch that takes the scene's
       light (`frostTex` in `props.js`). At night they were glowing like lamps; now they nearly vanish in the dark
       and read as pale frost by day. Could be a touch stronger.
 - [ ] **Played on the test save this round:**
-  - Chapter 2 opening on day 8 for a player who finished Chapter 1 on time.
+  - Chapter 2 opening on day 8 for a player who finished Chapter 1 on time (the rule then; it now opens by a deed, tested 2026-12-18).
   - Bram's night to the end with his drawn sheet, the hearth variant of his last words, and the quiet return.
   - The lantern on its post by the door, Percy's and Thessaly's keepsakes on the mantel.
   - The Auction House's covered lots, the frost by day and night, and the tavern hearth gone out.
@@ -1170,7 +1174,7 @@ is in `src/entities/skillfx.js`, one function per skill, with its colours in `PA
 - [ ] **Played on the test save:**
   - The Garrick/Tobin/Pell exchange at the fountain at 20:00, end to end, after which the fountain stays quiet for
     the day.
-  - Lisle and Mira's egg exchange at noon with the coach arrived.
+  - Lisle and Mira's egg exchange at noon with the wagon arrived.
   - Tobin's bark outside the store.
   - Talking to Mira mid-exchange stops it and opens the conversation.
   - Bubbles at phone size.
@@ -1635,7 +1639,7 @@ Rhea's health across maps, her fall, the map's Deepwood tab, the old-save notice
 - [ ] **Bram before the reveal**: the Hollow's stone ask, its two lines that name him, Tobin's cairn visit and the
       companions' Hollow lines (`hollowBram`) wait for `bram_known`. The neutral lines before it are placeholders.
       Mira no longer says she knew him.
-- [ ] **The Leisure District opens with the coach** (`q2_coach`, flag `leisure_by_coach`) if the town has not built
+- [ ] **The Leisure District opens with the wagon** (`q2_coach`, flag `leisure_by_coach`) if the town has not built
       it, so Lisle's order shuts a tavern that was running. After Ch 3 it stays open at no cost. Not played through.
 - [ ] **Chapter 2 lines added** (placeholders): Jessamy (3), Agathe (3), Maddy (2), Hale (2), Rusk (2), Calder (1),
       gated on Ch 2 flags. Jessamy's keys are only a line; nothing is handed over. The other townsfolk files still
@@ -1645,7 +1649,7 @@ Rhea's health across maps, her fall, the map's Deepwood tab, the old-save notice
       for the cold; kill reactions name the Crimson Rift, not hounds; Jessamy's father line waits for 5 hearts.
 - [ ] **Companions**: health carries between maps through the day; a fall rests her at home (not on her visit) and
       asking her says she is mending; the rift fight does not tire Rhea; she catches up if she starts far off; she
-      sits out ring trials; Rhea is on the roll once met; her Sun and Gale routines wait for the Market and the coach.
+      sits out ring trials; Rhea is on the roll once met; her Sun and Gale routines wait for the Market and the wagon.
 - [ ] **Not fixed**: foes still pick the companion as a target only by distance; Academy supper lines can play
       before the Academy opens; Calder's bed hour past midnight; Rhea vanishes in place at the edge of town and the
       Deepwood (no door); `home_0` counts as outdoors; a scene set on a rainy day loses that day and its catch-up; per-frame allocations
@@ -1740,7 +1744,7 @@ the town was moved until it passes.
 - [ ] **Ground in a building's shadow is now planted out** (`MapBuilder.hedge`), and the map check fails on any left
       open: behind the Market shops and in the gap between the tailor's and the Auction House, beside the Market
       street's west end, between the Market street and the Artisan roofs (a flowering hedge belt), behind the
-      Bureau, behind the Academy, the rows behind the Inn and the Bathhouse (the coach yard is two rows shallower),
+      Bureau, behind the Academy, the rows behind the Inn and the Bathhouse (the wagon yard is two rows shallower),
       either side of the south road behind the Tavern and the Theatre, and a nook inside the Gardens gate.
 - [ ] **Saves made on ground that is solid now** (inside a moved building) load on the nearest open tile
       (`Game.loadMap`).
@@ -1865,3 +1869,453 @@ The built game keeps a copy of itself on the device (`src/sw.js` → `dist/sw.js
       plain http, so the phone gets none there either: offline can only be tried on the phone from the hosted game.
 - [ ] **Latin-only fonts**: a character outside Latin (none in the text today) falls back to the system font.
 - [ ] `dist/assets` also carries the `.woff` copies the font package references; nothing loads or keeps them.
+
+## Hook step 1: rank on screen (2026-12-18)
+
+`HOOK_PLAN.md` §3, step 1 of its order of work. Code: `src/data/rank.js`, `src/systems/rank.js`,
+`src/ui/rankpage.js`. Saved as `save.rankbook`. The stipend's rule is under "Pacing by deeds" below.
+
+- [ ] **"A table" on the E petition is three people at 30 bond points** (two talks, or a talk and a gift). The
+      plan said people who vouch; 30 points is my number.
+- [ ] **Chapter 1's hearing waits for the petition.** A player who closes the rift with no roof, no cooked meal
+      or harvest, or fewer than three vouches cannot rank up until those are filled. The tracker and the Journal
+      say which. The blank-petition path was checked by setting a save into that state, not by play.
+- [ ] **The C petition is my own sketch**; nothing is written for B, A or S, and the page says so.
+- [ ] **A supper for two guests is counted from now on.** Suppers hosted before this build are not known to have
+      had two at once, so an old save has to host one again.
+- [ ] **Old saves:** a petition for a rank already held is filed whole and pays nothing. Proofs already met for
+      the next rank are filed on first load, all at once, with their gold and Hearth Power.
+- [ ] **The wood is not closed to an F.** A System line the first time, a toast each day after. Nothing else
+      happens for going in.
+- [ ] **Passing lines are placeholders** (`PASSED` in `data/rank.js`): Abe, Hollis, Lio, Jessamy, Hale, Percy,
+      Rhea. Said once as a bark when they next see you after your letter passes theirs. Not seen in play.
+- [ ] **Not tested in play:** the notice at the tree line, a bark from someone passed, the phone beyond the Rank
+      tab fitting (874x402).
+
+## Hook step 2: Chapter 1 rebuilt (2026-12-18)
+
+`HOOK_PLAN.md` §4. Code: `src/systems/story1.js`, words in `src/data/ch1.js`, quests in `src/data/story.js`.
+Played through on the test save from a new game to Rank E, twice (the second time after the pacing change), with
+the Warden counted as beaten by hand. When each beat opens is under "Pacing by deeds" below.
+
+- [ ] **Every new line is a placeholder**, text only: the arrival, the lines round the assay, Tobin at the ruin,
+      Garrick, Lio, the roof-raising, Wren, the morning the report goes out, the hearing, the packet sent east.
+- [ ] **The three voiced scenes are untouched** (`assessment`, `tremor_brief`, `rank_up` stay as arrays so
+      `tools/build_vo_index.mjs` still finds all 68 clips). The new scenes `ch1_assay`, `ch1_tremor` and
+      `ch1_hearing` play them whole with text before and after. The System's third assay line is now said at the
+      first fire in the hearth, from the same clip.
+- [ ] **Mira's voiced lines before the search still speak of thinning the motes**, then the new text turns it
+      into the search for Wren. It reads as her being interrupted; a re-record would make it cleaner.
+- [ ] **A save in the middle of the old Chapter 1** has its story quest started again in the new shape
+      (`Quests.reshape`). Not tried on a real old save.
+- [ ] **Hearth Ward now comes from the first fire** (was level 5). An old save with a mended house or level 5
+      is given it on load.
+- [ ] **Wren's stakes are two signposts** with no art of their own. Finding her is by walking near; nothing is
+      tracked. "Before dark" (eight in the evening) pays 60 gold more and changes four lines; nothing is lost
+      after dark.
+- [ ] **Wren can be talked to as a companion on the way home**, with her everyday lines.
+- [ ] **The hearing fills the terrace by moving people's routines** (five new spots by the desk). Kit is not
+      there on a day that is not his in town.
+- [ ] **Sending gold east** is offered at the letterbox on Gale-days when there is no unread post: 20, 50 or 100
+      gold, once a day. Nothing comes back and nothing counts it yet.
+- [ ] **"Ash"** is said once, by Mira quoting the regulation. Nobody else uses it.
+- [ ] **The starting sword's text changed** (no father; the bible has no family on record). Garrick hands back a
+      Honed Shortsword (+3 attack). Four talk lines about the rusty sword no longer fire once it is honed.
+- [ ] **Not tested:** dying in the first fight, a reload during it, the after-dark homecoming, the roof-raising
+      on the phone, the real Warden fight leading into the hearing.
+
+## Hook step 3: requests and contracts (2026-12-18)
+
+`HOOK_PLAN.md` §6. Code: `src/systems/errands.js`, words and the board's list (`CONTRACTS`) in
+`src/data/errands.js`.
+
+- [ ] **The three requests keep their voiced offers and thanks**, which still ask for two moonpetals, five ore
+      and three turnips. New text after each offer turns it: Lio picks at dusk while you guard her (two fights,
+      then the walk home); the ore is still mined, then you work the bellows with Garrick (a timing bar, four
+      marks; any result finishes it, a clean heat gives 20 bond); the turnips are grown, a meal is cooked, and
+      Tobin comes to supper. Lio's and Garrick's were played; Tobin's was checked by its events only, not by
+      sitting a real supper.
+- [ ] **The bellows is the fishing bar** with other words. It has no art, no sound of its own and no Garrick
+      animation.
+- [ ] **Lio waits at the west gate from six to eleven.** If the day turns before she is home, the request goes
+      back to meeting her. Moonpetals no longer have to be in your bag for it.
+- [ ] **Contracts replace bounties**, two a column a day. F notices are deliveries to a named person with a
+      reason, paid by talking to them (12 bond points); the board cannot be used to hand them in. E and up have
+      named foes (a tougher, larger creature placed in the wood when the notice is taken), "before dark" (lost at
+      eight) and "no draughts" (lost on any item used). Two notices in a column are never the same verb. D and C
+      notices are written but cannot be taken until those ranks can be held.
+- [ ] **A named foe is announced when you come upon it** but has no name over its head and no art of its own.
+      All sixteen notices are mine. The banner was not seen in play.
+- [ ] **One notice a week from the column above is open to anyone** and clearing it is an upset (+6 Hearth
+      Power, and the seventh proof on the D petition). At E that notice is a D one, so it can be hard.
+- [ ] **"Bring it back alive" and "keep someone standing" are not built.** They need an escort or capture verb.
+- [ ] **A save holding one of the three old requests** has it started again in its new shape, and a bounty taken
+      the old way cannot be claimed.
+- [ ] **Not tested:** the timing bar on the phone, a contract carried past midnight.
+
+## Hook step 4: the rift, embers, grades and falls (2026-12-18)
+
+`HOOK_PLAN.md` §3.4, §5.2, §8. Code: `src/systems/runs.js`, words and numbers in `src/data/runs.js`.
+
+- [ ] **The Crimson Rift's islands are the map as it was**, with a veil across the way on while anything on your
+      island lives (three veils, then the stairs). The veil is a line of particles and a push back, with no art.
+- [ ] **Embers:** everyone at 30 bond points or more gives one, up to five, the closest first. They light when a
+      guardian is at half or you are at two fifths, in any fight with a boss, a gate guardian or a named foe.
+      H or a tap calls the next: guard (harm halved 6 s), second wind (a third of HP and RP) or burst. Who gives
+      which is my table (`EMBER_OF`). The plan said one heart; 30 points is used so Chapter 1 has them.
+- [ ] **Grades:** start at 100, less 7 a blow taken, 5 a draught, 3 an ember, and up to 20 for time over par
+      (240 s for the rift, 75 s a room for gates). S 92, A 80, B 66, C 50, D 34, E 18. The numbers are guesses
+      and were not tuned by play. Sable's seven lines are placeholders. The best mark is on the Gate Board; the
+      D petition's steel proof asks for C or better at the E gate.
+- [ ] **The Warden is 820 HP and 21 attack** (was 760 and 17). Not fought for real: the pane runs the game at
+      about a fifth speed, so the fight was ended by hand after checking the veils, embers and grade.
+- [ ] **Before you step through, the System reads out what you carry**: a meal today, a night under a roof, an
+      edge, draughts (anything usable is counted), friends to answer. It changes nothing by itself.
+- [ ] **A fall no longer costs gold.** It costs four hours, and brings one line about what beat you (the Warden
+      has four, each common creature one), said once each. Lio relays it at home; in the Hospital it is chalked
+      on a slate.
+- [ ] **The Hearth's help** is a switch in the System tab, off by default: each fall in a place takes a tenth off
+      harm there, up to four tenths. It counts falls by place, not by foe, and a win there clears the count.
+- [ ] **Not tested:** embers on the phone beyond the tray showing, the help switch in a real fight.
+
+## Hook step 5: the day and the week (2026-12-18)
+
+`HOOK_PLAN.md` §7.1 to §7.3. Code: `src/systems/day.js`, `src/data/day.js`, perks in `src/systems/stats.js`.
+
+- [ ] **The Today card opens every morning after the morning's lines**, once you are registered: the story's
+      next step, who is looking for you, your beds, the town's custom, the board, and the next dated things.
+      It is a panel to close, not a pinned card. It and the calendar are also buttons in the Journal.
+- [ ] **The calendar is a list of the next four weeks**, not a grid: festivals (lapsed ones greyed), birthdays
+      of the six people the bible dates, once met, the wagon, assay day and what the story has promised. Pell's
+      board in town does not open it; no prop is wired.
+- [ ] **Weekday customs on the card are words only** (`WEEKDAY_CUSTOMS`); some name things the town does not
+      show yet (Academy drills before Chapter 2).
+- [ ] **Skill perks at levels 3 and 6** (19 of them, listed on the Skills tab). The attribute every two levels
+      was kept, so skills now give both. Numbers are first guesses; none was felt in play. Checked: the list
+      shows and lights by level; the build passes. Not checked one by one in play.
+- [ ] **The gathering timing input was not built.** Foraging 3 gives the extra one by chance instead.
+- [ ] **Not tested:** a morning with a chapter opening (the card waits for the lines).
+
+## Hook step 6: the forge, the still and money (2026-12-18)
+
+`HOOK_PLAN.md` §5.1, §7.4, §7.5. Code: `src/systems/forge.js`, `src/data/forge.js`; a Forge tab in Garrick's
+shop and a Still tab in Lio's.
+
+- [ ] **Blades are forged, not bought or made at the Workbench.** Five steps: rusty, honed (Garrick's test), Iron
+      (Garrick at 1 heart), Fangsteel (3 hearts, Rank E, new item), Riftsteel (5 hearts, the Warden's Core). You
+      work the bellows; clean marks leave up to +2 attack in the blade, and it can be put through the fire again
+      for one Iron Ore. The Iron Sword left Garrick's shelf and the Workbench; his voiced heart scene still
+      gives one, which simply moves you up a step.
+- [ ] **Tools:** a hatchet and a pick, two steps each, add one or two to what a stump or a rock gives. They are
+      numbers in the save with no item, no art and nothing in the hand.
+- [ ] **The still:** three tonics learned by making a run with Lio (1, 2 and 4 hearts): Strong Draught, Steadier,
+      Night-eye Tonic. Each then sits on her shelf and can be brewed at the Workbench from mendleaf, berries,
+      turnips, thornbuds and moonpetals. All three reuse the potion icon. "Healing thin land" is not built.
+- [ ] **Hearts gate the steps**, as the plan says. With 15 points a talk, the Iron Sword is about a week away
+      for a player who only talks; gifts and requests bring it sooner. Not paced by play.
+- [ ] **Story gold was cut by about half** (the hearth 40, faces 80, Wren 80, the rift 300; the three requests
+      80, 180, 120). Stipend, contracts and proofs are meant to carry income. Not balanced by a timed run.
+- [ ] **Crops:** turnips, mendleaf, berries and moonpetals now go into tonics as well as meals. Prices are as
+      they were. No change to what a bed yields beyond the two gardening perks.
+- [ ] **No "combat lesson" from Garrick and no new item art.** The plan flagged possible item art; none was made.
+- [ ] **Not tested:** reheating, the second tool step, the later tonics, the tabs on the phone.
+
+## Hook step 7: packs and rank on foes (2026-12-18)
+
+`HOOK_PLAN.md` §3.4, §7.1. Code: `src/systems/packs.js`, with hooks in `src/entities/enemy.js`.
+
+- [ ] **Three jobs, on the creatures that exist:** in a pack of three or more, one mote is a Warder (the others
+      take half harm while it stands and it is within seven tiles); one hound in a pack is a Flanker (comes
+      round the side, 15% faster); one thornling is a Rooter (marks the ground under you as it shoots; standing
+      in it halves your speed for 2.6 s). The System explains each the first time it is near.
+- [ ] **A role shows only as a faint tint** and, for the Warder, blue sparks. No art, no icon over the head.
+- [ ] **Packs are made as a map loads**, from creatures whose spawn points are within five and a half tiles.
+      In the wood, roles and ranked variants (one pack in six has a member three levels up, larger, with a
+      higher rank letter) start at level 3, so the first fights of Chapter 1 are plain; from level 4, four
+      packs in ten have a creature of another kind with them that day. In the Crimson Rift every pack is
+      mixed. Gates are left as they were.
+- [ ] **Every foe shows a rank letter by its bar**, from its level (F to 2, E to 4, D to 6, C to 8, B to 11, A to
+      14, S above). The bar only shows once a foe has been hit, so the letter does too.
+- [ ] **An upset** (a foe ranked above you, put down) gives a quarter more XP for each rank and +1 Hearth Power,
+      three times a day. Nobody in town talks about it yet.
+- [ ] **Area names now carry their licence** ("Licence: Rank E" for the two woods, the rank for a gate).
+- [ ] **The wood is harder than it was** from level 3 on. Not balanced by play at real speed.
+- [ ] **Not tested:** a Flanker's path round obstacles, the Rooter's mark against a companion, packs in the
+      Deepwood, anything on the phone.
+
+## Hook plan as a whole (2026-12-18)
+
+- [ ] **No timed play of a new save has been done.** The plan's success checks (a fight in two minutes,
+      something new every ten, a dated thing every morning, knowing what E gave) rest on it. Each step was
+      checked by driving the game in the test pane and reading its state, with fights ended by hand where the
+      pane was too slow to fight them.
+- [ ] **Difficulty and economy numbers across steps 1 to 7 are first guesses** and were set without each other:
+      the Warden, pack roles, embers, grades, stipend, contract pay, story gold, forge and still costs.
+- [ ] **About 170 new lines of text are placeholders**, in `data/ch1.js`, `errands.js`, `runs.js`, `forge.js`,
+      `rank.js` and `day.js`. None is voiced.
+- [ ] **A late-game save was loaded and played for a day** with everything in: it loads, sleeps, shows the card,
+      walks both woods and clears a gate with a grade.
+- [ ] **On the phone (874x402) only these were looked at:** the Rank tab, the Today card, the board and the
+      ember tray. Everything else new is unseen there.
+
+## Old Tobin and Jessamy's portrait redrawn (2026-12-18)
+
+- [ ] **Old Tobin's sheet is his third.** The second had a head smaller than the cast's; this one has a face the
+      hero's size and stands 96 px, a little shorter than the hero. Its side row was drawn taller than the front
+      row and was scaled to match (`tools/even_rows.py`). Prompt in `art-src/folk/PROMPTS.md`.
+- [ ] **Jessamy, Rhea, Hale, Abe, Sunny and Calloway's portraits are redrawn in the first cast's style** (large
+      eyes, soft face, head large in the frame). Abe (34) and Calloway (44) now look younger than their ages.
+      The other portraits were not looked at one by one. Prompts in `art-src/team/PROMPTS.md`.
+
+## Pacing by deeds, the simple stipend, plainer lines (2026-12-18)
+
+`HOOK_PLAN.md` §11. Mostly `src/systems/story1.js`, `rank.js`, `chapters.js` and `src/data/ch1.js`.
+
+- [ ] **A, B and D were built on my picks.** Drew answered only on the stipend. If he wants any of the three
+      otherwise, they are small to change: `opens` on the quests, `Story1.urgent`, `CHAPTERS[2].ready`.
+- [ ] **No Chapter 1 beat waits for a date.** Both first meetings open after the assay; the roof goes up the
+      morning after the stack is ready; the search opens the morning after the roof and both meetings; the rift
+      opens when the search ends; the hearing is the morning after the rift is closed and the petition is
+      whole. The chapter can be done in four days. Whether four feels rushed is not known; nothing was timed.
+- [ ] **The bed refuses during one stretch only** (the search, once you have been told). The inn refuses too.
+      Dropping at two in the morning ends it with no reward and no bond; nothing says so beforehand.
+- [ ] **The stipend is one rule:** F 100, E 250, D 400, C 600, B 800, A 1000, S 1300, paid on Star-day morning
+      in a week with one cleared contract, deliveries included. A week of story with no contract pays nothing,
+      which the Rank page and the Today card both say. Proofs pay gold when filed (40, 100 or 200 by petition).
+      Sums are a first guess tied to one contract's pay per column.
+- [ ] **Gold that was waiting at the counter under the first stipend rule is paid out once** on load, and the
+      counter's collect button is gone.
+- [ ] **Chapter 2 waits for one E contract or the E gate.** A save from before this that is past day 8 is let
+      through. Chapter 2's own beats were converted on 2026-12-19 (the plan's choice E; last section).
+- [ ] **"Coach" is "wagon" in all text** and in the documents; code names still say coach. The word was my choice.
+- [ ] **New lines were rewritten shorter**: the Chapter 1 text went from 15.1 words a line to 12.0, and from 28%
+      of lines over twenty words to 2%. Chapter 2's scenes were done on 2026-12-19 (last section). The 6,000
+      lines of everyday talk are untouched but for the five Chapter 2 people.
+- [ ] **Not tested:** the inn's refusal, the real Warden fight leading to the next-morning hearing.
+
+## Documents brought up to date (2026-12-19)
+
+Drew asked for the documents to be checked against the hook plan's changes, corrected and pruned.
+
+- [ ] **What changed.** `GAME_DESIGN.md`: Chapter 1's quest list, when Chapter 2 opens, the H key, perks, where
+      Hearth Ward comes from, rank by petition with the table of what a rank allows, the stipend, a new section
+      on the forge and the still, the Today card, contracts in place of daily bounties, packs, embers, grades,
+      falls without a gold loss, the rift's islands, the rule that voiced scenes stay arrays, the code map and
+      the plans list. `story/main_story.md` has an "As built" paragraph for Chapter 1 and the corrected rule on
+      rank; `story/side_stories.md` and `story/README.md` say what the three requests and the rebuild are now.
+      `CHAPTER2_PLAN.md` and `HOOK_PLAN.md` mark the lines later work replaced. "Coach" is "wagon" in the prose
+      of every document.
+- [ ] **This file was pruned in the hook sections only**: items that a later hook step or the pacing change
+      replaced were deleted (the first stipend rule, beats waiting for their mornings, the stand-in proofs, the
+      F board as it first was). Older sections were corrected where they named a rule that changed; they were
+      not re-read item by item this time.
+- [ ] **`GAME_DESIGN.md` describes Chapter 1's new beats in one line each** and does not name who is involved.
+      `HOOK_PLAN.md` §4 and §5, the "As built" paragraph in `story/main_story.md` and "Hook step 2" above do.
+- [ ] **The older plans were given one-line notes, not rewritten.** `WORLD_PLAN.md`, `HERO_PLAN.md` and
+      `HOUSE_PLAN.md` each say in italics where the hook plan overtook them (rank thresholds, Hearth Ward by
+      level, the Riftsteel Blade at the Workbench). `WORLD_HANDOFF.md`, `WORLD_BUILD_PROMPT.md`,
+      `TALK_SYSTEM.md`, `VOICE_CAST.md` and `AUDIT_2026-12-17.md` were searched for the changed rules and only
+      the wagon wording needed changing. They are documents with dates; `GAME_DESIGN.md` is the account of
+      the game as it stands.
+
+## Chapter 2 reviewed after the hook plan (2026-12-19)
+
+Drew asked for the review and refining to go on into Chapter 2. Code: `src/systems/chapters.js`, `story2.js`,
+`src/data/story.js`, `ch2.js`, and five talk files.
+
+- [ ] **Two things are held back until Chapter 3 exists, and Chapter 3 is not built.** Drew was asked.
+  - Rank stops at E from the first morning of Chapter 2 (`Game.rankWaits`). The D and C folders fill and pay, but
+    the D and C columns of the board, the D gate and the larger stipend cannot be reached.
+  - The Leisure District is shut from the fifth beat: no tavern menu, dice or rumour, and no theatre.
+- [ ] **No Chapter 2 beat waits for a date** (`HOOK_PLAN.md` §11, choice E, my pick as A, B and D were). Six
+      nights at the least from the chapter's first morning to its end, played by script on the test save. The
+      weekly wagon still comes on Gale-days for the post; only the High Assessor's arrival left the calendar.
+- [ ] **The story now waits on the ring.** "Lessons Have Begun" needs one trial cleared, and Gaunt, the cold
+      and the tower come after it. Before, they came by the day whether or not it was done.
+- [ ] **A quest that follows another always starts a later morning** (`Chapters.opensOn`). Before this a reload on
+      the day a quest was finished started the next one at once, with its morning scene; that was true of
+      Chapter 1's search as well.
+- [ ] **The wagon quest is "The High Assessor"** (it was "The Gale-day Wagon"), and Mira no longer names a day.
+      Five lines of town talk that looked forward to the arrival now run from the chapter's first morning until
+      the wagon is in; three "missed" versions were reworded to make sense after it.
+- [ ] **The tracker names the next beat the evening before** (`tease` on each quest): a short line under
+      "Tomorrow morning". They say where to look, not what happens.
+- [ ] **The cold stops at day six and the readings stop with it** (see "The cold, day by day" above). Before, the
+      System gave the same reading every morning for ever. A save already past day six hears one last reading.
+- [ ] **Every Chapter 2 scene was rewritten shorter:** 17.3 words a line to 12.5, lines over twenty words from 35%
+      to 1%, none over twenty-two. Canon lines are word for word (Bram's last words, the grate, "Cause:
+      absence"). Scenes now end on where to go next. New words, mine: Lisle says the rank will not move while
+      her fault stands; a note from Calloway on your gate; the System says the lantern holds a message for
+      Tobin; Calloway has already asked Garrick when she sends you to him.
+- [ ] **The five Chapter 2 people's everyday lines:** the 83 that ran over twenty-two words were cut to fit
+      (18.0 words a line to 16.4). Each keeps its fact; a few lost a second joke. Not seen in the game.
+- [ ] **The D petition's "A street" is filed by the story** when the Council or Gaunt opens a district for
+      nothing, though its text says to pay for one. Left alone: the C petition needs those districts counted.
+- [ ] **Thessaly offers her lesson "when somebody stands beside you".** Companions exist since step 4f and the
+      lesson does not (`lesson_offered` is set and nothing reads it).
+- [ ] **Tested by script on the `[::1]` save**, set back to the chapter's first morning: each quest opening one
+      night after the last; nothing opening on the same day or on a reload; the tracker's line; both staged
+      scenes; Thessaly with and without the lantern; the readings on cold days three to six and silence after;
+      no line running past its box at desktop size. The save was put back (day 151).
+- [ ] **Not tested:** the phone layout; a real trial in the ring; a save caught mid-chapter under the old
+      spacing (read, not played: nothing that had started is taken away).
+
+## Holes in the loop and the story (2026-12-19)
+
+Drew asked for a check of the gameplay loop and the story for holes. Three read-only reviews (money and growth,
+the story's gates, the story as written), each finding then checked in the code. What could strand a save or lose
+a one-of-a-kind item was fixed; the rest is listed for Drew.
+
+**Fixed** (`base.js`, `inventory.js`, `game.js`, `chapters.js`, `quests.js`, `story1.js`, `story2.js`,
+`interiors.js`, `data/story.js`, `ch1.js`, `ch2.js`, five talk files, `ui/menu.js`, `ui/panels.js`):
+
+- [ ] **A ripe garden bed never emptied.** The line that clears the bed had been swallowed by a comment when the
+      Gardening perks went in (uncommitted). Harvest gave crops for ever and the bed could not be replanted.
+- [ ] **Chapter 1 could be stranded at the house.** The Home Board built the cottage before the house was signed
+      over, or with the stack made before Tobin was spoken to; the roof-raising then never counted and the next
+      quest never opened. The board now waits (two new lines of board text), and a save already in that state is
+      let through by the house standing.
+- [ ] **"The Crimson Rift" could fail to start** if the game was shut during the five lines after the quest before
+      it. On load, a finished quest's `next` is now started if it is missing (`Chapters.resume`).
+- [ ] **Key items always find room in the bag** (`Inv.add`, type `key`): Bram's Lantern given to a full bag was
+      dropped and Chapter 2 could not end. Both bag views show a slot past the thirty-sixth.
+- [ ] **The Warden's Core is given at the end of the fight if it was not picked up.** It was a ground pickup in an
+      arena that is swapped away half a second after the scene.
+- [ ] **The cellar waits for Tobin's word as well as the frame.** With a Timber House built early it opened on
+      Chapter 2's first morning, before Mira's news. Tobin has a third version of his scene for a house already
+      raised (four new lines, mine).
+- [ ] **Chapter 2 cannot end with "What Bram Kept" open.** Thessaly waits for `lantern_returned`; she has a new
+      three-line refusal for the lantern in hand and Tobin not told (mine), and her "look under your floor" no
+      longer plays while Tobin holds it or after it is back.
+- [ ] **The Inn asked for its fee and then refused the bed** on the one night no bed will have you.
+- [ ] **The hearing kept its one night** only if the scene after the Warden ran to its end; `riftDay` is now set on
+      the next frame if it is missing.
+- [ ] **Five people spoke of the audit before Mira had told you.** Their lines now open on `audit_told` (set when
+      she does; back-filled for older saves).
+- [ ] **Two quest texts told what had not happened yet**: the last step of "Cold Spots", and the journal text of
+      "Whispers in the Wood", which now changes once Mira has spoken (`desc` may be a function of the save).
+- [ ] **Tested** on the `[::1]` save, by setting its state: a bed harvested once and emptied; a key item added to a
+      full bag; the hand-over repair; the hatch shut before Tobin's scene; the four states of the Home Board in
+      Chapter 1 and the repair. Build, talk lint (usual warnings) and the map check pass. The save was put back
+      (day 151). **Not played:** a new game through the roof-raising; the Warden's fall; Thessaly's new refusal.
+
+**The loop, fixed on Drew's word (2026-12-20):**
+
+- [ ] **One pricing rule closes every trade loop** (`worth`, `shopPrice`, `shopPays` in `data/items.js`). Raw
+      produce sells in the bin at its price and costs double in a shop; anything made or milled sells for half its
+      shop price, and a thing with a recipe for no more than its parts and a quarter over; a shop pays half of what
+      the bin pays. What you grow, catch, gather and find earns what it did. What changed for an honest player:
+      shops pay less than they did (a quarter of list for made things), dishes and crafted gear sell for much less
+      (a Hearth Pie 46, was 190; Turnip Stew 80, was 160: two turnips and a herb now ship for more raw), and
+      buying raw materials costs double. The numbers are mine.
+- [ ] **`tools/checks/economy.mjs` proves no round of buying, making, breaking up and selling pays**, for every
+      item, recipe, shop, day of the pedlar's stock and discount, and that every seed is worth planting. It runs
+      before each build with the map check. If it fails after a price change, the line printed names the loop.
+- [ ] **Moonpetal Bulbs are 30 gold (were 60)**: the flower sells for 45, so the seed lost money. Hollis's timber
+      is five for 45 (was 30, under what timber sells for); his line says so.
+- [ ] **Gaunt pays a fifth over what the bin pays** (was 60% of list, under the bin). His line that he pays better
+      than anybody is now true, which is what the Chapter 3 record of sales needs. A change to `CHAPTER2_PLAN.md`
+      §11, mine.
+- [ ] **The forge ladder remembers its furthest step** (`save.forge.best`), so a blade sold is not forged again and
+      the ladder cannot fall back to a step with no recipe; a save that had lost its sword is let on from Garrick's
+      test. Your only forged blade cannot be sold, shipped, given or dismantled. Older blades can.
+- [ ] **The above-rank notice is one a week**: one is open each day until you clear one, then none until the next
+      week (`bounty.openWeek`).
+- [ ] **A hunt finished and not claimed is paid as the board is cleared in the morning**, before the stipend is
+      worked out. A "before dark" notice shows "Too late today" after its hour.
+- [ ] **A full bag loses nothing that was earned.** `Inv.give` sets aside what does not fit (`save.aside`): quest and
+      gate rewards, gifts, a dish or tonic just made, salvage, a find from the appraiser, the piece you swap out.
+      It comes back when a slot frees, and the Items tab lists it. Gathering, fishing, harvesting and pickups
+      check for room first and leave the thing where it is.
+- [ ] **A fish delivery hands over the plainest fish first.**
+- [ ] **Tested** on the `[::1]` save by setting its state: shop and bin prices on screen; one open notice, none
+      after it is cleared, one again the next week; a forgotten hunt paid; a reward into a full bag set aside and
+      returned. Build, talk lint, map check and economy check pass. Save put back (day 151). **Not played:** the
+      gather, fishing, harvest and pickup refusals; the "Too late today" label; the forge guards; phone layout.
+
+- [ ] **Town works and the Hearth Fund give gold a use that lasts** (`data/works.js`, `systems/works.js`, a second
+      tab on the Bureau's board, from Rank E). Drew said to work it out and build it; the design and every number
+      are mine. Three works, paid once: a longer board (2,000 and 30 timber: a third notice in every column), a
+      pitch for the pedlar (1,500, 20 timber, 20 stone: six things a day), a litter for the Hospital (2,500, 10
+      timber, 10 mendleaf: a fall costs two hours). Each gives 8 Hearth Power. The fund is endless: 500 gold, 100
+      more each time, 3 Hearth Power a payment. Kept in `save.works`, not `save.town`, which counts districts.
+      Tested on the `[::1]` save: the tab, all three paid, their effects, two payments into the fund.
+      Not looked at: the phone layout of the tab; whether the sums feel right over weeks of play.
+- [ ] **Nothing in the world shows a work once it is paid for** (no longer board to look at, no stall, no litter),
+      and nobody in town speaks of it. Hearth Power is a score and gates nothing, so the fund buys only that.
+
+**Open, the loop:**
+
+- [ ] **Three districts are free if you wait for Chapter 2** (1,250 gold saved by not paying).
+- [ ] **Small:** an upset made at F files the D proof the day that folder opens; Rank D can be had on the one day
+      between the hearing and Chapter 2's first morning; the Bonds tab does not say which chapter a locked heart
+      event waits for; thirteen heart events carry the internal lock label 'step 4g' (never shown).
+
+**The story, fixed on Drew's word (2026-12-20).** He asked for the story holes to be fixed without being told
+them; every pick here is mine. New lines are text only. No recorded line was reworded.
+
+- [ ] **The game says the story rests after Chapter 2** (`STORY_RESTS` in `data/story.js`): a last System line in
+      the closing scene, a line at the top of the Journal, the tracker when no quest is in hand, and the Assay
+      panel's note. Move `after` on when Chapter 3 is built. The cold still holds until Chapter 3 by design; the
+      town's mood now stays a little low while it does (`Story2.moodLean`) where it used to lift at the banner.
+      Lisle's "held back a week" no longer dates itself, and Mira has a beat about the stone the morning after.
+- [ ] **Thessaly's first lesson is there to be had** (`sq_ward`, started as "An Empty Grate" ends, or on load for a
+      save already past it). Speak to her with somebody walking with you: a scene, and `ward_wide`. Hearth Ward
+      then covers a teammate fighting within seven paces (`systems/team.js`, the `ward` event). The scene is told
+      in words: no trial with thrown books, and the friend is not placed in the room. The later lessons are not built.
+- [ ] **The Ember-day drill can be joined** (`Story2.drillOn`, `DRILL` in `data/ch2.js`): Calloway in the yard,
+      Ember-day, seven to noon, once a day. A fade, two hours, 8 Endurance and 8 Athletics, 15 friendship, one of
+      four things she tells you in turn. Saying no leaves her ordinary talk for the day. No drill is shown.
+- [ ] **Lisle has looked at the house** (a beat of hers after the re-assay), which Mira said she would want to.
+- [ ] **Garrick and Lio do not introduce themselves after raising your roof**: their first scenes change one line
+      each when `roof_raised` is set.
+- [ ] **The hearing no longer speaks of "an hour ago".** That first line of the recorded scene has no clip; the
+      hearing plays the scene from its second line, with a new line of Mira's before it. The day before, she
+      now tells you not to say why the tremors stopped until the town can hear it.
+- [ ] **Mira's "nobody ranked to send"** is now protocol: nobody past the tree line without a C-rank team.
+- [ ] **Canon, settled:** Bram went on Highfire night (the night scene and two of Tobin's lines said winter);
+      Thessaly visited for twenty years before the Sundering and came to stay after Bram had gone
+      (`story/townsfolk.md`; her supper line said forty, her porch line had her walking past the house);
+      the fountain stopped singing when Marten was nine, not at the Sundering (`story/history.md`); the east road
+      is shut in Chapter 1, so the wagon comes the long way round and sets you down at the west gate; the rider's
+      letter is not an answer to Mira's report, and she says so (a second wording if weeks have passed).
+- [ ] **Lisle says "this Ascendant", not "Host"** (four lines), and the petition's first proof reads "Mark
+      confirmed". "Host" is the System's word (`story/world.md`).
+- [ ] **Town talk in step:** Goldie's "by order" waits for the order; Mira's letter from her father no longer needs
+      hers to have been mentioned; the tavern invitation stops when the tavern is roped off; Mira's 3-heart scene
+      has a second version after Rank E in which only your own line differs (`mira_heart3_late`, listed first so
+      the voice index still reads the recorded one); Bastian, Abe, Marten, Jory, Kit, Tilly, Sunny and Sully each
+      have a beat about the cold. Two cellar and letter lines no longer lean on things you may not have heard.
+- [ ] **A morning report is marked as said when it has been read** (`morningSaid`, called from `Chapters.wake`'s
+      `then`): shut the game during it and it comes again, the grounds' sinking included.
+- [ ] **A fall while walking Wren home** ends the walk at your bed with four lines of hers (`wrenHomeFell`); the
+      homecoming is no longer staged at the west gate while you stand at your own door. No gold for "before dark".
+- [ ] **Tested** on the `[::1]` save by setting its state: each scene variant; the heart-scene variant by rank; the
+      tracker and Journal lines; the lesson starting on load, the scene, the flag, the request closing; the ward
+      mending a fighter in reach and halving a blow, and missing one out of reach; the drill offered only on an
+      Ember morning, run once, its hours and gains; a morning report and the sinking held until read; the fall
+      with Wren. Talk lint, build, map and economy checks pass. Save put back (day 151). **Not played:** any of
+      it from a new game; the lesson and the drill with real people on screen; the phone layout.
+
+**The last three, fixed on Drew's word (2026-12-20):**
+
+- [ ] **The chessboard goes down to the cellar in Bram's night.** After the window turns he boxes the game and
+      takes it down the hatch (one new line, `night_box`; `night_5` reworded; a new step in `Story2.lantern`).
+      The table by his chair is hidden from then on by the stage flag `chessGone` (`pastCottage`). The drawn prop
+      is table and board in one, so the little table goes with the board: he is standing on the spot when it
+      does. The room's name reads "Ten Years Ago" (was "Ten Winters Ago").
+- [ ] **Lisle's rule and her Chapter 3 report agree** (`story/main_story.md`, Chapter 3, step 5; no game line
+      changed): she files the rift as starved because nothing was fed, and notes that her own rule says a starved
+      rift spreads and this one closed.
+- [ ] **The bowl left after a fall is given when its note has been read** (`Notice.morningSaid`). Shut the game
+      during the note and it is shown again as the save loads (`game.js`, beside `Chapters.resume`).
+- [ ] **Tested** on the `[::1]` save: the note shown, the game reloaded in the middle of it, the note shown again
+      and the bowl given once; Bram's night played from the lantern to its end, with the table gone at the new
+      line (seen in a screenshot). Build, lint, map, economy and enemy checks pass. Save put back (day 151).
+      The app window was out of view, so the scene was run with the game loop driven by a timer.
+
+**Open, the story:**
+
+- [ ] **Small, not asked for:** nobody in town has a line about the lesson or the drill; the Bonds tab does not say
+      which chapter a locked heart event waits for; in Bram's night he moves his knight standing at the supper
+      table, while the board is drawn by his chair (as it was before this round).

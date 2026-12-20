@@ -76,7 +76,7 @@ that the canon map leaves blank.
 | **Near Wood** (built) | Ch 1 | The forest as it is, dressed properly | The charcoal-burners' camp: the first cold hearth you relight | Tremors, *The Hearth Fragments* |
 | **Crimson Hollow** (built) | After Ch 1 | The rift clearing, healing. Violet grass greening week by week, Bram's cairn | A place to sit; the System speaks plainly here | Bram, Tobin, the Warden's Core choice |
 | **Deepwood** (built) | Ch 1, Rank E | Old forest where the trees say names. Dame Elswyth's road and her last watch-fire | Elswyth's Stand, a ruined watch-post | *The Ember Knight's Name*, Hollis, Wren's brother |
-| **East Road and the Old Farms** (**new**) | Ch 2 | Where the Gale-day coach comes in. Tobin's "valley of farms": one working, six empty | The Whitlock farm; each empty farmstead is a hearth to relight and a plot for a family | *The Whitlock Farm*, Homestead Directive, Lisle's audit |
+| **East Road and the Old Farms** (**new**) | Ch 2 | Where the Gale-day wagon comes in. Tobin's "valley of farms": one working, six empty | The Whitlock farm; each empty farmstead is a hearth to relight and a plot for a family | *The Whitlock Farm*, Homestead Directive, Lisle's audit |
 | **Fen Edge** (**new**) | Ch 2 | The marsh creeping toward town. Boardwalks, drowned fence lines, a post for each year it advanced | Lio's gathering ground; a stilt hut | Lio's Rootmark, Fenwick, the Root seal |
 | **Watch Hill** (**new**) | Ch 2 | High ground north of town. On clear nights the Sky Scar | The old Highfire bonfire ring | Highfire, the Sundering, Sable |
 | **Lamplighters' Path** | Sealed until Ch 6 | A lane of dead lamp-posts leading north-west into fog | A gate you can walk up to and not through | Moonmere, Ilse |
@@ -178,7 +178,7 @@ The canon's rule for all of it is in `story/README.md`: *everyone has somewhere 
 
 **3. Their own lives: things move without you.**
 - **The week.** The seven day customs in `world.md`: stalls up on Sun-day only, lanterns hung by Wren and
-  Pell on Moon-day, the big forge fired on Ember-day, a coach that really pulls in on Gale-day with Wren
+  Pell on Moon-day, the big forge fired on Ember-day, a wagon that really pulls in on Gale-day with Wren
   waiting for a letter, shops shut early and the tavern full on Hearth-day, Tobin's porch story on Star-day.
 - **Standing meetings.** The pairs in `townsfolk.md` (*Who's close to whom*) meet where you can see them:
   Tobin and Marten at chess, the book club, Garrick and Hollis at the tavern, Lio's tea with Agathe.
@@ -201,7 +201,7 @@ The canon's rule for all of it is in `story/README.md`: *everyone has somewhere 
   | Sable | Watch Hill, the Hollow | Dusk | Watching the sky; leaves if you talk too long |
   | Hale's wardens | Every road | Daily | Patrols that turn you back from thin land until you rank up |
 
-- **People move in.** Relight a farmstead and a family steps off the next Gale-day coach. Over a week you
+- **People move in.** Relight a farmstead and a family steps off the next Gale-day wagon. Over a week you
   see the cart unloaded, the roof patched, a first crop. The town talks about the newcomers, and the
   newcomers ask where to buy bread.
 - **Traffic.** Held roads carry pedlars, a pilgrim to a shrine, a Bureau clerk who is not pleased a rift
@@ -215,7 +215,7 @@ The canon's rule for all of it is in `story/README.md`: *everyone has somewhere 
 - **Unnamed townsfolk.** The town has 400 people in it. A dozen or more unnamed people walk between
   districts, shop at stalls and fill benches, so the street is not only the named cast. They are drawn
   like the cast and move like the cast: see *Unnamed townsfolk* below.
-- Sound: the hammer, the tavern through its door at night, an hour bell, the coach horn.
+- Sound: the hammer, the tavern through its door at night, an hour bell, the wagon horn.
 
 ### Unnamed townsfolk
 
@@ -334,7 +334,7 @@ becomes the **roll**: every registered Ascendant in town, ranked, about fifteen 
   on Ember-day, the tavern on Hearth-day.
 - Three kinds of name: **companions** you can ask along, **rivals** who run the gates themselves (the
   Gate Board shows who cleared what today, and sometimes someone got there first), and **visitors** who
-  come through on the coach.
+  come through on the wagon.
 
 ### Who can join you
 
@@ -346,7 +346,7 @@ exploring is how you meet them.
 |---|---|---|---|---|
 | **Jessamy Thorpe** (**new**) | D | Halberd; holds a line | She is one of the two wardens at the Gate Quarter arch | Ch 1, at 3 hearts |
 | **Rhea Voss** (**new**) | C | Lance; a hunter who works alone | The Deepwood, tracking the same wild rift you are | Ch 1, once you close a rift together |
-| Percy Lyle | D | Duellist; fast, fragile, dramatic | The Gale-day coach | Ch 2, at 3 hearts |
+| Percy Lyle | D | Duellist; fast, fragile, dramatic | The Gale-day wagon | Ch 2, at 3 hearts |
 | **Idony Cobb** (**new**) | F | Snares; fights by preparing the ground | An Old Farms homestead, resettled alone | With the East Road (step 5), once her hearth is lit |
 | **Saffi Withy** (**new**) | Unmarked | Punt-pole and net; holds and tangles | A stilt hut at the Fen Edge | With the Fen Edge (step 6), at 3 hearts |
 | Hollis Brand | F | Shield | The plaza | After *The Ember Knight's Name* |
@@ -536,7 +536,7 @@ Each step leaves the game better by itself, as the town phases did.
 | 4e. More people and their lives | The thirteen townsfolk and the Whitlocks already in canon, the scene pool, being sought out, favours and the post | Large; a sheet and portrait each. **Art batch done 2026-12-17**: 17 sheets (with sitting and working frames) and portraits in `public/sprites` and `public/portraits`, prompts and looks in `art-src/folk/PROMPTS.md`. **Built 2026-12-17** (below) |
 | **4f. A team** (section 7) | A fighting companion, the roll, growth; Jessamy and Rhea first | Large; art for each new person as she arrives, attack frames. **Art batch done and built 2026-12-17** (below) |
 | **4g. Love interests** (section 7, `story/love_interests.md`) | Hearts to 10, the turn at 5, courting, the vow, moving in; the women come in with their chapters | Very large, mostly writing: the 11 women in the game now; the rest with their chapters. **Built 2026-12-17** (below) |
-| **5. East Road and the Old Farms** | New map, the coach, the Whitlocks, farmsteads to relight. Best built with Chapter 2 | Large |
+| **5. East Road and the Old Farms** | New map, the wagon, the Whitlocks, farmsteads to relight. Best built with Chapter 2 | Large |
 | **6. Fen Edge and Watch Hill** | Two small maps | Medium |
 | Then | Chapter 3's vault, and the Arc II lands as `main_story.md` lists them | |
 
@@ -655,8 +655,9 @@ walked, with its places marked once you have been near them, and where it stands
 itself hangs high on the north wall of the cottage, Timber House and Manor, over the keepsakes; the wall below it
 was full, so it is not walked up to.
 
-**Held land in the Assay.** A seventh line, "Held land": 10 per kept area, 30 per held area. Rank thresholds are
-unchanged. **The house's seal**: each held area adds 3% to the Hearth Ward's heal and half a second to its length.
+**Held land in the Assay.** A seventh line, "Held land": 10 per kept area, 30 per held area. Rank thresholds were
+unchanged (*since 2026-12-18 there are none: a rank is won by a petition of proofs, and holding land is one of
+them, `HOOK_PLAN.md` §3.3*). **The house's seal**: each held area adds 3% to the Hearth Ward's heal and half a second to its length.
 
 **Placeholders for Drew.** Tamsin Crow and her stone; Bram's notes on the map; the cold spot, lantern and map
 lines; the numbers above.
@@ -801,9 +802,10 @@ the grass by the pond, a duck going round the pond, crows at the charcoal camp, 
 flowers on fine days. Come close, or run at them, and sparrows fly off and come back half a minute later; the rest
 hurry a few steps away. Birds and hens are in by dark and in rain. Rings spread on the pond where fish rise.
 
-**Sounds** (synthesised, softer with distance): Garrick's hammer in runs of blows while he is at the forge, the hour
-bell by day (three at noon and six), the tavern through its door from six at night while the Leisure District is
-open, the coach horn when the coach is in on Gale-day, and the animals' chirps, clucks, quacks and wingbeats.
+**Sounds** use [ElevenLabs recordings](SOUND_EFFECTS.md). Day, night and rain have separate loops. The fountain
+and tavern fade with distance. Garrick's hammer follows the blows at his forge. The hour bell sounds by day,
+three times at noon and six. The wagon horn marks the coach's arrival on Gale-day. Each bird has a distinct
+call, and you can hear wingbeats and fish breaking the surface of the pond.
 
 **Not built.** Kit and Tilly Whitlock and the Whitlocks' chickens (the Whitlocks are not drawn; the hens stand by the
 pond meanwhile); Goldie walking the shelter dogs (Goldie is not drawn); Soot on a sill; the tavern's painted
@@ -854,7 +856,7 @@ with children's own lines, plus a line about the rain. Sable walking beside you 
 Art: a sitting and a working pose for the 13 cast who are about town and the 12 unnamed (25 grids from the style
 thread, `art-src/poses/`, prompts and commands in its `PROMPTS.md`), folded into each sheet as columns 8 and 9 by
 `tools/process_sheet.py --poses-into`; the three recoloured unnamed were made again from the new sheets. Bram, the
-coachman and the heroes have none. Files: `src/data/spots.js` (new), `src/art/characters.js` (sheets are loaded 13
+wagon driver and the heroes have none. Files: `src/data/spots.js` (new), `src/art/characters.js` (sheets are loaded 13
 frames wide: sitting and working after the combo columns, standing in their place where a sheet has none),
 `src/entities/npc.js`, `src/entities/player.js`, `src/world/props.js`, `src/systems/townlife.js`, `src/systems/notice.js`.
 No save fields.
@@ -972,7 +974,7 @@ small: gold, food, a little bond. Every line and reward is a placeholder.
 
 **The post** (`systems/post.js`, `data/post.js`). A letterbox by the lane to the house, beside the notice board
 (`maps.js`; drawn in `art-src/props_4e.png`, its red flag up while something is unread). On Gale-day from
-9:00 the coach brings the post: ten letters, each once, the first Gale-day its condition holds (Mira's registration
+9:00 the wagon brings the post: ten letters, each once, the first Gale-day its condition holds (Mira's registration
 notice, the pupils' drawings, Goldie's shelter news, Jory's list, Tilly's assessment, Sully's odds, Agathe's note,
 Calder's song sheet, Pell's verse, Hale's thanks), and a note for every favour whose giver missed you, with "Take it
 on". Read letters can be read again (the last twelve are kept). Saved as `save.post` = `{ box, sent, pending, last }`.
@@ -994,7 +996,7 @@ Jessamy's 7 for after Chapter 3 and Rhea's 7 from Chapter 5 are still locked.*
 | Who | Home | Her week |
 |---|---|---|
 | Jessamy Thorpe, D, halberd | her father's house in the Gate Quarter | the left post of the arch 6–14 (the townsfolk warden there steps aside: `offHours`), the inn step, the fountain, the west plaza, her night round out to the west gate at 21; Ember-day drill in the Academy yard once combat is open; Hearth-day her father's lantern on a bench |
-| Rhea Voss, C, lance | the inn | the Deepwood 7–15 Moon to Star (a visit, whether or not its hearth is lit); the inn step; the tavern's end table in the evening once Leisure is open; Sun-day Jory's cart; Gale-day the coach stop |
+| Rhea Voss, C, lance | the inn | the Deepwood 7–15 Moon to Star (a visit, whether or not its hearth is lit); the inn step; the tavern's end table in the evening once Leisure is open; Sun-day Jory's cart; Gale-day the wagon stop |
 
 **Who can fight beside you.** Jessamy from 3 hearts (300 points). Rhea once the Deepwood's wild rift is closed with
 her: she is at the rift (in the thornlings' clearing, 32.5,13.2) until then, warns you off, fights the guardian
@@ -1021,7 +1023,7 @@ come out).
 
 **The roll.** The stele in the plaza opens the Roll of Ascendants: every registered Ascendant in town by tier, your
 name at the foot of your tier, your companions' embers, and a line some mornings that a rival cleared a gate before
-breakfast. Sable shows once met, Calloway from Chapter 2, Percy once the coach has come. The four invented rivals
+breakfast. Sable shows once met, Calloway from Chapter 2, Percy once the wagon has come. The four invented rivals
 (Tamsin Garrow, Bren Otley, Corwen Asher, Nim Fairlie) were cut by the trim on 2026-12-17; Rhea is the one who
 runs gates.
 
@@ -1064,11 +1066,11 @@ open are in `REVISIT.md` ("Audit fixes").
   reaches kept at most. That is now the stated rule: without the lantern the bark says another light is needed.
 - **The Deepwood's rift and old saves.** A save that held the Deepwood before 4f is told once that a rift opened.
 - **Bram before the reveal.** Lines that say the Hollow is his wait for `bram_known`.
-- **The Leisure District** opens with the coach (`q2_coach`) if not built, so Lisle's order has a tavern to shut.
-- **Chapter 2 in town.** Jessamy, Agathe, Maddy, Hale, Rusk and Calder have lines on the coach, the lodgers, the
+- **The Leisure District** opens with the wagon (`q2_coach`) if not built, so Lisle's order has a tavern to shut.
+- **Chapter 2 in town.** Jessamy, Agathe, Maddy, Hale, Rusk and Calder have lines on the wagon, the lodgers, the
   cold and the order.
 - **Companions.** Shots hit her. Her health lasts the day across maps. A fall rests her at home. No tiredness from
-  Rhea's rift fight. She sits out ring trials. Rhea is on the roll once met, and goes to the Market and coach only
+  Rhea's rift fight. She sits out ring trials. Rhea is on the roll once met, and goes to the Market and wagon only
   when they are open.
 - **Lines brought to canon.** Tobin's cough, the chess, the fountain verse, Linnet's sisters, Calloway's "F",
   Percy's 7-heart timing.

@@ -39,7 +39,7 @@ export default {
         ['goldie', 'Continued interest! Like she\'s a magazine.'],
         ['goldie', 'Tess was my big sister. B-rank, and bossy about it. When the Ford had to be emptied, she stayed back with the others holding it, so the carts could get out.'],
         ['goldie', 'She put me on a cart herself. Lifted me in like a sack of meal. I was taller than her! She didn\'t care. She never cared about facts that got in her way.'],
-        ['goldie', 'Then the Bureau wrote. Absent from her post. Deserted. Struck from the Registry. As if she\'d just wandered off one afternoon and forgot to come back.'],
+        ['goldie', 'Then the Bureau wrote to say she\'d deserted her post. They struck her from the Registry as if she\'d just wandered off one afternoon and forgotten to come back.'],
         { choice: [
           { label: 'Do you think she\'s alive?', then: [
             ['goldie', 'I don\'t know. I know she didn\'t run. Those are two different things, and I only get to know one of them.'],
@@ -66,7 +66,7 @@ export default {
         ['goldie', 'He\'s yours. I\'ve named him Turnip. You\'ll rename him. He won\'t answer to it. None of them do. That\'s how you know they\'re family.'],
         { choice: [
           { label: 'He looks like Pudding.', then: [
-            ['goldie', 'Don\'t. You\'ll set me off. ...He does, though, doesn\'t he. I didn\'t plan it. I absolutely planned it.'],
+            ['goldie', 'Don\'t, you\'ll set me off. ...He does, though, doesn\'t he? I swear I didn\'t plan it. Well, maybe a little.'],
           ] },
           { label: 'Turnip?', then: [
             ['goldie', 'Tobin\'s idea. He said it\'s a strong name. He meant the vegetable. I chose to hear it as a compliment.'],
@@ -75,7 +75,7 @@ export default {
         ['goldie', 'He\'ll stay here with his brothers till you come for him, and he\'ll tell the whole street he\'s waiting. Loudly. He gets that from me.'],
         ['narrator', 'She takes a breath. For once, she isn\'t loud at all.'],
         ['goldie', 'Every animal here was left behind by somebody in a hurry. I always said I\'m not in a hurry. That was true.'],
-        ['goldie', 'But I\'m done waiting for the right one to walk through the door. You did. So here\'s me, {name}, not in a hurry, not going anywhere. Every day you\'ll have me. Will you?'],
+        ['goldie', 'Then you walked through that door, {name}, and I knew I was done waiting. I want to spend every day with you. Do you want that too?'],
       ],
     },
     { id: 'goldie_heart10_kin', hearts: 10, vow: 'kin',
@@ -93,8 +93,8 @@ export default {
           ] },
         ] },
         ['goldie', 'I had one sister. The world took her off somewhere and won\'t say where. I\'m still keeping the door open for her. I always will.'],
-        ['goldie', 'But I\'d like to keep it open for you too. Not the shelter kind, where you wait to be picked. The kind that was always yours.'],
-        ['goldie', 'Family, {name}. Whatever the word is for it. Mine. Will you be?'],
+        ['goldie', 'I want you to know there\'s a place for you here too. You can come straight in without knocking, even if there\'s a goat in the hall.'],
+        ['goldie', '{name}, will you be my family?'],
       ],
     },
   ],
@@ -111,7 +111,7 @@ export default {
     ],
     arrive: ["I'm here! I've brushed off most of the fur. That's the fur I couldn't get off. It's committed."],
     seated: ["I've sat down. No dog's sat on my feet. It feels very strange. Could you just put your foot on mine? No? Fair."],
-    alone: ["Just me? Oh, good. Not good. Good! I'm better in a small room. In a big room I end up shouting. Well. More."],
+    alone: ["Just the two of us? Oh, good! I always end up shouting in a crowd. Well, shouting more than usual."],
     taste: {
       love: ["Oh, this is wonderful. Don't watch me eat it. I eat like the dogs eat when it's good. Quickly, and with feeling."],
       like: ["This is lovely! You cook like someone who's fed people who were properly hungry. I can always tell."],
@@ -124,16 +124,16 @@ export default {
         ['goldie', "Sorry. Habit. At home somebody's always at the door. Usually wanting in. Sometimes wanting out. Mostly the goat."],
         ['goldie', "This is nice, though. You've made it nice. Somebody set me a plate and I didn't have to share it."],
         ['goldie', "Ask me again? I'll bring a cat. One cat. A calm one. I don't have a calm one. I'll find one."]],
-      [['goldie', "Can I tell you a secret? I'm not actually loud. I'm loud on purpose."],
-        ['goldie', "When you've got forty-one animals, quiet means something's wrong. So I fill it up. Then everybody knows where I am."],
+      [['goldie', "Can I tell you a secret? I'm loud on purpose. It takes a fair bit of work, actually."],
+        ['goldie', "When you've got forty-one animals, silence usually means trouble. So I keep talking. At least that way they know where I am."],
         ['narrator', 'She turns her cup round and round on the table and, for a long moment, says nothing at all.'],
-        ['goldie', "...See? Awful. Nobody knows where I am. I'm sitting right here."],
-        ['goldie', "It's all right, with you. The quiet. I don't have to fill it. You don't seem to mind where I am."]],
+        ['goldie', "...See? Usually I'd have said six things by now just to break the silence."],
+        ['goldie', "With you, I don't feel like I have to. We can just sit here together."]],
       [['narrator', 'Goldie has taken her boots off and tucked her feet up on the chair, as if she has always eaten supper here.'],
-        ['goldie', "I don't sit down. Not really. I perch. Ten years of perching, waiting for something to need me."],
-        ['goldie', "I'm sitting down. Look. Both feet. Nothing on fire. Nobody's eaten a boot."],
-        ['goldie', "This is what it's like for the dogs, isn't it. When they finally get a house and work out they can lie down."],
-        ['goldie', "Don't laugh. ...You can laugh. I'm laughing. I'm lying down in my head. It's lovely in here."]],
+        ['goldie', "I can't remember the last time I got comfortable in a chair. I'm always half out of my seat, waiting for someone to need me."],
+        ['goldie', "Look at me now. I've got both feet up and nobody's even tried to eat my boots."],
+        ['goldie', "Is this how the dogs feel when someone takes them home? Like they can finally lie down and rest?"],
+        ['goldie', "Go ahead and laugh. I could fall asleep right here, and I mean that as a compliment."]],
     ],
     stood: [
       "I was at your gate at six! I waited till the dogs would've needed walking. Then I walked them. Past your gate. Twice.",
@@ -152,11 +152,11 @@ export default {
     deepwood: "Big old trees. Something's watching us. Probably a squirrel. Big old squirrel.",
     camp: "Somebody kept a fire here. Somebody probably kept a dog by it. There's always somebody who keeps a dog.",
     ruin: "Somebody lived here. Look, a hook by the door. That's where the lead went. I always look for the hook.",
-    ford: "A ford! I'm from a ford. Well. A town with a ford in it. It's in the name. It's always in the name.",
+    ford: "A ford! I grew up in a town with one of these. It was right there in the name.",
     hollow: "It feels sad here. It feels a bit less sad with us standing in it. I'm going to stand in it a bit longer.",
     hollowBram: "Hello, Bram. Tobin's dog misses you. He hasn't got a dog. He should have a dog.",
     knoll: "You can see the shelter roof! Wave! They can't see us. Wave anyway.",
-    fight: ["Oh, you're good at that! Are you hurt? You're not hurt. Hug? No? After.", "Bad thing! Go away! ...It went away. I'm shaking. That was brilliant."],
+    fight: ["You're good at that! Are you hurt? Oh, thank goodness. Can I give you a hug?", "Did you see how fast it ran away? My hands are still shaking!"],
   },
 
   romance: {
@@ -175,7 +175,7 @@ export default {
       ['goldie', 'Something more. You said something more. Admiral, did you hear that? He heard that. He\'s thrilled.'],
     ],
     kin: [
-      ['goldie', 'Family. Oh. That\'s the best word there is. I\'ve got forty-one of it and room for one more.'],
+      ['goldie', 'Family. Oh, that\'s the best word there is. There are forty-one of us already, and we\'ve got room for one more.'],
       ['goldie', 'That\'s not a consolation, you know. In my house family\'s the top of the list. Ask Admiral.'],
     ],
     later: [

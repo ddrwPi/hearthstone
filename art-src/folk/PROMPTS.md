@@ -126,3 +126,26 @@ rich colours and detailed shading as both pictures." That one was kept.
 Outputs `Rusk_Marlow_18_poses.png`, `Old_Tobin.png`, `Maddy_Ashby_18.png`, `Odessa_Finch_18.png`,
 `Sunny_Whitlock_18.png`, `Nell_Wicker_18.png` are now `<id>_grid.png` (Tobin's is new, `tobin_grid.png`), processed
 with `--posed` at the default height (`tobin --height 101`). Portraits unchanged.
+
+## Old Tobin drawn a third time (2026-12-18)
+
+The smaller-headed Tobin overshot the other way: Drew found his head smaller than the cast's (face about 22 px wide
+against the hero's 33, body 41 wide against 50 to 58). Drawn again in a new chat with the original big sheet for his
+look (`ref/tobin.png`) and the hero for proportions (`ref/proportions_hero.png`). What worked was tying the face to
+the reference's face rather than giving a fraction of the height (the hat confuses "head"):
+
+> He is drawn with the wrong proportions: his head and hat are too big and his body too wide and squat. The SECOND
+> attached picture is ... the reference for proportions and pixel art style ONLY. Redraw Old Tobin so that he would
+> look right standing next to the second character at the same height: his face (forehead to chin) must be exactly
+> as tall and as wide as the second character's face, NOT smaller; his head without the hat is as wide as the second
+> character's head, about one third of his whole height wide; from the top of his straw hat to the tip of his beard
+> is about one third of his whole height; the hat brim is about as wide as his shoulders. His torso, arms and legs
+> are the same width as the second character's: medium, neither thin nor chunky, with the same big hands and big
+> boots ... A previous attempt made his head and face much too small and his body too thin and realistic, so keep
+> the head large and chibi like the second character's.
+
+then the look, the sheet template (WORK: sweeping with a straw broom held low in both hands) and "Generate it once;
+no compositing afterwards". One image, right first time, except that the side row was drawn 7% taller than the
+front and back rows. `tools/even_rows.py <grid> <out>` scales each row so its standing figure matches the shortest
+row's; `tobin_grid.png` is the evened grid. Processed with `--posed --height 97`: he stands 96 px, a little shorter
+than the hero (103), with a face the hero's size.

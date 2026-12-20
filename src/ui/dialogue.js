@@ -1,5 +1,5 @@
 // Dialogue window: typewriter text, portraits, nameplates, branching choices, scene fx, System voice, VO hook.
-// Line formats: [speaker, text] or [speaker, text, voiceUrl] | { choice: [{label, then?, fx?}] } | { fx: 'flash'|'shake'|'sfx:name'|fn }
+// Line formats: [speaker, text] or [speaker, text, voiceUrl] | { choice: [{label, then?, fx?}] } | { fx: 'flash'|'shake'|'sfx:name'|'music:cue'|fn }
 import { G } from '../core/state.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
@@ -20,7 +20,7 @@ export class Dialogue {
     root.appendChild(this.root);
     this.active = false; this.pending = []; this.speakers = {}; this.choices = null; this.sel = 0;
     // Optional VO resolver: (speaker, text) => url | null. Hook ElevenLabs output here (see GAME_DESIGN.md).
-    this.voiceResolver = null; this.voice = null;
+    this.voiceResolver = null; this.voice = null; this.music = null;
     this.box.addEventListener('click', () => this.advance());
     // Keys are routed by ui.js (single dispatcher keeps dialogue > panels > menu ordering explicit).
   }
@@ -46,6 +46,7 @@ export class Dialogue {
     if (typeof fx === 'function') return fx();
     if (fx === 'flash') { G.engine.gradePass.material.uniforms.flash.value.set(1, 1, 1, 0.9); Audio.sfx('magic'); }
     else if (fx === 'shake') { G.shake = 0.9; Audio.sfx('slam'); }
+    else if (fx.startsWith('music:')) this.music = fx.slice(6);
     else if (fx.startsWith('sfx:')) Audio.sfx(fx.slice(4));
   }
 
@@ -111,7 +112,7 @@ export class Dialogue {
   }
 
   finish() {
-    this.active = false; this.full = ''; this.root.classList.add('hidden'); this.voice?.pause?.(); this.voice = null;
+    this.active = false; this.music = null; this.full = ''; this.root.classList.add('hidden'); this.voice?.pause?.(); this.voice = null;
     Input.clear();
     const f = this.onDone; this.onDone = null; f?.();
     if (!this.active && this.pending.length) { const [l, d] = this.pending.shift(); this.play(l, d); }

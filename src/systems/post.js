@@ -1,4 +1,4 @@
-// The post (WORLD_PLAN.md §6, "Favours and letters"; step 4e). The coach brings letters on Gale-day, from nine in the
+// The post (WORLD_PLAN.md §6, "Favours and letters"; step 4e). The wagon brings letters on Gale-day, from nine in the
 // morning, to the letterbox at your gate (a prop on the town map, maps.js): the letters in data/post.js whose `when`
 // holds, each once, and a note for every favour whose giver came looking for you and missed you (systems/seek.js),
 // so nothing is only ever heard the warm way. The box's little flag is up while something is unread.
@@ -11,6 +11,7 @@ import { Quests } from './quests.js';
 import { LETTERS } from '../data/post.js';
 import { QUESTS } from '../data/story.js';
 import { NPCS, VILLAGERS, villagerId } from '../data/npcs.js';
+import { Story1 } from './story1.js';
 
 const COACH_DAY = 'Gale', COACH_HOUR = 9, KEEP = 12; // KEEP: read letters kept to read again
 const BY_ID = Object.fromEntries(LETTERS.map((l) => [l.id, l]));
@@ -27,7 +28,7 @@ export const Post = {
   leave(item) { const p = post(); if (!p.pending.some((x) => x.kind === item.kind && x.id === item.id) && !p.box.some((x) => x.id === item.id && !x.read)) p.pending.push(item); },
   unread() { return G.save?.post ? post().box.filter((l) => !l.read).length : 0; },
 
-  // Gale-day, once the coach is in: into the box with it all.
+  // Gale-day, once the wagon is in: into the box with it all.
   update() {
     if (!G.save?.time || !G.started) return;
     const p = post(), day = G.save.time.day;
@@ -64,8 +65,9 @@ export const Post = {
       for (const l of fresh) { l.read = true; lines.push(...this.read(l)); }
       Audio.sfx('ui_ok'); return ui.dialogue.play(lines);
     }
+    const east = Story1.eastChoice(); if (east) return ui.dialogue.play(east); // Gale-day: a packet for the Ash Quarter (systems/story1.js)
     const old = p.box.filter((l) => l.read).slice(-6).reverse();
-    const empty = ['narrator', `The letterbox is empty. The coach brings the post on ${COACH_DAY}-day.`];
+    const empty = ['narrator', `The letterbox is empty. The wagon brings the post on ${COACH_DAY}-day.`];
     if (!old.length) return ui.dialogue.play([empty]);
     return ui.dialogue.play([empty, { choice: [...old.map((l) => ({ label: `Read again: ${this.title(l)}`, then: this.read(l).filter((x) => Array.isArray(x)) })), { label: 'Close' }] }]);
   },

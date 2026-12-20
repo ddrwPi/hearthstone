@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { G, Events } from '../core/state.js';
 import { Input } from '../core/input.js';
 import { ITEMS } from '../data/items.js';
+import { fallbackItemIcon } from '../art/sprites.js';
 import { QUESTS } from '../data/story.js';
 import { Time } from '../systems/time.js';
 import { Inv } from '../systems/inventory.js';
@@ -11,14 +12,20 @@ import { Callings } from '../systems/callings.js';
 import { Kindle } from '../systems/kindle.js';
 import { Dialogue } from './dialogue.js';
 import { Panels } from './panels.js';
-import { Menu, ART_GLYPH } from './menu.js';
+import { Menu, TAB } from './menu.js';
+import { Quests } from '../systems/quests.js';
+import { Chapters } from '../systems/chapters.js';
 import { LandMap } from './landmap.js';
-import { el, esc, iconImg, itemIcon, fmt, portraitURL } from './dom.js';
+import { el, esc, iconImg, skillIcon, fmt, portraitURL } from './dom.js';
 
 const WX = { sun: '☀\uFE0E', cloud: '☁\uFE0E', rain: '☂\uFE0E' }; // FE0E: a phone would draw these as colour emoji
 
 export function createUI() {
   const root = document.getElementById('ui');
+  // Capture load failures even when a menu has just rebuilt its item rows.
+  root.addEventListener('error', ({ target }) => {
+    if (target.matches('img.item-icon') && !target.src.startsWith('data:')) target.src = fallbackItemIcon(target.dataset.item);
+  }, true);
   const hud = el('div', 'hud hidden'); root.appendChild(hud);
   const fx = el('div'); root.appendChild(fx); // floating text layer (under dialogs)
   const layer = el('div'); root.appendChild(layer);
@@ -31,13 +38,19 @@ export function createUI() {
   const actions = el('div', 'hud-actions');
   const help = el('div', 'hud-help', '<b>WASD</b>move <b>J</b>attack <b>Space</b>dodge <b>K</b><b>L</b>arts <b>K+L</b>kindled <b>E</b>interact <b>Q</b>item <b>Tab</b>menu');
   const prompt = el('div', 'prompt'); prompt.style.opacity = 0;
-  const boss = el('div', 'bossbar', '<div class="bn">RIFT WARDEN</div><div class="bar"><i class="lag"></i><i class="v"></i></div>'); boss.style.display = 'none';
+  const boss = el('div', 'bossbar', '<div class="bn">RIFT WARDEN</div><div class="bar"><i class="lag"></i><i class="v"></i></div>'); boss.hidden = true;
   const toasts = el('div', 'toasts'); const sysmsg = el('div', 'sysmsg');
   hud.append(status, clock, quest, actions, help, boss);
   fx.append(prompt, toasts, sysmsg);
   const slots = ['K', 'L', 'Q'].map((k) => { const a = el('div', 'act frame nodia', `<div class="ico"></div><div class="key">${k}</div><div class="cost"></div><div class="cd"></div><div class="nm"></div>`); actions.appendChild(a); return a; });
   // The signature, shown only while Kindled. On a keyboard it is K and L together; on a phone this circle is tapped.
-  const sig = el('div', 'act frame nodia sig', '<div class="ico">✦</div><div class="key">K+L</div><div class="nm"></div>'); actions.appendChild(sig);
+  const sig = el('div', 'act frame nodia sig', '<div class="ico"></div><div class="key">K+L</div><div class="nm"></div>'); actions.appendChild(sig);
+  function setArt(slot, id, name = '') {
+    if (slot.dataset.art === (id || '')) return;
+    slot.dataset.art = id || '';
+    slot.querySelector('.ico').innerHTML = skillIcon(id, name);
+    slot.querySelector('.nm').textContent = name;
+  }
 
   const dialogue = new Dialogue(layer);
   const panels = new Panels(layer); const landMap = new LandMap(panels);
@@ -52,8 +65,9 @@ export function createUI() {
 
   // --- Toasts / System / banners
   let lastItem = null;
-  function toast({ text, kind = 'info', icon = null }) {
-    const t = el('div', 'toast ' + kind, `${icon ? `<img class="ic pix" src="${itemIcon(icon)}">` : ''}${esc(text)}`);
+  function toast({ text, kind = 'info', icon = null, skill = null }) {
+    const pic = skill ? skillIcon(skill) : icon ? iconImg(icon) : '';
+    const t = el('div', 'toast ' + kind, pic + esc(text));
     toasts.appendChild(t); while (toasts.children.length > 6) toasts.firstChild.remove();
     setTimeout(() => t.classList.add('out'), 3200); setTimeout(() => t.remove(), 3700);
     return t;
@@ -90,7 +104,7 @@ export function createUI() {
     if (!G.started || G.cutscene) return;
     if (menu.onKey(e)) return;
     if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); menu.toggle(); }
-    else if (e.code === 'Escape') menu.toggle(menu.open ? null : 6);
+    else if (e.code === 'Escape') menu.toggle(menu.open ? null : TAB.System);
     else if (e.code === 'KeyM' && !menu.open) landMap.open(); // Bram's map, to look at (travel only from the house wall)
   });
 
@@ -100,15 +114,21 @@ export function createUI() {
   function refreshQuest() {
     questDirty = false;
     const act = G.save.quests.active; const ids = Object.keys(act);
-    const id = ids.find((i) => QUESTS[i].kind === 'main') || ids[0];
-    if (!id) { quest.style.display = 'none'; return; }
+    // The story quest with something to do now comes first: one that only waits for its day does not hide another.
+    const main = ids.filter((i) => QUESTS[i].kind === 'main'), doable = (i) => (QUESTS[i].turnIn && act[i].done.every(Boolean)) || QUESTS[i].objectives.some((o, k) => !act[i].done[k] && Quests.live(i, k));
+    const id = main.find(doable) || main[0] || ids[0];
+    // What the story has promised next, by its day (systems/chapters.js): shown under the quest in hand, or alone.
+    const up = Chapters.upcoming(), today = G.save.time.day, WEEK = ['Sun', 'Moon', 'Ember', 'Root', 'Gale', 'Hearth', 'Star'];
+    const when = !up || up.day == null ? '' : up.day <= today + 1 ? 'Tomorrow morning · ' : `${WEEK[(up.day - 1) % 7]}-day · `;
+    const coming = up && !(up.rests && id) ? `<div class="obj" style="color:var(--gold);font-size:12px">${when}${esc(up.text)}</div>` : ''; // "the story rests here" is shown only when nothing else is in hand
+    if (!id) { quest.style.display = up ? '' : 'none'; if (up) quest.innerHTML = `<div class="qk">${up.rests ? 'STORY' : 'COMING'}</div>${coming}`; return; }
     quest.style.display = '';
     const def = QUESTS[id], a = act[id];
     let html = `<div class="qk">${def.kind === 'main' ? 'STORY' : def.kind === 'favour' ? 'FAVOUR' : 'REQUEST'}</div><div class="qt">${esc(def.title)}</div>`;
-    if (def.turnIn && a.done.every(Boolean)) html += `<div class="obj">Report back</div>`;
-    else def.objectives.forEach((o, i) => { if (def.seq && !a.done.slice(0, i).every(Boolean)) return; html += `<div class="obj ${a.done[i] ? 'done' : ''}">${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`; });
+    if (def.turnIn && a.done.every(Boolean)) html += `<div class="obj">${esc(Quests.reportNote(id) || 'Report back')}</div>`;
+    else def.objectives.forEach((o, i) => { if (def.seq && !a.done.slice(0, i).every(Boolean)) return; if (!def.seq && o.ready && !o.ready(G.save)) return; html += `<div class="obj ${a.done[i] ? 'done' : ''}">${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`; });
     const others = ids.length - 1; if (others > 0) html += `<div class="obj" style="color:var(--ink-faint);font-size:12px">+${others} more in Journal</div>`;
-    quest.innerHTML = html;
+    quest.innerHTML = html + coming;
   }
 
   function update(dt) {
@@ -154,8 +174,8 @@ export function createUI() {
     } else prompt.style.opacity = 0;
     // boss
     const b = G.game.boss;
-    if (G.game.bossActive && b && !b.dead) { boss.style.display = ''; const r = Math.max(0, b.hp / b.maxHp); boss.querySelector('.v').style.transform = `scaleX(${r})`; boss.querySelector('.lag').style.transform = `scaleX(${r})`; }
-    else boss.style.display = 'none';
+    boss.hidden = !G.game.bossActive || !b || b.dead;
+    if (!boss.hidden) { const r = Math.max(0, b.hp / b.maxHp); boss.querySelector('.v').style.transform = `scaleX(${r})`; boss.querySelector('.lag').style.transform = `scaleX(${r})`; }
     // slow refresh (text)
     slow -= dt; if (slow > 0) return; slow = 0.15;
     $('.nm', status).textContent = s.name;
@@ -168,13 +188,13 @@ export function createUI() {
     $('.gold', clock).textContent = fmt(s.gold);
     for (let i = 0; i < 2; i++) {
       const id = s.arts[i], a = slots[i];
-      a.querySelector('.ico').textContent = id ? ART_GLYPH[id] : '';
-      a.querySelector('.cost').textContent = id ? Callings.rp(id) : ''; a.querySelector('.nm').textContent = id ? ARTS[id].name : '';
+      setArt(a, id, ARTS[id]?.name);
+      a.querySelector('.cost').textContent = id ? Callings.rp(id) : '';
     }
-    if (s.calling) sig.querySelector('.nm').textContent = Callings.cur().def.signature.name;
+    if (s.calling) { const { id, name } = Callings.cur().def.signature; setArt(sig, id, name); }
     const q = s.quick, qa = slots[2];
     const qk = q ? `${q}:${Inv.count(q)}` : '';
-    if (qa.dataset.k !== qk) { qa.dataset.k = qk; qa.querySelector('.ico').innerHTML = q ? iconImg(q) : ''; qa.querySelector('.cost').textContent = q ? Inv.count(q) : ''; qa.querySelector('.cost').className = 'cost n'; qa.querySelector('.nm').textContent = q ? ITEMS[q].name : ''; qa.classList.toggle('dim', !q || !Inv.count(q)); }
+    if (qa.dataset.k !== qk) { qa.dataset.k = qk; qa.querySelector('.ico').innerHTML = q ? iconImg(q, ITEMS[q].name) : ''; qa.querySelector('.cost').textContent = q ? Inv.count(q) : ''; qa.querySelector('.cost').className = 'cost n'; qa.querySelector('.nm').textContent = q ? ITEMS[q].name : ''; qa.classList.toggle('dim', !q || !Inv.count(q)); }
     if (questDirty) refreshQuest();
   }
 

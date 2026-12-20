@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { G, Events } from '../core/state.js';
 import { Audio } from '../core/audio.js';
 import { ITEMS } from '../data/items.js';
+import { WILD_GUARDIANS } from '../data/enemies.js';
 import { AREAS, FRAGMENTS, NAMES, LAND_TEXT as T, SEALS, FRAGMENTS_PER_SEAL, STATES, LAND_POWER, WARD_PER_HELD, SEEN_CELL } from '../data/land.js';
 import { Inv } from './inventory.js';
 import { Time } from './time.js';
@@ -150,7 +151,7 @@ export const Land = {
         const page = s.land.fragments.includes('ember_ruin') ? [] : [{ label: 'Read the page under the stone beside it', fx: later(() => this.readFragment('ember_ruin')) }];
         if (a.secret || !(Time.isNight() || this.lanternNear(it.x, it.z, 3))) return ui.dialogue.play([...say(T.secret.day), ...(page.length ? [{ choice: [...page, { label: 'Leave it' }] }] : [])]);
         return ui.dialogue.play([['narrator', T.secret.glint], { choice: [
-          { label: 'Pry up the hearthstone', fx: later(() => { a.secret = true; s.gold += 120; Inv.add('old_coin', 1); Audio.sfx('coin'); Events.emit('stats'); Events.emit('secret', { id: G.world.def.id }); ui.dialogue.play([...say(T.secret.dig), ['system', T.secret.found]]); }) },
+          { label: 'Pry up the hearthstone', fx: later(() => { a.secret = true; s.gold += 120; Inv.give('old_coin', 1); Audio.sfx('coin'); Events.emit('stats'); Events.emit('secret', { id: G.world.def.id }); ui.dialogue.play([...say(T.secret.dig), ['system', T.secret.found]]); }) },
           ...page, { label: 'Leave it' },
         ] }]);
       }
@@ -252,7 +253,7 @@ export const Land = {
     const map = G.world.def.id; if (!this.riftOpen(map) || this.guardianOut === G.world) return true;
     const gd = G.world.def.wildRift; if (!gd) return true;
     this.guardianOut = G.world;
-    const e = G.game.spawnEnemy(gd.kind, gd.x, gd.z, gd.lvl); e.tag = 'wildrift'; e.state = 'chase';
+    const e = G.game.spawnEnemy(gd.kind, gd.x, gd.z, gd.lvl, WILD_GUARDIANS[map]); e.tag = 'wildrift'; e.state = 'chase';
     if (gd.scale) e.group.scale.multiplyScalar(gd.scale);
     Audio.sfx('rift'); G.shake = Math.max(G.shake || 0, 0.35);
     Events.emit('system', T.rift.rises); const gn = gd.name ? gd : T.rift.guardian; G.ui.banner(gn.name.toUpperCase(), gn.title, 'boss');
@@ -261,7 +262,7 @@ export const Land = {
   },
   closeRift() {
     const a = this.area(); if (!a || a.rift) return;
-    a.rift = G.save.time.day; Inv.add('relic_rift', 1); Audio.sfx('quest'); this.checkState();
+    a.rift = G.save.time.day; Inv.give('relic_rift', 1); Audio.sfx('quest'); this.checkState();
     Events.emit('rift_closed', { id: G.world.def.id });
     setTimeout(() => G.ui.dialogue.play([...say(T.rift.closed), ['system', T.rift.closedSystem], ['system', `Found: ${ITEMS.relic_rift.name}. Linnet will want to see it.`]]), 700);
   },

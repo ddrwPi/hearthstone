@@ -2,6 +2,8 @@
 // Chapter 2's scenes after its opening are in data/ch2.js and are part of SCENES.
 import { SCENES2 } from './ch2.js';
 import { FAVOURS, FAVOUR_SCENES } from './favours.js'; // step 4e: favours from people (WORLD_PLAN.md §6)
+import { CH1 } from './ch1.js';
+import { ERRAND_TEXT } from './errands.js'; // the requests' own words (HOOK_PLAN.md §6); text only // the new beats of Chapter 1 (HOOK_PLAN.md §4); text only
 export const INTRO = [
   'Ten years ago, the sky over Aurelith cracked like glass.',
   'From the wound poured Chaos — and with it, the Rifts.',
@@ -72,6 +74,14 @@ export const SCENES = {
     ['narrator', 'Far away, in the capital of Aurelith, a crystal in the Council chamber flickers for the first time in ten years.'],
     ['system', 'CHAPTER 1 — ASHES AND HEARTH — COMPLETE. The world is yours to live in. Chapter 2 awaits.'],
   ],
+  // Chapter 1's new shape (HOOK_PLAN.md §4). The voiced scenes above and below stay as they were recorded, in
+  // their own arrays (tools/build_vo_index.mjs reads those), and are played whole inside these, with text before
+  // and after. The System's third line at the assay (assessment[11]) is left out there and said at the first fire.
+  ch1_assay: (s) => [...CH1.assayBefore, ...SCENES.assessment.slice(0, 11), ...SCENES.assessment.slice(12), ...CH1.assayAfter(() => { if (s?.flags) s.flags.east_known = true; })],
+  ch1_tremor: () => [...SCENES.tremor_brief, ...CH1.wrenMissing],
+  ch1_hearing: () => [...CH1.hearingBefore, ...SCENES.rank_up.slice(1, 7), ...CH1.hearingMid, ...SCENES.rank_up.slice(7), ...CH1.hearingAfter],
+  moon_go: ERRAND_TEXT.moonGo, ore_bring: () => [...SCENES.ore_done, ...ERRAND_TEXT.oreBellows], // the voiced thanks, then the bellows
+  ch1_ruin: CH1.ruin, ch1_garrick: CH1.garrick, ch1_edge: CH1.edge, ch1_lio: CH1.lio, ch1_root_wake: CH1.rootWake, ch1_report: CH1.report,
   faces_done: [
     ['system', 'Three new bonds formed. The Hearth grows warmer.'],
     ['system', 'Tip: Talk to people daily and give gifts they love. Bonds raise your Hearth Resonance — and your power.'],
@@ -88,26 +98,26 @@ export const SCENES = {
   ],
   knight_song: [
     ['hollis', "You went all the way out to her Stand? On your own? Under those trees?"],
-    ['hollis', "...Elswyth. Elswyth. Huh. It sits in the mouth like it's been there before."],
-    ['hollis', "Here. That's the verse Calder hasn't got. My grandmother used to sing it doing the washing:"],
+    ['hollis', "Elswyth... I know that name. Where have I heard it before?"],
+    ['hollis', "That's it! My grandmother used to sing about her while she did the washing. I remember the verse Calder's missing."],
     ['hollis', "♪ Her brother kept the fire, and his son, and his son, / and every son was named for her, till no one knew for whom. ♪"],
     ['hollis', "I always thought that was a sad bit about the washing."],
-    ['hollis', "If it's her road, there'll be her things. Old garrison things come up out of the gates now and then. Rusty. Mira's appraiser looks at them."],
+    ['hollis', "Old garrison weapons turn up in the gates sometimes. If you find an old relic, take it to the appraiser."],
   ],
   knight_garrick: (sv) => [
     ['garrick', "Put it down. Gently. It's older than both of us added together."],
     ['narrator', 'He turns the sabre to the window. Two marks on the tang: a hammer over an anvil, and a shield with a flame on it.'],
-    ['garrick', "Hammer and anvil's this forge. My forge. Before it was mine, before it was anybody's I know. And the shield's whoever owned it."],
-    ['garrick', sv?.land?.areas?.deepwood?.remnant ? "Same shield as the one cut into the wall at that Stand, you said. And on a dog's collar. Well." : "Same shield as the one cut into the wall at that Stand, you said. Well."],
-    ['garrick', "Leave it with me. And go and tell Hollis to stop rubbing that plaque. I'll need something to cut into."],
+    ['garrick', "This forge was using that hammer and anvil mark long before my time. The shield belonged to the sabre's owner."],
+    ['garrick', sv?.land?.areas?.deepwood?.remnant ? "You saw this shield on the wall at her Stand and on a dog's collar, too?" : "You said you saw this same shield carved into the wall at her Stand?"],
+    ['garrick', "Leave it with me. Tell Hollis to stop rubbing that plaque before there's nothing left to engrave."],
   ],
   knight_done: [
     ['narrator', 'Hollis walks you over to the knight\'s statue without a word. The plaque under her feet is new brass, still bright from Garrick\'s file.'],
     ['narrator', 'DAME ELSWYTH HOLLIS, WHO KEPT THE FIRE.'],
-    ['hollis', "Hollis. Not Hollin's. Hers. Every first son, named for a knight, and nobody remembered which knight."],
-    ['hollis', "My dad was named for her. And his dad. All of us carrying her about and not knowing it."],
+    ['hollis', "Hollis. That's where my name comes from. Every eldest son in our family was named after her."],
+    ['hollis', "My dad, his dad, all the way back. We kept her name and forgot who she was."],
     ['narrator', 'He wipes his face with the back of his hand.'],
-    ['hollis', "It's the wind. Lovely day for it. Wind, I mean."],
+    ['hollis', "It's just the wind getting in my eyes."],
     ['hollis', "Thank you. Folk keep saying you're good at finding things. You found my name."],
   ],
   moon_offer: [
@@ -132,94 +142,126 @@ export const SCENES = {
   ch2_open: [
     ['system', 'CHAPTER 2 — EMBERS IN THE WALL.'],
     ['system', 'Reading taken at dawn. Temperature across the settlement: falling. Rate: slow. Cause: not established.'],
-    ['narrator', 'A note has been pushed under the door, in a hand that apologises as it goes. Mira wants to see you. "At once" is underlined twice.'],
+    ['narrator', 'A note has been pushed under your door. Mira wants to see you at the Bureau.'],
+    ['narrator', '"At once" is underlined twice.'],
   ],
-  ch2_letter: [
-    ['mira', "{name}. Good. Sit. No, don't sit, there's a ledger on it. Standing is fine. Standing is better."],
-    ['mira', "A letter came up from the regional office in the night. By rider. They don't send riders. They send the coach, and they send it late."],
-    ['narrator', 'She holds it out by one corner, the way you hold something you would like to have been addressed to somebody else.'],
-    ['mira', "I filed your re-assessment. Rank E, one rift closed, cause under review. I thought that was careful. I thought nobody read those."],
-    ['mira', "Somebody read it. The High Assessor is coming to audit this office. Corvina Lisle. In person. On the Gale-day coach."],
-    ['mira', "She doesn't travel. She has people who travel. There is a form for requesting her, and I have never once seen it approved."],
+  ch2_letter: (s) => [
+    ['mira', "{name}, I'm glad you're here. Have a seat. Oh, let me move that ledger first."],
+    ['mira', 'The regional office sent a rider with a letter last night. They never send riders.'],
+    ['narrator', 'She holds it out by one corner.'],
+    ['mira', 'I filed your re-assessment. Rank E, one rift closed, cause under review.'],
+    ['mira', 'I chose those words carefully, even though I was sure no one ever read those reports.'],
+    ['mira', s?.ch1?.riftDay != null && s.time.day - s.ch1.riftDay > 21 // long after the hearing, an answer could have come
+      ? "It isn't an answer to my report. It never mentions my report. Somebody in the capital was already watching."
+      : "This can't be an answer. Answers take weeks. Somebody in the capital knew before I wrote."],
+    ['mira', 'Corvina Lisle is coming. The High Assessor herself, to audit this office.'],
+    ['mira', 'Her wagon\'s a day or two behind the rider.'],
     { choice: [
-      { label: 'Is this my fault?', then: [['mira', "Yes. No. It's the crystal's fault, and you can't audit a crystal, so it's going to be me."], ['mira', "That came out wrong. I'd file it the same way again. I want that said before she gets here and I stop being able to say it."]] },
-      { label: 'What does an audit mean?', then: [['mira', "She reads every ledger I have kept since I was posted here. Then she puts your hand on the crystal herself, and watches what it does."], ['mira', "And I'd file it the same way again. I want that said before she gets here and I stop being able to say it."]] },
+      { label: 'Is this my fault?', then: [['mira', "Yes. No. It's the crystal's fault. You can't audit a crystal, so it's going to be me."], ['mira', "I'd file it the same way again. I want that said before she gets here."]] },
+      { label: 'What does an audit mean?', then: [['mira', 'She reads every ledger I have kept here. Then she puts your hand on the crystal herself.'], ['mira', "I'd file it the same way again. I want that said before she gets here."]] },
     ] },
-    ['mira', "One more thing. She audits the resettlement as well. Every homestead on my books, and yours is the only one anybody has done a thing with. She will want to see the house."],
-    ['mira', "All of it. I signed that house over to you with four walls missing and a note that said \"habitable\". If there is anything else about it I ought to know, I would like to know by Gale-day."],
-    ['mira', "Tobin knew old Bram better than anyone. Ask him. He'll talk for an hour, and some of it will be about the house."],
+    ['mira', 'One more thing. She audits the resettlement too. Yours is the only house on its list this year.'],
+    ['mira', 'She will want to see the house. I signed it over with four walls missing and a note saying "habitable".'],
+    ['mira', 'If there is anything else about that house, I would like to know before she does.'],
+    ['mira', 'Tobin knew old Bram better than anyone. Ask him about the house.'],
   ],
   // What Tobin says of the house depends on whether you have mended it: the ruin has no hatch to be stuck.
   ch2_hatch: (s) => {
-    const mended = (s.home?.level || 0) >= 1;
+    const mended = (s.home?.level || 0) >= 1, framed = (s.home?.level || 0) >= 2; // already a Timber House: the hatch is free and nobody has tried it
     return [
-      ['tobin', "An Assessor. A High one. Hmph. When I was a lad we'd the one clerk, and he was drunk, and the town ran lovely."],
-      ['tobin', mended ? "What's to know about Bram's house? It leaked. You saw to that. The soil's good. The chimney draws from the north, so mind your eyes in a north wind."
-        : "What's to know about Bram's house? It leaks. Still does, I see. The soil's good. The chimney draws from the north, when there's a fire to draw."],
-      ['player', mended ? 'There is a hatch in the floor, by the west wall. It will not open.' : 'Is there anything under that floor?'],
+      ['tobin', 'A High Assessor. Hmph. When I was a lad we had one clerk, and he was drunk.'],
+      ['tobin', 'The town ran just fine.'],
+      ['tobin', mended ? "What do you want to know about Bram's house? The roof used to leak, but you've fixed that."
+        : "What do you want to know about Bram's house? The roof leaked, and I see it still does."],
+      ['player', framed ? 'There is a hatch in the floor, by the west wall. I never got it open.' : mended ? 'There is a hatch in the floor, by the west wall. It will not open.' : 'Is there anything under that floor?'],
       ['narrator', 'Tobin stops with a sack of seed halfway to the shelf.'],
-      ['tobin', "The cellar. Aye. I'd forgot the cellar."],
-      ['tobin', mended ? "It's not you, it's the floor. That frame went out of true the wet year, the year after he went. Boards swelled up tight as a drum. You could hitch an ox to that ring and not shift it."
-        : "There's a hatch under them leaves, by the west wall. Not that you'll shift it. The frame went out of true the wet year, the year after he went, and the boards swelled up tight as a drum."],
-      ['tobin', "Raise the house. A proper timber frame, square and true, and them boards will sit back where they belong. It'll lift with one hand."],
-      ['tobin', "He kept things down there. Never said what. He'd go down of an evening and come up quiet, and I never asked."],
-      ['tobin', "Forty years of chess, and I never asked. Go on with you. I've seed to shelve."],
+      ['tobin', "Oh, the cellar! I'd forgotten all about it."],
+      ...(framed ? [['tobin', 'The year after Bram left, we had so much rain the frame warped and jammed the hatch shut.'],
+        ['tobin', "You've straightened the frame since then. Have you tried lifting the ring again?"]]
+        : mended ? [['tobin', "The rain warped the frame the year after Bram left."],
+        ['tobin', 'The boards swelled up so much an ox couldn\'t have pulled that hatch open.']]
+        : [['tobin', "There's a hatch under those leaves by the west wall. You'll have a hard time opening it."],
+          ['tobin', 'The year after Bram left, the rain warped the frame and the boards swelled up.']]),
+      ['tobin', "Bram never told me what he kept down there. Some evenings he'd go down and come back up very quiet."],
+      ['tobin', 'Forty years of chess, and I never asked.'],
+      ['tobin', framed ? 'Go home and try that ring again. It will lift with one hand now.' : "Raise the house on a proper timber frame. Then that hatch will lift with one hand."],
     ];
   },
   ...SCENES2,
   ...FAVOUR_SCENES,
 };
 
-// The chapters after the first, and when each may open: once `after` is set and day `day` has come (the story
-// clock, src/systems/chapters.js). `scene` plays on waking that morning; `start` are the quests it begins.
+// Where the story stops for now: the closing flag of the last chapter that is built, and what the tracker and the
+// journal say after it, so nobody waits for a morning that will not come. Move `after` on when Chapter 3 is built.
+export const STORY_RESTS = { after: 'ch2_done', tracker: 'The story rests here until Chapter 3 is written', journal: 'The story rests here until Chapter 3 is written. The board, the gates, the land and the town carry on.' };
+
+// The chapters after the first, and when each may open: the morning after `after` is set and `ready` holds
+// (src/systems/chapters.js). `day`, if given, is an earliest day as well. `scene` plays on waking that morning; `start` are the quests it begins.
 export const CHAPTERS = {
-  2: { title: 'Embers in the Wall', after: 'ch1_done', day: 8, scene: 'ch2_open', start: ['q2_word'] },
+  // `ready` is the deed it waits for (HOOK_PLAN.md §11, choice D): a little done at your new rank. `waits` is the
+  // tracker's line until then. A save from before this rule that is already past day 8 is let through.
+  2: { title: 'Embers in the Wall', after: 'ch1_done', scene: 'ch2_open', start: ['q2_word'], waits: CH1.ch2Waits,
+    ready: (s) => (s.rankbook?.tally?.col_E || 0) >= 1 || (s.gates?.clears?.gate_e || 0) >= 1 || (!s.ch1 && s.time.day >= 8) },
 };
 
 // Quest definitions. Objective types: talk, have, build, kill, reach, flag, and home ({ level }: the house is at
 // that level or above). `reach` takes a trigger's name, or `map:<id>` for standing in a map. A quest marked
 // `seq` shows and counts its objectives one at a time, in order. A scene named here may be a list of lines or
-// (save) => list. `opens: { ch, days?, weekday?, after?, gap? }` starts a quest by the story clock (chapters.js),
-// and `wake` names a scene played on the morning it starts. An objective's `ready: (save) => bool` holds it back
+// (save) => list. `opens: { ch, days?, after?, gap? }` starts a quest by the story clock (chapters.js): the morning
+// after the quests in `after` are done. `wake` names a scene played on the morning it starts. An objective's `ready: (save) => bool` holds it back
 // (not shown, not counted) until it passes. `trial_clear` with target '*' is any trial cleared.
 export const QUESTS = {
+  // Chapter 1 (HOOK_PLAN.md §4 and §11). A beat unlocks by what you have done, never by the date: `opens` with
+  // only `after` starts a quest the morning after those quests are done, and `tease` is the tracker's line for it
+  // while it is a night away. No quest here is a count of things to kill or bring.
   q_register: {
     title: 'A Mark Without a Name', kind: 'main', desc: 'Report to the Bureau of Ascendancy on the north terrace of Emberhollow for assessment.',
-    objectives: [{ type: 'talk', target: 'mira', scene: 'assessment', text: 'Speak with the assessor at the Bureau' }],
+    objectives: [{ type: 'talk', target: 'mira', scene: 'ch1_assay', text: 'Speak with the assessor at the Bureau' }],
     rewards: { power: 5 }, next: ['q_home', 'q_faces'],
   },
   q_home: {
-    title: 'Hearth and Home', kind: 'main', desc: 'Your homestead lies east of the plaza. Gather Timber (stumps, logs) and Fieldstone (rocks), then use the Home Board to repair the house.',
+    title: 'Hearth and Home', kind: 'main', seq: true, desc: 'Your homestead lies east of the plaza. Somebody is standing at its gate. Stack Timber (stumps, logs) and Fieldstone (rocks), and the neighbours will come to raise the roof the next morning.',
     objectives: [
-      { type: 'have', target: 'wood', count: 10, text: 'Gather Timber' },
-      { type: 'have', target: 'stone', count: 5, text: 'Gather Fieldstone' },
-      { type: 'build', target: 'house', text: 'Repair the house at the Home Board' },
+      { type: 'talk', target: 'tobin', scene: 'ch1_ruin', text: 'See the homestead, east of the plaza' },
+      { type: 'have', target: 'wood', count: 10, text: 'Stack Timber' },
+      { type: 'have', target: 'stone', count: 5, text: 'Stack Fieldstone' },
+      { type: 'build', target: 'house', text: 'Sleep, then raise the roof at the Home Board', ready: (s) => (s.home?.level || 0) >= 1 || (s.ch1?.stacked != null && s.time.day > s.ch1.stacked) },
     ],
-    rewards: { xp: 80, gold: 100, power: 10 }, endScene: 'home_done',
+    rewards: { xp: 80, gold: 40, power: 10 }, // gold from the story is kept small: the stipend, contracts and the garden carry income (HOOK_PLAN.md §7.5)
   },
   q_faces: {
-    title: 'Faces of Emberhollow', kind: 'main', desc: 'Introduce yourself to the villagers: Garrick the smith, Lio the herbalist and Old Tobin the provisioner.',
+    title: 'Faces of Emberhollow', kind: 'main',
+    desc: 'The smith watched you fight at his door and has an opinion about it. The herbalist has an opinion about everybody.',
     objectives: [
-      { type: 'talk', target: 'garrick', text: 'Meet Garrick at the forge (west)' },
-      { type: 'talk', target: 'lio', text: 'Meet Lio at the apothecary (south-west)' },
-      { type: 'talk', target: 'tobin', text: 'Meet Tobin at the provisions store (east)' },
+      { type: 'talk', target: 'garrick', scene: 'ch1_garrick', text: 'See Garrick at the forge (west)' },
+      { type: 'flag', target: 'garrick_test', text: "Garrick's post: three clean finishing blows", ready: (s) => !!s.flags.garrick_met },
+      { type: 'talk', target: 'garrick', scene: 'ch1_edge', text: 'Take the sword back to Garrick', ready: (s) => !!s.flags.garrick_test },
+      { type: 'talk', target: 'lio', scene: 'ch1_lio', text: 'See Lio at the apothecary (south-west)' },
     ],
-    turnIn: { npc: 'mira', scene: 'tremor_brief' }, endScene: 'faces_done',
-    rewards: { gold: 200, xp: 40, items: { potion: 2 }, power: 10 }, next: ['q_tremor'],
+    endScene: 'faces_done',
+    rewards: { gold: 80, xp: 40, items: { potion: 2 }, power: 10 },
   },
   q_tremor: {
-    title: 'Whispers in the Wood', kind: 'main', desc: 'Something stirs in the Whisperwood, west of town. Thin out the Chaos Motes near the road.',
-    objectives: [{ type: 'kill', target: 'mote', count: 6, text: 'Defeat Chaos Motes in the Whisperwood' }],
-    rewards: { xp: 150, gold: 150, items: { potion: 2 } }, next: ['q_rift'],
+    title: 'Whispers in the Wood', kind: 'main', seq: true, opens: { ch: 1, after: ['q_home', 'q_faces'] }, wake: 'ch1_root_wake', tease: CH1.tease.q_tremor,
+    desc: (s) => (s.quests?.active?.q_tremor?.done?.[0] ? 'Wren went into the Whisperwood at first light and has not come back. She marks her way with white cloth. Find her and walk her home before dark.' : 'Mira has sent for you, and it will not wait. Something is wrong at the edge of the wood.'),
+    objectives: [
+      { type: 'talk', target: 'mira', scene: 'ch1_tremor', text: 'Mira wants you at the Bureau' },
+      { type: 'reach', target: 'wren_stake', text: 'Follow the white cloth into the Whisperwood (west)' },
+      { type: 'flag', target: 'wren_found', text: 'Find Wren' },
+      { type: 'flag', target: 'wren_home', text: 'Walk Wren back to the west gate' },
+    ],
+    endScene: 'ch1_report', next: ['q_rift'],
+    rewards: { xp: 150, gold: 80, items: { potion: 2 } },
   },
   q_rift: {
-    title: 'The Crimson Rift', kind: 'main', desc: 'The Motes all flee toward the forest\'s heart. Find the source of the tremors — and end it.',
+    title: 'The Crimson Rift', kind: 'main',
+    desc: 'The answer to Mira\'s report is weeks away. The source of the tremors is north-west, in the Whisperwood. Find it, and end it.',
     objectives: [
       { type: 'reach', target: 'rift_gate', scene: 'sable_meet', text: 'Find the source deep in the Whisperwood (north-west)' },
       { type: 'flag', target: 'warden_defeated', text: 'Defeat what guards the rift' },
     ],
-    turnIn: { npc: 'mira', scene: 'rank_up' },
-    rewards: { xp: 400, gold: 600, power: 30, rank: 'E', flag: 'ch1_done' },
+    turnIn: { npc: 'mira', scene: 'ch1_hearing' },
+    rewards: { xp: 400, gold: 300, power: 30, rank: 'E', flag: 'ch1_done' },
   },
   // ---- Chapter 2 (CHAPTER2_PLAN.md §4)
   q2_word: {
@@ -243,18 +285,19 @@ export const QUESTS = {
     ],
     rewards: { xp: 150, items: { bram_lantern: 1 }, flag: 'lantern_returned' },
   },
-  // The first Gale-day after the chapter's first morning. The coach waits at the stop until you come to meet it.
+  // From here each beat opens the morning after the one before it is done (HOOK_PLAN.md §11, choice E): a night
+  // between two beats, never a date. `tease` is the tracker's line while a beat is a night away.
+  // The wagon waits at the stop until you come to meet it.
   q2_coach: {
-    title: 'The Gale-day Coach', kind: 'main', seq: true, opens: { ch: 2, days: 1, weekday: 'Gale' }, wake: 'coach_wake', desc: 'The High Assessor comes in on the Gale-day coach, by the east road past Tobin\'s.',
+    title: 'The High Assessor', kind: 'main', seq: true, opens: { ch: 2, after: 'q2_word' }, wake: 'coach_wake', tease: 'A wagon on the east road', desc: 'The High Assessor\'s wagon comes in this morning, by the east road past Tobin\'s.',
     objectives: [
-      { type: 'flag', target: 'coach_arrived', text: "Meet the coach at the east road, past Tobin's" },
+      { type: 'flag', target: 'coach_arrived', text: "Meet the wagon at the east road, past Tobin's" },
       { type: 'talk', target: 'mira', scene: 'ch2_audit', text: 'Go to the Bureau terrace for the audit' },
     ],
     rewards: { xp: 120, flag: 'reassayed' },
   },
-  // One a day from the coach on (`gap` days after the quest named in `after` was finished).
   q2_lessons: {
-    title: 'Lessons Have Begun', kind: 'main', seq: true, opens: { ch: 2, days: 5, after: 'q2_coach', gap: 1 }, wake: 'lessons_wake', desc: 'Commander Calloway has opened the Combat Academy, and wants to see you fight.',
+    title: 'Lessons Have Begun', kind: 'main', seq: true, opens: { ch: 2, after: 'q2_coach' }, wake: 'lessons_wake', tease: 'News from the Combat District', desc: 'Commander Calloway has opened the Combat Academy, and wants to see you fight.',
     objectives: [
       { type: 'talk', target: 'calloway', scene: 'ch2_academy', text: 'See Commander Calloway in the Combat District' },
       { type: 'trial_clear', target: '*', text: 'Clear a trial in the ring while she watches' },
@@ -264,22 +307,28 @@ export const QUESTS = {
     rewards: { xp: 150, gold: 200 },
   },
   q2_price: {
-    title: 'A Fair Price', kind: 'main', opens: { ch: 2, days: 6, after: 'q2_coach', gap: 2 }, wake: 'price_wake', desc: 'A Guildmaster has come to town with the Auction House licence, and he has asked after you by name.',
+    title: 'A Fair Price', kind: 'main', opens: { ch: 2, after: 'q2_lessons' }, wake: 'price_wake', tease: 'A carriage on the east road', desc: 'A Guildmaster has come to town with the Auction House licence, and he has asked after you by name.',
     objectives: [{ type: 'talk', target: 'gaunt', scene: 'ch2_offer', text: 'Call on the Guildmaster at the Auction House (Market District)' }],
     rewards: { xp: 80, flag: 'gaunt_offer' },
   },
   q2_cold: {
-    title: 'Cold Spots', kind: 'main', seq: true, opens: { ch: 2, days: 7, after: 'q2_coach', gap: 3 }, wake: 'cold_wake', desc: 'Fires are going out across town by themselves, and there is frost in the plaza, out of season.',
+    title: 'Cold Spots', kind: 'main', seq: true, opens: { ch: 2, after: 'q2_price' }, wake: 'cold_wake', tease: 'A cold night', desc: 'Fires are going out across town by themselves, and there is frost in the plaza, out of season.',
     objectives: [
       { type: 'reach', target: 'coldspot', text: 'Stand in one of the cold spots in the plaza' },
-      { type: 'flag', target: 'pit_seen', text: 'In the morning, see what has happened at the Festival Grounds' },
+      { type: 'flag', target: 'pit_seen', text: 'Sleep. In the morning, walk down to the Festival Grounds' },
     ],
     rewards: { xp: 120 },
   },
   q2_grate: {
-    title: 'An Empty Grate', kind: 'main', opens: { ch: 2, days: 10, after: 'q2_cold', gap: 3 }, wake: 'grate_wake', desc: "The ward on the Enchanter's Tower has cracked, and whoever lives there has come out.",
-    objectives: [{ type: 'talk', target: 'thessaly', scene: 'ch2_grate', text: 'Speak to the woman from the tower, at the Artisan gate', ready: (s) => (s.inv || []).some((i) => i.id === 'bram_lantern') }],
-    rewards: { xp: 300, power: 20, flag: 'ch2_done' },
+    title: 'An Empty Grate', kind: 'main', opens: { ch: 2, after: 'q2_cold' }, wake: 'grate_wake', tease: 'A crack in the night', desc: "The ward on the Enchanter's Tower has cracked, and whoever lives there has come out.",
+    objectives: [{ type: 'talk', target: 'thessaly', scene: 'ch2_grate', text: 'Speak to the woman from the tower, at the Artisan gate', ready: (s) => !!s.flags?.lantern_returned && (s.inv || []).some((i) => i.id === 'bram_lantern') }],
+    rewards: { xp: 300, power: 20, flag: 'ch2_done' }, next: ['sq_ward'],
+  },
+  // What Thessaly offered as Chapter 2 closed: her first lesson (systems/story2.js `talkOver`, systems/team.js).
+  sq_ward: {
+    title: "Thessaly's First Lesson", kind: 'side', desc: 'Thessaly says your fire can cover somebody else as well as you. Ask a friend to walk with you, then go and find her.',
+    objectives: [{ type: 'flag', target: 'ward_wide', text: 'Bring a companion to Thessaly' }],
+    rewards: { xp: 120 },
   },
   // Side quests (offered by NPCs once `requires` is met)
   sq_knight: {
@@ -294,31 +343,40 @@ export const QUESTS = {
     ],
     rewards: { xp: 220, power: 30, flag: 'plaque_restored', bond: { hollis: 150 } },
   },
+  // The three requests (HOOK_PLAN.md §6). Each keeps its voiced offer and thanks, and ends in something done with
+  // its giver instead of a hand-over: `accept` and `decline` are the giver's own words (text; data/errands.js).
   sq_moon: {
-    title: 'Moonlight Remedy', kind: 'side', giver: 'lio', requires: 'q_faces', offerScene: 'moon_offer', desc: 'Lio needs 2 Moonpetals. They bloom in the Whisperwood at night.',
-    objectives: [{ type: 'have', target: 'moonpetal', count: 2, text: 'Collect Moonpetals', consume: true }],
-    turnIn: { npc: 'lio', scene: 'moon_done' }, rewards: { items: { ether: 2 }, gold: 150, bond: { lio: 80 } },
+    title: 'Moonlight Remedy', kind: 'side', seq: true, giver: 'lio', requires: 'q_faces', offerScene: 'moon_offer', accept: ERRAND_TEXT.moonAccept, decline: ERRAND_TEXT.moonDecline,
+    desc: 'Lio needs two Moonpetals. They only open after dark, so she wants someone to guard her while she picks them in the Whisperwood.',
+    objectives: [
+      { type: 'talk', target: 'lio', scene: 'moon_go', text: 'Meet Lio at the west gate after six in the evening', ready: (s) => { const h = Math.floor(s.time.min / 60) % 24; return h >= 18 && h < 23; } },
+      { type: 'beat', target: 'moon_pick', count: 2, text: 'Protect Lio while she picks Moonpetals in the south-west of the wood' },
+      { type: 'beat', target: 'moon_home', text: 'Walk Lio back to the west gate' },
+    ],
+    endScene: 'moon_done', rewards: { items: { ether: 2 }, gold: 80, bond: { lio: 80 } },
   },
   sq_ore: {
-    title: 'Ore for the Forge', kind: 'side', giver: 'garrick', requires: 'q_tremor', offerScene: 'ore_offer', desc: 'Garrick wants 5 Iron Ore from the ore rocks in the Whisperwood.',
-    objectives: [{ type: 'have', target: 'iron_ore', count: 5, text: 'Mine Iron Ore', consume: true }],
-    turnIn: { npc: 'garrick', scene: 'ore_done' }, rewards: { gold: 400, items: { leather_vest: 1 }, bond: { garrick: 80 } },
+    title: 'Ore for the Forge', kind: 'side', seq: true, giver: 'garrick', requires: 'q_tremor', offerScene: 'ore_offer', accept: ERRAND_TEXT.oreAccept, decline: ERRAND_TEXT.oreDecline,
+    desc: 'Bring Garrick five pieces of Iron Ore from the Whisperwood, then help him work the bellows.',
+    objectives: [
+      { type: 'have', target: 'iron_ore', count: 5, text: 'Mine Iron Ore in the Whisperwood', consume: true },
+      { type: 'talk', target: 'garrick', scene: 'ore_bring', text: 'Bring the ore to Garrick' },
+      { type: 'beat', target: 'forge_worked', text: "Work the bellows at Garrick's forge" },
+    ],
+    rewards: { gold: 180, items: { leather_vest: 1 }, bond: { garrick: 80 } },
   },
   sq_turnip: {
-    title: 'Seeds of Hope', kind: 'side', giver: 'tobin', requires: 'q_home', offerScene: 'turnip_offer', desc: 'Grow and harvest 3 turnips in your garden beds, then bring them to Tobin.',
-    objectives: [{ type: 'have', target: 'turnip', count: 3, text: 'Harvest turnips', consume: true }],
-    turnIn: { npc: 'tobin', scene: 'turnip_done' }, rewards: { gold: 300, items: { honey: 1, egg: 1, flour: 1 }, bond: { tobin: 80 } },
+    title: 'Seeds of Hope', kind: 'side', seq: true, giver: 'tobin', requires: 'q_home', offerScene: 'turnip_offer', accept: ERRAND_TEXT.turnipAccept, decline: ERRAND_TEXT.turnipDecline,
+    desc: 'Grow three turnips in your own beds, cook a meal at your own hearth, and set a second place at supper. Tobin will find his own way to the table.',
+    objectives: [
+      { type: 'harvest', target: 'turnip', count: 3, text: 'Grow and harvest turnips' },
+      { type: 'cook', target: '*', text: 'Cook a meal at your own hearth' },
+      { type: 'beat', target: 'tobin_supper', text: 'Serve supper after six, with a portion for Tobin' },
+    ],
+    endScene: 'turnip_done', rewards: { gold: 120, items: { honey: 1, egg: 1, flour: 1 }, bond: { tobin: 80 } },
   },
   ...FAVOURS, // kind 'favour', offered when their `offerIf` holds (data/favours.js)
 };
 
 // Daily bounties on the Bureau board.
-export const BOUNTIES = [
-  { text: 'Cull 5 Chaos Motes', type: 'kill', target: 'mote', count: 5, gold: 180, xp: 60 },
-  { text: 'Drive off 3 Rift Hounds', type: 'kill', target: 'hound', count: 3, gold: 260, xp: 90 },
-  { text: 'Uproot 3 Thornlings', type: 'kill', target: 'thorn', count: 3, gold: 220, xp: 80 },
-  { text: 'Deliver 8 Timber', type: 'deliver', target: 'wood', count: 8, gold: 140, xp: 30 },
-  { text: 'Deliver 3 Iron Ore', type: 'deliver', target: 'iron_ore', count: 3, gold: 200, xp: 40 },
-  { text: 'Deliver 4 Mendleaf', type: 'deliver', target: 'herb', count: 4, gold: 120, xp: 30 },
-  { text: 'Deliver 2 fish of any kind', type: 'deliver', target: '#fish', count: 2, gold: 110, xp: 30 },
-];
+// The Bureau Bounty Board's notices are in data/errands.js (CONTRACTS).

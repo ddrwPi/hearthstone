@@ -17,11 +17,11 @@ export default {
         ['narrator', 'You push. You fold. You turn. The dough sticks to everything, including one of your eyebrows.'],
         { choice: [
           { label: 'Add more flour.', then: [
-            ['nell', 'More flour. Everybody does. Go on, then. You\'ll learn.'],
+            ['nell', 'That\'s what everyone tries first. Go on, then. See what happens.'],
             ['narrator', 'You add more flour. Then more. The dough becomes a sort of stone.'],
           ] },
           { label: 'Ask her to show you again.', then: [
-            ['nell', 'Watch. Shoulders.'],
+            ['nell', 'Watch how I lean into it. That\'s where your shoulders come in.'],
             ['narrator', 'Ten seconds under her hands and it turns smooth and alive. You try again. Your dough, out of loyalty to you, stays a sort of stone.'],
           ] },
         ] },
@@ -29,7 +29,7 @@ export default {
         ['wren', 'Is that a loaf? Can I tell people?'],
         ['nell', 'Tell everyone. Then take these trays to the counter.'],
         ['nell', 'Well. That\'s a doorstop, love. A good honest doorstop. My first was worse. My mother kept it on the step to hold the door for a year.'],
-        ['nell', 'I let you ruin it on purpose. You don\'t learn bread from a good loaf. You learn it from the one you\'d throw at a dog.'],
+        ['nell', 'I let you ruin it on purpose. You\'ll remember what went wrong with this one the next time you bake.'],
         ['nell', 'Here. Take three of mine home and leave that with me. I\'ll keep it by the oven. Somebody should remember your first go.'],
       ],
       reward: { items: { bread: 3 }, power: 15 },
@@ -40,7 +40,7 @@ export default {
       lines: [
         ['narrator', 'Late. The bakery is dark but for the oven mouth. Nell is sitting on a flour sack with her shoes off and a cup of tea going cold in her hands.'],
         ['nell', 'Come in, love, you\'re letting the warm out. Sit on that one. It\'s rye. It won\'t mind.'],
-        ['nell', 'It\'s Tom\'s week. My husband. Seven years since the fever. You\'d think it would stop coming round. It doesn\'t. It\'s like Hearth-day.'],
+        ['nell', 'It\'ll be seven years this week since I lost my husband, Tom, to the fever. You\'d think by now I could get through the week without counting the days.'],
         ['nell', 'He sang to the dough. Awful voice. Like a gate in the wind. I\'d give the pumpkin prize and both my arms to hear him flatten one more loaf.'],
         { choice: [
           { label: 'What was he like?', then: [
@@ -48,12 +48,12 @@ export default {
           ] },
           { label: 'Sit with her and say nothing.', then: [
             ['narrator', 'You sit. The oven ticks as it cools. After a while she leans her shoulder on yours, the way you lean on a doorframe.'],
-            ['nell', '...That\'s right. That\'s the right thing. Most folk can\'t bear a quiet. Tom couldn\'t. He\'d have sung.'],
+            ['nell', '...Thanks for sitting with me. Most folk can\'t bear the silence. Tom couldn\'t. He\'d have sung.'],
           ] },
         ] },
         ['nell', 'Seven years a widow. Do you know what that is, in a town this size? You\'re a widow to yourself and a bride to everybody else.'],
-        ['nell', 'They\'ve had me married off to the barkeep for years. Wren. Sully and his book. Half the queue. Long before he\'d said a word, or me.'],
-        ['nell', 'As if all I had to do was stand at the counter and wait to be asked. As if the asking was the whole of it, and none of it was mine.'],
+        ['nell', 'Wren, Sully and half the queue had me married off to the barkeep before either of us had said a word. Sully even took bets on it.'],
+        ['nell', 'It never occurred to any of them to ask what I wanted. They figured I\'d stand behind that counter and wait for him to propose.'],
         ['narrator', 'She drinks the cold tea and makes a face at it.'],
         ['nell', 'So I\'ll do the asking, for once, since it\'s my bakery and my sack you\'re sat on. What am I to you, love? Say it plain. Everybody else has had a go at saying it for me.'],
       ],
@@ -67,7 +67,7 @@ export default {
         ['narrator', 'Four in the morning. The ovens are just lit. Nell has two aprons over her arm, and hands you one without a word, which is how you know it is serious.'],
         ['nell', 'Knead with me. No talking. ...Fine. A bit of talking.'],
         ['narrator', 'You work side by side. Push, fold, turn. You have got good at it. She doesn\'t say so. She bumps your shoulder with hers, which is better.'],
-        ['nell', 'Seven years I baked for a town. Every loaf for somebody. I\'d forgotten there was a me under the flour.'],
+        ['nell', 'I\'ve spent seven years baking for everyone in town. Somewhere along the way I stopped asking myself what I wanted.'],
         ['nell', 'Then you came in for a bun and stayed for the burnt ones, and stood in my kitchen at four in the morning as if it was the most natural thing in the world.'],
         ['nell', 'I\'m past forty, love. I\'ve buried a husband. I\'m up in the dark and in bed by nine, and I\'ll argue with Tobin till one of us drops. That\'s the offer.'],
         ['narrator', 'She sets the dough down and wipes her hands, slowly, one finger at a time.'],
@@ -81,7 +81,7 @@ export default {
         ['nell', 'Knead with me. You\'re good at it now. Don\'t let it go to your head.'],
         ['narrator', 'You work side by side. Push, fold, turn. She bumps your shoulder with hers, and doesn\'t say why.'],
         ['nell', 'I\'ve fed this town a long while. I know who comes in hungry and who comes in lonely. Most of them don\'t know which they are.'],
-        ['nell', 'You came in both, your first week. Now you come in for the burnt ones and the company, and I put yours by before I put by anybody\'s.'],
+        ['nell', 'You were both when you first got here. Now you come in for the burnt ones and the company, and I always save you the first loaf.'],
         ['nell', 'There\'s a shelf by the oven where I keep a loaf back for family. It\'s been Wren\'s, mostly. There\'s room on it.'],
         ['narrator', 'She sets a second loaf on the shelf, beside Wren\'s, and squares it up.'],
         ['nell', 'So that\'s you, love. On the shelf. Don\'t make that face, it\'s the good shelf. Say yes, and you\'ll never go hungry in this town again.'],
@@ -94,7 +94,7 @@ export default {
   // engine offers only "family" then. The wedding (meant for the Frost Market) and after are later canon beats.
   spoken: [
     ['nell', 'Family. Good. That\'s the right answer, love, and I\'ll tell you why I\'m glad it\'s the one you gave.'],
-    ['nell', 'A barkeep went and asked, in the end. With a pie. In my name. Worst pie I ever tasted. I said yes with my mouth full.'],
+    ['nell', 'Rusk finally asked me to marry him. He entered a pie in my name at the Weigh. Worst pie I ever tasted, and I said yes with my mouth full.'],
     ['nell', 'So I\'m spoken for, and you\'re family, and that\'s a good deal more than I had seven years ago. Now eat something. You look peaky.'],
   ],
 
@@ -145,7 +145,7 @@ export default {
     no: "Not today, love. Forty loaves, and they're all jealous.",
     done: "That was lovely. Now I'm going to sit down for a week.",
     home: "I'd best get back. The ovens don't forgive.",
-    town: "Back among the chimneys. I can smell my own bread from here. Smells good, doesn't it.",
+    town: "There's the bakery chimney. I can smell my own bread from here. Smells good, doesn't it?",
     forest: "Mind, the berries round here are mine. I've had them for years.",
     deepwood: "Dark in here. Like a cupboard nobody's opened. I don't like it, love.",
     camp: "The charcoal burners used to trade me coals for bread. Fair trade, that.",

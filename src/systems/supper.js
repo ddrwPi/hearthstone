@@ -120,14 +120,14 @@ export const Supper = {
     if (here.length) { (h.day ||= {}).supper = true; skillXP('charm', 3 * here.length); Events.emit('supper', { guests: [...here], dish }); } // while they are still at the table, so they are its witnesses
     for (const id of here) {
       const pref = Bonds.pref(id, dish), taste = TASTE[pref]; ((s.bonds[id].known ||= {}))[dish] = pref;
-      Bonds.addPts(id, (here.length === 1 ? POINTS.one : POINTS.each) * mult + (taste > 0 ? taste * mult : taste));
+      Bonds.addPts(id, (here.length === 1 ? POINTS.one : POINTS.each) * mult + (taste > 0 ? taste * mult : taste), true); // one sound for the whole table
       h.hosted[id] = (h.hosted[id] || 0) + 1; Events.emit('hosted', { id, first: h.hosted[id] === 1 });
     }
-    if (p.tobin && here.includes('tobin')) { h.tobin = 'done'; Inv.add('turnip', 1); }
+    if (p.tobin && here.includes('tobin')) { h.tobin = 'done'; Inv.give('turnip', 1); }
     p.fed = { atk: u.buff?.atk || 0, def: u.buff?.def || 0, rp: here.length > 0 };
     const tomorrow = [p.fed.atk && `ATK +${p.fed.atk}`, p.fed.def && `DEF +${p.fed.def}`, p.fed.rp && 'max RP +10%'].filter(Boolean);
     Events.emit('toast', { text: tomorrow.length ? `Supper. Tomorrow, all day: ${tomorrow.join(', ')}` : 'Supper. Nothing of this dish lasts till tomorrow.', kind: 'quest' });
-    s.time.min += HOURS; Audio.sfx('heal'); Events.emit('stats');
+    s.time.min += HOURS; Audio.sfx(here.length ? 'trade_charm' : 'heal', { volume: 0.7 }); Events.emit('stats');
   },
 
   // ---------------- The day after

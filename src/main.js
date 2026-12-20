@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G } from './core/state.js';
 import { Input } from './core/input.js';
+import { preloadInterface } from './core/effects.js';
 import { createEngine } from './core/engine.js';
 import { Game } from './systems/game.js';
 import { SaveSys } from './systems/save.js';
@@ -12,7 +13,7 @@ import { Touch } from './ui/touch.js';
 import { VO_INDEX } from './data/vo_index.js';
 import { Title } from './ui/title.js';
 import { preloadSheets } from './art/characters.js';
-import { preloadFlora } from './art/sprites.js';
+import { preloadFlora, preloadMonsters } from './art/sprites.js';
 import { preloadTextures } from './art/textures.js';
 import { NPCS, VILLAGERS, PASSERS } from './data/npcs.js';
 import { TOWNSFOLK } from './data/townsfolk.js';
@@ -20,9 +21,11 @@ import { HEROES } from './data/heroes.js';
 
 try { Object.assign(G.settings, JSON.parse(localStorage.getItem('hearthmark.settings') || '{}')); } catch { /* defaults */ }
 
+preloadInterface();
+
 // Drawn character sheets (public/sprites/*.png) must be in memory before any character is built.
 await preloadSheets([...HEROES.map((h) => ({ sheet: h.id })), ...[...Object.values(NPCS), ...VILLAGERS, ...Object.values(PASSERS)].map((n) => n.look), ...TOWNSFOLK.map((t) => ({ sheet: t.sheet }))]);
-await preloadFlora();
+await Promise.all([preloadFlora(), preloadMonsters()]);
 await preloadTextures();
 
 Touch.detect(); // phone or desktop, decided before anything is laid out
@@ -67,6 +70,8 @@ if (import.meta.env.DEV) {
   import('./systems/callings.js').then((m) => { window.HM.Callings = m.Callings; });
   import('./systems/romance.js').then((m) => { window.HM.Romance = m.Romance; }); // step 4g
   import('./systems/bonds.js').then((m) => { window.HM.Bonds = m.Bonds; });
+  import('./systems/rank.js').then((m) => { window.HM.Rank = m.Rank; }); // hook step 1
+  import('./systems/quests.js').then((m) => { window.HM.Quests = m.Quests; });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   window.HM = {
     G, Game, sleep,

@@ -1,15 +1,15 @@
 // Tiny DOM helpers shared by UI modules + cached portraits/icons.
 import { G } from '../core/state.js';
-import { ITEMS } from '../data/items.js';
 import { NPCS } from '../data/npcs.js';
 import { HEROES } from '../data/heroes.js';
-import { iconURL } from '../art/sprites.js';
+import { itemIcon } from '../art/sprites.js';
 import { buildPortrait, buildCharacterSheet, FRAME_W, FRAME_H } from '../art/characters.js';
 import { playerLook } from '../entities/player.js';
 
 export function el(tag, cls = '', html = '') { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
-export const itemIcon = (id) => id === 'gold' ? iconURL('gold') : iconURL(ITEMS[id]?.icon || 'box', ITEMS[id]?.color);
-export const iconImg = (id, cls = 'pix') => `<img class="${cls}" src="${itemIcon(id)}" alt="">`;
+export const iconImg = (id, alt = '') => `<img class="item-icon" data-item="${esc(id)}" src="${itemIcon(id)}" alt="${esc(alt)}" draggable="false">`;
+// Skills, Arts and touch actions share the same artwork in menus and in combat.
+export const skillIcon = (id, alt = '') => id ? `<img class="skill-icon" src="./sprites/skills/${encodeURIComponent(id)}.webp" alt="${esc(alt)}" draggable="false">` : '';
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const fmt = (n) => Math.round(n).toLocaleString('en-US');
 

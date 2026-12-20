@@ -1,8 +1,7 @@
 // Transient effect entities: ground telegraphs, projectiles, item pickups. Blows and Arts are in skillfx.js.
 import * as THREE from 'three';
 import { G, Events } from '../core/state.js';
-import { iconURL } from '../art/sprites.js';
-import { ITEMS } from '../data/items.js';
+import { itemIcon, fallbackItemIcon } from '../art/sprites.js';
 import { SPRITE_TILT } from '../world/geo.js';
 import { Inv } from '../systems/inventory.js';
 import { Audio } from '../core/audio.js';
@@ -17,13 +16,18 @@ function ringTexture() {
   ringTex = new THREE.CanvasTexture(c); return ringTex;
 }
 // Ground telegraph that fills over `time` seconds then calls onFire.
-export function spawnTelegraph(x, z, radius, time, onFire, color = 0xff3050) {
+export function spawnTelegraph(x, z, radius, time, onFire, color = 0xff3050, owner = null) {
   const y = G.world.heightAt(x, z) + 0.05;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, depthWrite: false, color, blending: THREE.AdditiveBlending }));
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 2;
   G.world.group.add(m);
   G.entities.push({ kind: 'fx', t: 0, update(dt) {
-    this.t += dt; const k = Math.min(1, this.t / time); m.scale.setScalar(0.2 + 0.8 * k); m.material.opacity = 0.4 + 0.6 * Math.abs(Math.sin(this.t * 12)) * k;
+    if (owner && !owner.targetable) return false;
+    if (owner?.pinT > 0) return true;
+    this.t += dt; const k = Math.min(1, this.t / time);
+    // A stomp needs a visible safe edge from the first beat of the wind-up.
+    m.scale.setScalar(owner?.cfg.attack === 'stomp' ? 1 : 0.2 + 0.8 * k);
+    m.material.opacity = 0.4 + 0.6 * Math.abs(Math.sin(this.t * 12)) * k;
     if (this.t >= time) { onFire(x, z, radius); return false; } return true;
   }, remove() { G.world.group.remove(m); m.geometry.dispose(); m.material.dispose(); } });
 }
@@ -41,7 +45,7 @@ export function spawnProjectile({ x, y, z, dx, dz, speed = 10, color = '#ff8040'
       const pl = G.player; if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < 0.6) { pl.takeHit(damage, dx, dz); burst(0.75); return false; }
       for (const n of G.entities) if (n.kind === 'npc' && n.cd && !n.down && n.visibleNow && (n.ally || n.plan?.follow) && n.takeHit && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 0.6) { n.takeHit(damage, dx, dz); burst(0.75); return false; } // a companion in the fight (systems/team.js)
     } else {
-      for (const e of G.entities) if (e.kind === 'enemy' && e.alive && !e.dead && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 0.8 + e.radius) { onHit(e, dx, dz); burst(1.1); return false; }
+      for (const e of G.entities) if (e.kind === 'enemy' && e.targetable && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 0.8 + e.radius) { onHit(e, dx, dz); burst(1.1); return false; }
     }
     return true;
   };
@@ -54,9 +58,11 @@ const iconTex = {};
 export function spawnPickup(id, n, x, z) {
   const key = id;
   if (!iconTex[key]) {
-    const img = new Image(); img.src = id === 'gold' ? iconURL('gold') : iconURL(ITEMS[id].icon, ITEMS[id].color);
-    const t = new THREE.Texture(img); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
-    img.onload = () => { t.needsUpdate = true; }; iconTex[key] = t;
+    const img = new Image();
+    const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace;
+    img.onload = () => { t.needsUpdate = true; };
+    img.addEventListener('error', () => { img.src = fallbackItemIcon(id); }, { once: true });
+    img.src = itemIcon(id); iconTex[key] = t;
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshLambertMaterial({ map: iconTex[key], alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x332211 }));
   m.rotation.x = SPRITE_TILT; m.castShadow = true; G.world.group.add(m);
@@ -71,6 +77,7 @@ export function spawnPickup(id, n, x, z) {
       if (d < 2.8) { const k = Math.min(1, dt * (10 / Math.max(d, 0.3))); p.x += (pl.pos.x - p.x) * k; p.z += (pl.pos.z - p.z) * k; }
       if (d < 0.5) {
         if (id === 'gold') { G.save.gold += n; Audio.sfx('coin'); Events.emit('gold', n); }
+        else if (!Inv.fits(id, n)) { if (!p.full) { p.full = true; Events.emit('toast', { text: 'Bag is full!', kind: 'warn' }); } m.position.set(p.x, p.y, p.z); return p.t < 60; } // it lies there until there is room
         else { Inv.add(id, n); Audio.sfx('pickup'); Events.emit('gather', { item: id, n }); }
         return false;
       }

@@ -251,8 +251,9 @@ const bedside = (m, bedX) => keepPiece(m, 'reading_lamp', bedX + 1.05, 2.5, { so
 // The cellar hatch (Chapter 2, CHAPTER2_PLAN.md §6): shut in Chapter 1; in Chapter 2 it waits for the Timber House's
 // true frame, and then it is the way down.
 function hatchState(s) {
-  if (s?.flags?.ch2_started && s.home?.level >= 2) return { use: { kind: 'hatch', name: 'Cellar Hatch', label: 'Go down', dz: 0.2, r: 1.0 } };
-  return { read: { name: 'Cellar Hatch', label: 'Look', dz: 0.2, r: 1.0, lines: s?.flags?.ch2_started ? CH2_TEXT.hatchCottage : HATCH_LINES } };
+  const told = !!s?.quests?.completed?.includes('q2_word') || !!s?.flags?.seen_cellar; // Tobin has spoken of the cellar: before that it is only a hatch that will not open
+  if (told && s.home?.level >= 2) return { use: { kind: 'hatch', name: 'Cellar Hatch', label: 'Go down', dz: 0.2, r: 1.0 } };
+  return { read: { name: 'Cellar Hatch', label: 'Look', dz: 0.2, r: 1.0, lines: told ? CH2_TEXT.hatchCottage : HATCH_LINES } };
 }
 // Bram's lantern on its peg inside the door, while you have it (Chapter 2). It is lit like a lamp after dark.
 const hasLantern = (s) => !!s?.inv?.some((i) => i.id === 'bram_lantern');
@@ -399,11 +400,11 @@ function pastCottage() {
   piece(m, 'windowsill', 5.65, 1.0, { box: [[0.8, 0.85, 0.04, 'water', 0.22, 0.04], [0.95, 0.07, 0.26, 'wood', 0.12, 0.14]], lift: 1.03, shelf: true, solid: false });
   m.prop('light', 5.65, 1.4, { color: 0xa050ff, i: 3.2, reach: 7, lift: 1.6, solid: false, show: on('violet') });
   m.prop('light', 4.5, 6.6, { color: 0x8aa8e0, i: 1.4, reach: 6, lift: 1.4, solid: false, show: on('doorOpen') });
-  piece(m, 'suppertable', 6.5, 4.5); piece(m, 'chesstable', 5.75, 2.35, { box: [[0.55, 0.62, 0.5, 'wood'], [0.42, 0.05, 0.42, 'plaza', 0.62]], solid: false }); // his game with Tobin, by his chair
+  piece(m, 'suppertable', 6.5, 4.5); piece(m, 'chesstable', 5.75, 2.35, { box: [[0.55, 0.62, 0.5, 'wood'], [0.42, 0.05, 0.42, 'plaza', 0.62]], solid: false, show: off('chessGone') }); // his game with Tobin, by his chair, until he boxes it and takes it down
   piece(m, 'stool', 5.5, 4.57, { solid: false }); piece(m, 'stool', 7.5, 4.57, { variant: 1, solid: false });
   m.prop('rug', 1.5, 4.5, { art: 'cellarhatch', w: 0.95, d: 0.95, sunk: true, solid: false });
   bed(m, 8.5);
-  return finish(m, "Bram's House, Ten Winters Ago", { lightAs: 'night', stage: 'cellar' });
+  return finish(m, "Bram's House, Ten Years Ago", { lightAs: 'night', stage: 'cellar' });
 }
 // The Combat Academy (Calloway's from Chapter 2): one room, the roll of the trials and the Commander's desk.
 function academy() {

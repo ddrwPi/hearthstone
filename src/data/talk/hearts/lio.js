@@ -12,14 +12,14 @@ export default {
     { id: 'lio_heart10', hearts: 10, vow: 'love', when: { 'npc.turn': 'more', 'you.partner': '!' },
       lines: [
         ['narrator', 'Evening at the pond. The sun has gone behind the roofs, and Lio, who is always home before dark, is still here.'],
-        ['lio', 'Don\'t say it. I know what time it is. I\'ve watched it get later for an hour. I\'ve watched every single minute of it.'],
-        ['lio', 'I stayed out on purpose. I wanted to see if I could. I\'ve brought the lamp, look. I haven\'t lit it.'],
+        ['lio', 'I know, I know, it\'s late. I\'ve spent the last hour watching the sun go down.'],
+        ['lio', 'I stayed out on purpose. I wanted to see if I could. Look, I brought my lamp and I haven\'t even lit it yet.'],
         ['narrator', 'The light goes out of the sky the way it does, a little at a time and then all at once. Lio holds very still.'],
-        ['lio', 'When I was small I was somewhere very dark for a long time. I don\'t talk about it. ...I\'m talking about it.'],
+        ['lio', 'When I was little, I spent a long time somewhere very dark. I don\'t usually tell anyone about it. ...I suppose I\'m telling you now.'],
         { choice: [
           { label: 'Light the lamp.', then: [
             ['narrator', 'You reach for it. She puts her hand over yours.'],
-            ['lio', 'Not yet. I want to see how long I can, with you here. ...Longer than I thought. It\'s already longer than I thought.'],
+            ['lio', 'Not yet. I want to see how long I can go without it while you\'re here. ...I\'ve already lasted longer than I thought I would.'],
           ] },
           { label: 'Take her hand.', then: [
             ['narrator', 'She grips your hand hard enough to hurt, and then less, and then she just holds it.'],
@@ -27,10 +27,10 @@ export default {
           ] },
         ] },
         ['lio', 'I\'ve been brave in daylight my whole life. Daylight\'s easy. Everyone\'s brave at noon.'],
-        ['lio', 'I don\'t want to be brave at night. I want to be with someone. I think that\'s what brave turns into, if you let it.'],
+        ['lio', 'At night I\'d rather have someone beside me. Someone I can tell when I\'m scared.'],
         ['narrator', 'Out on the water a frog starts up, and then another. Lio laughs, a little wetly.'],
         ['lio', 'That\'s Abbot. He\'s never seen me out this late. He\'s scandalised.'],
-        ['lio', '{name}. Will you be the person I\'m not scared of the dark with?'],
+        ['lio', '{name}, I\'m not afraid of the dark when I\'m with you. Will you stay with me?'],
       ],
       reward: { power: 30 },
     },
@@ -38,10 +38,10 @@ export default {
     { id: 'lio_heart10_kin', hearts: 10, vow: 'kin',
       lines: [
         ['narrator', 'Root-day, before dawn. Lio knocks at your door with one lamp lit and one dark, and two cups balanced on top of the flask.'],
-        ['lio', 'Two cups today. Don\'t ask yet. Walk first. Ask at the stone.'],
+        ['lio', 'Yes, there are two cups today. I\'ll tell you why when we get to the stone.'],
         ['narrator', 'At the stone she tips out last week\'s cup and fills it fresh, as always. Then she fills the second cup and puts it in your hands.'],
-        ['lio', 'I\'ve brought a cup down here for somebody who isn\'t here for a very long time. I\'ll keep bringing it. That isn\'t changing.'],
-        ['lio', 'But I\'ve noticed I fill it and then look round to see if you\'re behind me. Every week. As if you\'re the other half of the habit.'],
+        ['lio', 'I\'ve been bringing tea here for years, even though she\'s gone. I\'ll keep doing that.'],
+        ['lio', 'But lately, every time I fill her cup, I turn round to see if you\'re coming. I didn\'t even realise I was doing it.'],
         { choice: [
           { label: 'Drink it.', then: [
             ['narrator', 'It is far too strong. You drink all of it.'],
@@ -52,9 +52,9 @@ export default {
             ['lio', 'Half for her and half for you. ...That\'s exactly right. How did you know that\'s exactly right?'],
           ] },
         ] },
-        ['lio', 'Family\'s who you\'re born to. Partly. It\'s also who walks you down to the water in the dark and doesn\'t make a fuss.'],
+        ['lio', 'You know, I think of you as family already. Who else would walk me down to the water in the dark every week without making a fuss?'],
         ['lio', 'I want to leave a lamp lit for you, every night. And I want to know somebody\'s leaving one for me.'],
-        ['lio', 'Will you be my family? The person I\'m not scared of the dark with. Not like that! Like kin. Like the very best kind.'],
+        ['lio', 'Will you be my sworn kin? I\'d like us to be family for good.'],
       ],
       reward: { power: 30 },
     },
@@ -65,24 +65,24 @@ export default {
       ['narrator', 'Root-day again, before dawn. You carry the second lamp, as promised. Lio talks the whole way down to the reeds and goes quiet at the stone.'],
       ['lio', 'You came back. I half thought you\'d say yes and then sleep through it. People do. I would. I\'d feel awful about it.'],
       ['narrator', 'She fills the cup. Then she sits down on the stone beside it, which she has never done, and pats the space next to her.'],
-      ['lio', 'I know what you are to the town. Brave fool. Splinter collector. I don\'t know what you are to me, and I\'d like to, because it\'s started to matter, and things that matter I write down.'],
-      ['lio', 'So— what are we? No. Don\'t— yes. Tell me. I\'ll hold the lamp.'],
+      ['lio', 'If I had to write down what you mean to this town, I could fill a whole book. But when I try to write down what you mean to me, I get stuck.'],
+      ['lio', 'So... what are we? I do want to know. Here, let me hold the lamp.'],
     ],
     more: [
-      ['lio', 'Oh. Oh! Something more. I was hoping, and then I told myself not to hope, and then I hoped anyway, which is what hope\'s for.'],
+      ['lio', 'Oh! I was hoping you\'d say that. I tried to talk myself out of getting my hopes up all the way here.'],
       ['lio', 'My gran would have liked you. She\'d have made you tea far too strong, and you\'d have drunk it, and she\'d have known.'],
       ['narrator', 'The sky goes pale over the reeds. Lio forgets to blow the lamp out.'],
     ],
     kin: [
       ['lio', 'Family. Oh, {name}. I haven\'t had family since I was small. I\'ve had the Orchard House, and Agathe, and plants.'],
-      ['lio', 'Family\'s the people whose cup you fill when they\'re not there. In case. ...I\'ll fill yours. You fill mine.'],
+      ['lio', 'Gran would always pour me a cup, even if I wasn\'t there yet. I\'ll do that for you. Will you do it for me?'],
     ],
     later: [
       ['lio', 'That\'s all right! Not everything flowers in its first year. Some things take two. Moonpetals take three, actually— I\'ll stop.'],
     ],
     change: {
-      more: 'Something more, now? I\'m— yes. I need to sit down. I\'m already sitting. I need to sit down more.',
-      kin: 'Family, then. That isn\'t less. Family\'s the deepest roots there are. I\'m a herbalist, I\'d know.',
+      more: 'You want something more now? Yes! Oh, I need to sit down. Good thing I\'m already sitting.',
+      kin: 'Family, then. You know how much it means to me to have someone I can call family.',
     },
     // She walks out by day (outings.js COMPANY: nine till five), so every one of these is in daylight.
     places: [
@@ -110,7 +110,7 @@ export default {
         ['lio', 'It\'s for after. I don\'t need it now. I\'m being prepared. Prepared is like brave, only earlier.'],
         ['lio', 'The jar\'s mendleaf. It\'s for the table. Not to eat! For looking at. Something growing on a table makes the food taste better. That\'s science. That\'s my science.'],
         ['player', 'You\'ve moved the plate so you can see the jar.'],
-        ['lio', 'I have, haven\'t I. I\'m looking at you over the top of it. That isn\'t science. That\'s just me.'],
+        ['lio', 'I have, haven\'t I? I can see you over the top of it, too. That part\'s just for me.'],
         ['narrator', 'Halfway through supper she leans across and blows her own lamp out, and doesn\'t seem to notice she has.'],
       ],
       [
@@ -152,15 +152,15 @@ export default {
     ],
     kinVowed: [
       ['lio', 'Family. Sworn and everything. I\'m going to cry, and then I\'m going to make tea, and the tea\'s going to be salty, and I don\'t care.'],
-      ['lio', 'There\'ll always be a cup for you. On every stone I\'ve got.'],
+      ['lio', 'From now on, I\'ll bring a cup for you every time I go down to the stone.'],
     ],
     wait: 'That\'s all right. I\'ve waited in the dark before. This is a much nicer kind of waiting.',
     home: {
       breakfast: [
         'Off to the pond. Frogs at six. The kettle\'s on. The kettle\'s always on. It\'s our kettle now, I keep forgetting.',
-        'Have you eaten? You haven\'t. I watched you not eat. Sit down. I\'m the herbalist. It\'s a ruling.',
+        'You were about to skip breakfast, weren\'t you? Sit down and eat something. Herbalist\'s orders.',
         'I moved your boots to dry by the fire and put a pot where they were. The pot\'s much happier. Your boots will adjust.',
-        'If I\'m not home by dark I\'ll be home by dark. I\'m always home by dark. It\'s a nicer dark now. It knows where I live.',
+        'I\'ll be home before dark, as usual. I don\'t hurry quite so much these days. I know I\'ll see our lamp at the end of the road.',
       ],
       evening: [
         'I came up the road and the lamp was already lit. You lit it. I stood at the gate for a whole minute just looking.',

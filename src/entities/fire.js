@@ -21,7 +21,7 @@ export function groundFire(x, z, { r = 1.5, dur = 4, mult = 0.3, every = 0.5, gu
       if (Math.random() < dt * 14 * r) { const ang = Math.random() * 6.283, rr = Math.sqrt(Math.random()) * r * 0.85; G.world.particles.spawn({ x: x + Math.cos(ang) * rr, y: y + 0.05, z: z + Math.sin(ang) * rr, vy: 0.9 + Math.random(), life: 0.6, size: 0.14, color: Math.random() < 0.5 ? pal.mid : pal.core, drag: 0.97, alpha: 0.85 }); }
       if (this.tick <= 0) {
         this.tick = every;
-        for (const e of G.entities) if (e.kind === 'enemy' && !e.dead && !e.cfg.training && Math.hypot(e.pos.x - x, e.pos.z - z) < r + e.radius * 0.5) burnEnemy(e, mult);
+        for (const e of G.entities) if (e.kind === 'enemy' && e.targetable && !e.cfg.training && Math.hypot(e.pos.x - x, e.pos.z - z) < r + e.radius * 0.5) burnEnemy(e, mult);
       }
       return this.t < dur;
     },
@@ -35,7 +35,7 @@ export function firesAt(x, z) { return G.entities.filter((e) => e.fire && Math.h
 
 // A foe set alight: a few ticks of burning, refreshed rather than stacked.
 const burning = new Map(); // enemy -> { t, tick, mult }
-export function ignite(e, secs = 1.6, mult = 0.22) { if (!e.dead && !e.cfg.training) burning.set(e, { t: secs, tick: 0.4, mult }); }
+export function ignite(e, secs = 1.6, mult = 0.22) { if (e.targetable && !e.cfg.training) burning.set(e, { t: secs, tick: 0.4, mult }); }
 export function fireTick(dt) {
   for (const [e, b] of burning) {
     if (e.dead || !e.alive) { burning.delete(e); continue; }

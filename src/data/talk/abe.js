@@ -8,14 +8,20 @@ export default {
 
   beats: [
     { id: 'abe_rocks', gate: { 'npc.talks': '>=2' },
-      say: "F-rank. Same as you. They gave me a field of rocks and told me to grow a future.",
-      more: ["I've grown a wall. Out of the rocks. It's a very good wall. Nothing on the other side of it grows either.",
-        "Sunny says it'll come. Five years she's said it. She's not wrong yet. Just early."],
+      say: "The Bureau put me down as F-rank when I came here. They gave me a field of rocks and told me to grow a future.",
+      more: ["Well, I've grown a fine stone wall. Nothing grows on either side of it, mind you.",
+        "Sunny's been telling me for five years that we'll get a crop. I reckon she's just a bit early."],
       bark: "A field of rocks." },
     { id: 'abe_cow', gate: { 'npc.talks': '>=4', 'time.season': 'Spring' },
-      say: "The cow's off her feed. One cow. If she goes, the children go without milk, and I go without a reason to get up at five.",
+      say: "Our only cow's off her feed. If we lose her, the children go without milk and I lose my reason to get up at five.",
       more: ["Lio's given me a powder. I'm to mix it in warm mash and talk to her kindly. I do talk to her kindly. She's the only one on the farm who listens."],
       bark: "Off her feed." },
+    // ---- Chapter 2: the cold
+    { id: 'abe_ch2_cold', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
+      say: "Frost on the plaza, they say, and none on my field. First time those rocks have been on the warm side of anything.",
+      more: ["Sunny's brought the hens into the kitchen all the same. Tilly counts them twice a day.",
+        "We've only the one fire. I sit up with it. I'd sooner lose the sleep than the fire."],
+      bark: "I sit up with it." },
   ],
 
   react: [
@@ -27,7 +33,7 @@ export default {
 
   situational: [
     { id: 'abe_store', when: { 'place.spot': 'store_front' },
-      say: "Seed. On credit. Again. Tobin writes it in his book and I swear I see him rub it out when I'm going." },
+      say: "I'm buying seed on credit again. Tobin writes it in his book, but I swear I've seen him rub it out as I'm leaving." },
     { id: 'abe_sunday', when: { 'time.weekday': 'Sun' },
       say: "Market day. Sunny's selling her weaving. I'm carrying it. That's my job on a Sun-day. I'm good at it." },
     { id: 'abe_rain', when: { 'time.weather': 'rain' },
@@ -35,7 +41,7 @@ export default {
   ],
 
   greet: [
-    { id: 'abe_greet_first', when: { 'npc.met': '!' }, say: "Abe Whitlock. We farm out past the east road. Well. We try to. You're the new one in the old house." },
+    { id: 'abe_greet_first', when: { 'npc.met': '!' }, say: "I'm Abe Whitlock. We farm out past the east road, or we try to. You're the one who moved into the old house, aren't you?" },
     { id: 'abe_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Still here? So am I. Long walk home." },
     { id: 'abe_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Morning. Not a good one. The well's low. Don't mind me." },
     { id: 'abe_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Can't stop long. Children, cow, field, in that order." },
@@ -43,9 +49,9 @@ export default {
 
   smalltalk: [
     { id: 'abe_chat_wall', say: "Every stone I pull out of that field goes in the wall. One day the wall will be finished and the field will be clear. I'll be ninety." },
-    { id: 'abe_chat_sunny', say: "Sunny's Unmarked. Smartest of us. The Bureau's never once looked at her, and she's never once minded." },
+    { id: 'abe_chat_sunny', say: "Sunny's Unmarked, and she's the smartest one in our family. The Bureau's never looked twice at her. Suits her fine." },
     { id: 'abe_chat_kids', say: "Tilly wants to be an assessor. Kit wants everything that isn't nailed down. I want them both fed. We've all got ambitions." },
-    { id: 'abe_chat_mira', say: "The assessor got us the best land going. Doesn't mean much, the best of bad. She tried, though. I saw her try." },
+    { id: 'abe_chat_mira', say: "The assessor got us the best land she could find. It was a poor lot to choose from, but I saw how hard she tried." },
     { id: 'abe_low_1', mood: 'low', say: "Sometimes I think about going back east. Then I think about what's east. I stay." },
   ],
 

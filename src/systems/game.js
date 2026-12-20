@@ -14,7 +14,7 @@ import { hasSheet } from '../art/characters.js';
 import { CH2_TEXT } from '../data/ch2.js';
 import { ITEMS, SHOPS } from '../data/items.js';
 import { getMap, MAP_IDS } from '../world/maps.js';
-import { SCENES } from '../data/story.js';
+import { sceneOf, scoreFor } from './score.js';
 import { hearthMorning, hearthLines, hearthSub, CORE, CORE_KNOWN, catLines } from '../data/hearth.js';
 import { Time, DAY_END } from './time.js';
 import { Inv } from './inventory.js';
@@ -22,11 +22,18 @@ import { Quests } from './quests.js';
 import { Bonds, bondDefaults } from './bonds.js';
 import { Chapters } from './chapters.js';
 import { Story2 } from './story2.js';
+import { Story1 } from './story1.js';
+import { Errands } from './errands.js';
+import { Runs } from './runs.js';
+import { Forge } from './forge.js';
+import { Packs } from './packs.js';
+import { FALL_TEXT } from '../data/runs.js';
 import { Memory } from './memory.js';
 import { Life } from './life.js';
 import { Voices } from './voices.js';
 import { TownLife } from './townlife.js';
 import { Notice } from './notice.js';
+import { Rank } from './rank.js';
 import { Outings, WILD } from './outings.js';
 import { Supper } from './supper.js';
 import { Keeps } from './keeps.js';
@@ -39,7 +46,7 @@ import { Gates } from './gates.js';
 import { Pet } from '../entities/pet.js';
 import { NPCS as CAST } from '../data/npcs.js';
 import { GATE_TIERS } from '../data/gates.js';
-import { derived, skillXP, hasTrait, hearthPower, RANKS, RANK_POWER, grantTrait } from './stats.js';
+import { derived, skillXP, hasTrait, RANKS, grantTrait, hasPerk } from './stats.js';
 import { callingDefaults } from './callings.js';
 import { Kindle } from './kindle.js';
 import { Land, landDefaults } from './land.js';
@@ -67,15 +74,17 @@ export const Game = {
   inTrig: new Set(), bubbleT: 0, mapBannerShown: null,
 
   init() {
-    Memory.init(); Life.init(); Supper.init(); Keeps.init(); Story2.init(); Notice.init(); Outings.init(); Team.init(); Romance.init(); G.teamDrive = (n, dt) => Team.drive(n, dt); // a companion who fights (systems/team.js)
+    Memory.init(); Life.init(); Supper.init(); Keeps.init(); Story2.init(); Story1.init(); Errands.init(); G.errands = Errands; Runs.init(); G.runs = Runs; Packs.init(); G.packs = Packs; Notice.init(); Rank.init(); Outings.init(); Team.init(); Romance.init(); G.teamDrive = (n, dt) => Team.drive(n, dt); // a companion who fights (systems/team.js)
     Events.on('kill', (d) => { if (d.kind === 'warden') this.onWardenDown(); });
     Events.on('pass_out', () => { if (!this.busyFlow) this.sleep(true); });
-    Events.on('hour', () => this.updateMusic());
     Events.on('levelup', (lv) => {
       Audio.sfx('levelup'); const p = G.player?.pos; if (p) G.world.particles.burst('level', p.x, p.y, p.z, 40);
       G.ui?.banner('LEVEL UP', `Level ${lv} · All stats increased`);
     });
-    Events.on('skillup', ({ key, lv }) => Events.emit('toast', { text: `${key[0].toUpperCase() + key.slice(1)} reached Lv ${lv}`, kind: 'skill' }));
+    Events.on('skillup', ({ key, lv }) => {
+      Audio.sfx('skillup');
+      Events.emit('toast', { text: `${key[0].toUpperCase() + key.slice(1)} reached Lv ${lv}`, kind: 'skill', skill: key });
+    });
     Events.on('trait', (id) => Events.emit('system', `Trait acquired: ${id.replace(/_/g, ' ').toUpperCase()}`));
     Events.on('art_unlocked', (id) => Events.emit('system', `New Art unlocked. Set it in a slot from the Calling menu.`));
     Events.on('rank', (r) => G.ui?.banner(`RANK ${r}`, 'Your standing in the Bureau has changed'));
@@ -85,7 +94,8 @@ export const Game = {
   start(save, isNew) {
     G.save = save; G.entities = []; this.boss = null; this.bossActive = false;
     homeDefaults(save); bondDefaults(save); callingDefaults(save); landDefaults(save); knightDefaults(save); Kindle.reset();
-    Quests.refreshBounties();
+    Quests.reshape(); Quests.refreshBounties();
+    if (!save.unlockedArts.includes('hearth_ward') && (save.home.level >= 1 || save.level >= 5)) save.unlockedArts.push('hearth_ward'); // the hearth gives it now; a save from before had it by level
     let map = save.map || 'town', entry = null, pos = save.pos;
     if (/^home_/.test(map) && map !== Base.homeMap() && map !== Base.bedMap()) { map = Base.homeMap(); pos = null; } // saved in a room the house no longer has
     if (MAP_IDS.includes(map) && getMap(map).stage) { map = getMap(map).stage; pos = null; } // a place that is only ever seen in a staged scene
@@ -100,7 +110,7 @@ export const Game = {
     if (G.player) G.player.refreshLook();
     G.started = true; G.paused = false;
     this.updateMusic();
-    if (!isNew) setTimeout(() => { if (G.save === save && !this.busyFlow) Chapters.resume(); }, 1200); // a chapter opening or a dated quest this save is still owed
+    if (!isNew) setTimeout(() => { if (G.save !== save || this.busyFlow) return; const note = Notice.morning(); if (note.length) G.ui.dialogue.play(note, () => Notice.morningSaid()); Chapters.resume(); }, 1200); // a chapter opening or a dated quest this save is still owed
   },
 
   loadMap(id, entry, { pos = null, quiet = false } = {}) { // quiet: no name banner (a staged scene coming back)
@@ -158,17 +168,26 @@ export const Game = {
     Supper.sync(); this.seatGuests(); // supper guests who are due sit at the table when you come in
     Romance.sync(); this.partnerHome(); // your Hearthbond, at home when she is (systems/romance.js)
     if (G.world.def.home && this.coreInHand() && !G.save.flags.core_hint) { G.save.flags.core_hint = true; setTimeout(() => Events.emit('system', CORE.hint), 900); } // once: the hearth notices what you carry
-    const gd = G.world.def.guardian; if (gd) this.spawnEnemy(gd.kind, gd.x, gd.z, gd.lvl); // a gate's guardian
+    const gd = G.world.def.guardian;
+    if (gd) {
+      const guard = this.spawnEnemy(gd.kind, gd.x, gd.z, gd.lvl, GATE_TIERS[G.world.def.gate].guardian);
+      guard.group.scale.multiplyScalar(1.22);
+      guard.radius *= 1.12;
+    }
     Gates.done = null;
     for (const dm of G.world.def.dummies || []) if (!dm.district || G.world.districtOpen(dm.district)) { this.spawnEnemy('dummy', dm.x, dm.z, 1); G.world.block(dm.x, dm.z); }
+    Story1.onMap(id); // the post in Garrick's yard, Wren on her log, Lio at the gate
+    Errands.onMap(id); // a contract's named foe; Lio walked home
+    Packs.onMap(id); // creatures standing together are given their jobs (systems/packs.js)
+    Runs.onMap(id); // a run begins: embers back, the clock started (systems/runs.js)
     Time.apply(0.016); G.world.update(0.016, G.elapsed);
     this.updateMusic();
     if (quiet) this.mapBannerShown = id;
-    if (this.mapBannerShown !== id) { this.mapBannerShown = id; setTimeout(() => G.ui?.mapName(G.world.def.name), 400); }
+    if (this.mapBannerShown !== id) { this.mapBannerShown = id; setTimeout(() => { const d = G.world.def, lic = d.gate ? `Rank ${GATE_TIERS[d.gate]?.rank}` : { forest: 'Licence: Rank E', deepwood: 'Licence: Rank E', rift: 'No licence is issued for a rift' }[d.id]; G.ui?.mapName(lic ? `${d.name} · ${lic}` : d.name); }, 400); } // what rank the place asks (HOOK_PLAN.md §3.4)
     Events.emit('reach', { id: 'map:' + id }); // a quest may be waiting for you to stand here
   },
 
-  spawnEnemy(type, x, z, lvl = 1) { const e = new Enemy(type, x, z, lvl); G.entities.push(e); return e; },
+  spawnEnemy(type, x, z, lvl = 1, guardian) { const e = new Enemy(type, x, z, lvl, guardian); G.entities.push(e); return Packs.dress(e); }, // its rank letter (systems/packs.js)
 
   async transition(id, entry, opts = {}) {
     if (this.transitioning) return; this.transitioning = true; G.cutscene = true; Input.clear();
@@ -182,8 +201,11 @@ export const Game = {
 
   updateMusic() {
     if (!G.world) return;
-    const k = G.world.def.kind;
-    Audio.music(this.bossActive ? 'boss' : k === 'town' ? (Time.isNight() ? 'night' : 'town') : G.world.def.music);
+    const dialogue = G.ui.dialogue;
+    const cue = scoreFor({ trial: Trials.active, cleared: Gates.done === G.world });
+    const level = dialogue.active ? (dialogue.voice ? 0.42 : 0.72) : 1;
+    Audio.music(cue, level);
+    TownLife.ambience(cue, level);
   },
 
   // ---------------- Interaction ----------------
@@ -227,13 +249,20 @@ export const Game = {
       case 'npc': {
         const n = it.npc;
         if (n.forestSable) { n.talking = true; n.faceToward(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); ui.dialogue.play([['sable', Quests.objectiveDone('q_rift', 0) ? 'The rift is behind me. Go in, or go home.' : 'Stop there.']], () => { n.talking = false; if (!Quests.objectiveDone('q_rift', 0)) this.onTrigger('rift_gate'); }); return; }
+        if (n.lost) { n.faceToward(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); Voices.sayText(n, 'Sword first! Talking after!'); return; } // Wren on her log (systems/story1.js)
         if (n.unnamed) { n.faceToward(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); Voices.say(n); return; } // a line over their head, never the dialogue box
         if (n.villager) { // not bondable yet: a conversation without hearts or gifts (TALK_SYSTEM.md)
           n.talking = true; n.faceToward(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); ui.dialogue.speakers[n.id] = { name: n.def.name, look: n.def.look, portrait: n.def.portrait };
           Seek.met(talkId(n.id)); // they were looking for you (systems/seek.js)
           const hook = Quests.talkHook(talkId(n.id)); // quest business comes first, as with the cast
           if (hook && !hook.offer && hook.scene) return ui.dialogue.play(hook.scene, () => { hook.onDone(); Talk.noteTalk(talkId(n.id)); n.talking = false; });
-          if (hook?.offer) return ui.dialogue.play([...hook.scene, { choice: [{ label: "I'll do it.", then: [[n.id, 'Thank you!']], fx: () => Quests.start(hook.offer) }, { label: 'Not right now.', then: [[n.id, 'Another time, then.']] }] }], () => { Seek.met(talkId(n.id)); Talk.noteTalk(talkId(n.id)); n.talking = false; }); // a favour (data/favours.js)
+          if (hook?.offer) {
+            const q = Quests.def(hook.offer);
+            return ui.dialogue.play([...hook.scene, { choice: [
+              { label: "I'll do it.", then: q.accept || [[n.id, 'Thank you!']], fx: () => Quests.start(hook.offer) },
+              { label: 'Not right now.', then: q.decline || [[n.id, 'Another time, then.']] },
+            ] }], () => { Seek.met(talkId(n.id)); Talk.noteTalk(talkId(n.id)); n.talking = false; });
+          }
           return Bonds.converse(n, talkId(n.id), n.id, { bond: false });
         }
         Bonds.talk(n); return;
@@ -250,7 +279,7 @@ export const Game = {
         if (it.interact === 'bureau') return ui.panels.assay();
         if (it.interact === 'shelter') return ui.panels.shelter();
         if (it.interact === 'inn') { // a paid night: wake here, well rested
-          const fee = 60;
+          const fee = 60, no = Story1.noSleepLines(); if (no) return ui.dialogue.play(no); // an urgent beat: asked before the fee, not after
           if (s.gold < fee) return ui.dialogue.play([['narrator', `The innkeeper turns the ledger round. “A bed, a jug of hot water and breakfast: ${fee} gold.” You do not have it.`]]);
           return ui.dialogue.play([['narrator', `The innkeeper turns the ledger round. “A bed, a jug of hot water and breakfast: ${fee} gold. You will be up with the lark and feeling the better for it.”`], { choice: [
             { label: `Take a room (${fee} gold)`, fx: () => { s.gold -= fee; setTimeout(() => this.sleep(false, { at: 'inn', rested: true }), 60); } },
@@ -392,14 +421,18 @@ export const Game = {
   gather(it) {
     const def = RESOURCE_DEFS[it.res.kind], s = G.save;
     if (def.night && !Time.isNight()) return G.ui.dialogue.play([['narrator', 'The petals are folded tight. They only open under the moon.']]);
-    if (s.rp < def.rp) { Events.emit('toast', { text: 'Too tired. Rest or drink a tonic to restore RP.', kind: 'warn' }); return; }
+    const cost = Math.max(0, def.rp - (hasPerk('light_load') ? 1 : 0)); // Foraging 6 (stats.js PERKS)
+    if (s.rp < cost) { Events.emit('toast', { text: 'Too tired. Rest or drink a tonic to restore RP.', kind: 'warn' }); return; }
+    if (!Object.keys(def.drops()).every((k) => Inv.fits(k, 1))) { Events.emit('toast', { text: 'Bag is full!', kind: 'warn' }); return; } // left where it grows, not thrown away
     const pl = G.player; pl.faceToward(it.res.x - pl.pos.x, it.res.z - pl.pos.z);
-    Audio.sfx(def.sfx);
+    Audio.sfx('trade_' + def.sfx);
     pl.busy(def.sfx === 'pickup' ? 0.35 : 0.55, () => {
       if (it.harvested) return;
-      s.rp = Math.max(0, s.rp - def.rp);
-      const drops = def.drops(); for (const [k, n] of Object.entries(drops)) Inv.add(k, n);
-      skillXP(def.skill, 2); if (def.sfx !== 'pickup') Audio.sfx(def.sfx);
+      s.rp = Math.max(0, s.rp - cost);
+      const drops = def.drops(); { const k = Object.keys(drops)[0], more = Forge.yieldBonus(def.sfx); if (k && more) drops[k] += more; } // a hatchet or a pick from the forge (systems/forge.js)
+      for (const [k, n] of Object.entries(drops)) Inv.add(k, n);
+      if (hasPerk('clean_strike') && Math.random() < 1 / 3) { const k = Object.keys(drops)[0]; if (k) { Inv.add(k, 1); Events.emit('toast', { text: 'A clean strike: one more.', kind: 'item' }); } } // Foraging 3
+      skillXP(def.skill, 2);
       s.resources[it.res.id] = s.time.day; G.world.setHarvested(it, true);
       G.world.particles.burst(def.sfx === 'mine' ? 'hit' : 'leaf', it.res.x, G.world.heightAt(it.res.x, it.res.z) + 0.2, it.res.z, 14, def.sfx === 'mine' ? 0xd8d0c0 : def.sfx === 'chop' ? 0xc8a070 : undefined);
       G.shake = Math.max(G.shake, 0.08);
@@ -410,10 +443,11 @@ export const Game = {
   fish() {
     const s = G.save, night = Time.isNight(), angler = hasTrait('angler'), lv = s.skills.fishing.lv;
     const r = Math.random();
+    if (!['minnow', 'trout', 'koi'].every((k) => Inv.fits(k, 1))) { Events.emit('toast', { text: 'Bag is full!', kind: 'warn' }); return; }
     const fish = night && r < (angler ? 0.16 : 0.08) + lv * 0.005 ? 'koi' : r < (angler ? 0.45 : 0.3) + lv * 0.01 ? 'trout' : 'minnow';
-    Audio.sfx('splash'); G.world.particles.burst('splash', this.focus.x, G.world.heightAt(G.player.pos.x, G.player.pos.z), this.focus.z, 10);
-    G.ui.panels.startFishing({ minnow: 0.8, trout: 1.15, koi: 1.5 }[fish], (ok) => {
-      if (ok) { Inv.add(fish, 1); skillXP('fishing', fish === 'koi' ? 8 : fish === 'trout' ? 4 : 2); Audio.sfx('splash'); Events.emit('toast', { text: `Caught: ${ITEMS[fish].name}!`, kind: 'item' }); Events.emit('catch', { id: fish }); }
+    Audio.sfx('trade_cast'); G.world.particles.burst('splash', this.focus.x, G.world.heightAt(G.player.pos.x, G.player.pos.z), this.focus.z, 10);
+    G.ui.panels.startFishing({ minnow: 0.8, trout: 1.15, koi: 1.5 }[fish] * (hasPerk('steady_hand') ? 0.85 : 1), (ok) => { // Steady hand: Fishing 3
+      if (ok) { Inv.add(fish, 1); skillXP('fishing', fish === 'koi' ? 8 : fish === 'trout' ? 4 : 2); Audio.sfx('trade_catch'); Events.emit('toast', { text: `Caught: ${ITEMS[fish].name}!`, kind: 'item' }); Events.emit('catch', { id: fish }); }
       else { skillXP('fishing', 1); Events.emit('toast', { text: 'It got away...', kind: 'warn' }); }
     });
   },
@@ -423,7 +457,7 @@ export const Game = {
     if (f.warden_defeated) return ui.dialogue.play([['narrator', 'Only a faint scar hangs in the air where the rift once burned.']]);
     if (!Quests.active('q_rift')) return ui.dialogue.play([['narrator', 'A crushing pressure pours from the wound in the air. Every instinct tells you to turn back.'], ['system', 'Warning: Host is not prepared. (Advance the story first.)']]);
     if (!Quests.objectiveDone('q_rift', 0)) return this.onTrigger('rift_gate');
-    ui.dialogue.play([['system', 'Enter the Crimson Rift? There may be no easy way back until its guardian falls.'], { choice: [
+    ui.dialogue.play([...Runs.prep(), ['system', 'Enter the Crimson Rift? There may be no easy way back until its guardian falls.'], { choice: [
       { label: 'Step through', fx: () => { Audio.sfx('rift'); G.shake = 0.4; setTimeout(() => this.transition('rift', 'from_forest'), 60); } },
       { label: 'Not yet' },
     ] }]);
@@ -530,6 +564,7 @@ export const Game = {
   // `at` is the town entry you wake at (home unless you slept elsewhere); `rested` marks a night at the Inn. A night
   // in your own bed rests you as well as the Inn does once the house is mended; a bedroll in the ruin does not.
   async sleep(exhausted, { at = 'home', rested = false } = {}) {
+    if (!exhausted) { const no = Story1.noSleepLines(); if (no) return G.ui.dialogue.play(no); } // an urgent beat is open: you cannot choose to sleep (HOOK_PLAN.md §11)
     if (this.busyFlow) return; this.busyFlow = true; G.cutscene = true; Input.clear(); G.ui?.closeAll?.();
     if (exhausted) { Events.emit('toast', { text: 'You collapse from exhaustion...', kind: 'warn' }); await wait(0.8); }
     await fade(1, 0.9);
@@ -552,13 +587,14 @@ export const Game = {
     if (sold) lines.push(['system', `Shipping report: ${sold}g earned overnight.`]);
     lines.push(...Notice.morning()); // something left on your step after a fall (systems/notice.js)
     const story = Chapters.wake(); lines.push(...story.lines); // a chapter opening this morning, and any quest whose day has come
-    if (lines.length) G.ui.dialogue.play(lines, story.then); else story.then();
+    const card = () => setTimeout(() => { if (Rank.registered() && !G.ui.dialogue.active && !G.cutscene && !G.ui.panels.open) G.ui.panels.today(); }, 500); // the Today card (systems/day.js), once the morning has said its piece
+    if (lines.length) G.ui.dialogue.play(lines, () => { Notice.morningSaid(); story.then(); card(); }); else { story.then(); card(); }
   },
 
   async playerDown() {
     if (this.busyFlow) return; this.busyFlow = true; G.cutscene = true; Input.clear();
     if (Trials.active) { // beaten in the ring: no gold lost, no hours lost; you come round outside the stakes
-      Audio.sfx('death'); G.hitstop = 0.25; Events.emit('toast', { text: 'You yield the trial.', kind: 'warn' });
+      Audio.sfx('player_down'); G.hitstop = 0.25; Events.emit('toast', { text: 'You yield the trial.', kind: 'warn' });
       await wait(0.9); await fade(1, 0.6);
       const name = Trials.active.trial.name, out = G.world.def.arena.out, d = derived(); Trials.end();
       G.save.hp = Math.round(d.maxHp * 0.5); G.player.state = 'move'; G.player.pos.set(out[0], 0, out[1]); G.player.sync(0, true); Events.emit('stats');
@@ -567,22 +603,24 @@ export const Game = {
       return G.ui.dialogue.play([['narrator', `The ${name} is lost. The ring attendants set you down outside the stakes.`]]);
     }
     const wasBoss = this.bossActive, inGate = !!G.world.def.gate; this.bossActive = false;
+    const tell = Runs.fall(wasBoss ? 'warden' : Runs.nearest()), helped = () => { const n = Runs.helpNote(); if (n) Events.emit('system', n); }; // one thing learned about what beat you (systems/runs.js)
     Events.emit('faint', { where: G.world.id, gate: inGate, boss: wasBoss });
-    Audio.sfx('death'); G.hitstop = 0.25;
+    Audio.sfx('player_down'); G.hitstop = 0.25;
     Events.emit('toast', { text: 'You have fallen...', kind: 'warn' });
     await wait(1.1); await fade(1, 1.0);
-    const s = G.save, lost = Math.floor(s.gold * 0.1); s.gold -= lost;
+    const s = G.save; // a fall costs an afternoon, not gold (HOOK_PLAN.md §8)
     const d = derived(); s.hp = Math.round(d.maxHp * 0.5); s.rp = Math.round(d.maxRp * 0.5);
-    s.time.min = Math.min(s.time.min + 240, DAY_END - 60);
+    s.time.min = Math.min(s.time.min + (s.works?.done?.litter ? 120 : 240), DAY_END - 60); // a litter for the Hospital (data/works.js)
     G.player.state = 'move';
     if (inGate) this.loadMap('town', 'hospital'); else this.loadMap(Base.bedMap(), 'bed'); // carried to the Hospital, or home to bed
     await wait(0.3); await fade(0, 0.9);
     G.cutscene = false; this.busyFlow = false;
-    if (inGate) return G.ui.dialogue.play([['narrator', 'You come round on a cot in the Ascendant Hospital. A warden carried you out before the gate closed over you.'], ['system', `Host incapacitated. The Hospital kept ${lost}g for its trouble. HP partially restored.`]]);
+    if (inGate) return G.ui.dialogue.play([['narrator', 'You come round on a cot in the Ascendant Hospital. A warden carried you out before the gate closed over you.'], ...(tell ? [['narrator', `Chalked on the slate at the foot of the cot, in a hand you know: "${tell}"`]] : []), ['system', FALL_TEXT.system]], helped);
     G.ui.dialogue.play([
       ['lio', wasBoss ? 'Easy... easy. Sable dragged you out of the rift. She said, and I quote, "Tell the F-rank to train."' : 'Easy — easy. A hunter found you at the forest\'s edge and carried you back.'],
-      ['system', `Host incapacitated. Lost ${lost}g. HP partially restored. The Hearth kept you alive.`],
-    ]);
+      ...(tell ? [['lio', FALL_TEXT.tellFrom(tell)]] : []),
+      ['system', FALL_TEXT.system],
+    ], helped);
   },
 
   // ---------------- Story triggers ----------------
@@ -591,14 +629,14 @@ export const Game = {
     if (Land.onTrigger(id)) return;
     if (id === 'rift_gate') {
       if (Quests.active('q_rift') && !Quests.objectiveDone('q_rift', 0)) {
-        G.ui.dialogue.play(SCENES.sable_meet, () => Events.emit('reach', { id: 'rift_gate' }));
+        G.ui.dialogue.play(sceneOf('sable_meet'), () => Events.emit('reach', { id: 'rift_gate' }));
       } else if (!Quests.active('q_rift') && !G.save.flags.warden_defeated) {
         Events.emit('system', 'Warning: extreme Chaos concentration ahead.');
       }
     }
     if (id === 'boss_arena' && this.boss && this.boss.state === 'dormant' && !this.boss.dead) {
       this.boss.state = 'chase'; this.boss.stateT = 0; this.bossActive = true; this.updateMusic();
-      G.shake = 0.6; Audio.sfx('rift');
+      G.shake = 0.6; Audio.sfx('foe_warden_awaken');
       G.ui.banner('RIFT WARDEN', 'Guardian of the Crimson Rift', 'boss');
     }
     if (id !== 'rift_gate' && id !== 'boss_arena') Events.emit('reach', { id }); // any other named place: a quest may want you there
@@ -610,10 +648,11 @@ export const Game = {
     G.engine.gradePass.material.uniforms.flash.value.set(1, 0.85, 0.95, 0.9);
     await wait(2.2);
     grantTrait('rift_touched');
-    G.ui.dialogue.play(SCENES.warden_defeated, async () => {
+    G.ui.dialogue.play(sceneOf('warden_defeated'), async () => {
       Events.emit('flag', { id: 'warden_defeated' });
       G.cutscene = false;
       await wait(0.5);
+      if (!Inv.count('warden_core')) Inv.add('warden_core', 1); // it fell out of reach, and the arena is about to go
       this.transition('forest', 'from_rift');
     });
   },
@@ -623,7 +662,8 @@ export const Game = {
   // Once the story is past Chapter 1, each rank also waits for its chapter (story/main_story.md, "Rank and the story"):
   // D after Chapter 3, C after 4, B after 5, A after 6, S after 7. Hearth Power keeps building while it waits.
   rankWaits() { const n = this.nextRank(), ch = { D: 3, C: 4, B: 5, A: 6, S: 7 }[n]; return G.save.flags.ch2_started && ch && !G.save.flags[`ch${ch}_done`] ? ch : 0; },
-  canRankUp() { const n = this.nextRank(); return !!n && !!G.save.flags.ch1_done && !this.rankWaits() && hearthPower() >= RANK_POWER[n]; },
+  // The letter moves when the petition for it is complete (systems/rank.js); Hearth Power is the score, not the gate.
+  canRankUp() { const n = this.nextRank(); return !!n && !!G.save.flags.ch1_done && !this.rankWaits() && Rank.complete(n); },
   rankUp() {
     if (!this.canRankUp()) return false;
     const n = this.nextRank(); G.save.rank = n; Audio.sfx('levelup');
@@ -652,9 +692,11 @@ export const Game = {
     // World, lighting, camera
     G.world.update(dt, G.elapsed);
     Trials.update(dt); Gates.update();
+    this.updateMusic(); // dialogue, staged movement and combat can change the score while the clock is paused
     Voices.update(realDt); // barks and overheard exchanges (TALK_SYSTEM.md §10)
     Outings.update(dt); // a friend walking with you: their hour, and what they say as you go
     Notice.update(dt); // heads turning, waves, stepping aside, the town reacting together
+    Rank.update(dt); // proofs filed, the stipend, the notice at the tree line (systems/rank.js)
     Team.update(); // someone newly able to fight beside you (systems/team.js)
     Romance.update(dt); // courting: a place that matters to her, walking out together (systems/romance.js)
     Seek.update(); // someone with a favour may come looking for you, once a day (systems/seek.js)
@@ -673,6 +715,10 @@ export const Game = {
     }
     if (this.transitioning || this.busyFlow || G.paused) { this.focus = null; return; }
     Story2.update(); // standing in a cold spot
+    Story1.update(); // Chapter 1's beats that wait on a fight (systems/story1.js)
+    Errands.update(); // a request that waits on a fight (systems/errands.js)
+    Runs.update(dt); // the rift's veils, and embers (systems/runs.js)
+    Packs.update(); // a job explained the first time it is seen
     this.focus = G.cutscene ? null : this.findFocus();
     // Exits & triggers
     const p = G.player.pos;

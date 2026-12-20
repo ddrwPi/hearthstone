@@ -11,7 +11,7 @@ export const TRIALS = [
   { id: 2, name: 'Trial of the Hound', gold: 120, waves: [[['mote', 2], ['mote', 2], ['hound', 1]], [['hound', 2], ['hound', 2]]] },
   { id: 3, name: 'Trial of Thorns', gold: 200, waves: [[['thorn', 2], ['thorn', 2], ['mote', 3]], [['hound', 3], ['thorn', 3], ['thorn', 3]]] },
   { id: 4, name: 'Trial of Wisps', gold: 320, waves: [[['wisp', 3], ['wisp', 3], ['hound', 3]], [['wisp', 4], ['thorn', 4], ['hound', 4]], [['hound', 5], ['hound', 5]]] },
-  { id: 5, name: 'Trial of the Pack', gold: 500, waves: [[['hound', 5], ['hound', 5], ['hound', 5]], [['wisp', 5], ['wisp', 5], ['thorn', 5], ['thorn', 5]], [['hound', 6], ['hound', 6], ['wisp', 6], ['wisp', 6]]] },
+  { id: 5, name: 'Trial of the Pack', gold: 500, waves: [[['hound', 5], ['hound', 5], ['cragback', 5]], [['wisp', 5], ['thorn', 5], ['thorn', 5]], [['hound', 6], ['cragback', 6], ['wisp', 6]]] },
 ];
 
 export const Trials = {
@@ -51,7 +51,7 @@ export const Trials = {
     rec.best = Math.max(rec.best, t.id); rec.clears++;
     Events.emit('trial_clear', { id: t.id, name: t.name, first });
     G.save.gold += gold; Events.emit('gold', gold); Events.emit('stats'); Audio.sfx('coin');
-    if (first) Inv.add(t.id >= 3 ? 'relic_rift' : 'relic', 1); // something for the Appraisal Office
+    if (first) Inv.give(t.id >= 3 ? 'relic_rift' : 'relic', 1); // something for the Appraisal Office
     G.ui?.banner(`${t.name} cleared`, first ? `${gold} gold and a relic. ${t.id < TRIALS.length ? 'The next trial is open.' : 'You have cleared every trial.'}` : `${gold} gold`);
     this.end();
   },

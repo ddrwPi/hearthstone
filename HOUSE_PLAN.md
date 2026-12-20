@@ -248,7 +248,8 @@ whether it was served), `hosted` (who has come before). Old saves get defaults o
 - **The core choice comes before you learn whose it was.** The canon wants someone to say what the core is
   first; in Chapter 1 only the System can, and it cannot name him. The alternative is to hold the choice
   until Chapter 2 is built.
-- **Laying the core in the hearth costs the Riftsteel Blade**, the best weapon the workbench makes today,
+- **Laying the core in the hearth costs the Riftsteel Blade**, the best weapon the workbench makes today
+  (*since 2026-12-18 Garrick forges it, as the last step of his ladder*),
   for a max RP bonus and Soot.
 - **Home rest equals the Inn**, so the Inn stops being useful to you after the first repair. That fits the
   story (the Inn is for people without a home yet) but it is a change.

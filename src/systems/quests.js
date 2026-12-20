@@ -1,17 +1,26 @@
 // Quest tracking: objectives update from game events; rewards; chained main story; NPC talk hooks.
 import { G, Events } from '../core/state.js';
 import { Audio } from '../core/audio.js';
-import { QUESTS, SCENES, BOUNTIES } from '../data/story.js';
+import { QUESTS } from '../data/story.js';
+import { sceneOf } from './score.js';
+import { CONTRACTS, CONTRACT_TEXT } from '../data/errands.js';
 import { Inv } from './inventory.js';
 import { gainXP, addPower, grantTrait } from './stats.js';
 import { ITEMS } from '../data/items.js';
+import { RANKS } from './stats.js';
+import { BOARD_COLUMNS, BOARD_PER_COLUMN } from '../data/rank.js';
 
 const Q = () => G.save.quests;
-// A scene may be a list of lines or (save) => list, for one that depends on how things stand.
-const sceneOf = (key) => { const sc = SCENES[key]; return typeof sc === 'function' ? sc(G.save) : sc; };
 
 export const Quests = {
   def: (id) => QUESTS[id],
+  // A report that waits on something besides its objectives (systems/rank.js: the petition before the hearing).
+  // `ready()` says whether it may be made, `note()` is the tracker's line while it may not, and `wait()` the scene
+  // its taker plays if you come anyway.
+  gates: {}, forfeit: null,
+  gate(id, g) { this.gates[id] = g; },
+  canReport(id) { const g = this.gates[id]; return !g || !!g.ready(); },
+  reportNote(id) { return this.canReport(id) ? null : this.gates[id].note(); },
   active(id) { return !!Q().active[id]; },
   done(id) { return Q().completed.includes(id); },
   start(id, silent = false) {
@@ -26,6 +35,15 @@ export const Quests = {
   // An objective with `ready` is held back until its test on the save passes.
   live(id, i) { const a = Q().active[id], o = QUESTS[id].objectives[i]; return !!a && (!QUESTS[id].seq || a.done.slice(0, i).every(Boolean)) && (!o.ready || !!o.ready(G.save)); },
   objectiveDone(id, i) { return Q().active[id]?.done[i]; },
+  // A quest in hand whose objectives have been rewritten since the save was made starts over in its new shape;
+  // one that no longer exists is dropped. Called as a save is loaded.
+  reshape() {
+    for (const id of Object.keys(Q().active)) {
+      const def = QUESTS[id], a = Q().active[id];
+      if (!def) { delete Q().active[id]; continue; }
+      if (a.done.length !== def.objectives.length) Q().active[id] = { prog: def.objectives.map(() => 0), done: def.objectives.map(() => false) };
+    }
+  },
   allDone(id) { const a = Q().active[id]; return !!a && a.done.every(Boolean); },
   progress(id, i) { return Q().active[id]?.prog[i] || 0; },
   mark(id, i, n = null) {
@@ -47,7 +65,7 @@ export const Quests = {
         }
       });
     }
-    for (const b of G.save.bounty.list) if (b.taken && !b.done && b.type === type && b.target === data.kind) { b.prog = (b.prog || 0) + 1; if (b.prog >= b.count) { b.done = true; Events.emit('toast', { text: `Bounty ready: ${b.text}`, kind: 'obj' }); } }
+    for (const b of G.save.bounty.list) if (b.taken && !b.done && !b.failed && b.type === type && b.target === (data.kind ?? data.id)) { b.prog = (b.prog || 0) + 1; if (b.prog >= b.count) { b.done = true; Events.emit('toast', { text: `Bounty ready: ${b.text}`, kind: 'obj' }); } }
   },
   // Objectives that are true of the world and not a thing that happens: `home` (the house is at `level` or
   // above), `flag` (already set), `reach` (you are standing in map `map:<id>`). Looked at when a quest starts,
@@ -60,7 +78,8 @@ export const Quests = {
         const a = Q().active[id]; if (!a || a.done[i] || !this.live(id, i)) return;
         const met = o.type === 'home' ? (G.save.home?.level || 0) >= o.level
           : o.type === 'flag' ? !!G.save.flags?.[o.target]
-          : o.type === 'reach' ? o.target === 'map:' + G.world?.id : false;
+          : o.type === 'reach' ? o.target === 'map:' + G.world?.id
+          : o.type === 'build' && o.target === 'house' ? (G.save.home?.level || 0) >= 1 : false; // already standing
         if (met) this.mark(id, i);
       });
     }
@@ -80,9 +99,9 @@ export const Quests = {
     const def = QUESTS[id]; if (!this.active(id)) return;
     def.objectives.forEach((o) => { if (o.type === 'have' && o.consume) Inv.remove(o.target, o.count); });
     delete Q().active[id]; Q().completed.push(id);
-    const r = def.rewards || {};
+    const lost = this.forfeit === id, r = lost ? {} : def.rewards || {}; if (lost) this.forfeit = null; // settled without you (systems/story1.js): no reward, and no closing scene
     if (r.gold) { G.save.gold += r.gold; Events.emit('gold', r.gold); }
-    if (r.items) for (const [k, n] of Object.entries(r.items)) Inv.add(k, n);
+    if (r.items) for (const [k, n] of Object.entries(r.items)) Inv.give(k, n);
     if (r.xp) gainXP(r.xp);
     if (r.power) addPower(r.power);
     if (r.flag) { G.save.flags[r.flag] = true; Events.emit('flag', { id: r.flag }); }
@@ -92,14 +111,14 @@ export const Quests = {
     Events.emit('quest_done', { id });
     Events.emit('quests');
     const after = () => { (def.next || []).forEach((n) => this.start(n)); };
-    if (def.endScene) G.ui.dialogue.play(sceneOf(def.endScene), after); else after();
+    if (def.endScene && !lost) G.ui.dialogue.play(sceneOf(def.endScene), after); else after();
   },
   // Returns {scene, onDone} if this NPC has quest business, else null.
   talkHook(npc) {
     const act = Q().active;
     for (const id of Object.keys(act)) {
       const def = QUESTS[id];
-      if (def.turnIn?.npc === npc && this.allDone(id)) return { scene: sceneOf(def.turnIn.scene) || [], onDone: () => this.complete(id) };
+      if (def.turnIn?.npc === npc && this.allDone(id)) return this.canReport(id) ? { scene: sceneOf(def.turnIn.scene) || [], onDone: () => this.complete(id) } : { scene: this.gates[id].wait(), onDone: () => {} };
       const i = def.objectives.findIndex((o, k) => o.type === 'talk' && o.target === npc && !act[id].done[k] && this.live(id, k));
       if (i >= 0) return { scene: def.objectives[i].scene ? sceneOf(def.objectives[i].scene) : null, onDone: () => this.mark(id, i), intro: !def.objectives[i].scene };
     }
@@ -118,24 +137,39 @@ export const Quests = {
     const act = Q().active;
     for (const id of Object.keys(act)) {
       const def = QUESTS[id];
-      if (def.turnIn?.npc === npc && this.allDone(id)) return 'turnin';
+      if (def.turnIn?.npc === npc && this.allDone(id)) return this.canReport(id) ? 'turnin' : 'quest';
       if (def.objectives.some((o, k) => o.type === 'talk' && o.target === npc && !act[id].done[k] && this.live(id, k))) return 'quest';
     }
     for (const [id, def] of Object.entries(QUESTS)) if (def.giver === npc && this.offerable(id)) return 'quest';
     return null;
   },
-  // ---- Bounties ----
+  // ---- Contracts (the Bureau Bounty Board; data/errands.js) ----
+  // Each column posts two notices a day, never two of the same verb, whether or not you may take them. One notice
+  // from the column above your own is open to anyone each day until you clear one: that is the week's upset, and
+  // no more are open until the next week (systems/errands.js).
   refreshBounties() {
-    const b = G.save.bounty; if (b.day === G.save.time.day) return;
-    const pool = [...BOUNTIES].sort(() => Math.random() - 0.5).slice(0, 3);
+    const b = G.save.bounty, old = b.list.length && !b.list.some((x) => x.verb) && !b.list.some((x) => x.taken && !x.claimed); // posted before the board had contracts, and none in hand
+    if (b.day === G.save.time.day && !old) return;
+    // A hunt finished yesterday and never claimed is paid as the board is cleared: the work was done.
+    let late = 0; for (const x of b.list) if (x.taken && x.done && !x.claimed && !x.failed && !x.to && G.errands) { G.errands.pay(x); late++; }
+    if (late) Events.emit('system', CONTRACT_TEXT.paidLate);
+    const pool = [];
+    for (const r of BOARD_COLUMNS) {
+      const col = CONTRACTS.filter((x) => x.rank === r).sort(() => Math.random() - 0.5), first = col[0], second = col.find((x) => x.verb !== first?.verb && x !== first);
+      const third = G.save.works?.done?.board ? col.find((x) => x !== first && x !== second) : null; // a longer board (data/works.js)
+      pool.push(...[first, second].filter(Boolean).slice(0, BOARD_PER_COLUMN), ...(third ? [third] : []));
+    }
     b.day = G.save.time.day; b.list = pool.map((p) => ({ ...p, taken: false, done: false, prog: 0, claimed: false }));
+    const above = RANKS[RANKS.indexOf(G.save.rank) + 1], week = Math.floor((G.save.time.day - 1) / 7), mine = b.list.filter((x) => x.rank === above && !x.to);
+    if (mine.length && b.openWeek !== week) mine[week % mine.length].open = true; // one a week: none once this week's is cleared (systems/errands.js pay)
   },
+  // A notice is yours to take if your rank reaches its column, or it is this week's open one from the column above.
+  inColumn(b) { return !b.rank || RANKS.indexOf(G.save.rank) >= RANKS.indexOf(b.rank); },
+  bountyOpen(b) { return this.inColumn(b) || !!b.open; },
+  // Claimed at the board once it is done. A delivery is never claimed here: it goes to the person (systems/errands.js).
   claimBounty(b) {
-    if (b.type === 'deliver') { if (Inv.count(b.target) < b.count) return false; Inv.remove(b.target, b.count); }
-    else if (!b.done) return false;
-    b.claimed = true; G.save.gold += b.gold; gainXP(b.xp); addPower(2);
-    Events.emit('gold', b.gold); Audio.sfx('coin'); Events.emit('toast', { text: `Bounty claimed: +${b.gold}g`, kind: 'quest' });
-    return true;
+    if (!this.bountyOpen(b) || b.failed || b.to || !b.done) return false;
+    G.errands.pay(b); return true;
   },
 };
 
@@ -145,4 +179,8 @@ Events.on('build', (d) => { Quests.onEvent('build', d); Quests.checkState(); });
 Events.on('reach', (d) => { Quests.onEvent('reach', d); Quests.checkState(); });
 Events.on('flag', (d) => { Quests.onEvent('flag', d); Quests.checkState(); });
 Events.on('trial_clear', (d) => Quests.onEvent('trial_clear', d));
+Events.on('gate_clear', (d) => Quests.onEvent('gate_clear', d));
+Events.on('beat', (d) => Quests.onEvent('beat', d)); // a step only its own system can mark (systems/errands.js)
+Events.on('harvest', (d) => Quests.onEvent('harvest', d));
+Events.on('cook', (d) => Quests.onEvent('cook', d));
 export { ITEMS };

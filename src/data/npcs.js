@@ -109,7 +109,7 @@ export const NPCS = {
       Moon: bakeryDay([null, [[11, 'plaza_n'], ...LANTERNS]]),
       Ember: bakeryDay([null, [[11, 'plaza_n']]]),
       Root: bakeryDay([null, [[11, 'plaza_n']]]),
-      Gale: bakeryDay([OPEN('coach'), [[9, 'coach_stop'], [11, 'bureau_desk'], [12, 'plaza_n']]], [null, [[11, 'bureau_desk'], [12, 'plaza_n']]]), // the coach, then "anything for Ashby?"
+      Gale: bakeryDay([OPEN('coach'), [[9, 'coach_stop'], [11, 'bureau_desk'], [12, 'plaza_n']]], [null, [[11, 'bureau_desk'], [12, 'plaza_n']]]), // the wagon, then "anything for Ashby?"
       Hearth: bakeryDay([OPEN('residential'), [[11, 'plaza_n'], [17, 'inn_front']]], [null, [[11, 'plaza_n']]]), // supper at the inn with her mother
       Star: bakeryDay([null, [[11, 'plaza_n']]]),
     },
@@ -277,7 +277,7 @@ export const NPCS = {
     week: {
       ...EVERY([{ when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }]), // evenings at the tavern's end table, with the book
       Sun: [{ when: OPEN('market'), at: [[6, 'inn_front'], [9, 'jory_cart'], [11, 'inn_front'], [18, 'fountain_side']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }], // a sealed purse into Jory's cart, for the south (else her everyday)
-      Gale: [{ when: OPEN('coach'), at: [[6, 'inn_front'], [10, 'coach_stop'], [12, 'inn_front'], [18, 'fountain_side']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }], // at the coach, not expecting anything
+      Gale: [{ when: OPEN('coach'), at: [[6, 'inn_front'], [10, 'coach_stop'], [12, 'inn_front'], [18, 'fountain_side']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }], // at the wagon, not expecting anything
     },
     hideUntilFlag: 'rhea_rift',
   },
@@ -287,7 +287,7 @@ export const NPCS = {
 // dialogue window can show them.
 export const PASSERS = {
   bram: { name: 'Bram Oakes', portrait: 'portraits/bram.png', look: { sheet: 'bram', skin: '#e0b090', hair: '#c8c4bc', hairStyle: 'short', eyes: '#4a3a2a', eyeStyle: 'old', build: 'broad', cut: 'vest', outfit: '#5a4030', inner: '#d8c8a8', accent: '#a07040', pants: '#4a3a2c', boots: '#3a2618', acc: 'beard', accColor: '#c8c4bc' } },
-  coachman: { name: 'Coachman', portrait: 'portraits/coachman.png', look: { sheet: 'coachman', skin: '#d8a880', hair: '#5a4030', hairStyle: 'short', eyes: '#3a2a1a', cut: 'coat', outfit: '#3a4a3a', accent: '#a08040', inner: '#d8d0b8', pants: '#3a3028', boots: '#2a1a10', extra: 'hat' } },
+  coachman: { name: 'Driver', portrait: 'portraits/coachman.png', look: { sheet: 'coachman', skin: '#d8a880', hair: '#5a4030', hairStyle: 'short', eyes: '#3a2a1a', cut: 'coat', outfit: '#3a4a3a', accent: '#a08040', inner: '#d8d0b8', pants: '#3a3028', boots: '#2a1a10', extra: 'hat' } },
 };
 
 export const GIFT_LINES = {
