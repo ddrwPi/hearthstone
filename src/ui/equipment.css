@@ -1,0 +1,54 @@
+/* The same equipment list fits the full Status page and the narrower Items column. */
+.equip-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(256px, 100%), 1fr)); gap: 4px 12px; }
+.equip-entry { display: flex; align-items: center; border-bottom: 1px solid rgba(217,181,106,.16); }
+.equip-choice, .equip-remove {
+  color: var(--ink); border: 0; background: none; padding: 0; cursor: pointer;
+}
+.equip-choice { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 4px; text-align: left; }
+.equip-choice:disabled { cursor: default; }
+.equip-choice:enabled:hover, .equip-remove:hover { background: rgba(217,181,106,.09); }
+.equip-choice:enabled .equip-label::after {
+  content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 0 1px 4px;
+  border: solid currentColor; border-width: 1px 1px 0 0; transform: rotate(45deg);
+}
+.equip-icon {
+  display: grid; place-items: center; width: 42px; height: 42px; flex: none; background: rgba(0,0,0,.3);
+  border: 1px solid rgba(217,181,106,.25); color: var(--gold-lo); font-size: 18px;
+}
+.equip-icon img { width: 38px; height: 38px; }
+.equip-info { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.equip-label { color: var(--gold); text-transform: uppercase; font: 700 12px var(--tech); letter-spacing: .14em; }
+.equip-name { font: 16px/1.15 var(--serif); }
+.equip-choice:only-child .equip-name { color: var(--ink-dim); font-style: italic; }
+.equip-remove {
+  flex: none; min-height: 38px; padding: 4px 7px;
+  font: 600 14px var(--tech); color: var(--ink-dim); text-decoration: underline; text-underline-offset: 3px;
+}
+.equip-remove:hover { color: var(--gold-hi); }
+.items-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.items-head h3 span { color: var(--ink-dim); font: 600 14px var(--tech); }
+.menu .content .items-head h3, .items-head .open-wardrobe { margin: 0; }
+.bag button.slot { color: inherit; padding: 0; }
+.bag .slot.same-slot { border-color: var(--gold-lo); }
+.bag .equip-choice { padding-block: 3px; }
+.bag .equip-info { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.bag .equip-info .statl { flex-basis: 100%; }
+.gear-info { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 2px 0; }
+.gear-cmp .up, .gear-cmp .down { white-space: nowrap; }
+
+/* Stack the price above the shop button to leave space for the item comparison. */
+@media (max-width: 540px) {
+  .panel .row:has(.gear-info):has(.price + .btn) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px;
+  }
+  .panel .row:has(.gear-info) .ic, .panel .row:has(.gear-info) .main { grid-row: span 2; }
+  .panel .row:has(.gear-info) .price { width: auto; align-self: end; text-align: center; }
+  .panel .row:has(.gear-info) .price + .btn { align-self: start; }
+}
+@media (max-width: 420px) {
+  .panel .row:has(.gear-info):has(.main + .btn) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 10px;
+  }
+  .panel .row:has(.gear-info) .main:has(+ .btn) { grid-row: auto; }
+  .panel .row:has(.gear-info) .main + .btn { grid-column: 2; justify-self: start; }
+}

@@ -17,7 +17,7 @@ import { Talk, talkId } from './talk.js';
 import { talkSave } from './memory.js';
 import { passes, specificity } from './talk_schema.js';
 import { REMARKS } from '../data/townsfolk.js';
-import { NPCS } from '../data/npcs.js';
+import { npcShortName } from '../data/npcs.js';
 import { Scenes } from './scenes.js';
 
 const BARK_RANGE = 2.5, BARK_GAP = 90, BARK_LIFE = 3.2;
@@ -48,7 +48,7 @@ function remarkFor(npc) {
   if (f['you.company']) keys.push('company');
   if (f['you.pet']) keys.push('pet_' + f['you.pet']);
   if (s.time.weather === 'rain') keys.push('rain');
-  for (const k of keys) { const p = pool(k); if (p.length) return p[Math.floor(Math.random() * p.length)].say.replace('{who}', NPCS[f['you.company']]?.name.split(' ')[0] || ''); }
+  for (const k of keys) { const p = pool(k); if (p.length) return p[Math.floor(Math.random() * p.length)].say.replace('{who}', npcShortName(f['you.company']) || ''); }
   return null;
 }
 
@@ -107,7 +107,7 @@ export const Voices = {
   sayText(npc, text) {
     if (!npc || !G.entities.includes(npc) || !npc.visibleNow) return;
     this.clearBark(); this.lastBark[npc.id] = G.elapsed;
-    this.bark = { npc, el: bubble(text), t: 0 };
+    this.bark = { npc, el: bubble(text), t: 0, lift: npc.bubbleLift };
   },
   tickBark(dt, quiet) {
     const b = this.bark; if (!b) return;
@@ -115,7 +115,7 @@ export const Voices = {
     b.el.style.display = quiet ? 'none' : '';
     if (quiet) return;
     b.t += dt; if (b.t >= BARK_LIFE) return this.clearBark();
-    this.place(b.el, b.npc, b.t, BARK_LIFE, 1);
+    this.place(b.el, b.npc, b.t, BARK_LIFE, 1, b.lift);
   },
 
   // ---------------------------------------------------------------- exchanges
@@ -179,9 +179,13 @@ export const Voices = {
   },
 
   // Over the speaker's head, following them; in quickly, out softly.
-  place(el, npc, t, life, alpha) {
-    const s = G.engine.worldToScreen(V.set(npc.pos.x, npc.pos.y + HEAD + (G.game?.focus?.npc === npc ? 0.75 : 0), npc.pos.z)); // above the Talk prompt when you stand at them
-    el.style.left = s.x + 'px'; el.style.top = s.y + 'px';
+  place(el, npc, t, life, alpha, lift = 0) {
+    // Hold a greeting at the same height after the hand goes down. The speech
+    // tail and Talk prompt take up screen pixels even when the camera pulls back.
+    lift = Math.max(lift, npc.bubbleLift);
+    const s = G.engine.worldToScreen(V.set(npc.pos.x, npc.pos.y + HEAD + lift, npc.pos.z));
+    if (G.game?.focus?.npc === npc) s.y -= G.ui.els.prompt.offsetHeight + 8;
+    el.style.left = s.x + 'px'; el.style.top = (s.y - (npc.moonPick ? 26 : lift ? 6 : 0)) + 'px';
     const fadeIn = Math.min(1, t / 0.18), fadeOut = t > life - 0.4 ? Math.max(0, (life - t) / 0.4) : 1;
     el.style.opacity = String(alpha * fadeIn * fadeOut);
   },

@@ -16,16 +16,16 @@ import { drawnFlora } from '../art/sprites.js';
 import { spriteTexture } from '../art/pixel.js';
 import { SPRITE_PPU, SPRITE_TILT } from '../world/geo.js';
 
-// Where they live, by map: [kind, spot, count, spread]. A spot is one of the map's waypoints, or [waypoint, dx, dz]
-// for a place near one that people cannot stand on (the middle of the pond).
-const at = (wps, s) => { if (!Array.isArray(s)) return wps[s] || null; const p = wps[s[0]]; return p ? [p[0] + s[1], p[1] + s[2]] : null; };
+// Where they live, by map: [kind, waypoint, count, spread]. Swimmers use the
+// pond's open water, leaving the waypoint on the bank for people.
 const HAUNTS = {
   town: [['sparrow', 'fountain_side', 4, 1.6], ['sparrow', 'store_front', 3, 1.2], ['pigeon', 'tf_board', 3, 1.4], ['pigeon', 'plaza_s', 2, 1.4],
-    ['hen', 'tf_coop', 3, 1.2], ['rooster', 'tf_coop', 1, 0.8], ['chick', 'tf_coop', 3, 0.8], ['duck', ['pond', -2.8, 3.0], 1, 0],
+    ['hen', 'tf_coop', 3, 1.2], ['rooster', 'tf_coop', 1, 0.8], ['chick', 'tf_coop', 3, 0.8], ['duck', 'pond', 1, 0],
     ['butterfly', 'tf_flowers_w', 2, 1.4], ['butterfly', 'tf_flowers_e', 2, 1.4]],
+  homestead: [['sparrow', 'garden', 3, 2.1], ['butterfly', 'garden', 2, 1.7],
+    ['butterfly', 'orchard', 3, 2.5], ['duck', 'pond', 1, 0]],
   forest: [['crow', 'camp_fire', 2, 3.0], ['sparrow', 'camp_fire', 3, 2.5]],
 };
-const POND = { town: ['pond', -2.8, 3.0] }; // the middle of the water, from the spot on its bank
 // The drawn frames of each creature (flora kinds), its size and how it gets away from you.
 const KINDS = {
   sparrow: { frames: ['sparrow', 'sparrowup', 'sparrowdown'], fly: true, sound: 'chirp' },
@@ -143,7 +143,7 @@ export const TownLife = {
     this.fountain = def.props?.find((p) => p.kind === 'fountain');
     this.map = G.world; this.lastHour = Math.floor(Time.hour()); this.last.set(G.player.pos.x, G.player.pos.z);
     for (const [kind, spot, n, spread] of HAUNTS[def.id] || []) {
-      const home = at(wps, spot); if (!home) continue;
+      const home = KINDS[kind].swim ? def.pond : wps[spot]; if (!home) continue;
       for (let i = 0; i < n; i++) { const c = new Critter(kind, home, spread); if (c.ok) this.critters.push(c); else { c.dispose(); break; } }
     }
   },
@@ -157,6 +157,7 @@ export const TownLife = {
       if (id === 'tavern') inn = 0.32;
       if (Time.t.weather === 'rain' && !def.indoor && def.kind !== 'rift') bed = 'town_rain';
       else if (id === 'town') bed = Time.isNight() ? 'town_night' : 'town_day';
+      else if (id === 'homestead' && Time.isNight()) bed = 'town_night'; // keep the daytime market crowd in town
       if (id === 'town') {
         const tav = def.waypoints?.tavern_front, f = this.map === G.world && this.fountain;
         if (tav && tavernOpen(Time.hour())) inn = 0.22 * hearing(tav[0], tav[1], 16);
@@ -184,7 +185,7 @@ export const TownLife = {
       c.update(dt, threat);
     }
     // Rings where fish rise
-    const pond = POND[id] && at(G.world.def.waypoints || {}, POND[id]);
+    const pond = G.world.def.pond;
     if (pond && day && Math.random() < dt / 2.6) {
       for (let i = 0; i < 6; i++) {
         const x = pond[0] + (Math.random() - 0.5) * 3, z = pond[1] + (Math.random() - 0.5) * 2;

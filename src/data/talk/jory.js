@@ -9,20 +9,24 @@ export default {
   beats: [
     { id: 'jory_bryn', gate: { 'npc.talks': '>=6' },
       say: "Have you ever loved somebody on the other side of a barred road? I'm asking hypothetically, of course.",
-      more: ["You'd want to write to them, wouldn't you? You'd need a way to get those letters through without anybody reading them.",
-        "And I'd be very grateful if you forgot we had this conversation. Can I interest you in some honey?"],
-      bark: "Hypothetically." },
+      more: [
+        ["A sweetheart down south, Jory?", "Suppose I did have a sweetheart across the south road. How would I get a letter through without the guards reading it?"],
+        ["I'm guessing you found a way.", "I'd be obliged if you kept that guess to yourself. Now, can I interest you in some honey?"],
+      ],
+      bark: "Any post for me?" },
     // ---- Chapter 2: the cold
     { id: 'jory_ch2_cold', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
       say: "I've sold every blanket on the cart, and two that were mine. Cold's good for trade. I don't like saying so.",
-      more: ["The axle grease went stiff in the plaza and soft again by the gate. Same morning. Same sun.",
-        "Wren and I can't work out who started this story. Usually it's one of us."],
-      bark: "Stiff as a board." },
+      more: [
+        ["Have you felt the cold in the plaza?", "The cold in the plaza froze my axle grease solid. By the time I reached the gate it was soft again."],
+        ["Any idea what's causing it?", "Wren and I have heard six explanations for the cold, and for once neither of us started any of them."],
+      ],
+      bark: "Sold my last blanket." },
   ],
 
   react: [
     { id: 'jory_react_find', when: { 'npc.knows.find': ['saw', 'heard'] }, cooldown: 7,
-      say: "I hear you found something good! If the appraiser turns her nose up at it, bring it round to my cart. I'm much less fussy." },
+      say: "Heard the appraiser spotted something rare in your haul. If you ever fancy selling it, come and find me." },
     { id: 'jory_react_rank', when: { 'npc.knows.rank': ['saw', 'heard'] }, cooldown: 10,
       say: "Up a rank! I'll put the price of everything up to match. Joking. Mostly." },
   ],
@@ -41,9 +45,9 @@ export default {
   greet: [
     { id: 'jory_greet_first', when: { 'npc.met': '!' }, say: "A new face! I'm Jory Tallow, the pedlar. What can I get you? Before you say “nothing”, everybody needs string." },
     { id: 'jory_greet_late', when: { 'time.hour': '>=20' }, say: "We're shut, friend. Unless it's honey. It's always honey." },
-    { id: 'jory_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back so soon! You've thought about the pan." },
+    { id: 'jory_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back so soon! Have I shown you my best pan yet?" },
     { id: 'jory_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "There they are! Fine day, fine cart, finer company." },
-    { id: 'jory_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Oh, hullo. No post this week. Not that I'm waiting for any. Hullo." },
+    { id: 'jory_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Still no post this week. If you see anyone coming up the south road, give me a shout." },
   ],
 
   smalltalk: [
@@ -58,7 +62,7 @@ export default {
   about: {
     wren: [{ id: 'jory_about_wren', say: "Wren's my business partner. She doesn't know it's a business. She'd want a cut." }],
     hale: [{ id: 'jory_about_hale', say: "Sergeant Hale's sure I'm up to something. I am. I'm up to selling pans. He's welcome to buy one." }],
-    goldie: [{ id: 'jory_about_goldie', say: "Goldie? Loudest woman in the north and the softest. If an animal's left behind, she goes and gets it. So do I. Different roads." }],
+    goldie: [{ id: 'jory_about_goldie', say: "Goldie and I both pick up strays. Her problem's finding room for them. Mine's getting them past the gate." }],
   },
   topicNames: { hale: 'Sergeant Hale' },
 

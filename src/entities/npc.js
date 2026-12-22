@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { Actor } from './actor.js';
+import { lioSheet } from '../art/lioPoses.js';
+import { updateMoonPick } from './moonpick.js';
+import { syncLantern, removeLantern } from './lioLantern.js';
 import { buildCharacterSheet, FRAME_W, FRAME_H, CHAR_PPU, WALK_FRAMES, IDLE_FRAMES, SIT, WORK } from '../art/characters.js';
 import { WORK as WORK_SPOTS, SIT as SITTING } from '../data/spots.js';
 import { VISITS } from '../data/outings.js';
@@ -11,7 +14,7 @@ import { SPRITE_TILT, SPRITE_PPU } from '../world/geo.js';
 import { Time } from '../systems/time.js';
 import { Supper } from '../systems/supper.js';
 import { Life } from '../systems/life.js';
-import { Where } from '../systems/whereabouts.js';
+import { ROOMS, Where } from '../systems/whereabouts.js';
 import { route } from '../world/routes.js';
 import { BODY, fits, roomNear, clearWalk } from '../world/room.js';
 
@@ -21,11 +24,15 @@ import { BODY, fits, roomNear, clearWalk } from '../world/room.js';
 // (entities/player.js), so it is only their own walking into you that moves them, never yours into them.
 const GAP_X = 0.72, GAP_Z = 0.46, GAP_YOU = 0.55, NEAR = 2.6; // NEAR: how close (in gaps) someone ahead makes a walker bear off
 const _v = new THREE.Vector3();
-const bubbleTex = {};
+const bubblePlane = new THREE.PlaneGeometry(0.85, 0.7), bubbleMaterials = new Map();
+// One 650 ms sweep out and back. Aseprite holds both turns for two beats.
+const WAVE_FRAMES = [0, 0, 1, 2, 3, 4, 4, 3, 2, 1], WAVE_BEAT = 0.065;
+const WAVE_TIME = 2 * WAVE_FRAMES.length * WAVE_BEAT;
 const planKey = (p) => `${p.map}|${p.wp}|${p.inside}|${p.away}|${p.shelter}`;
 // The district each building that people go into stands in (maps.js town; closed districts are walled off).
-const DISTRICT_OF = { tavern: 'leisure', theatre: 'leisure', library: 'gardens', greenhouse: 'gardens', inn: 'residential', bathhouse: 'residential', cottage_a: 'residential', cottage_b: 'residential', shelter: 'residential',
+const DISTRICT_OF = { tavern: 'leisure', theatre: 'leisure', library: 'gardens', greenhouse: 'gardens', inn: 'residential', bathhouse: 'residential', cottage_b: 'residential', shelter: 'residential',
   academy: 'combat', enchanter: 'artisan', appraisal: 'artisan', jeweller: 'artisan', bakery: 'market', tailor: 'market', auction: 'market', gate_chamber: 'gatequarter', hospital: 'gatequarter' };
+const districtOf = (building) => building.district || DISTRICT_OF[building.id];
 const SLOTS = [[0, 0], [0.95, 0.3], [-0.95, 0.3], [0, 0.95], [0.85, -0.7], [-0.85, -0.7], [1.6, 0.9], [-1.6, 0.9]];
 // ---- Work spots and seats (data/spots.js; step 4d)
 const workOf = (n) => WORK_SPOTS[n.id] || WORK_SPOTS[n.def.look?.sheet?.replace(/_b$/, '')] || WORK_SPOTS[n.def.sheet?.replace(/_b$/, '')] || null;
@@ -40,29 +47,51 @@ function seatsNear(x, z, r) {
   }
   return out;
 }
-function bubbleMat(kind) {
-  if (!bubbleTex[kind]) bubbleTex[kind] = spriteTexture(bubbleSprite(kind));
-  return new THREE.MeshBasicMaterial({ map: bubbleTex[kind], alphaTest: 0.5, side: THREE.DoubleSide, fog: false });
+function bubbleMat(kind, frame = 0) {
+  const image = bubbleSprite(kind, frame);
+  if (!bubbleMaterials.has(image)) bubbleMaterials.set(image, new THREE.MeshBasicMaterial({ map: spriteTexture(image), alphaTest: 0.5, side: THREE.DoubleSide, fog: false }));
+  return bubbleMaterials.get(image);
 }
 
 export class NPC extends Actor {
   constructor(id, def, { villager = false } = {}) {
-    const sheet = buildCharacterSheet(def.look); // 4 rows (a hero's drawn sheet may be taller; people use its first four)
+    const base = buildCharacterSheet(def.look); // 4 rows (a hero's drawn sheet may be taller; people use its first four)
+    const sheet = id === 'lio' ? lioSheet(base) : base;
     super({ canvas: sheet, cols: sheet.width / FRAME_W, rows: sheet.height / FRAME_H, fw: FRAME_W, fh: FRAME_H, scale: SPRITE_PPU / CHAR_PPU, shadow: 0.7, fine: true });
     this.posed = !!this.tex.image?.posed; // drawn with sitting and working poses (step 4d)
     this.kind = 'npc'; this.id = id; this.def = def; this.villager = villager; this.radius = 0.3;
     this.target = null; this.animT = 0; this.idleT = 0; this.breathT = Math.random() * 4; this.stuckT = 0; this.talking = false; this.visibleNow = true;
-    this.bubble = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.7), bubbleMat('talk'));
+    this.bubble = new THREE.Mesh(bubblePlane, bubbleMat('talk'));
     this.bubble.position.y = 1.9; this.bubble.rotation.x = SPRITE_TILT; this.bubble.renderOrder = 15; this.group.add(this.bubble);
-    this.bubbleKind = 'talk'; this.wp = null;
+    this.statusBubble = this.bubbleKind = 'talk'; this.waveT = 0; this.wp = null;
     this.placeAtSchedule(true);
   }
   // Standing still: a slow breath, out of phase with everyone else.
   breathe(dt) { this.breathT += dt * 2.3; this.setFrame(IDLE_FRAMES[Math.floor(this.breathT) % 4], this.dirRow()); }
-  setBubble(kind) {
-    if (kind === this.bubbleKind) return; this.bubbleKind = kind;
-    if (!kind) { this.bubble.visible = false; return; }
-    this.bubble.visible = true; this.bubble.material = bubbleMat(kind);
+  // A greeting temporarily covers the current quest or talk marker.
+  setBubble(kind) { this.statusBubble = kind; this.syncBubble(); }
+  wave() {
+    if (this.moonPick || this.staged) return;
+    this.waveT = WAVE_TIME;
+    this.syncBubble();
+  }
+  get bubbleLift() { return this.bubbleKind === 'wave' ? 0.38 : 0; }
+  syncBubble() {
+    const kind = this.moonPick || this.staged ? null : (this.waveT > 0 ? 'wave' : this.statusBubble);
+    if (kind !== this.bubbleKind) {
+      this.bubbleKind = kind;
+      this.bubble.visible = !!kind;
+      this.bubble.position.y = 1.9 + this.bubbleLift;
+      if (kind === 'wave') this.bubble.scale.set(0.82, 0.94, 1);
+      else {
+        this.bubble.scale.setScalar(1);
+        if (kind) this.bubble.material = bubbleMat(kind);
+      }
+    }
+    if (kind === 'wave') {
+      const beat = Math.floor((WAVE_TIME - this.waveT) / WAVE_BEAT);
+      this.bubble.material = bubbleMat('wave', WAVE_FRAMES[beat % WAVE_FRAMES.length]);
+    }
   }
   scheduleWaypoint() {
     const over = G.story?.spotFor?.(this.id.replace(/^v_/, '')); if (over) return over; // the story has them somewhere today (systems/story2.js)
@@ -116,7 +145,7 @@ export class NPC extends Actor {
   // Off the bench or out of the working pose (data/spots.js).
   endPose() { if (this.seatGoal && seated.get(this.seatGoal.key) === this) seated.delete(this.seatGoal.key); this.seatGoal = null; this.pose = null; this.poseFace = null; }
   // Leaving the map (every entity goes when a map loads): give the bench back, or it stays taken for good.
-  remove() { this.endPose(); super.remove(); }
+  remove() { this.endPose(); removeLantern(this); super.remove(); }
   // A free place on a bench near here: claim it and walk to it.
   trySit() {
     const free = seatsNear(this.pos.x, this.pos.z, SITTING.near).filter((s) => (!seated.has(s.key) || !seated.get(s.key).alive) && fits(s.x, s.z) && !this.crowdAt(s.x, s.z));
@@ -157,6 +186,11 @@ export class NPC extends Actor {
       return;
     }
     const b = this.doorOf(plan);
+    // A late shift or a night at the tavern ends with a walk home, even if both ends are indoors.
+    if (!this.visibleNow && here === 'town' && plan.inside && ROOMS.has(old?.map) && this.in !== b) {
+      const from = this.doorPos(this.in);
+      if (from) { this.pos.set(from[0], 0, from[1]); this.in = null; this.sync(0, true); this.show(true); }
+    }
     if (!this.visibleNow) { this.in = b || 'away'; return; } // already out of sight: nothing to walk
     const door = this.doorPos(b);
     if (!door) return this.hide(b);
@@ -241,7 +275,7 @@ export class NPC extends Actor {
       return g ? [g.x, g.z + 1.4 * (g.side || 1)] : null;
     }
     const bd = def.buildings.find((x) => x.id === b); if (!bd) return null;
-    const dist = DISTRICT_OF[b] || Where.home(this.id)?.district;
+    const dist = districtOf(bd);
     if (dist && def.districts?.[dist] && !w.districtOpen(dist)) {
       const g = def.props.find((p) => p.kind === 'gate' && p.district === dist);
       return g ? [g.x, g.z + 1.4 * (g.side || 1)] : null;
@@ -254,7 +288,7 @@ export class NPC extends Actor {
   shelterPos(plan) {
     const w = G.world, def = w.def, near = def.waypoints?.[plan.wp] || [this.pos.x, this.pos.z];
     const others = G.entities.filter((e) => e !== this && e.kind === 'npc' && e.shelterAt && e.spot);
-    const doors = def.buildings.filter((b) => { const d = DISTRICT_OF[b.id]; return !d || !def.districts?.[d] || w.districtOpen(d); })
+    const doors = def.buildings.filter((b) => { const d = districtOf(b); return !d || !def.districts?.[d] || w.districtOpen(d); })
       .map((b) => ({ b, x: b.door ?? b.x + b.w / 2, z: b.z + b.d + 0.55 })).sort((a, c) => Math.hypot(a.x - near[0], a.z - near[1]) - Math.hypot(c.x - near[0], c.z - near[1]));
     for (const d of doors) for (const dx of [-0.45, 0.45]) {
       const x = d.x + dx; if (!fits(x, d.z) || others.some((e) => Math.hypot(e.spot[0] - x, e.spot[1] - d.z) < 0.3)) continue;
@@ -333,9 +367,23 @@ export class NPC extends Actor {
     this.pos.x = x; this.pos.z = z; this.group.position.x = x; this.group.position.z = z;
     if (rest) this.target.set(x, z); // bumped while standing: this is where they stand now
   }
+  get moonPick() { const pick = G.errands?.moonPick; return pick?.lio === this ? pick : null; }
   update(dt) {
+    // Followers and chatting NPCs skip the ordinary walk and idle update.
+    if (this.waveT > 0 && !G.paused && !G.game?.transitioning) {
+      this.waveT = Math.max(0, this.waveT - dt);
+      this.lift = this.plan?.follow || this.moonPick ? 0 : Math.abs(Math.sin(this.waveT * 9.5)) * 0.14;
+      this.syncBubble();
+    }
+    const pick = this.moonPick;
+    if (pick) {
+      if (!G.paused && !G.cutscene && !G.stage?.active && !G.game.busyFlow) updateMoonPick(pick, dt);
+      this.sync(dt); syncLantern(this, G.errands.lioLantern(this), pick.ground);
+      return true;
+    }
     const ox = this.pos.x, oz = this.pos.z, r = this.step(dt);
     if (!G.paused && this.visibleNow && this.alive && !this.planted() && !(this.passT > 0)) this.keepApart(dt, this.pos.x - ox, this.pos.z - oz);
+    if (this.id === 'lio') syncLantern(this, G.errands?.lioLantern(this));
     return r;
   }
   step(dt) {
@@ -350,7 +398,7 @@ export class NPC extends Actor {
     }
     if (this.talking || this.chatting || G.paused) { if (!G.paused) this.breathe(dt); this.sync(dt); return true; } // chatting: in an exchange (systems/voices.js)
     if ((this.plan?.follow || this.ally) && G.teamDrive?.(this, dt)) return true; // a companion in a fight (systems/team.js)
-    if (this.plan?.follow) { this.followYou(dt); this.lift = 0; this.bubble.position.y = 1.9; this.sync(dt); return true; } // walking with you
+    if (this.plan?.follow) { this.followYou(dt); this.lift = 0; this.sync(dt); return true; } // walking with you
     let moving = false;
     if (this.waitT > 0 && (this.waitT -= dt) <= 0) this.walkTo(this.retryTo); // stood a moment after getting stuck: try again
     const goal = this.waitT > 0 ? null : this.route?.[0] ? new THREE.Vector2(this.route[0][0], this.route[0][1]) : this.target;
@@ -406,7 +454,6 @@ export class NPC extends Actor {
       this.lookT -= dt; const p = G.player.pos;
       if (this.lookAt) this.faceToward(...this.lookAt); else this.faceToward(p.x - this.pos.x, p.z - this.pos.z);
     }
-    this.lift = this.waveT > 0 ? Math.abs(Math.sin((this.waveT -= dt) * 9.5)) * 0.14 : 0; // a friend's wave: a little bounce
     if (moving) { this.animT += dt * 7; this.setFrame(WALK_FRAMES[Math.floor(this.animT) % 4], this.dirRow()); }
     else if (this.pose === 'sit') this.setFrame(SIT, this.dirRow());
     else if (this.pose === 'work') { // a beat swaps the working pose with standing: a hammer coming down (systems/townlife.js rings it)
@@ -415,7 +462,7 @@ export class NPC extends Actor {
       this.setFrame(up ? WORK : 0, this.dirRow());
     }
     else this.breathe(dt);
-    this.bubble.position.y = 1.9 + Math.sin(G.elapsed * 3 + this.pos.x) * 0.06;
+    if (!this.waveT) this.bubble.position.y = 1.9 + Math.sin(G.elapsed * 3 + this.pos.x) * 0.06;
     this.sync(dt);
     return true;
   }

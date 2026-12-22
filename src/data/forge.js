@@ -34,11 +34,11 @@ export const STILL_STEPS = [
 ];
 
 export const FORGE_TEXT = {
-  go: [['garrick', "Bellows. Same as before. Don't think."]],
-  done: (name, bonus) => (bonus >= 2 ? [['garrick', `${name}. A clean heat, start to end. That one I'd sign.`]] : bonus === 1 ? [['garrick', `${name}. Near enough clean. It'll hold an edge.`]] : [['garrick', `${name}. It's a blade.`], ['garrick', "Bring it back when you've learned the count. We'll heat it again."]]),
-  reheated: (bonus, better) => (better ? [['garrick', bonus >= 2 ? "There. That's the heat it should have had." : "Better. Not done."]] : [['garrick', "No better than before. The iron's patient. So am I. Mostly."]]),
+  go: [['garrick', "You take the bellows. Give them a squeeze when the marker hits the bright strip."]],
+  done: (name, bonus) => (bonus >= 2 ? [['garrick', `${name}. Clean heat all the way through. I'd put my name on that one.`]] : bonus === 1 ? [['garrick', `${name}. A little uneven, but it'll hold an edge.`]] : [['garrick', `${name}. Could've used more heat.`], ['garrick', "Bring it back with some ore. We'll try another heat."]]),
+  reheated: (bonus, better) => (better ? [['garrick', bonus >= 2 ? "There. That's the heat it should have had." : "Better. We can get it sharper yet."]] : [['garrick', "Same edge as before. Give it another go when you're ready."]]),
   tool: (name) => [['garrick', `${name}. Don't leave it out in the wet.`]],
-  stillGo: [['lio', "Watch the drip. When it runs clear, turn the tap. Not before."], ['lio', "Oh, I'm nervous. Why am I nervous? It's my still."]],
+  stillGo: [['lio', "Watch the drip. When it runs clear, turn the tap. Not before."], ['lio', "I'll hold the bottle. Steady hands, both of us."]],
   stillDone: (name, n) => [['lio', `${n} bottles of ${name}! And now you know how it's done.`], ['lio', "I'll keep it on my shelf. You can brew it at your own workbench."]],
   need: { hearts: (who, n) => `${who} at ${n} ${n > 1 ? 'hearts' : 'heart'}`, rank: (r) => `Rank ${r}` },
 };

@@ -25,7 +25,7 @@ window.addEventListener('keyup', (e) => down.delete(e.code));
 window.addEventListener('blur', () => down.clear());
 window.addEventListener('mousedown', (e) => {
   if (Input.fromTouch()) return; // the mouse event a browser makes up after a tap is not a click
-  if (e.button === 0 && e.target.tagName === 'CANVAS') { mouseDown = true; mousePressed = true; }
+  if (e.button === 0 && e.target.matches?.('#game canvas')) { mouseDown = true; mousePressed = true; }
 });
 window.addEventListener('mouseup', () => { mouseDown = false; });
 

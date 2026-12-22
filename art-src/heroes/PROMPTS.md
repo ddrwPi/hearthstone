@@ -1,5 +1,27 @@
 # Three-quarter walk rows for the six heroes
 
+## Editing the Wanderer
+
+The current source is [wanderer.aseprite](wanderer.aseprite). The image prompts below document the earlier sheets.
+Each direction has a six-second idle, four walk frames, and a set of supporting poses. Keep the tags in order.
+The right-facing tags contain their own copies of the drawings, so remember to update both sides of a pair.
+The exporter packs repeated idle drawings into ten cells. If you change the timing or which drawings repeat,
+update the matching columns in `tools/pack_wanderer.lua` and the playback times in `src/art/heroIdle.js`.
+
+Run these from the project root. The second command uses ImageMagick 7 to read the exported pixels.
+
+```sh
+aseprite -b art-src/heroes/wanderer.aseprite --script-param out="$PWD/public/sprites" --script tools/pack_wanderer.lua
+npm run check:wanderer
+npm run check:weapons
+```
+
+The game builds sprint and dodge frames from the equipped standing poses. Combat uses the four painted
+attack poses and adjusts the shoulders, wrist and scarf for each strike. Preview all three in the Wardrobe
+with the turn buttons, especially after changing the silhouette, boot height or weapon hand.
+
+## Original artwork
+
 Movement is 8-way but sheets have 4 facings, so on a diagonal a hero walks sideways (a crab-walk). These rows add
 two drawn three-quarter views per hero.
 

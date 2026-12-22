@@ -4,8 +4,8 @@
 Each plant is keyed out, scaled to the game's texel density, palette-reduced and saved as
 public/sprites/flora/<kind>_<n>.png with its trunk centred on the bottom edge. Broadleaf trees are also
 recoloured into the autumn / blossom / chaos kinds. The tool then measures every sprite (how tall the bare
-trunk is, how wide the canopy) and writes src/art/flora_sheets.js (merging with what is already there), which the map builder reads to decide
-where a tree may stand without hiding the way, and the canopy fade reads to know where the trunk ends.
+trunk is, how wide the canopy) and updates src/art/flora_sheets.js. The map builder uses these measurements
+to place trees without hiding paths. The in-game fade checks the sprite's alpha channel directly.
 
 usage: python3 -I tools/process_flora.py <grid.png> [--rows 2] [--cols 4] [--kinds oak,oak,oak,oak,pine,pine,pine,pine]
                                          [--heights oak=5.6,pine=6.2] [--ppu 32] [--colors 64] [--skip 3,7]

@@ -1,5 +1,5 @@
 // The post (WORLD_PLAN.md §6, "Favours and letters"; step 4e). The wagon brings letters on Gale-day, from nine in the
-// morning, to the letterbox at your gate (a prop on the town map, maps.js): the letters in data/post.js whose `when`
+// morning, to the letterbox on the homestead lane: the letters in data/post.js whose `when`
 // holds, each once, and a note for every favour whose giver came looking for you and missed you (systems/seek.js),
 // so nothing is only ever heard the warm way. The box's little flag is up while something is unread.
 //
@@ -40,7 +40,7 @@ export const Post = {
     for (const it of p.pending.splice(0)) if (it.kind !== 'favour' || Quests.offerable(it.id)) { p.box.push({ ...it, day, read: false }); n++; }
     for (const l of LETTERS) if (!p.sent[l.id] && l.when(G.save)) { p.sent[l.id] = day; p.box.push({ id: l.id, kind: 'letter', day, read: false }); n++; }
     const old = p.box.filter((l) => l.read); if (old.length > KEEP) p.box.splice(0, p.box.length, ...p.box.filter((l) => !l.read || old.indexOf(l) >= old.length - KEEP));
-    if (n && G.world?.def.id === 'town') { Events.emit('toast', { text: n > 1 ? `${n} letters in your letterbox` : 'A letter in your letterbox', kind: 'quest' }); Audio.sfx('pickup'); }
+    if (n && (G.world?.id === 'town' || G.world?.id === 'homestead')) { Events.emit('toast', { text: n > 1 ? `${n} letters in your letterbox` : 'A letter in your letterbox', kind: 'quest' }); Audio.sfx('pickup'); }
   },
 
   // The lines a letter reads as, and for a favour the choice to take it on.

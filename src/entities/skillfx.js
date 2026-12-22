@@ -4,6 +4,10 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { Audio } from '../core/audio.js';
+import { strikePlacement } from '../art/weaponSheet.js';
+import { attackClip, attackPose } from '../art/weaponMotion.js';
+import { STAFF_GEM, weaponSize } from '../art/weaponArt.js';
+import { CHAR_PPU, FRAME_W, FRAME_H } from '../art/characters.js';
 import { SPRITE_TILT } from '../world/geo.js';
 import { CH, fxMesh, fxRun, quadGeo, arcGeo, stripGeo, tubeGeo, domeGeo, ballGeo, cometGeo, flareTexture, runeTexture } from '../world/vfx.js';
 
@@ -52,7 +56,7 @@ export function fxImpact(x, y, z, dx, dz, { pal = PAL.steel, crit = false, size 
 }
 // A still copy of an actor's sprite in one colour, fading where it stood.
 export function fxGhost(actor, { color = PAL.rift.mid, life = 0.24, alpha = 0.45 } = {}) {
-  const tex = actor.tex;
+  const tex = actor.mat?.map || actor.tex;
   const m = fxMesh(actor.mesh.geometry, { core: color, mid: color, edge: color, map: tex, mapMode: 2, mapXf: [tex.offset.x, tex.offset.y, tex.repeat.x, tex.repeat.y], noiseAmt: 0, bias: 1, erode: 0.4, soft: 0.2, coreAt: 5, gain: 0.9, alpha, occlude: 0.25 });
   m.position.copy(actor.group.position); m.position.y += actor.mesh.position.y; m.rotation.x = SPRITE_TILT; m.scale.copy(actor.mesh.scale); m.renderOrder = 8;
   return fxRun(life, [m], (k) => { m.u.uAlpha.value = alpha * (1 - k) ** 1.5; });
@@ -61,22 +65,108 @@ export function fxGhost(actor, { color = PAL.rift.mid, life = 0.24, alpha = 0.45
 // ---------------------------------------------------------------- sword
 // A crescent swept flat through the air in front of the swordsman, leaning to one side so it reads as a cut and
 // not a disc. The second hit of the combo sweeps the other way; the third is wider, and marks the ground.
-export function fxSlash(pos, face, { combo = 0, finisher = false, pal = finisher ? PAL.finisher : PAL.steel, scale = 1, lift = 0.75 } = {}) {
-  const phi = Math.atan2(face.y, face.x), r1 = (finisher ? 2.35 : 1.85) * scale, span = finisher ? 3.8 : 2.8;
-  const g = arcGeo(r1 * 0.3, r1, span), flipU = combo === 1 ? 1 : 0, roll = finisher ? 0.14 : combo === 1 ? -0.4 : 0.4;
+export function fxSlash(pos, face, { combo = 0, finisher = false, pal = finisher ? PAL.finisher : PAL.steel, scale = 1, lift = 0.75, cleave = false } = {}) {
+  const phi = Math.atan2(face.y, face.x), r1 = (finisher ? 2.35 : 1.85) * scale, span = cleave ? 1.72 : finisher ? 3.8 : 2.8;
+  const g = arcGeo(r1 * 0.3, r1, span), flipU = !cleave && combo === 1 ? 1 : 0;
+  // Mirror the overhead plane on a leftward swing so the low end always falls toward the camera.
+  const roll = cleave ? (face.x < 0 ? Math.PI - 1.05 : 1.05) : finisher ? 0.14 : combo === 1 ? -0.4 : 0.4;
   const shape = { taper: [1, 0.8], sweep: [0, 1.25, 1], flipU };
   const body = fxMesh(g, { ...shape, pal, tile: [0.5, 2.6, 0.9, 1.4], scroll: [-2.6, 0, -1.4, 0.3], profile: [1, 1.0], fade: [0, 0, 0, 0.07], bias: 0.15, coreAt: 0.9, soft: 0.1, gain: 1.15, occlude: 0.85 });
   const line = fxMesh(g, { ...shape, core: 0xffffff, mid: pal.mid, edge: pal.edge, profile: [1, 14], fade: [0, 0, 0, 0.05], noiseAmt: 0.25, bias: 0.9, coreAt: 0.4, gain: 1.4, hot: 1.7, occlude: 0.5 }); // the bright edge of the blade
-  for (const m of [body, line]) { m.position.set(pos.x + face.x * 0.1, pos.y + lift, pos.z + face.y * 0.1); m.rotation.set(roll, -phi, 0, 'YXZ'); }
+  for (const m of [body, line]) {
+    m.position.set(pos.x + face.x * 0.1, pos.y + lift, pos.z + face.y * 0.1);
+    m.rotation.set(roll, -phi, 0, 'YXZ');
+    if (cleave) m.rotateY(0.19); // start over the shoulder and stop at ground level
+  }
   fxRun(finisher ? 0.4 : 0.32, [body, line], (k, t) => {
     const head = easeOut(Math.min(1, k / 0.33), 2) * 1.25, er = ramp(k, 0.45, 2), s = 1 + k * 0.12;
     for (const m of [body, line]) { m.u.uSweep.value.x = head; m.u.uTime.value = t; m.scale.setScalar(s); }
     body.u.uErode.value = 0.12 + er * 1.4; line.u.uErode.value = er * 1.4;
   });
   if (finisher) {
-    const fx = pos.x + face.x * 1.3, fz = pos.z + face.y * 1.3;
+    const distance = cleave ? 1 : 1.3, fx = pos.x + face.x * distance, fz = pos.z + face.y * distance;
     fxRing(fx, G.world.heightAt(fx, fz) + 0.07, fz, { pal, r0: 0.3, r1: 2.0 * scale, dur: 0.34, gain: 1.1 });
     vfx().sparks.burst(pos.x + face.x * 1.2, pos.y + 0.5, pos.z + face.y * 1.2, { n: 8, dir: [face.x, face.y], spread: 1.1, speed: [4, 10], color: [pal.core, pal.mid], width: 0.06 });
+  }
+}
+
+// Match the blade, fittings or staff gem. Keep the weapon's colour on combo finishers.
+const WEAPON_LIGHT = {
+  rusty_sword:   { core: 0xfff1de, mid: 0xe29a67, edge: 0x943e29 },
+  honed_sword:   { core: 0xffffff, mid: 0xb1d4e9, edge: 0x4a73a3 },
+  iron_sword:    PAL.steel,
+  fang_sword:    { core: 0xfff8e2, mid: 0xffcb90, edge: 0x92519e },
+  chaos_blade:   { core: 0xffedff, mid: 0xd46aff, edge: 0x6915d4 },
+  guard_sabre:   { core: 0xfffdeb, mid: 0x9be2cb, edge: 0x247b83 },
+  duellist_edge: { core: 0xfaffff, mid: 0x97e6ff, edge: 0x4561e8 },
+  dawnbrand:     { core: 0xfffbd5, mid: 0xffcd35, edge: 0xef4919 },
+  oak_staff:     { core: 0xfaffff, mid: 0x48dfff, edge: 0x235cbb },
+};
+
+// Project the knuckles, staff gem or blade tip from the actual contact drawing into the
+// billboard plane. On a diagonal the player keeps one of the cardinal poses.
+function contactPoint(pos, face, combo, hero, weapon, row) {
+  const clip = attackClip(weapon, combo);
+  const facing = row ?? (Math.abs(face.x) > Math.abs(face.y) ? face.x < 0 ? 2 : 3 : face.y < 0 ? 1 : 0);
+  return strikePoint(pos, hero, weapon, facing, attackPose(clip, clip.contact));
+}
+
+export function strikePoint(pos, hero, weapon, facing, pose) {
+  const grip = strikePlacement(hero, weapon, facing, pose);
+  const length = (weapon === 'oak_staff' ? STAFF_GEM : weaponSize(weapon).reach) * grip.scale;
+  const h = (FRAME_H - grip.y - length * grip.dy) / CHAR_PPU;
+  const x = pos.x + (grip.x + length * grip.dx - FRAME_W / 2) / CHAR_PPU;
+  return new THREE.Vector3(x, pos.y + h * Math.cos(SPRITE_TILT), pos.z + h * Math.sin(SPRITE_TILT));
+}
+
+// The crossed strips keep a thrust visible from above and in profile. The tail
+// catches up to the tip as the glint dies, even if the player has moved on.
+function fxThrust(pos, face, pal, finisher, tip) {
+  const { x: dx, y: dz } = face;
+  const forward = new THREE.Vector3(dx, 0, dz);
+  const reach = finisher ? 1.68 : 1.46;
+  // Start just inside the blade and carry the point along the aim. Even a
+  // diagonal thrust comes out of the tip of the visible cardinal drawing.
+  const travel = reach - forward.dot(tip.clone().sub(pos));
+  const { x, y, z } = tip.addScaledVector(forward, travel);
+  const phi = Math.atan2(dz, dx);
+  const streak = { pal, profile: [2, 2.2], fade: [0.72, 0.1, 0, 0], bias: 0.82, noiseAmt: 0.28, coreAt: 0.58, scroll: [-4, 0, -2, 0], occlude: 0.65 };
+  const strips = [fxMesh(stripGeo(), streak), fxMesh(stripGeo(), streak)];
+  strips[0].rotation.set(0, -phi, 0, 'YXZ');
+  strips[1].rotation.set(Math.PI / 2, -phi, 0, 'YXZ');
+  fxRun(finisher ? 0.21 : 0.16, strips, (k, t) => {
+    const length = (travel + 0.16) * (1 - k * k);
+    for (const m of strips) {
+      m.position.set(x - dx * length, y, z - dz * length);
+      m.scale.set(length, 1, finisher ? 0.38 : 0.26);
+      m.u.uTime.value = t; m.u.uErode.value = k * k * 1.2;
+    }
+  });
+  fxFlare(x, y, z, { pal, size: finisher ? 0.94 : 0.64, dur: 0.12 });
+  vfx().sparks.burst(x, y, z, { n: finisher ? 5 : 3, dir: [dx, dz], spread: 0.32, speed: [3, 6], life: [0.1, 0.18], width: 0.04, gravity: -4, color: [pal.core, pal.mid] });
+}
+
+// Called once at contact. Basic attacks borrow the cut shader, while Arts keep
+// their own palettes and sizes.
+export function fxWeaponAttack(pos, face, { weapon, combo = 0, finisher = false, motion, hero = 'hero', row } = {}) {
+  const pal = WEAPON_LIGHT[weapon] || PAL.steel, { x: dx, y: dz } = face;
+  if (!weapon || motion === 'punch') {
+    const { x, y, z } = contactPoint(pos, face, combo, hero, weapon, row);
+    fxFlare(x, y, z, { pal: PAL.hearth, size: finisher ? 0.85 : 0.55, dur: 0.11 });
+    vfx().sparks.burst(x, y, z, { n: finisher ? 7 : 4, dir: [dx, dz], spread: 1.1, speed: [2.5, 5], life: [0.1, 0.18], width: 0.05, gravity: -8, color: [PAL.hearth.core, PAL.hearth.mid] });
+  } else if (motion === 'staff') {
+    const { x, y, z } = contactPoint(pos, face, combo, hero, weapon, row);
+    fxRing(x, y, z, { pal, r0: 0.09, r1: finisher ? 0.69 : 0.48, dur: 0.26, face: !finisher, power: 6 });
+    fxFlare(x, y, z, { pal, size: finisher ? 1.12 : 0.8, dur: 0.16, rot: Math.PI / 4 });
+    vfx().sparks.burst(x, y, z, { n: finisher ? 9 : 6, dir: [dx, dz], spread: 1.45, speed: [1, 3], life: [0.16, 0.32], width: 0.05, gravity: 1, up: 0.85, color: [pal.core, pal.mid] });
+    vfx().lights.flash(x, y, z, pal.mid, finisher ? 3 : 1.8, 0.21, 3);
+  } else if (motion === 'thrust') {
+    fxThrust(pos, face, pal, finisher, contactPoint(pos, face, combo, hero, weapon, row));
+  } else {
+    const cleave = motion === 'cleave';
+    const short = weapon === 'rusty_sword' || weapon === 'honed_sword';
+    const scale = cleave ? (finisher ? 0.52 : 0.61) : short ? 0.56 : 0.68;
+    fxSlash(pos, face, { combo, finisher, pal, scale, cleave });
   }
 }
 

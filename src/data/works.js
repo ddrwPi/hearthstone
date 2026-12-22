@@ -12,8 +12,8 @@ export const WORKS = {
 export const FUND = { base: 500, step: 100, power: 3, name: 'The Hearth Fund', what: 'Firewood, lamp oil and bread for whoever in town is short this week.' };
 export const WORKS_TEXT = {
   tab: 'Town works',
-  sub: 'The town takes subscriptions from registered Ascendants. A work is paid for once, and it stays.',
-  notYet: (rank) => `The clerk's note: subscriptions are taken from Rank ${rank} and above.`,
+  sub: 'Pay for a town work once, and it stays for good.',
+  notYet: (rank) => `Opens at Rank ${rank}.`,
   worksHead: 'Works', fundHead: 'The fund', done: 'Paid for',
   paid: (name) => `${name}: paid for. The town will have it by morning.`,
   funded: (n, p) => `The Hearth Fund thanks you. Payments made: ${n}. Hearth Power +${p}.`,

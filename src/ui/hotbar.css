@@ -1,0 +1,67 @@
+/* The visible slot count also drives cycling and number keys in hotbar.js. */
+.hotbar {
+  --slots: 8; --cell: 52px; --step: 27px;
+  position: absolute; bottom: 39px; left: 50%; transform: translateX(-50%);
+  width: max-content; flex-direction: column; align-items: center; gap: 5px;
+  font: 700 13px/1 var(--tech); color: var(--ink); touch-action: none;
+}
+.hotbar:not([hidden]), .hotbar-tray, .hotbar-slots { display: flex; }
+.hotbar .hotbar-tray { padding: 6px; pointer-events: auto; }
+.hotbar-slots { gap: 4px; }
+.hotbar button { color: inherit; font: inherit; padding: 0; cursor: pointer; }
+.hotbar button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.hotbar-prev, .hotbar-next { border: none; width: var(--step); background: transparent; }
+.hotbar svg { display: block; width: 15px; margin: auto; color: var(--gold); pointer-events: none; }
+.hotbar-prev svg { transform: rotate(180deg); }
+.hotbar button:hover svg { color: var(--ink); }
+.hotbar-slot { position: relative; border: 1px solid #79674d; background: #0e1220da; width: var(--cell); height: var(--cell); }
+.hotbar-slot .item-icon { width: 76%; height: 76%; margin: auto; transition: transform .12s ease-out; }
+.hotbar-slot kbd, .hotbar-slot span {
+  position: absolute; font: inherit; pointer-events: none; font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 5px #000;
+}
+.hotbar-slot kbd { left: 3px; top: 2px; color: var(--gold-hi); font-size: 12px; z-index: 1; }
+.hotbar-slot span { right: 3px; bottom: 2px; }
+.hotbar-slot:hover { border-color: var(--gold-hi); }
+.hotbar-slot[aria-pressed="true"] {
+  background: #574324; border-color: var(--gold-hi); box-shadow: inset 0 0 0 1px var(--gold);
+}
+.hotbar-slot[aria-pressed="true"] .item-icon { transform: translateY(-3px) scale(1.08); }
+.hotbar .held-gift {
+  padding: 5px 11px; background: rgba(12,14,24,.94); border: 1px solid var(--gold-lo);
+  font: 600 14px var(--tech); color: var(--gold-hi); white-space: nowrap;
+}
+.held-gift:not([hidden]) { display: flex; gap: 6px; align-items: center; }
+.held-gift span { color: var(--ink); font: 600 16px/1.1 var(--serif); border-right: 1px solid var(--gold-lo); padding-right: 10px; margin-right: 4px; }
+.held-gift kbd { font: 700 12px var(--tech); border: 1px solid var(--gold-lo); padding: 0 4px; border-radius: 2px; }
+.hotbar .held-gift:hover { border-color: var(--gold-hi); }
+@media (max-width: 1150px) { .hotbar { --slots: 5; --cell: 47px; } }
+@media (max-width: 950px) {
+  .hotbar { bottom: 102px; }
+  .hud .hud-help { max-width: calc(100vw - 344px); line-height: 1.75; }
+}
+
+/* Leave room for the left stick and the quick-use circle at the edge of the right-hand arc. */
+.touch .hotbar { --slots: 5; --cell: 44px; --step: 32px; bottom: var(--sb); }
+.touch .hotbar kbd { display: none; }
+.touch .hotbar .held-gift { min-height: 34px; }
+.touch .held-gift span { font-size: 15px; }
+.touch .hotbar .hotbar-tray { padding: 4px; }
+@media (orientation: landscape) and (max-width: 820px) {
+  .touch .hotbar { left: calc(50% - 46px); }
+}
+@media (orientation: landscape) and (max-width: 730px) {
+  .touch .hotbar { --slots: 3; --cell: 40px; --step: 22px; gap: 3px; left: min(50% - 46px, 100vw - var(--ax) - 319px); }
+  .touch .hotbar .held-gift { padding: 4px 7px; font-size: 13px; }
+  .touch .held-gift span { white-space: normal; max-width: 110px; padding-right: 7px; margin-right: 1px; font-size: 14px; }
+}
+@media (orientation: portrait) {
+  .touch .hotbar { bottom: calc(var(--sb) + 180px); }
+  .touch .hud-actions.kindled ~ .hotbar { bottom: calc(var(--sb) + 213px); }
+}
+@media (orientation: portrait) and (max-height: 650px) {
+  .touch .hotbar { --cell: 40px; gap: 2px; bottom: calc(var(--sb) + 178px); }
+  .touch .hotbar .held-gift { min-height: 30px; }
+  .touch .hud-actions.kindled ~ .hotbar .held-gift { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hotbar-slot .item-icon { transition: none; } }

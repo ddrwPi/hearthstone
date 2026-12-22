@@ -6,98 +6,119 @@
 //
 // Speakers are talk ids ('nell'); villagers are registered as speakers under their talk id (systems/game.js).
 // Every line, ask and reward is a placeholder for Drew.
+// A `desc` says straight who needs what and why, in one or two short sentences (story/README.md, "Rules for
+// descriptions"; `npm run check:text`). The joke goes in the offer or the thanks; a few words of aside may end a `desc`.
 const talks = (s, id, n) => (s.talk?.n?.[id] || 0) >= n; // conversations had with them
 const hearts = (s, id, n) => (s.bonds?.[id]?.pts || 0) >= n * 100;
 const day = (s, ...days) => days.includes(['Sun', 'Moon', 'Ember', 'Root', 'Gale', 'Hearth', 'Star'][(s.time.day - 1) % 7]);
 
+// Linnet and Hollis both need an appraised relic. Once the player can appraise one, each quest names its own find.
+const isRelic = ({ id }) => id === 'relic' || id === 'relic_rift';
+export function relicHint(s) {
+  if (!s.inv?.some(isRelic)) {
+    if (s.home?.chest?.some(isRelic)) return 'Take a relic from your Storage Chest at home';
+    if (s.rank === 'F') return 'Hunt Rift Hounds in the Whisperwood for a relic';
+    if (s.map === 'gate_e') return 'Defeat every enemy and open the chest for a relic';
+    if (s.gates?.day === s.time?.day && s.gates?.cleared?.gate_e) return 'Hunt Rift Hounds in the Whisperwood for relics or retry the E-Rank Gate tomorrow';
+    return 'Enter the E-Rank Gate in the Gate Chamber, north-east of the plaza';
+  }
+  if (!s.town?.artisan) return 'Reopen the Artisan District at the gate beside Vane Forge';
+  return null;
+}
+
 export const FAVOURS = {
   fv_nell_berries: {
     title: 'Jam for the Tarts', kind: 'favour', giver: 'nell', offerIf: (s) => talks(s, 'nell', 2), offerScene: 'fv_nell_berries_offer',
-    desc: 'Nell needs 5 berries for the Hearth-day jam tarts. The bushes south of the plaza and in the Whisperwood have them.',
+    desc: 'Nell needs 5 Wild Berries for her jam tarts. Pick them south of the plaza or in the Whisperwood.',
     accept: [['nell', "Thanks. Try the bushes just south of the plaza."]],
     decline: [['nell', "That's all right. I've got plenty of pastry to roll out in the meantime."]],
-    objectives: [{ type: 'have', target: 'berry', count: 5, text: 'Pick berries', consume: true }],
-    turnIn: { npc: 'nell', scene: 'fv_nell_berries_done' }, rewards: { gold: 60, items: { bread: 2, berry_jam: 1 } },
+    objectives: [{ type: 'have', target: 'berry', count: 5, text: 'Pick Wild Berries south of the plaza or in the Whisperwood', consume: true }],
+    turnIn: { npc: 'nell', text: 'Bring Nell 5 Wild Berries', scene: 'fv_nell_berries_done' }, rewards: { gold: 60, items: { bread: 2, berry_jam: 1 } },
   },
   fv_agathe_tea: {
     title: "Tobin's Cough", kind: 'favour', giver: 'agathe', offerIf: (s) => talks(s, 'agathe', 2) && Math.floor((s.time.day - 1) / 30) % 4 === 3, offerScene: 'fv_agathe_tea_offer', // Winter: the cough is a Winter-of-Year-1 beat
-    desc: "Mother Agathe needs 3 sprigs of Mendleaf to make tea for Tobin's cough. Don't tell him it's medicine.",
+    desc: "Mother Agathe needs 3 sprigs of Mendleaf for Tobin's cough. Pick them in the Whisperwood or buy them at Fen Apothecary, south-west of the plaza.",
     accept: [['agathe', "Thank you, love. I'll put the kettle on."]],
     decline: [['agathe', "All right, love. I'll give him some plain tea for now."]],
-    objectives: [{ type: 'have', target: 'herb', count: 3, text: 'Gather Mendleaf', consume: true }],
-    turnIn: { npc: 'agathe', scene: 'fv_agathe_tea_done' }, rewards: { gold: 80, items: { herb_tea: 2 }, bond: { tobin: 30 } },
+    objectives: [{ type: 'have', target: 'herb', count: 3, text: 'Pick Mendleaf in the Whisperwood or buy it at Fen Apothecary', consume: true }],
+    turnIn: { npc: 'agathe', text: 'Bring Mother Agathe 3 sprigs of Mendleaf', scene: 'fv_agathe_tea_done' }, rewards: { gold: 80, items: { herb_tea: 2 }, bond: { tobin: 30 } },
   },
   fv_calder_honey: {
     title: 'Honey for the High Notes', kind: 'favour', giver: 'calder', offerIf: (s) => talks(s, 'calder', 2), offerScene: 'fv_calder_honey_offer',
-    desc: 'Calder needs 2 jars of honey to soothe his throat before a long night of singing at the tavern.',
+    desc: "Calder needs 2 jars of Honey for his sore throat. Buy them at Tobin's Provisions east of the plaza or at the bakery in the Market District.",
     accept: [['calder', "You've saved the whole tavern an earful of whistling."]],
     decline: [['calder', "Then I'd better start practising my whistle."]],
-    objectives: [{ type: 'have', target: 'honey', count: 2, text: 'Bring honey', consume: true }],
-    turnIn: { npc: 'calder', scene: 'fv_calder_honey_done' }, rewards: { gold: 50, bond: { calder: 60 } },
+    objectives: [{ type: 'have', target: 'honey', count: 2, text: "Buy Honey at Tobin's Provisions east of the plaza", consume: true,
+      hint: (s) => s.ch2?.porch != null && s.ch2.porch === s.time.day
+        ? (s.town?.market ? 'Buy Honey at the bakery in the Market District' : "Tobin's shop is shut today. Buy Honey there tomorrow.")
+        : null }],
+    turnIn: { npc: 'calder', text: 'Bring Calder 2 jars of Honey', scene: 'fv_calder_honey_done' }, rewards: { gold: 50, bond: { calder: 60 } },
   },
   fv_goldie_minnows: {
     title: 'Supper for the Cats', kind: 'favour', giver: 'goldie', offerIf: (s) => talks(s, 'goldie', 1), offerScene: 'fv_goldie_minnows_offer',
-    desc: 'Goldie has more cats than fish. She needs 3 minnows from the pond.',
+    desc: 'Goldie needs 3 Silver Minnows to feed her cats. Fish from the dock by Fen Apothecary, south-west of the plaza.',
     accept: [['goldie', "Thank you! I'll try to keep them out of the fish basket until you get back."]],
     decline: [['goldie', "That's all right. I'll cut the pieces a little smaller."]],
-    objectives: [{ type: 'have', target: 'minnow', count: 3, text: 'Catch minnows', consume: true }],
-    turnIn: { npc: 'goldie', scene: 'fv_goldie_minnows_done' }, rewards: { items: { egg: 3 }, bond: { goldie: 60 } },
+    objectives: [{ type: 'have', target: 'minnow', count: 3, text: 'Catch Silver Minnows at the pond south-west of the plaza', consume: true }],
+    turnIn: { npc: 'goldie', text: 'Bring Goldie 3 Silver Minnows', scene: 'fv_goldie_minnows_done' }, rewards: { items: { egg: 3 }, bond: { goldie: 60 } },
   },
   fv_linnet_trinket: {
     title: 'Something Old', kind: 'favour', giver: 'linnet', offerIf: (s) => talks(s, 'linnet', 3) && s.rank !== 'F', offerScene: 'fv_linnet_trinket_offer',
-    desc: "Bring Linnet a Corroded Trinket from a gate. Leave it as you found it so she can tell where it's been.",
+    desc: "Linnet wants to know where a Corroded Trinket has been. Have relics from the E-Rank Gate chest appraised at the Artisan District's Appraisal Office until you find one.",
     accept: [['linnet', "Good. I'll get my magnifying glass."]],
     decline: [['linnet', "There's no rush. Keep an eye out next time you're through a gate."]],
-    objectives: [{ type: 'have', target: 'corroded_trinket', count: 1, text: 'Bring a Corroded Trinket', consume: true }],
-    turnIn: { npc: 'linnet', scene: 'fv_linnet_trinket_done' }, rewards: { gold: 150, bond: { linnet: 80 } },
+    objectives: [{ type: 'have', target: 'corroded_trinket', count: 1, text: 'Find a Corroded Trinket by appraising relics', consume: true,
+      hint: (s) => s.home?.chest?.some((i) => i.id === 'corroded_trinket') ? 'Take the Corroded Trinket from your Storage Chest at home'
+        : relicHint(s) || 'Check relics for a Corroded Trinket at the Appraisal Office' }],
+    turnIn: { npc: 'linnet', text: 'Bring Linnet the Corroded Trinket', scene: 'fv_linnet_trinket_done' }, rewards: { gold: 150, bond: { linnet: 80 } },
   },
   fv_sully_slip: {
     title: "Sully's Betting Slip", kind: 'favour', giver: 'sully', offerIf: (s) => talks(s, 'sully', 1), offerScene: 'fv_sully_slip_offer',
-    desc: "Sully wants to know if Tobin will place a bet. Take the betting slip to Tobin and bring back his answer.",
+    desc: "Sully wants to know if Tobin will place a bet. Ask Tobin about the betting slip and tell Sully what he says.",
     accept: [['sully', "I'll save him a line in the book."]],
     decline: [['sully', "Fair enough. I wouldn't want to hear his lecture on gambling either."]],
-    objectives: [{ type: 'talk', target: 'tobin', text: 'Take the slip to Tobin', scene: 'fv_sully_slip_tobin' }],
-    turnIn: { npc: 'sully', scene: 'fv_sully_slip_done' }, rewards: { gold: 40 },
+    objectives: [{ type: 'talk', target: 'tobin', text: "Ask Tobin about Sully's betting slip", scene: 'fv_sully_slip_tobin' }],
+    turnIn: { npc: 'sully', text: "Tell Sully about Tobin's bet", scene: 'fv_sully_slip_done' }, rewards: { gold: 40 },
   },
   fv_hale_poem: {
     title: 'A Sealed Report', kind: 'favour', giver: 'hale', offerIf: (s) => talks(s, 'hale', 2) && day(s, 'Hearth', 'Star', 'Sun') && !s.flags?.fork_odessa, offerScene: 'fv_hale_poem_offer',
-    desc: 'Sergeant Hale needs you to deliver a sealed "report" to Odessa Finch while Pell is busy. No peeking.',
+    desc: 'Pell is busy, so Sergeant Hale needs you to deliver a sealed report to Odessa Finch. Bring her reply back to Hale.',
     accept: [['hale', "Thank you. If she has any comments on the report, I'd like to hear them."]],
     decline: [['hale', "Understood. I'll keep it under seal for now."]],
-    objectives: [{ type: 'talk', target: 'odessa', text: 'Give Odessa the report', scene: 'fv_hale_poem_odessa' }],
-    turnIn: { npc: 'hale', scene: 'fv_hale_poem_done' }, rewards: { gold: 30, bond: { pell: 20 } },
+    objectives: [{ type: 'talk', target: 'odessa', text: "Give Sergeant Hale's report to Odessa Finch", scene: 'fv_hale_poem_odessa' }],
+    turnIn: { npc: 'hale', text: 'Tell Sergeant Hale what Odessa said', scene: 'fv_hale_poem_done' }, rewards: { gold: 30, bond: { pell: 20 } },
   },
   fv_bastian_salve: {
     title: 'Round the Back', kind: 'favour', giver: 'bastian', offerIf: (s) => talks(s, 'bastian', 1), offerScene: 'fv_bastian_salve_offer', seq: true,
-    desc: "The miller's son has a bad cough, and the Bureau won't pay for treatment. Ask Lio for some chest salve and take it back to Bastian.",
+    desc: "The miller's son has a bad cough. Ask Lio for chest salve and take it back to Bastian.",
     accept: [['bastian', "Thank you. I'll stay with him until you get back."]],
     decline: [['bastian', "I understand. If you get a chance later, come and find me."]],
-    objectives: [{ type: 'talk', target: 'lio', text: 'Ask Lio for the salve', scene: 'fv_bastian_salve_lio' }],
-    turnIn: { npc: 'bastian', scene: 'fv_bastian_salve_done' }, rewards: { gold: 60, items: { potion: 2 }, bond: { lio: 30 } },
+    objectives: [{ type: 'talk', target: 'lio', text: 'Ask Lio for chest salve', scene: 'fv_bastian_salve_lio' }],
+    turnIn: { npc: 'bastian', text: 'Take the chest salve to Bastian', scene: 'fv_bastian_salve_done' }, rewards: { gold: 60, items: { potion: 2 }, bond: { lio: 30 } },
   },
   fv_abe_timber: {
     title: 'A Shed for the Cow', kind: 'favour', giver: 'abe', offerIf: (s) => talks(s, 'abe', 1), offerScene: 'fv_abe_timber_offer',
-    desc: "Abe needs 6 pieces of Timber to build a shed for his cow before the weather turns.",
+    desc: 'Abe needs 6 pieces of Timber for his cow shed. Chop Old Stumps near your homestead and bring him the wood on Sun-day, Moon-day or Root-day.',
     accept: [['abe', "Much obliged. I'll get started on the walls."]],
     decline: [['abe', "I understand. It's a lot to ask."]],
-    objectives: [{ type: 'have', target: 'wood', count: 6, text: 'Bring Timber', consume: true }],
-    turnIn: { npc: 'abe', scene: 'fv_abe_timber_done' }, rewards: { gold: 40, items: { egg: 4 } },
+    objectives: [{ type: 'have', target: 'wood', count: 6, text: 'Chop Old Stumps near your homestead for Timber', consume: true }],
+    turnIn: { npc: 'abe', text: 'Bring Abe 6 Timber on Sun-day, Moon-day or Root-day', scene: 'fv_abe_timber_done' }, rewards: { gold: 40, items: { egg: 4 } },
   },
   fv_maddy_trout: {
     title: 'Something for the Stew', kind: 'favour', giver: 'maddy', offerIf: (s) => talks(s, 'maddy', 2), offerScene: 'fv_maddy_trout_offer',
-    desc: "Maddy needs a trout for the stew at the inn. She'll take care of the gutting.",
-    accept: [['maddy', "Thanks. I'll have the pot ready."]],
+    desc: 'Maddy needs an Ember Trout for her stew. Fish from the dock by Fen Apothecary, south-west of the plaza.',
+    accept: [['maddy', "Thanks. I'll keep the broth warm."]],
     decline: [['maddy', "Never mind, love. There's always turnip stew."]],
-    objectives: [{ type: 'have', target: 'trout', count: 1, text: 'Catch a trout', consume: true }],
-    turnIn: { npc: 'maddy', scene: 'fv_maddy_trout_done' }, rewards: { gold: 70, items: { turnip_stew: 2 } },
+    objectives: [{ type: 'have', target: 'trout', count: 1, text: 'Catch an Ember Trout at the pond south-west of the plaza', consume: true }],
+    turnIn: { npc: 'maddy', text: 'Bring Maddy an Ember Trout', scene: 'fv_maddy_trout_done' }, rewards: { gold: 70, items: { turnip_stew: 2 } },
   },
   fv_marten_verse: {
     title: 'The Lost Verse', kind: 'favour', giver: 'marten', offerIf: (s) => talks(s, 'marten', 2), offerScene: 'fv_marten_verse_offer',
-    desc: "Marten has lost the second verse of a song the fountain used to sing. Calder might know how it goes.",
+    desc: 'Marten has forgotten the second verse of the fountain song. Ask Calder for the words, then take them back to Marten.',
     accept: [['marten', "Thank you. I'd like to teach it to Pell while I still remember the tune."]],
     decline: [['marten', "That's all right. Sometimes the words come back when I stop trying."]],
-    objectives: [{ type: 'talk', target: 'calder', text: 'Ask Calder for the verse', scene: 'fv_marten_verse_calder' }],
-    turnIn: { npc: 'marten', scene: 'fv_marten_verse_done' }, rewards: { bond: { pell: 50, calder: 30 } },
+    objectives: [{ type: 'talk', target: 'calder', text: 'Ask Calder for the second verse of the fountain song', scene: 'fv_marten_verse_calder' }],
+    turnIn: { npc: 'marten', text: 'Tell Marten what Calder remembered', scene: 'fv_marten_verse_done' }, rewards: { bond: { pell: 50, calder: 30 } },
   },
 };
 
@@ -139,8 +160,8 @@ export const FAVOUR_SCENES = {
     ['linnet', "Could you bring me one just as you found it? If you clean it, I won't be able to tell where it's been."],
   ],
   fv_linnet_trinket_done: [
-    ['linnet', "See the green in the grooves? This spent time underwater, then in a field, then somewhere very dry."],
-    ['linnet', "How did it get to all three places? That question goes in my ledger in red ink. Here's what I owe you."],
+    ['linnet', "There's river silt under the clasp and red clay packed over it. This came a long way."],
+    ['linnet', "The nearest red clay is miles from that river. How did it get there? I'll put that in my ledger. Here's your pay."],
   ],
   fv_sully_slip_offer: [
     ['sully', "Tobin says a respectable shopkeeper wouldn't be caught placing a bet. Let's see if he means it."],
@@ -195,7 +216,7 @@ export const FAVOUR_SCENES = {
     ['abe', "Here are the eggs I promised, and a bit of coin. Don't tell Sunny how much. She'll say it's too little."],
   ],
   fv_maddy_trout_offer: [
-    ['maddy', "I need a trout for the stew, and the fishmonger's a day's walk away. I've seen you with a rod."],
+    ['maddy', "I've got a pot of stew on the go and no trout to put in it. The fishmonger's a day's walk away."],
     ['maddy', "Could you catch one for me? I'd ask you to gut it too, but at this point I'll take what I can get."],
   ],
   fv_maddy_trout_done: [
@@ -213,7 +234,7 @@ export const FAVOUR_SCENES = {
   ],
   fv_marten_verse_done: [
     ['player', "Calder thinks it might go, “The water wakes, the water warms...” Does that sound right?"],
-    ['marten', "That's close! Sing it for me again. I can almost hear the rest."],
+    ['marten', "That's it! “The water wakes, the water warms, the hearth is kept through all the storms.”"],
     ['marten', "I'll teach it to Pell tonight. They'll say they're too old for it, but I'll hear them singing it in the bath."],
   ],
 };

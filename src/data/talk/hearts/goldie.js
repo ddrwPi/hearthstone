@@ -1,7 +1,7 @@
 // Goldie Moray on the romance road (hearts/index.js has the shape; story/townsfolk.md and story/love_interests.md).
 // Loud, laughing, covered in fur; sad underneath about Tess. "Kestrel Four" is a Chapter 5 word and is never said
 // here, and nothing hints at Garrick's part (she thinks he is just rude). Her 7-heart dinner waits for Chapter 5.
-// The dog at 10 hearts is given in words only: the event grants no pet (the shelter panel is where pets come from).
+// At 10 hearts Goldie asks you to help raise a shelter pup. Pets are adopted separately through the shelter panel.
 // Placeholders for Drew.
 export default {
   id: 'goldie',
@@ -11,22 +11,22 @@ export default {
       lines: [
         ['narrator', 'Feeding time. Goldie has a bucket in each hand and a dog attached to each ankle.'],
         ['goldie', '{name}! Perfect timing. Hold this. Not that one, that one\'s the goat\'s. The goat will know.'],
-        ['goldie', 'You\'ve been wanting to ask why I do all this. Don\'t say you haven\'t. You\'ve got a very asking face.'],
-        ['goldie', 'On the road west there was a dog. Brown, one ear up, one ear thinking about it. He ran beside our cart for three days. Nobody fed him. Everybody watched him.'],
-        ['goldie', 'Third night, I gave him my supper. The carter said, “now he\'ll never leave you.” I said “good”. Loudly. I was already loud.'],
+        ['player', "How did you end up with a whole shelter full of animals?"],
+        ['goldie', 'It started with one dog on the road west. Brown, one ear up, one ear thinking about it. He ran beside our cart for three days.'],
+        ['goldie', 'The third night I gave him my supper. The carter said, “Now he\'ll never leave you.” I said, “Good!”'],
         { choice: [
           { label: 'What was his name?', then: [
             ['goldie', 'Pudding. I was starving, it was the best word I knew. He got very old and very round and he deserved every bit of it.'],
           ] },
           { label: 'Is he still here?', then: [
-            ['goldie', 'Under the yard gate. So he can see who comes in. He always liked to see who came in. He liked everybody. Terrible guard dog. Best dog.'],
+            ['goldie', 'We buried him by the yard gate. Pudding, we called him. He liked to sit there and greet everybody. Terrible guard dog. Best dog.'],
           ] },
         ] },
-        ['goldie', 'After him it was cats off the next carts. Then hens. Then a goat. Then whatever the gates spit out. Once you\'ve got a bit of room, everything can smell it.'],
+        ['goldie', 'After him I took in a few cats off the other carts. Then hens. Then a goat. By the time we got here I needed a yard.'],
         ['goldie', 'People leave in a hurry. They leave the kettle on, the washing out, the dog on the step. I\'m not cross with them. Honestly I\'m not.'],
         ['goldie', 'I\'m just the one who comes back for the dog.'],
-        ['narrator', 'Admiral, who has been listening, puts his good front paw on your boot and leaves it there.'],
-        ['goldie', 'Oh, he likes you. That\'s binding, by the way. Shelter law. You\'re on the list now. The good list.'],
+        ['narrator', 'An old dog with a limp puts his good front paw on your boot and leaves it there.'],
+        ['goldie', 'Oh, Admiral likes you. That means you\'re on ear-scratching duty now.'],
       ],
       reward: { power: 15 },
     },
@@ -34,67 +34,67 @@ export default {
     { id: 'goldie_heart5', hearts: 5,
       lines: [
         ['narrator', 'Late. For once the shelter is quiet. Goldie is on the step with a letter in her lap, its capital seal already broken.'],
-        ['goldie', 'Oh. Hi. No, sit, it\'s fine. It\'s the yearly letter. Want to hear it? It\'s short. It\'s always short.'],
+        ['goldie', 'Hi, {name}. Come sit with me. Every year I ask the Bureau for my sister\'s file, and every year I get this.'],
         ['goldie', '“The file of Moray, T., remains sealed. The Bureau regrets it is unable to assist. The Bureau thanks you for your continued interest.”'],
-        ['goldie', 'Continued interest! Like she\'s a magazine.'],
-        ['goldie', 'Tess was my big sister. B-rank, and bossy about it. When the Ford had to be emptied, she stayed back with the others holding it, so the carts could get out.'],
+        ['goldie', '“Continued interest”! She\'s my sister.'],
+        ['goldie', 'Tess was B-rank, and bossy about it. When we had to leave Kestrel Ford, she stayed behind to hold the road for the carts.'],
         ['goldie', 'She put me on a cart herself. Lifted me in like a sack of meal. I was taller than her! She didn\'t care. She never cared about facts that got in her way.'],
         ['goldie', 'Then the Bureau wrote to say she\'d deserted her post. They struck her from the Registry as if she\'d just wandered off one afternoon and forgotten to come back.'],
         { choice: [
           { label: 'Do you think she\'s alive?', then: [
-            ['goldie', 'I don\'t know. I know she didn\'t run. Those are two different things, and I only get to know one of them.'],
+            ['goldie', 'I don\'t know. But I saw her turn round and go back to the fighting. She didn\'t run.'],
           ] },
           { label: 'What was she like?', then: [
             ['goldie', 'Brave. Bossy. Terrible singer, sang anyway. She\'d run into a burning barn for a chicken and then complain about the chicken for a week.'],
           ] },
         ] },
         ['goldie', 'Everyone thinks I started the shelter for the animals. I did! Mostly.'],
-        ['goldie', 'But a bit of me thinks if I keep the door open for everything that got left behind, one day the right one walks through it.'],
+        ['goldie', 'Sometimes when I hear that gate swing open, I still look up hoping it\'ll be Tess.'],
         ['narrator', 'She folds the letter into a biscuit tin that is already full of the same letter.'],
-        ['goldie', 'Next year I\'m writing in red ink. Bigger letters. They\'ll have to read it then. ...Thanks for sitting. You\'re a good sitter.'],
+        ['goldie', 'Next year I\'m writing in red ink. Great big letters. ...I\'m glad you came by tonight.'],
       ],
       reward: { power: 20 },
     },
     // 7: after Chapter 5, she asks you to bring Garrick to dinner (story/townsfolk.md). It is written with that chapter.
     { id: 'goldie_heart7', hearts: 7, locked: 'Chapter 5' },
-    // 10: a dog of your own, named by her, to be renamed by you. Then her vow.
+    // 10: the puppy and her vow.
     { id: 'goldie_heart10', hearts: 10, vow: 'love', when: { 'npc.turn': 'more', 'you.partner': '!' },
       lines: [
         ['narrator', 'Goldie meets you at the shelter gate with her hands behind her back and something wriggling behind them.'],
         ['goldie', 'Don\'t look. Look. No, don\'t. Okay, look.'],
         ['narrator', 'A puppy: brown, one ear up, one ear thinking about it. It sees you and loses its mind with joy.'],
-        ['goldie', 'He\'s yours. I\'ve named him Turnip. You\'ll rename him. He won\'t answer to it. None of them do. That\'s how you know they\'re family.'],
+        ['goldie', 'Meet Turnip. You\'re welcome to change the name. He hasn\'t answered to it once.'],
         { choice: [
           { label: 'He looks like Pudding.', then: [
             ['goldie', 'Don\'t, you\'ll set me off. ...He does, though, doesn\'t he? I swear I didn\'t plan it. Well, maybe a little.'],
           ] },
           { label: 'Turnip?', then: [
-            ['goldie', 'Tobin\'s idea. He said it\'s a strong name. He meant the vegetable. I chose to hear it as a compliment.'],
+            ['goldie', 'Tobin said he ought to have a good strong name. Then he suggested Turnip. I should\'ve known.'],
           ] },
         ] },
-        ['goldie', 'He\'ll stay here with his brothers till you come for him, and he\'ll tell the whole street he\'s waiting. Loudly. He gets that from me.'],
+        ['goldie', 'He\'ll stay here with his brothers. I thought the two of us could teach him a few manners.'],
         ['narrator', 'She takes a breath. For once, she isn\'t loud at all.'],
-        ['goldie', 'Every animal here was left behind by somebody in a hurry. I always said I\'m not in a hurry. That was true.'],
-        ['goldie', 'Then you walked through that door, {name}, and I knew I was done waiting. I want to spend every day with you. Do you want that too?'],
+        ['goldie', 'I had a whole speech planned, and now I can\'t remember any of it. Here goes.'],
+        ['goldie', 'I love you, {name}. I want to wake up next to you every morning, even when the dogs get us up at five. Would you want that too?'],
       ],
     },
     { id: 'goldie_heart10_kin', hearts: 10, vow: 'kin',
       lines: [
         ['narrator', 'Goldie meets you at the shelter gate with a puppy in her arms: brown, one ear up, one ear thinking about it.'],
-        ['goldie', 'Here. He\'s yours. I\'ve named him Turnip. You\'ll rename him and he\'ll ignore you. It\'s tradition.'],
-        ['goldie', 'He\'ll wait here till you come for him. He\'ll tell everyone. He\'s very proud of you already. I\'ve been talking.'],
+        ['goldie', 'This is Turnip. You can give him a better name if you like. He doesn\'t listen to me anyway.'],
+        ['goldie', 'He lives here with his brothers. I thought you might like to help me raise him.'],
         { choice: [
           { label: 'Why me?', then: [
-            ['goldie', 'Because you come back. People don\'t, mostly. You come back every time, like it\'s nothing. It isn\'t nothing.'],
+            ['goldie', 'Because I can count on you. Even when the place is a mess and the goat\'s eaten my last clean shirt, you come back.'],
           ] },
           { label: 'Hello, Turnip.', then: [
             ['narrator', 'Turnip licks your whole face in one go.'],
-            ['goldie', 'That\'s a yes. He doesn\'t do that for everyone. He does, actually. But he means it with you.'],
+            ['goldie', 'That\'s how he says hello. You should see what he does when he likes somebody.'],
           ] },
         ] },
         ['goldie', 'I had one sister. The world took her off somewhere and won\'t say where. I\'m still keeping the door open for her. I always will.'],
         ['goldie', 'I want you to know there\'s a place for you here too. You can come straight in without knocking, even if there\'s a goat in the hall.'],
-        ['goldie', '{name}, will you be my family?'],
+        ['goldie', 'So how about it, {name}? Want to make it official and join the family?'],
       ],
     },
   ],
@@ -102,28 +102,28 @@ export default {
   // Supper at your house (_supper.js shape). The private evenings keep Tess and the first dog for her events.
   supper: {
     accept: [
-      "Supper! Yes! I'll bring— no, I'll bring nothing, everything I own has fur on it. Six! Yes!",
-      "At yours? Can I— no, the dogs aren't invited, I know. I'll tell them. They'll be devastated. Six o'clock!",
+      "Supper! Yes! I'll see you at six, just as soon as I've got the worst of this fur off me.",
+      "At yours? I'll be there at six! The dogs will have to manage without me for one evening.",
     ],
     busy: [
-      "I can't tonight! A litter's coming, any hour, and I'm on mum duty. Not my litter. Ask me again, please ask me again!",
+      "I can't tonight! One of the dogs is about to have puppies. Ask me again when they've arrived!",
       "Oh, not tonight. The goat's got out and she's on the bathhouse roof. Don't ask how. I've stopped asking how.",
     ],
-    arrive: ["I'm here! I've brushed off most of the fur. That's the fur I couldn't get off. It's committed."],
-    seated: ["I've sat down. No dog's sat on my feet. It feels very strange. Could you just put your foot on mine? No? Fair."],
+    arrive: ["I brushed off the fur before I left. Looks like some of it followed me here."],
+    seated: ["No dog's sitting on my feet. I'd forgotten how cold they get!"],
     alone: ["Just the two of us? Oh, good! I always end up shouting in a crowd. Well, shouting more than usual."],
     taste: {
-      love: ["Oh, this is wonderful. Don't watch me eat it. I eat like the dogs eat when it's good. Quickly, and with feeling."],
-      like: ["This is lovely! You cook like someone who's fed people who were properly hungry. I can always tell."],
-      neutral: ["Thank you! Food I didn't have to share with forty animals. That's already the best meal I've had all week."],
-      dislike: ["It's... You know, the hens would love this. I'm going to eat it anyway. For you. Not for the hens."],
+      love: ["Oh, that's lovely! I'm glad Admiral can't see me. I'd be growling if he tried to take any."],
+      like: ["Oh, that's good. Would you mind if I had a little more?"],
+      neutral: ["A whole helping to myself, and no paws reaching up over the edge of the table. Thank you!"],
+      dislike: ["I think the hens would like this more than I do. Mind you, the hens will eat a boot."],
     },
     private: [
       [['goldie', "It's so quiet in here. Is it always this quiet? Nobody's barked once."],
         ['narrator', 'She keeps glancing at the door, as if something might need letting in.'],
         ['goldie', "Sorry. Habit. At home somebody's always at the door. Usually wanting in. Sometimes wanting out. Mostly the goat."],
         ['goldie', "This is nice, though. You've made it nice. Somebody set me a plate and I didn't have to share it."],
-        ['goldie', "Ask me again? I'll bring a cat. One cat. A calm one. I don't have a calm one. I'll find one."]],
+        ['goldie', "Ask me again? Next time I'll try to go a whole evening without talking about the goat."]],
       [['goldie', "Can I tell you a secret? I'm loud on purpose. It takes a fair bit of work, actually."],
         ['goldie', "When you've got forty-one animals, silence usually means trouble. So I keep talking. At least that way they know where I am."],
         ['narrator', 'She turns her cup round and round on the table and, for a long moment, says nothing at all.'],
@@ -137,66 +137,66 @@ export default {
     ],
     stood: [
       "I was at your gate at six! I waited till the dogs would've needed walking. Then I walked them. Past your gate. Twice.",
-      "You weren't in! That's all right. I left a hen's egg on your step. A good one. The hen picked it.",
+      "I waited at the gate till I had to go feed the dogs. Is everything all right?",
     ],
   },
 
   // Walking out with you (data/outings.js COMPANY_LINES shape).
   company: {
-    yes: ["A walk! Yes! I'll bring nobody. Nobody! Well. Maybe one.", "Out? With you? Let me find my other boot. A dog has my other boot."],
+    yes: ["A walk! Just let me put the leads away before the dogs get ideas.", "Out? With you? Let me find my other boot. A dog has my other boot."],
     no: "I can't today! Lio's coming to look at the ferret and the ferret's hiding and I'm the only one he trusts. He's in my coat.",
     done: "That was lovely! My feet are wet and I've got burrs in places. Best day.",
     home: "I'd better get back. Forty-one mouths and one of them's the goat.",
     town: "Back in town! Everybody's dog is barking at us. That means hello.",
     forest: "Oh, the smell of it. Every dog I own would lose their mind in here. I'm losing mine a bit.",
     deepwood: "Big old trees. Something's watching us. Probably a squirrel. Big old squirrel.",
-    camp: "Somebody kept a fire here. Somebody probably kept a dog by it. There's always somebody who keeps a dog.",
-    ruin: "Somebody lived here. Look, a hook by the door. That's where the lead went. I always look for the hook.",
+    camp: "I bet the charcoal burners had a dog. Look at that nice warm spot by the fire.",
+    ruin: "See that hook by the door? Just the place to hang a lead. I wonder if they had a dog.",
     ford: "A ford! I grew up in a town with one of these. It was right there in the name.",
     hollow: "It feels sad here. It feels a bit less sad with us standing in it. I'm going to stand in it a bit longer.",
-    hollowBram: "Hello, Bram. Tobin's dog misses you. He hasn't got a dog. He should have a dog.",
+    hollowBram: "Hello, Bram. Tobin misses you. I keep thinking he could do with a dog for company.",
     knoll: "You can see the shelter roof! Wave! They can't see us. Wave anyway.",
-    fight: ["You're good at that! Are you hurt? Oh, thank goodness. Can I give you a hug?", "Did you see how fast it ran away? My hands are still shaking!"],
+    fight: ["That was close! Come here, let me get a look at you.", "Is it over? My hands are still shaking!"],
   },
 
   romance: {
-    // Mid-chaos, holding four leads, she asks if you meant it (love_interests.md). Hearth-day, the dog walk.
+    // She works up the courage to ask on the Hearth-day dog walk.
     turn: [
       ['narrator', 'Hearth-day. Every dog in the shelter is crossing the plaza at once, and Goldie is attached to four of them.'],
-      ['goldie', '{name}! Grab— no, that\'s a hen, how did a hen— never mind! Walk with me! Walk faster!'],
-      ['goldie', 'Can I ask you something while my hands are full? It\'s easier when my hands are full. I can\'t flap.'],
-      ['goldie', 'You keep coming back. To the shelter. To me. People don\'t, mostly. They come once, they say “oh, how sweet,” and they go.'],
-      ['narrator', 'Admiral takes the opportunity to wind all four leads round her knees. She doesn\'t notice.'],
-      ['goldie', 'So I\'ve got to ask, or I\'ll burst. Did you mean it? All the coming back. What did you mean by it?'],
+      ['goldie', '{name}! Quick, take the brown one\'s lead. Mind the hen! How did a hen get in there?'],
+      ['goldie', 'Can I ask you something while we walk? I\'m less nervous when I\'ve got my hands full.'],
+      ['goldie', 'Most people stop coming to the shelter once they\'ve got what they came for. You keep coming back to see me.'],
+      ['narrator', 'Admiral loops his lead round Goldie\'s knees. She steps out of it without looking down.'],
+      ['goldie', 'I look forward to it all week. And I keep wondering... what am I to you?'],
     ],
     more: [
-      ['goldie', 'Oh! Oh. Okay. Hold these. HOLD THESE. I need both hands for my face.'],
+      ['goldie', 'Oh! Here, take the rest. Quick!'],
       ['narrator', 'She hands you all four leads and puts both hands over her mouth. Above them, her eyes are wet and enormous.'],
-      ['goldie', 'Something more. You said something more. Admiral, did you hear that? He heard that. He\'s thrilled.'],
+      ['goldie', 'I was hoping you\'d say that! Admiral, did you hear? Of course you did, I just shouted it in your ear.'],
     ],
     kin: [
       ['goldie', 'Family. Oh, that\'s the best word there is. There are forty-one of us already, and we\'ve got room for one more.'],
-      ['goldie', 'That\'s not a consolation, you know. In my house family\'s the top of the list. Ask Admiral.'],
+      ['goldie', 'Here, take two more leads. If you\'re family you can help with the walk!'],
     ],
     later: [
       ['goldie', 'Don\'t know yet? That\'s fine! I\'m not in a hurry. You know that about me. Take the leads while you think.'],
     ],
     change: {
-      more: "Something more after all? I'd hoped. I hope about most things, but I'd hoped about this one in particular.",
-      kin: "Family, then. That isn't less, you know. Not with me. Never with me.",
+      more: "You do? Oh, that's wonderful! I want to go and tell somebody. Can I tell the dogs?",
+      kin: "Family? Oh, I'd love that! You'll have to learn everyone's name. Even the hens.",
     },
     places: [
       { map: 'town', near: 'pond', lines: [
-        ['narrator', 'Goldie lets the dogs off at the pond. They go in at once, all of them, as one big wet idea.'],
+        ['narrator', 'At the pond Goldie whistles to a pair of dogs splashing in the shallows. They wag their tails and keep splashing.'],
         ['goldie', 'Every Hearth-day I tell them not to go in the pond. Every Hearth-day they go in the pond. We have an understanding.'],
         ['goldie', 'I like it here with you. It\'s the only place in town where I\'m not the loudest thing. The ducks are louder.'],
-        ['narrator', 'She leans her shoulder against yours and leaves it there, as if it had always been that height.'],
+        ['narrator', 'She leans her shoulder against yours as the ducks set up a racket.'],
       ] },
       { map: 'town', near: 'shelter_front', lines: [
         ['goldie', 'Welcome to my house! Well, their house. I\'ve got a corner. It\'s a good corner. It\'s got a window.'],
         ['narrator', 'Forty-one faces at the fence, give or take a goat.'],
-        ['goldie', 'I\'ve never brought anyone here on purpose. They just turn up wanting a dog. You turned up wanting me. Nobody does that.'],
-        ['goldie', 'I\'m going to pretend I didn\'t say that and you\'re going to pretend you didn\'t hear it, and we\'re both going to be very bad at it.'],
+        ['goldie', 'You know, I get a dozen people a day asking to see the puppies. You were the first to come looking for me.'],
+        ['goldie', 'I still get a little flutter when I hear you at the gate.'],
       ] },
       { map: 'forest', near: 'ford_bank', lines: [
         ['goldie', 'A ford. I grew up by a ford. It had stepping stones and a heron that bit people. I loved that heron.'],
@@ -206,20 +206,20 @@ export default {
       ] },
     ],
     supper: [
-      [['goldie', 'I didn\'t bring a dog. ...He followed me. He\'s on the step. He says he\'s not here.'],
-        ['narrator', 'She has put on a dress. There is one dog hair on it, exactly over her heart, and she has decided to leave it.'],
-        ['goldie', 'I\'m wearing a dress! You noticed. You did that face. Don\'t stop doing that face.'],
-        ['goldie', 'I\'ve been on a lot of doorsteps in my life, waiting to be let in. Mostly for the dogs. This is the first time it was for me.'],
-        ['goldie', 'Right. I\'m going to eat now, very calmly. Watch. Calmly. ...I\'ve knocked the bread over. Calmly.']],
-      [['goldie', 'Second supper! Admiral\'s furious. He thinks you\'re stealing me. You are, a bit.'],
+      [['goldie', 'Hear that scratching? Admiral\'s on the step. He followed me up here and now he\'s pretending I can\'t see him.'],
+        ['narrator', 'Goldie plucks a single dog hair from the front of her dress.'],
+        ['goldie', 'Admiral helped pick the dress. I laid three out on the bed and he sat on the other two.'],
+        ['goldie', 'I shut the bedroom door to get changed. When I came out he was already halfway up the hill.'],
+        ['goldie', 'He knows the way to your house now, {name}. You\'re in trouble.']],
+      [['goldie', 'Admiral\'s furious. He thinks you\'re stealing me away for the evening.'],
         ['player', 'Only a bit.'],
-        ['goldie', 'A bit\'s plenty. A bit\'s more than anybody\'s stolen before.'],
-        ['narrator', 'Under the table, her foot finds yours, the way a dog\'s would, and rests there.'],
-        ['goldie', 'That\'s not a dog, by the way. That\'s me. I just wanted to be clear. I\'m very clear tonight.']],
+        ['goldie', 'Only till it\'s time for his walk. Then he gets both of us.'],
+        ['narrator', 'Under the table, Goldie rests a foot on yours.'],
+        ['goldie', 'There. Now you know what it\'s like to eat at my place. Only imagine four more feet.']],
     ],
     festival: {
       yes: "{fest}? With you? Yes! I'll bring the dogs. No. One dog. No dogs. One dog. We'll talk about the dog.",
-      no: "I can't this {fest}! The shelter's bursting and somebody has to mind the bursting. Ask me next time? First?",
+      no: "I've got nobody to cover the shelter this late. Give me a bit more warning next time?",
       day: [
         ['goldie', '{fest}! With you! I\'ve brought one dog. Admiral. He\'s wearing a ribbon. He chose it.'],
         ['narrator', 'She threads her arm through yours and doesn\'t let go, even to wave, so she waves with the other one twice as hard.'],
@@ -234,8 +234,8 @@ export default {
       lines: [
         ['narrator', 'Goldie hangs a dog collar on a nail by your door: good leather, a little brass bell, and no dog in it.'],
         ['goldie', 'It\'s not for a dog you\'ve got. It\'s for whoever\'s next. There\'s always a next. That\'s the one thing I know.'],
-        ['goldie', 'I keep one by my door too. Every time I go out I touch it. It means: there\'s room.'],
-        ['goldie', 'Now there\'s one by yours. So there\'s room here. For whoever. For me, if you like. Mostly for me.'],
+        ['goldie', 'I keep one by my door too. When I see it I remember I can always squeeze in one more.'],
+        ['goldie', 'I rather like the idea of seeing it when I come in here, too.'],
       ],
       look: [
         "A dog collar on a nail by the door, with a little brass bell and nobody in it. Goldie's. For whoever's next.",
@@ -243,13 +243,13 @@ export default {
       ],
     },
     vowed: [
-      ['goldie', 'You said yes! You said yes! I\'m going to cry. I\'m crying. Don\'t look. Look.'],
-      ['narrator', 'She hugs you so hard Turnip gets squashed between you and doesn\'t mind at all.'],
-      ['goldie', 'Nobody\'s ever coming back for me, because I\'m already where I\'m going. That\'s the best sentence I\'ve ever said.'],
+      ['goldie', 'Yes! Come here, you. Oh, I\'m going to get tears all over your shirt.'],
+      ['narrator', 'Goldie throws both arms round you and lifts you off your feet.'],
+      ['goldie', 'Wait till I tell everyone at the shelter! They\'ll hear me all the way from here.'],
     ],
     kinVowed: [
       ['goldie', 'Family. Real family. The kind that stays.'],
-      ['goldie', 'I\'ll keep a lamp in the window for you. Always. Even if you\'re home. Especially if you\'re home.'],
+      ['goldie', 'I\'ll leave a lamp on for you. Come by whenever you like, even if it\'s just to sit on the step with me.'],
     ],
     wait: "Not yet? That's all right. I'm not in a hurry. I never was. I'll be right here, with the dogs, and the door open.",
     home: {
@@ -261,7 +261,7 @@ export default {
       evening: [
         "I'm home! Say “welcome home”. Please. I like it more than any word I know. More than “walkies”.",
         "Twelve adoptions this season. Twelve! I told the whole plaza. Then I came home and told you, which was the part I was looking forward to.",
-        "Feet up, both of us. I'm lying down. On purpose. In a house. With you. I still can't get over it.",
+        "Let's put our feet up for a bit. Come sit by me. I'll even share the blanket.",
       ],
     },
   },

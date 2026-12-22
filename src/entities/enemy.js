@@ -42,7 +42,7 @@ export class Enemy extends Actor {
   // Contracts and wild rifts tag their foes after spawning. Named attacks have
   // their own recordings, while reactions retain the voice of the species.
   sound(action) {
-    const name = this.tag === 'wildrift' ? (G.world.id === 'deepwood' ? 'greymaw' : 'ashjaw') : this.tag;
+    const name = this.tag === 'wildrift' ? ({ forest: 'ashjaw', deepwood: 'greymaw' })[G.world.id] : this.tag;
     const variant = namedRates[name] ? name : this.guardian ? G.world.def.gate : this.role;
     const soundId = action === 'attack' && variant ? variant : this.type;
     const guardianRate = this.guardian ? (this.lvl >= 12 ? 0.88 : 0.94) : this.variant ? 0.92 : 1;

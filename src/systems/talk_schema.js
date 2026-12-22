@@ -55,6 +55,7 @@ export const FACTS = {
 // Families of facts named by a prefix.
 export const PREFIX_FACTS = {
   'flag.': { type: 'bool', note: 'any save flag' },
+  'you.courting.': { type: 'bool', note: 'you are currently courting the named NPC' },
   'ss.': { type: 'num', note: 'side-story step reached (story/side_stories.md); 0 if not started' },
   'quest.': { type: 'str', values: ['active', 'done'], note: 'absent if never started' },
   'npc.knows.': { type: 'str', values: ['saw', 'heard'], note: 'the newest memory of that type from the last 14 days' },

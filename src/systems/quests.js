@@ -2,6 +2,7 @@
 import { G, Events } from '../core/state.js';
 import { Audio } from '../core/audio.js';
 import { QUESTS } from '../data/story.js';
+import { NPCS, VILLAGERS, villagerId } from '../data/npcs.js';
 import { sceneOf } from './score.js';
 import { CONTRACTS, CONTRACT_TEXT } from '../data/errands.js';
 import { Inv } from './inventory.js';
@@ -15,12 +16,50 @@ const Q = () => G.save.quests;
 export const Quests = {
   def: (id) => QUESTS[id],
   // A report that waits on something besides its objectives (systems/rank.js: the petition before the hearing).
-  // `ready()` says whether it may be made, `note()` is the tracker's line while it may not, and `wait()` the scene
-  // its taker plays if you come anyway.
+  // `ready()` gates the hand-in. `step()` gives the next action and optional checklist, `wait()` the scene
+  // its taker plays if you come early.
   gates: {}, forfeit: null,
   gate(id, g) { this.gates[id] = g; },
   canReport(id) { const g = this.gates[id]; return !g || !!g.ready(); },
-  reportNote(id) { return this.canReport(id) ? null : this.gates[id].note(); },
+  reportStep(id) { return this.gates[id]?.step(); },
+  reportNote(id) { // Plain text for Today, where the checklist isn't a button.
+    const step = this.reportStep(id);
+    return step?.checklist ? `${step.text} See Menu → Rank for the ${step.checklist}.` : step?.text ?? null;
+  },
+  // Put a story beat the player can act on ahead of an overnight wait or a long-term house upgrade.
+  storyOrder() {
+    const priority = (id) => {
+      if (this.steps(id).every((step) => step.waiting)) return 2;
+      return id === 'q2_kept' && !this.objectiveDone(id, 0) ? 1 : 0;
+    };
+    return Object.keys(Q().active).filter((id) => QUESTS[id].kind === 'main').sort((a, b) => priority(a) - priority(b));
+  },
+  // One reading of the quest for the tracker, Journal and morning card. A hint can
+  // explain a wait without making the interaction available or revealing later steps.
+  steps(id, includeDone = false) {
+    const def = QUESTS[id], a = Q().active[id], rows = [];
+    if (!a || !def) return rows;
+    for (const [i, o] of def.objectives.entries()) {
+      const done = a.done[i], waiting = !done && !this.live(id, i);
+      // A gated parallel branch (Garrick's test) should stay hidden until the first conversation.
+      const visible = done ? includeDone : !waiting || def.seq || def.objectives.length === 1;
+      if (visible) {
+        const hint = !done && o.hint?.(G.save);
+        const label = hint && o.countLabel ? ' ' + o.countLabel : '';
+        const count = o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count}${label})` : '';
+        const target = o.type === 'talk' ? o.target : !hint && o.npc;
+        const npc = !done && !waiting && target ? target : null;
+        rows.push({ index: i, text: (hint || o.text) + count, done, waiting, npc });
+      }
+      if (def.seq && !done) break;
+    }
+    if (def.turnIn && this.allDone(id)) {
+      const { npc, text } = def.turnIn, waiting = !this.canReport(id);
+      const name = NPCS[npc]?.name || VILLAGERS.find((v) => villagerId(v) === npc)?.name || npc;
+      rows.push({ index: def.objectives.length, text: text || `Talk to ${name}`, ...this.reportStep(id), waiting, npc: waiting ? null : npc });
+    }
+    return rows;
+  },
   active(id) { return !!Q().active[id]; },
   done(id) { return Q().completed.includes(id); },
   start(id, silent = false) {
@@ -99,6 +138,7 @@ export const Quests = {
     const def = QUESTS[id]; if (!this.active(id)) return;
     def.objectives.forEach((o) => { if (o.type === 'have' && o.consume) Inv.remove(o.target, o.count); });
     delete Q().active[id]; Q().completed.push(id);
+    if (Q().tracked === id) delete Q().tracked;
     const lost = this.forfeit === id, r = lost ? {} : def.rewards || {}; if (lost) this.forfeit = null; // settled without you (systems/story1.js): no reward, and no closing scene
     if (r.gold) { G.save.gold += r.gold; Events.emit('gold', r.gold); }
     if (r.items) for (const [k, n] of Object.entries(r.items)) Inv.give(k, n);
@@ -113,14 +153,25 @@ export const Quests = {
     const after = () => { (def.next || []).forEach((n) => this.start(n)); };
     if (def.endScene && !lost) G.ui.dialogue.play(sceneOf(def.endScene), after); else after();
   },
-  // Returns {scene, onDone} if this NPC has quest business, else null.
-  talkHook(npc) {
+  // Active conversations take priority over a held gift. Check without building scenes or looking for new offers.
+  pendingTalk(npc) {
     const act = Q().active;
     for (const id of Object.keys(act)) {
       const def = QUESTS[id];
-      if (def.turnIn?.npc === npc && this.allDone(id)) return this.canReport(id) ? { scene: sceneOf(def.turnIn.scene) || [], onDone: () => this.complete(id) } : { scene: this.gates[id].wait(), onDone: () => {} };
+      if (def.turnIn?.npc === npc && this.allDone(id)) return { id, turnIn: true };
       const i = def.objectives.findIndex((o, k) => o.type === 'talk' && o.target === npc && !act[id].done[k] && this.live(id, k));
-      if (i >= 0) return { scene: def.objectives[i].scene ? sceneOf(def.objectives[i].scene) : null, onDone: () => this.mark(id, i), intro: !def.objectives[i].scene };
+      if (i >= 0) return { id, i };
+    }
+    return null;
+  },
+  // Returns {scene, onDone} if this NPC has quest business, else null.
+  talkHook(npc) {
+    const pending = this.pendingTalk(npc);
+    if (pending) {
+      const { id, i, turnIn } = pending, def = QUESTS[id];
+      if (turnIn) return this.canReport(id) ? { scene: sceneOf(def.turnIn.scene) || [], onDone: () => this.complete(id) } : { scene: this.gates[id].wait(), onDone: () => {} };
+      const scene = def.objectives[i].scene;
+      return { scene: scene ? sceneOf(scene) : null, onDone: () => this.mark(id, i), intro: !scene };
     }
     for (const [id, def] of Object.entries(QUESTS)) {
       if (def.giver === npc && this.offerable(id)) return { scene: sceneOf(def.offerScene), offer: id };
@@ -134,12 +185,8 @@ export const Quests = {
     return def.offerIf ? !!def.offerIf(G.save) : this.done(def.requires);
   },
   bubbleFor(npc) {
-    const act = Q().active;
-    for (const id of Object.keys(act)) {
-      const def = QUESTS[id];
-      if (def.turnIn?.npc === npc && this.allDone(id)) return this.canReport(id) ? 'turnin' : 'quest';
-      if (def.objectives.some((o, k) => o.type === 'talk' && o.target === npc && !act[id].done[k] && this.live(id, k))) return 'quest';
-    }
+    const pending = this.pendingTalk(npc);
+    if (pending) return pending.turnIn && this.canReport(pending.id) ? 'turnin' : 'quest';
     for (const [id, def] of Object.entries(QUESTS)) if (def.giver === npc && this.offerable(id)) return 'quest';
     return null;
   },
@@ -178,6 +225,7 @@ Events.on('kill', (d) => Quests.onEvent('kill', d));
 Events.on('build', (d) => { Quests.onEvent('build', d); Quests.checkState(); });
 Events.on('reach', (d) => { Quests.onEvent('reach', d); Quests.checkState(); });
 Events.on('flag', (d) => { Quests.onEvent('flag', d); Quests.checkState(); });
+Events.on('rift_closed', (d) => Quests.onEvent('rift_closed', d));
 Events.on('trial_clear', (d) => Quests.onEvent('trial_clear', d));
 Events.on('gate_clear', (d) => Quests.onEvent('gate_clear', d));
 Events.on('beat', (d) => Quests.onEvent('beat', d)); // a step only its own system can mark (systems/errands.js)

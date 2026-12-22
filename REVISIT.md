@@ -3,7 +3,7 @@
 Decisions, shortcuts and placeholders from building the town, kept in one place so they can be reviewed later.
 Each phase adds its own section. Delete an item once it has been decided or fixed.
 
-Last updated: 2026-12-19. On 2026-12-18 every item was checked against the code again, after the world plan's steps 0 to
+Last updated: 2026-12-22 (last section). Before that, 2026-12-20 and 2026-12-19. On 2026-12-18 every item was checked against the code again, after the world plan's steps 0 to
 4g, the audit, the town's re-lay, the movement work and the townsfolk fix: items settled by later work were deleted
 and the rest corrected to match the build. On 2026-12-19 the same was done for what the hook plan changed (rank by
 petition, contracts, forged blades, falls, Chapter 1 and when Chapter 2 opens), and Chapter 2 was reviewed against
@@ -1522,8 +1522,8 @@ Whisperwood's south-west flight was moved, and the outdoor drawn props are folde
 
 - [ ] **Every line is mine**: 80 cast remarks in `src/data/talk/_remarks.js` (42 from 4c, 38 from 4e's people), the
       unnamed's remarks, tremor lines, cheers, calls and the soup notes in `src/data/townsfolk.js`.
-- [ ] **No wave pose.** A wave is a little bounce with a yellow hand bubble over the head, drawn in code like the
-      talk bubble. The pose columns 4d added are sitting and working only; no waving frame is drawn.
+- [ ] **No full-body wave pose.** NPCs bounce while a yellow hand waves above them. Edit the five hand poses
+      in `art-src/folk/wave.aseprite` and export a horizontal strip to `public/sprites/wave.png`.
 - [ ] **A wave can come from someone in a conversation exchange's way**: it only skips people talking, chatting,
       in a scene or walking somewhere.
 - [ ] **Stepping aside** looks at where you are heading, not at the lane: anyone stood in your way steps aside, in the
@@ -2319,3 +2319,42 @@ them; every pick here is mine. New lines are text only. No recorded line was rew
 - [ ] **Small, not asked for:** nobody in town has a line about the lesson or the drill; the Bonds tab does not say
       which chapter a locked heart event waits for; in Bram's night he moves his knight standing at the supper
       table, while the board is drawn by his chair (as it was before this round).
+
+## A short Today card and plain descriptions (2026-12-20)
+
+Drew: the Today card was too long to read, and a notice on the board could not be understood at first reading.
+
+- [ ] **The Today card shows five lines at most** (`DAY_BRIEF`, `src/data/day.js`), one a kind, and a More button
+      for the rest. What drops first when a morning is full: the board, then the weekday custom, then a second
+      person. The order is mine. Seen at desktop size and at 874x402 with the touch class put on by hand.
+- [ ] **Descriptions have rules now** (`story/README.md`, "Rules for descriptions"): what to do, where and why, said
+      straight, one or two short sentences. 31 of the 46 quest, favour and notice descriptions were rewritten to
+      them. The new wording is mine and nobody has read it in play. Only the board was looked at in the game.
+- [ ] **`npm run check:text` checks lengths only**, and is not part of the build (`prebuild` does not run it).
+- [ ] **Not touched:** objective lines in the tracker, petition proofs (one is a 24-word sentence), item, Calling
+      and skill descriptions, and the notes in `story/side_stories.md`.
+- [ ] **"Warden" means two things:** the rift's guardian, and the Bureau's "chamber wardens". The notices now say
+      "Bureau officers", and the Gate Board's subtitle no longer names them (2026-12-22).
+
+## Panels: less to read, more life (2026-12-22)
+
+Drew: the Appraisal Office (and panels like it) had so much to read that a player would skip it, and the modals
+looked plain. Every panel in `src/ui/panels.js` now uses one shell and one row layout (`GAME_DESIGN.md`, Panels).
+
+- [ ] **Some text is now on hover only, which a phone cannot do:** the rest of a flavour line cut to one line, a
+      relic's odds for each grade (the phone shows only "N% rare or better"), and Sable's remark beside a best
+      mark on the Gate Board. Nothing needed to choose is hidden that way.
+- [ ] **Linnet's and Goldie's faces and names show only once met** ("The appraiser", "The keeper" before). Shop
+      owners always show, as their names did before. The dealer, the barkeep and the other unnamed keepers have no face.
+- [ ] **The appraisal card shows "Worth" at full value** (what the Shipping Bin pays), as the Items menu does. It
+      used to show half (what a shop pays).
+- [ ] **Wording that changed is mine:** the appraiser's verdicts, the board's footer (it no longer says an unclaimed
+      contract is paid next morning; the toast still does), the works' subtitle, Gaunt's footer, the subtitles of
+      most panels, and three intro lines in the menu (Skills, Kindle, Bonds). Dialogue in `src/data/talk/` untouched.
+- [ ] **Not changed:** the Today card (redone 2026-12-20), Bram's map, the fishing and bellows bars, the petition
+      texts on the Rank page, the title screen and the menu tabs other than the Items detail.
+- [ ] **Tested** with headless Chromium on a copy of the `[::1]` save: every panel at 1440x810, and the appraisal,
+      board, forge, gate board, workbench and Items menu at 874x402 and 402x874 with `?touch=1`. Not on the real
+      phone. Build, lint and `check:text` pass. The open animation is main-thread (`clip-path`); under heavy
+      rendering it can start late. Reduced-motion settings turn the panel motion off.
+

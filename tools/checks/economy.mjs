@@ -4,6 +4,7 @@
 // a shop's stock was changed, the change opened a loop: the line printed says which.
 import { ITEMS, RECIPES, SHOPS, worth, shopPrice, shopPays, salvageYield } from '../../src/data/items.js';
 import { VISITS } from '../../src/data/outings.js';
+import { isEquipment } from '../../src/data/equipment.js';
 
 const quiet = process.argv.includes('--quiet');
 const CHARM = 0.95;          // Charm 6, "well known": five per cent off everywhere (src/ui/panels.js shop)
@@ -44,7 +45,7 @@ for (const r of all) {
 
 // 3. Buy a piece of equipment and break it up.
 for (const [id, gold] of Object.entries(buy)) {
-  if (!['weapon', 'armor', 'accessory'].includes(ITEMS[id].type)) continue;
+  if (!isEquipment(ITEMS[id].type)) continue;
   const back = Object.entries(salvageYield(id)).reduce((a, [k, n]) => a + n * sell(k), 0);
   if (back > gold) fails.push(`${id}: bought for ${gold.toFixed(1)}, broken up for ${back}`);
 }

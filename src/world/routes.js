@@ -51,7 +51,7 @@ function clearLine(world, ax, az, bx, bz) {
 
 // From (ax, az) to (bx, bz) on `world`: a list of points to walk through, ending at (bx, bz), or null if there is
 // no way. `limit` caps the search so a hopeless route on a big map costs little.
-export function route(world, ax, az, bx, bz, limit = 12000) {
+export function tileRoute(world, ax, az, bx, bz, limit = 12000) {
   const { w, d } = world.def;
   const s = nearestOpen(world, ax, az), g = nearestOpen(world, bx, bz);
   if (!s || !g) return null;
@@ -77,6 +77,12 @@ export function route(world, ax, az, bx, bz, limit = 12000) {
   if (!found) return null;
   const pts = []; for (let i = goal; i !== -1 && i !== start; i = from[i]) pts.push([i % w + 0.5, ((i / w) | 0) + 0.5]);
   pts.reverse(); pts[pts.length - 1] = [bx, bz];
+  return pts;
+}
+
+export function route(world, ax, az, bx, bz, limit) {
+  const pts = tileRoute(world, ax, az, bx, bz, limit);
+  if (!pts) return null;
   // Pull straight: from each point, jump to the furthest later point in clear sight.
   const out = []; let cur = [ax, az], k = 0;
   while (k < pts.length) {

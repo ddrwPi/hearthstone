@@ -43,6 +43,18 @@ Six hundred years ago the world nearly came apart, and seven people held it toge
 6. **Plain words.** The narrator is a storyteller, the System is precise, and the people talk like people.
 7. **Everyone has somewhere to be.** Nobody stands in the plaza waiting for the player. If someone's there, they have a reason.
 
+## Rules for descriptions
+
+For anything the player reads to learn what to do: a quest's description in the journal, a notice's reason on the Bounty Board, a favour. Drew, 2026-12-20: a description that is long, or has to be worked out, gets skipped.
+
+1. **Say it straight.** What to do, where, and why. Nothing is left to be guessed: "keeps killing the hens", not "has been at the hens".
+2. **Short.** A notice's reason is one sentence of 16 words or fewer. A quest or favour description is one or two sentences, 22 words a sentence at most and 32 in all.
+3. **Words the player already has.** Use the name on the screen: "Chaos Mote" not "a mote", "Lio" not "the herbalist". No group, place or job the player may not have met yet.
+4. **No figure of speech and no riddle.** Character and humour go in what people say (the offer, the thanks). A description may end on a few words of aside ("No peeking.") only once it has said everything plainly; a notice has none.
+5. **The test:** read it once, cold. If you could not say what to do and why, rewrite it.
+
+`npm run check:text` holds every quest, favour and notice to rule 2. The other four are for the writer. Dialogue has its own weights (rule 6 above, and `../TALK_SYSTEM.md` §13).
+
 ## Canon at a glance
 
 1. **The Grey** (the Bureau calls it Chaos) is the unmade nothing beyond the world. It takes whatever nobody holds.
@@ -82,6 +94,7 @@ Six hundred years ago the world nearly came apart, and seven people held it toge
 - **Chapter 1 rebuilt** (2026-12-18, `../HOOK_PLAN.md`; Drew chose the mechanics and is not reading the new scenes before he plays them). Rank is won by a petition of proofs, an F is held down by five visible rules, the story unlocks by deeds and never by the date, and the stipend is one rule (a fixed sum by rank each Star-day, in a week with a contract cleared). The hero's past from `characters.md` is on screen for the first time. The new scenes and lines are mine and are placeholders.
 - **"Wagon", not "coach"** (Drew, 2026-12-18): the Gale-day wagon in every line of text and in these files. Code names still say coach.
 - **Plain lines** (Drew, 2026-12-18): dialogue is short and in plain words, without losing the story. Chapter 1's new text was cut to about twelve words a line; Chapter 2's scenes and the everyday talk have not had that pass.
+- **Plain descriptions** (Drew, 2026-12-20): quest, favour and notice descriptions say what to do and why in one or two short sentences ("Rules for descriptions" above). All 46 in the game were checked and 31 rewritten.
 - **Text only.** The expansion has no voice-over for now. Only the Chapter 1 lines already recorded are voiced (`VOICE_CAST.md`); everything new is text, and voiced lines are never reworded.
 
 ## Decisions I made that you may want to change

@@ -65,7 +65,6 @@
     "art_rift_slash": ["4df3PXFoQPSuKjn8U3qK"],
     "art_rift_cut": ["wkRnPa2OmIBzv8GKfGT0"],
     "art_ember_bolt": ["I87XLWUXf06Gen4VFsn7","4SMdxPxI5hM6prgLO757"],
-    "art_watch_fire": ["aSYXDVjvLaFvXXUoQqbs"],
     "art_ember_riposte": ["u8bEXOB5OtQ936Ixx88n"],
     "art_hearth_ward": ["xBB3dCSjFLhctE20D2YA"],
     "art_cyclone": ["EepZKYBe4k4W50H84zCE"],
@@ -80,6 +79,9 @@
     "player_flourish": ["YtSuq31nx1yf9lEDcksO"],
     "impact_crit": ["dSqzIzLGi9n6bBvgP69M","eBQ7ulpbC5wuGKKJnwXh"],
     "player_down": ["bcYG0DcBeU75zloAt4CE"]
+  },
+  "watch-fire": {
+    "art_watch_fire": ["mix:watch-fire"]
   },
   "foes": {
     "foe_mote_attack": ["nPBCcJZigKEmGsfOPNHB","XeDjvYfct2JktJ4SsOcq"],

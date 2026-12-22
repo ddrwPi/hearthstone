@@ -15,14 +15,11 @@ export const SHARED = {
   uPlayerScr: { value: new THREE.Vector4(0, 0, -1, 1) },
 };
 
-// canopy: { trunkH, texW, texH } turns on the per-instance whole-canopy fade (instanced attribute aFade, 0..1):
-// everything above trunkH dissolves on the sprite's own texel grid, the trunk stays solid.
-export function patchMaterial(mat, { sway = 0, swayH = 1, fade = true, canopy = null } = {}) {
+export function patchMaterial(mat, { sway = 0, swayH = 1, fade = true, foliage = false } = {}) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = SHARED.uTime; shader.uniforms.uPlayerPos = SHARED.uPlayerPos; shader.uniforms.uCamK = SHARED.uCamK; shader.uniforms.uPlayerScr = SHARED.uPlayerScr;
     shader.uniforms.uSway = { value: sway }; shader.uniforms.uSwayH = { value: swayH };
-    if (canopy) { shader.uniforms.uTrunkH = { value: canopy.trunkH }; shader.uniforms.uTexSize = { value: new THREE.Vector2(canopy.texW, canopy.texH) }; }
-    shader.vertexShader = 'uniform float uTime; uniform float uSway; uniform float uSwayH; varying vec3 vHmWorld;\n' + (canopy ? 'attribute float aFade; varying float vHmFade; varying float vHmU;\n' : '') + shader.vertexShader
+    shader.vertexShader = 'uniform float uTime; uniform float uSway; uniform float uSwayH; varying vec3 vHmWorld;\n' + shader.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float hmPh = 0.0;
         #ifdef USE_INSTANCING
@@ -34,10 +31,19 @@ export function patchMaterial(mat, { sway = 0, swayH = 1, fade = true, canopy = 
         #ifdef USE_INSTANCING
           hmW = instanceMatrix * hmW;
         #endif
-        vHmWorld = (modelMatrix * hmW).xyz;` + (canopy ? '\nvHmFade = aFade; vHmU = position.y;' : ''));
+        vHmWorld = (modelMatrix * hmW).xyz;`);
     const bayer = `float hmBayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
         float hmBayer4(vec2 a) { return hmBayer2(0.5 * a) * 0.25 + hmBayer2(a); }\n`;
-    if (fade) {
+    if (foliage) {
+      // Each instance draws in exactly one pass. Collapse the other pass's quad before rasterization.
+      shader.vertexShader = 'attribute float aFade; varying float vHmFade;\n' + shader.vertexShader
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          vHmFade = aFade;
+          if (aFade ${mat.transparent ? '<=' : '>'} 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`);
+      // Keep the pixel-art cutout even when opacity drops below the texture's alpha test.
+      shader.fragmentShader = 'varying float vHmFade;\n' + shader.fragmentShader
+        .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.a = 1.0 - vHmFade;');
+    } else if (fade) {
       // Screen-space occluder fade: anything nearer the camera than the player that covers the player's
       // silhouette is dissolved with an ordered (Bayer) dither, strongest at the centre.
       shader.fragmentShader = 'uniform vec4 uPlayerScr; varying vec3 vHmWorld;\n' + bayer + shader.fragmentShader
@@ -50,20 +56,18 @@ export function patchMaterial(mat, { sway = 0, swayH = 1, fade = true, canopy = 
               if (hmBayer4(gl_FragCoord.xy) < hmA) discard;
             }
           }`);
-    } else if (canopy) {
-      // Fully clear around the player, thinning to a sparse texel-dot ghost of the canopy further out.
-      shader.fragmentShader = 'uniform vec4 uPlayerScr; uniform float uTrunkH; uniform vec2 uTexSize; varying vec3 vHmWorld; varying float vHmFade; varying float vHmU;\n' + bayer + shader.fragmentShader
-        .replace('void main() {', `void main() {
-          if (vHmFade > 0.004) {
-            float hmR = uPlayerScr.z > 0.0 ? length((gl_FragCoord.xy - uPlayerScr.xy) / vec2(uPlayerScr.w, uPlayerScr.w * 1.25)) : 9.0;
-            float hmK = vHmFade * smoothstep(uTrunkH - 0.25, uTrunkH + 0.45, vHmU) * mix(1.0, 0.8, smoothstep(1.3, 2.8, hmR));
-            if (hmBayer4(floor(vMapUv * uTexSize)) < hmK) discard;
-          }`);
     } else {
       shader.fragmentShader = 'varying vec3 vHmWorld;\n' + shader.fragmentShader;
     }
   };
-  mat.customProgramCacheKey = () => `hm:${sway > 0}:${fade}:${!!canopy}`;
+  mat.customProgramCacheKey = () => `hm:${sway > 0}:${fade}:${foliage}:${mat.transparent}`;
+  return mat;
+}
+
+// Blender's painted vertex colours use the plaza atlas for grain. Offset its warm limestone tint.
+export function carvingMaterial(options) {
+  const mat = patchMaterial(new THREE.MeshLambertMaterial({ map: tex('plaza'), vertexColors: true }), options);
+  mat.color.setRGB(1.45, 1.82, 2.25);
   return mat;
 }
 

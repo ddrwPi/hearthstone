@@ -18,7 +18,7 @@ import { heartsOf } from './stats.js';
 import { Trials } from './trials.js';
 import { Crowd } from './whereabouts.js';
 import { Voices } from './voices.js';
-import { NPCS } from '../data/npcs.js';
+import { npcShortName } from '../data/npcs.js';
 import { TREMOR_LINES, CHEERS, CALLS, SOUP } from '../data/townsfolk.js';
 
 const LOOK = 2.8, WAVE = 6.5, ASIDE = 1.7;
@@ -43,7 +43,7 @@ export const Notice = {
     this.owed = true;
     const friends = Object.keys(G.save.bonds || {}).filter((id) => SOUP[id] && heartsOf(id) >= 2).sort((a, b) => heartsOf(b) - heartsOf(a));
     const who = friends[0], note = who ? SOUP[who] : SOUP._;
-    return [['narrator', `On your step this morning: a covered bowl of stew, still warm. The note under it says, "${note}"${who ? ` It is signed ${NPCS[who]?.name.split(' ')[0] || who}.` : ''}`], ['system', 'Received Turnip Stew.']];
+    return [['narrator', `On your step this morning: a covered bowl of stew, still warm. The note under it says, "${note}"${who ? ` It is signed ${npcShortName(who) || who}.` : ''}`], ['system', 'Received Turnip Stew.']];
   },
 
   morningSaid() { if (!this.owed) return; this.owed = false; notice().fell = null; Inv.give('turnip_stew', 1, true); },
@@ -78,7 +78,7 @@ export const Notice = {
       if (!e.villager && d < WAVE && d > 1.6 && this.waved[e.id] !== day && G.elapsed - this.lastWave > 6) {
         const h = heartsOf(e.id);
         if (h >= 3) {
-          this.waved[e.id] = day; this.lastWave = G.elapsed; e.waveT = 1.3; e.lookT = 1.6; e.setBubble('wave');
+          this.waved[e.id] = day; this.lastWave = G.elapsed; e.lookT = 1.6; e.wave();
           if (h >= 5) Voices.sayText(e, pick(CALLS).replace('{name}', s.name));
         }
       }

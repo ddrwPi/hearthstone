@@ -1,11 +1,17 @@
 // 3D props for the diorama: lamps, stalls, fountain, crystals, rift gates, god-rays...
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G } from '../core/state.js';
 import { GeoBuilder, surfaceMat, patchMaterial, SHARED, SPRITE_PPU, SPRITE_TILT } from './geo.js';
 import { tex } from '../art/textures.js';
-import { spriteTexture } from '../art/pixel.js';
+import { PixelBuffer, spriteTexture } from '../art/pixel.js';
 import { drawnFlora } from '../art/sprites.js';
 import { RELIEF, reliefProp, reliefSize, flatProp, contactShadow } from './relief.js';
+import { flowerMesh } from './flowers.js';
+import { addStall, addCart } from './stalls.js';
+import { addWestPlazaProp } from './westPlaza.js';
+import { plazaInlay } from './plazaInlay.js';
+import { addFountain } from './fountain.js';
 import { drawValley } from '../ui/mapdraw.js';
 import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS as COLS, ROWS, CHAR_PPU } from '../art/characters.js';
 
@@ -66,7 +72,71 @@ function gbMeshes(gb, group, opts) { gb.build((k) => surfaceMat(k, opts), {}).fo
 function scaleUV(geo, su, sv) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); return geo; }
 function lit(key, extra = {}) { const m = new THREE.MeshLambertMaterial({ map: tex(key), ...extra }); return m; }
 
-let lanternMat = null;
+// The mill wheel sits a little across the stream. Its scoops dip into the water and rise on the left.
+function waterwheel(g, p, ctx) {
+  const hub = 1.62, wheel = new THREE.Group();
+  g.rotation.y = 0.24; wheel.position.y = hub; g.add(wheel);
+  // Batch the fixed trestles and the moving parts separately, one mesh per texture in each.
+  const frame = { stone: [], wood: [], metal: [] }, rotor = { wood: [], metal: [] };
+  const add = (parts, geo, shade = 1) => {
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(shade), 3));
+    parts.push(geo);
+  };
+  const plank = (w, h, d) => scaleUV(new THREE.BoxGeometry(w, h, d), w, h);
+  const axle = (radius, depth, z) => new THREE.CylinderGeometry(radius, radius, depth, 12).rotateX(Math.PI / 2).translate(0, 0, z);
+  for (const z of [-0.79, 0.79]) {
+    add(frame.stone, plank(1.64, 0.5, 0.56).translate(0, -0.02, z), 0.72);
+    add(frame.wood, plank(1.76, 0.2, 0.36).translate(0, 0.31, z), 0.65);
+    for (const side of [-1, 1]) {
+      add(frame.wood, plank(1.3, 0.18, 0.22).rotateZ(side * 1.13).translate(-side * 0.37, 0.9, z), 0.8);
+    }
+    add(frame.wood, plank(0.69, 0.21, 0.32).translate(0, hub - 0.23, z));
+    add(frame.metal, plank(0.47, 0.34, 0.28).translate(0, hub, z), 0.55);
+  }
+  // The drive runs behind the paddles into the mill wall on the west bank.
+  add(frame.wood, plank(3.9, 0.32, 0.4).translate(-1.9, hub, -0.88), 0.85);
+  for (const x of [-3.4, -2.25]) {
+    add(frame.stone, plank(0.56, 0.65, 0.64).translate(x, 0.22, -0.88), 0.78);
+    add(frame.wood, plank(0.25, 1.35, 0.34).translate(x, 1.14, -0.88));
+    add(frame.metal, plank(0.16, 0.37, 0.44).translate(x, hub, -0.88), 0.6);
+  }
+  add(rotor.wood, axle(0.33, 1.06, 0));
+  add(rotor.metal, axle(0.15, 2.04, 0), 0.6);
+  add(rotor.metal, axle(0.11, 0.07, 1.04), 2.5);
+  const step = Math.PI / 8;
+  for (let i = 0; i < 16; i++) {
+    const a = step * i, joint = a + step / 2;
+    // Each paddle spans both rims. Lighter end boards mark the outer edge against the dark water.
+    add(rotor.wood, plank(0.48, 0.1, 0.88).translate(1.56, 0, 0).rotateZ(joint), i % 2 ? 0.9 : 1.1);
+    add(rotor.wood, plank(0.09, 0.14, 1.08).translate(1.76, 0, 0).rotateZ(joint), 1.6);
+    for (const z of [-0.44, 0.44]) {
+      add(rotor.wood, plank(0.57, 0.23, 0.14).translate(0, 1.43, z).rotateZ(a), 1.35);
+      if (i % 2 === 0) add(rotor.wood, plank(1.26, 0.16, 0.13).translate(0.8, 0, z * 0.8).rotateZ(a));
+    }
+    add(rotor.metal, plank(0.1, 0.24, 0.05).translate(1.43, 0, 0.52).rotateZ(joint), 0.5);
+    add(rotor.metal, plank(0.07, 0.07, 0.06).translate(1.43, 0, 0.55).rotateZ(joint), 2.4);
+  }
+  for (const [parent, batches] of [[g, frame], [wheel, rotor]]) for (const [key, parts] of Object.entries(batches)) {
+    const mesh = new THREE.Mesh(mergeGeometries(parts), surfaceMat(key));
+    mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh);
+  }
+  // Driftwood wedged against the downstream trestle disappears as the wheel starts.
+  const logs = new THREE.Group(); g.add(logs);
+  for (const [x, y, z, angle] of [[-0.8, 0.17, 1.18, 0.12], [-0.45, 0.41, 1.35, -0.47]]) {
+    const log = new THREE.Mesh(scaleUV(new THREE.CylinderGeometry(0.16, 0.21, 2.3, 8), 1, 2.3), lit('barrel'));
+    log.rotation.set(0, angle, Math.PI / 2);
+    log.position.set(x, y, z); log.castShadow = true; logs.add(log);
+  }
+  const splash = ctx.emitter({ kind: 'spray', x: p.x - 0.7, y: g.position.y, z: p.z + 0.42, rate: 0 });
+  let last = G.elapsed;
+  ctx.anim((t) => {
+    const on = p.turning?.(G.save);
+    logs.visible = !on;
+    if (on) wheel.rotation.z -= Math.min(0.1, t - last) * 0.52;
+    splash.rate = on ? 8 : 0; last = t;
+  });
+}
+
 // Frost for the cold spots (Chapter 2): white at the heart, thinning to nothing in a ragged edge, with fern-like
 // crystals scattered through it. Drawn once and shared.
 let FROST = null;
@@ -88,7 +158,21 @@ function frostTex() {
   FROST = new THREE.CanvasTexture(c); FROST.colorSpace = THREE.SRGBColorSpace; return FROST;
 }
 
-export function getLanternMat() { if (!lanternMat) lanternMat = new THREE.MeshLambertMaterial({ color: 0xffe0a0, emissive: 0xffa040, emissiveIntensity: 0.4 }); return lanternMat; }
+let lanternMat = null;
+export function getLanternMat() {
+  if (!lanternMat) {
+    // The same pattern masks the light, so the frame stays dark around the amber glass.
+    const glass = new PixelBuffer(8, 10);
+    glass.template([
+      'mmmmmmmm', 'mbbaabbm', 'mbaaaabm', 'maaggaam', 'magwwgam',
+      'magwwgam', 'maggggam', 'mbaaaabm', 'mbbaabbm', 'mmmmmmmm',
+    ], { m: '#36252b', b: '#b65c33', a: '#ffab52', g: '#ffe49a', w: '#fffad4' });
+    const pane = spriteTexture(glass.toCanvas());
+    // Fade the glass and cap along with the post when the player walks behind them.
+    lanternMat = patchMaterial(new THREE.MeshLambertMaterial({ map: pane, emissiveMap: pane, emissive: 0xffdf9e, emissiveIntensity: 0.4 }));
+  }
+  return lanternMat;
+}
 
 const swirlMats = [];
 export function swirlMaterial(a, b, gain = 1.8) {
@@ -117,8 +201,29 @@ function shaftTexture() {
   shaftTex = new THREE.CanvasTexture(c); return shaftTex;
 }
 
+// A cottage and an east arrow can be read from the crossroads without opening a dialogue.
+function homeSign(g, gb) {
+  gb.box('stone', -0.16, 0, -0.16, 0.16, 0.28, 0.16, 2);
+  gb.box('wood', -0.085, 0.24, -0.085, 0.085, 2.28, 0.085, 1);
+  gb.box('wood', -0.87, 1, 0, 0.87, 2.06, 0.17, 1);
+  gb.box('wood', -0.95, 2.06, -0.06, 0.95, 2.17, 0.23, 1);
+  gbMeshes(gb, g);
+  const icon = new PixelBuffer(32, 18), ivory = '#ffe5a0', green = '#184743';
+  icon.fill('#c69048'); icon.rect(1, 1, 30, 16, green);
+  icon.rect(6, 8, 10, 6, ivory); icon.rect(10, 10, 3, 4, green);
+  icon.rect(14, 4, 2, 5, ivory);
+  for (let i = 0; i < 6; i++) icon.rect(10 - i, 3 + i, 2 + 2 * i, 1, ivory);
+  icon.rect(19, 8, 8, 2, ivory);
+  for (let i = 0; i < 5; i++) icon.rect(23 + i, 4 + i, 1, 10 - 2 * i, ivory);
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 0.94),
+    patchMaterial(new THREE.MeshLambertMaterial({ map: spriteTexture(icon.toCanvas()) })));
+  panel.position.set(0, 1.53, 0.175); g.add(panel);
+}
+
 export function buildProp(p, y, ctx) {
   const g = new THREE.Group(); g.position.set(p.x, y, p.z);
+  if (ctx?.homeInterior?.addProp(g, p, ctx)) return g;
+  if (p.plazaModel && addWestPlazaProp(g, p, ctx, getLanternMat())) return g;
   const gb = new GeoBuilder();
   switch (p.kind) {
     case 'lamp': {
@@ -127,8 +232,9 @@ export function buildProp(p, y, ctx) {
       gb.box('metal', -0.22, 2.3, -0.22, 0.22, 2.38, 0.22, 1);
       gbMeshes(gb, g);
       const lan = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.36, 0.3), getLanternMat()); lan.position.y = 2.15; g.add(lan);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.24, 4), lit('metal')); cap.position.y = 2.5; cap.rotation.y = Math.PI / 4; cap.castShadow = true; g.add(cap);
-      const light = new THREE.PointLight(0xffb060, 0, 10, 1.6); light.position.set(0, 2.1, 0.25); g.add(light);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.24, 4), patchMaterial(lit('metal'))); cap.position.y = 2.5; cap.rotation.y = Math.PI / 4; cap.castShadow = true; g.add(cap);
+      // Keep the source inside the glass so it lights the street without overexposing its own front face.
+      const light = new THREE.PointLight(0xffb060, 0, 10, 1.6); light.position.copy(lan.position); g.add(light);
       ctx.lamp(light);
       break;
     }
@@ -139,6 +245,8 @@ export function buildProp(p, y, ctx) {
     }
     case 'crate': { gb.box('crate', -0.36, 0, -0.36, 0.36, 0.72, 0.36, 0.72); gbMeshes(gb, g); g.rotation.y = (p.x * 13 % 1) * 0.4; break; }
     case 'stall': {
+      if (addStall(g, p.cloth, getLanternMat())) return g;
+      // Keep the small procedural booth available if the model failed to load.
       for (const [sx, sz] of [[-1.1, -0.5], [1.1, -0.5], [-1.1, 0.5], [1.1, 0.5]]) gb.box('wood', sx - 0.06, 0, sz - 0.06, sx + 0.06, sz < 0 ? 2.4 : 2.0, sz + 0.06, 1);
       gb.box('wood', -1.15, 0, -0.1, 1.15, 0.9, 0.55, 1);
       gbMeshes(gb, g);
@@ -149,16 +257,12 @@ export function buildProp(p, y, ctx) {
       break;
     }
     case 'fountain': {
-      // A twelve-sided stone basin (stepped base, wall, pale capstone) around a drawn tiered centrepiece; the old
-      // pillar and bowl stand in if the art is missing. Kept within the 3x3 tiles the map blocks for it.
       const S = p.scale || 1; g.scale.setScalar(S);
-      const SEG = 12, turn = Math.PI / SEG, stone = lit('stone', { color: 0xe6dfd2 }), pale = lit('plaza', { color: 0xfff8ea });
-      const add = (geo, mat, yy, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.y = yy; m.rotation.y = turn; m.castShadow = shadow; m.receiveShadow = true; g.add(m); return m; };
-      add(scaleUV(new THREE.CylinderGeometry(1.79, 1.83, 0.14, SEG), 6, 0.14), stone, 0.07);
-      add(scaleUV(new THREE.CylinderGeometry(1.7, 1.76, 0.5, SEG, 1, true), 6, 0.5), stone, 0.39);
-      add(scaleUV(new THREE.CylinderGeometry(1.42, 1.42, 0.5, SEG, 1, true), 5, 0.5), lit('stone', { color: 0xa9a59c, side: THREE.BackSide }), 0.39, false);
-      add(scaleUV(new THREE.CylinderGeometry(1.78, 1.78, 0.1, SEG, 1, true), 6, 0.1), pale, 0.69);
-      const cap = add(scaleUV(new THREE.RingGeometry(1.36, 1.78, SEG), 2, 2), pale, 0.74, false); cap.rotation.set(-Math.PI / 2, 0, turn);
+      if (p.compass) {
+        const inlay = plazaInlay();
+        inlay.scale.setScalar(1 / S); // The paving follows the street widths, independent of the basin size.
+        g.add(inlay);
+      }
       // A ring of setts on the ground around the foot of the basin: each band is one course, its bricks running round.
       for (const [r0, r1, n] of [[1.83, 2.05, 22], [2.05, 2.27, 24]]) {
         const N = 48, pos = [], uv = [], idx = [];
@@ -166,6 +270,15 @@ export function buildProp(p, y, ctx) {
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
         const ring = new THREE.Mesh(geo, settMaterial(r0 > 1.9)); ring.receiveShadow = true; g.add(ring);
       }
+      if (addFountain(g, ctx)) return g;
+      // Fallback for missing models: the original twelve-sided basin and drawn centrepiece.
+      const SEG = 12, turn = Math.PI / SEG, stone = lit('stone', { color: 0xe6dfd2 }), pale = lit('plaza', { color: 0xfff8ea });
+      const add = (geo, mat, yy, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.y = yy; m.rotation.y = turn; m.castShadow = shadow; m.receiveShadow = true; g.add(m); return m; };
+      add(scaleUV(new THREE.CylinderGeometry(1.79, 1.83, 0.14, SEG), 6, 0.14), stone, 0.07);
+      add(scaleUV(new THREE.CylinderGeometry(1.7, 1.76, 0.5, SEG, 1, true), 6, 0.5), stone, 0.39);
+      add(scaleUV(new THREE.CylinderGeometry(1.42, 1.42, 0.5, SEG, 1, true), 5, 0.5), lit('stone', { color: 0xa9a59c, side: THREE.BackSide }), 0.39, false);
+      add(scaleUV(new THREE.CylinderGeometry(1.78, 1.78, 0.1, SEG, 1, true), 6, 0.1), pale, 0.69);
+      const cap = add(scaleUV(new THREE.RingGeometry(1.36, 1.78, SEG), 2, 2), pale, 0.74, false); cap.rotation.set(-Math.PI / 2, 0, turn);
       const wt = tex('water').clone(); wt.repeat.set(2, 2); ctx.water(wt);
       const water = new THREE.Mesh(new THREE.CircleGeometry(1.42, SEG), new THREE.MeshLambertMaterial({ map: wt, emissive: 0x1e5a80, emissiveIntensity: 0.55 })); water.rotation.set(-Math.PI / 2, 0, turn); water.position.y = 0.56; water.receiveShadow = true; g.add(water);
       const art = drawnFlora('fountain');
@@ -203,7 +316,15 @@ export function buildProp(p, y, ctx) {
       ctx.anim((t) => { pin.position.y = 2.25 + Math.sin(t * 3) * 0.08; pin.rotation.y = t * 2; });
       break;
     }
-    case 'sign': { gb.box('wood', -0.05, 0, -0.05, 0.05, 1.3, 0.05, 1); gb.box('wood', -0.5, 0.85, -0.04, 0.5, 1.25, 0.04, 1); gbMeshes(gb, g); break; }
+    case 'sign': {
+      if (p.homeward) homeSign(g, gb);
+      else {
+        gb.box('wood', -0.05, 0, -0.05, 0.05, 1.3, 0.05, 1);
+        gb.box('wood', -0.5, 0.85, -0.04, 0.5, 1.25, 0.04, 1);
+        gbMeshes(gb, g);
+      }
+      break;
+    }
     case 'anvil': { gb.box('stone', -0.3, 0, -0.25, 0.3, 0.3, 0.25, 2); gb.box('metal', -0.4, 0.3, -0.15, 0.4, 0.55, 0.15, 1); gb.box('metal', -0.55, 0.42, -0.1, -0.4, 0.55, 0.1, 1); gbMeshes(gb, g); break; }
     case 'statue': {
       // A stepped plinth with a bronze plaque; the figure is drawn art when it is there, else the old stone doll.
@@ -241,7 +362,13 @@ export function buildProp(p, y, ctx) {
       ctx.emitter({ kind: 'spark', x: p.x, y: y + 0.5, z: p.z + 0.1, rate: 3, spread: 0.28 });
       break;
     }
-    case 'cart': { const art = drawnFlora('cart'); if (art) standProp(g, art, 'cart'); else { gb.box('wood', -0.9, 0.4, -0.4, 0.9, 1.0, 0.4, 1); gbMeshes(gb, g); } break; }
+    case 'cart': {
+      if (addCart(g, p, getLanternMat())) return g;
+      const art = drawnFlora('cart');
+      if (art) standProp(g, art, 'cart');
+      else { gb.box('wood', -0.9, 0.4, -0.4, 0.9, 1.0, 0.4, 1); gbMeshes(gb, g); }
+      break;
+    }
     case 'gatepost': { // a stone post with a banner and a small brazier: marks an open district entrance
       gb.box('stone', -0.36, 0, -0.36, 0.36, 0.28, 0.36, 2); gb.box('stone', -0.27, 0.28, -0.27, 0.27, 2.5, 0.27, 2); gb.box('stone', -0.36, 2.5, -0.36, 0.36, 2.66, 0.36, 2);
       gb.box('metal', -0.2, 2.66, -0.2, 0.2, 2.8, 0.2, 1); gbMeshes(gb, g);
@@ -312,6 +439,10 @@ export function buildProp(p, y, ctx) {
       gbMeshes(gb, g); break;
     }
     case 'furniture': { // any drawn indoor piece, named by `art`; `lift` raises it off the floor: `rest` for a thing standing on a mantel or a sill, `wall` for a thing hung on the north wall, `shelf` for one that is itself a shelf on that wall
+      if (p.art === 'flowerbed') {
+        const bed = flowerMesh('Bed');
+        if (bed) { g.add(bed, contactShadow(1.32, 0.94)); break; }
+      }
       const art = drawnFlora(p.art, p.variant || 0); let lift = p.lift || 0, sp = null;
       if (p.lie) { // low things lying on the table named by `on`: flat on its top, wherever that picture puts it
         const under = drawnFlora(p.on); lift = under && RELIEF[p.on] ? reliefSize(under, RELIEF[p.on]).rise + 0.012 : 0.76;
@@ -325,6 +456,7 @@ export function buildProp(p, y, ctx) {
       else {
         const fold = (!lift || p.shelf) && p.flat !== true && RELIEF[p.art]; // a piece on the floor is given its depth (relief.js); one on a shelf or a wall stays a card
         sp = fold ? reliefProp(art, fold, { y: lift, fade: !!ctx.outdoor }) : spriteProp(art, { y: lift }); g.add(sp);
+        if (p.art === 'bush') ctx.foliage.add(sp);
         if (fold && lift) { // a shelf on the north wall (the window and its sill): its back is on the plaster, and the wall under it is in its shadow
           const size = reliefSize(art, fold), sh = contactShadow(size.W + 0.1, 0.36, 0.45);
           sp.position.z = size.depth / 2 + 0.02; sh.rotation.x = Math.PI / 2; sh.position.set(0, lift - 0.1, 0.012); g.add(sh);
@@ -387,6 +519,16 @@ export function buildProp(p, y, ctx) {
       break;
     }
     case 'urn': { // stone planter
+      const urn = flowerMesh(p.variant ?? (Math.floor(p.x * 3 + p.z) % 2 ? 'UrnWest' : 'UrnEast'));
+      if (urn) {
+        const scale = p.scale ?? (ctx.outdoor ? 0.84 : 0.76);
+        urn.scale.setScalar(scale);
+        urn.position.z = p.forward || 0;
+        const shade = contactShadow(0.96 * scale, 0.82 * scale, 0.45);
+        shade.position.z = urn.position.z;
+        g.add(urn, shade);
+        break;
+      }
       const art = drawnFlora('urn');
       if (art) standProp(g, art, 'urn'); else { gb.box('stone', -0.3, 0, -0.3, 0.3, 0.6, 0.3, 2); gbMeshes(gb, g); }
       break;
@@ -456,6 +598,7 @@ export function buildProp(p, y, ctx) {
     }
     // ---- The land (WORLD_PLAN.md §4; systems/land.js). Built as real shapes from the ground textures until drawn art
     // is asked for. `lit`, `open` and the save's land state are read every frame, so a change shows at once.
+    case 'waterwheel': waterwheel(g, p, ctx); break;
     case 'campfire': { // a ring of stones round a bed of ash; lit, a fire with its own light and sparks
       for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.17 + (i % 3) * 0.03), lit('stone')); st.scale.y = 0.65; st.position.set(Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.45); st.rotation.y = i; st.castShadow = true; g.add(st); }
       const ash = new THREE.Mesh(new THREE.CircleGeometry(0.44, 16).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3a3532 })); ash.position.y = 0.04; ash.scale.z = 0.8; g.add(ash);
@@ -546,15 +689,19 @@ export function buildProp(p, y, ctx) {
       const top = new THREE.Mesh(new THREE.DodecahedronGeometry(0.33), lit('stone_dark')); top.scale.set(0.95, 0.35, 0.55); top.position.y = 1.24; g.add(top);
       const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d');
       x.fillStyle = '#ffd690'; x.font = 'bold 30px Georgia, serif'; x.textAlign = 'center'; x.shadowColor = '#ffb050'; x.shadowBlur = 12;
-      ['TAMSIN', 'CROW', '', 'SHE KEPT', 'THE FORD'].forEach((t, i) => { x.font = `bold ${i > 2 ? 20 : 30}px Georgia, serif`; x.fillText(t, 64, 50 + i * 38); });
+      const lines = p.inscription || ['TAMSIN', 'CROW', '', 'SHE KEPT', 'THE FORD'];
+      lines.forEach((t, i) => { x.font = `bold ${i > 2 ? 20 : 30}px Georgia, serif`; x.fillText(t, 64, 50 + i * 38, 122); });
       const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
       const words = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.12), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); words.position.set(0, 0.62, 0.175); g.add(words);
       ctx.anim(() => { const on = !!p.lit?.(), o = words.material; o.opacity += ((on ? 1 : 0) - o.opacity) * 0.08; words.visible = o.opacity > 0.02; });
       g.add(contactShadow(0.9, 0.6, 0.45)); break;
     }
     case 'wallmap': { // Bram's map on the house wall: the valley in his hand, on brown paper, in a frame of laths
-      const W = 1.5, H = 0.78, Y = 2.3, c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * H / W);
-      drawValley(c.getContext('2d'), c.width, c.height, { notes: false, known: G.save?.land?.seen?.forest?.some(Boolean) ? ['forest'] : [] });
+      // Keep the framed map above the mounted koi and Pell's drawing, below the cornice.
+      const W = 1.31, H = 0.66, Y = ctx.homeInterior ? 2.975 : 2.3;
+      const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * H / W);
+      const seen = G.save?.land?.seen || {};
+      drawValley(c.getContext('2d'), c.width, c.height, { notes: false, known: Object.keys(seen).filter((id) => seen[id]?.some(Boolean)) });
       const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
       const sheet = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: tx })); sheet.position.set(0, Y, 0.06); sheet.rotation.x = -0.04; g.add(sheet);
       for (const [x, y, w, h] of [[0, H / 2 + 0.03, W + 0.1, 0.05], [0, -H / 2 - 0.03, W + 0.1, 0.05], [-W / 2 - 0.03, 0, 0.05, H + 0.1], [W / 2 + 0.03, 0, 0.05, H + 0.1]]) { const lath = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), lit('wood')); lath.position.set(x, Y + y, 0.05); g.add(lath); }

@@ -65,6 +65,10 @@ export const Facts = {
       'you.partner': s.romance?.partner || null,
       'town.festivalsRestored': Object.keys(s.festivals || {}).length,
     };
+    // A friend can remember a courtship even after the player has changed their mind.
+    if (!s.romance?.partner) for (const [who, bond] of Object.entries(s.bonds)) {
+      if (bond.turn === 'more' && heartsOf(who) >= 6) f['you.courting.' + who] = true;
+    }
     for (const [k, v] of Object.entries(s.flags || {})) f['flag.' + k] = v;
     for (const d of ['market', 'artisan', 'gatequarter', 'gardens', 'residential', 'leisure', 'coach', 'combat']) f['town.open.' + d] = Life.districtOpen(d);
     for (const [k, v] of Object.entries(s.ss || {})) f['ss.' + k] = v;

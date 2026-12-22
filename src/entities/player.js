@@ -3,7 +3,7 @@
 // Movement (HERO_PLAN.md §6): speed eases in and out; the walk advances by distance moved, so feet never slide;
 // the sprite bobs on each stride, leans into a run and back on a hard stop, shows the side pose for a moment when
 // it reverses, and crouches, stretches and lands on a roll. The lean is a shear of the sprite's quad, feet fixed.
-// Diagonals: eight ways of moving, four drawn facings. A diagonal keeps whichever of its two sides you already
+// Diagonals: eight directions for travel, four for strikes. A diagonal keeps whichever of its two sides you already
 // face (see faceToward), sliding along a wall faces the way you go, and letting go of a diagonal on the keys
 // ends on the diagonal, not on whichever key came up last (see locomote).
 import * as THREE from 'three';
@@ -11,18 +11,28 @@ import { G, Events, slowmo } from '../core/state.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Actor } from './actor.js';
-import { SPRITE_PPU } from '../world/geo.js';
-import { buildCharacterSheet, FRAME_W, FRAME_H, CHAR_PPU, WALK_FRAMES, WALK8, IDLE_FRAMES, COMBO, ATTACK, WINDUP, SLASH_WIDE, FINISHER, DIAG_ROWS, ROW3Q } from '../art/characters.js';
+import { SPRITE_PPU, SPRITE_TILT } from '../world/geo.js';
+import { buildCharacterSheet, FRAME_W, FRAME_H, CHAR_PPU, WALK_FRAMES, WALK8, IDLE_FRAMES, ATTACK, WINDUP, SLASH_WIDE, FINISHER, DIAG_ROWS, ROW3Q } from '../art/characters.js';
+import { spriteTexture } from '../art/pixel.js';
+import { idleSheet, idleFrame } from '../art/heroIdle.js';
+import { sprintSheet, SPRINT_COLS } from '../art/heroSprint.js';
+import { dodgeSheet, dodgeFrame, DODGE_DURATION } from '../art/heroDodge.js';
+import { carryColumn, carryGrip, carrySheet } from '../art/carrySheet.js';
+import { carryItemOffset } from '../art/carryItem.js';
+import { attackClip, attackPose, swingPose, HIT_LENGTHS, STRIKES, WATCH_FIRE, watchStart, watchTurn, watchPose } from '../art/weaponMotion.js';
+import { combatPose, strikeSheet, strikeColumn, STRIKE_W, STRIKE_H, STRIKE_COLS } from '../art/weaponSheet.js';
+import { startWork, updateWork, syncWork, stopWork, refreshWork } from './work.js';
 import { derived, hasTrait, skillXP, ARTS, wardPower, hasPerk } from '../systems/stats.js';
 import { hitEnemy, damageToPlayer } from '../systems/combat.js';
 import { Callings } from '../systems/callings.js';
 import { Kindle } from '../systems/kindle.js';
 import { Land } from '../systems/land.js';
-import { spawnProjectile } from './fx.js';
-import { PAL, fxSlash, fxRiftDash, fxGhost, fxMuzzle, fxWard, fxCyclone, fxRing, fxFlare, fxExplosion, fxBeacon, fxGuard, fxAnswer } from './skillfx.js';
-import { groundFire, firesAt, ignite, fireTick } from './fire.js';
+import { itemTexture, spawnProjectile } from './fx.js';
+import { PAL, fxWeaponAttack, fxRiftDash, fxGhost, fxMuzzle, fxWard, fxCyclone, fxRing, fxFlare, fxBeacon, fxGuard, fxAnswer } from './skillfx.js';
+import { groundFire, watchFire, firesAt, ignite, fireTick } from './fire.js';
 import { Aura } from './aura.js';
-import { ITEMS } from '../data/items.js';
+import { dressedLook } from '../art/wardrobe.js';
+import { VISIBLE_SLOTS } from '../data/equipment.js';
 
 const ACCEL = 0.1;    // seconds from standing to full speed
 const DECEL = 0.08;   // seconds from full speed to a stop
@@ -39,12 +49,12 @@ const OPP = { down: 'up', up: 'down', left: 'right', right: 'left' };
 const ROW = { down: 0, up: 1, left: 2, right: 3 };
 const FACE = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 // Eight facings (see walkRow). Eighths of a turn from +x toward +z: right, down-right, down, ... up-right.
+const GIFT_SIZE = 0.66;
 const HOLD8 = 0.1;    // radians past 22.5 degrees an eighth is kept, so a thumb near a stick's boundary doesn't flicker it
 const OCT_ROW = [null, ROW3Q.downright, null, ROW3Q.downleft, null, ROW3Q.upleft, null, ROW3Q.upright];
 
 export function playerLook() {
-  const s = G.save; const armor = ITEMS[s.equip.armor];
-  return { ...s.look, outfit: armor?.look || s.look.outfit, cut: armor?.cut || s.look.cut };
+  return dressedLook(G.save.look, G.save.equip);
 }
 
 export class Player extends Actor {
@@ -61,14 +71,90 @@ export class Player extends Actor {
     this.basePos = Float32Array.from(this.mesh.geometry.attributes.position.array); this.shear = 0;
     this.aura = new Aura(this);
     this.threeQ = this.rows >= DIAG_ROWS; this.oct = 2;
-    Events.on('equip', () => this.refreshLook());
+    this.motionTextures = new Map();
+    this.offEquip = Events.on('equip', (slot) => { if (VISIBLE_SLOTS.includes(slot)) this.refreshLook(); });
   }
   refreshLook() {
-    const sheet = buildCharacterSheet(playerLook());
+    const look = playerLook(), sheet = buildCharacterSheet(look);
+    if (this.work?.sheet) refreshWork(this, look);
+    if (sheet === this.tex.image) return;
+    this.clearMotions();
     if (sheet.height !== this.tex.image.height || sheet.width !== this.tex.image.width) { // another hero's sheet, with or without the three-quarter rows or eight-frame walks
       this.tex.dispose(); this.cols = sheet.width / FRAME_W; this.rows = sheet.height / FRAME_H; this.tex.repeat.set(1 / this.cols, 1 / this.rows); this.threeQ = this.rows >= DIAG_ROWS;
     }
     this.tex.image = sheet; this.tex.needsUpdate = true;
+    if (this.state === 'attack' && !this.noLunge) {
+      this.attack = attackClip(look.weapon, this.combo);
+      this.showStrike(swingPose(this.attack, this.stateT, this.cutAt, this.atkDur));
+    } else if (this.strikeKey) this.showStrike(this.strikeKey, this.strikeRow);
+    else {
+      this.strikeTex?.dispose(); this.strikeTex = null;
+      if (this.state === 'dodge') this.showMotion(dodgeSheet, dodgeFrame(this.stateT), this.walkRow());
+    }
+  }
+  remove() {
+    this.offEquip();
+    this.aura.dispose();
+    this.gift?.geometry.dispose();
+    this.gift?.material.dispose();
+    this.carryTex?.dispose();
+    this.clearMotions();
+    this.strikeTex?.dispose();
+    this.workTex?.dispose();
+    super.remove();
+  }
+
+  // Arts call setFrame with the original pose numbers. Both Arts and basic
+  // attacks use the same equipped weapon, depth map and foot position.
+  setFrame(col, row) {
+    if (combatPose[col]) return this.showStrike(combatPose[col], row);
+    if (this.strikeKey || this.motion) {
+      this.strikeKey = this.motion = null;
+      this.mat.map = this.mat.emissiveMap = this.mesh.customDepthMaterial.map = this.tex;
+    }
+    this.frameCol = col; this.frameRow = row;
+    super.setFrame(col, row);
+  }
+  // Keep the dressed base atlas for work, carried items and strikes. Each
+  // extra clip owns its UVs, including the matching emissive and shadow maps.
+  showMotion(build, col, row) {
+    if (!this.threeQ || this.tex.image.combat?.id !== 'hero') return false;
+    if (!this.motionTextures.has(build)) {
+      const canvas = build(this.tex.image, playerLook());
+      const tex = canvas && spriteTexture(canvas);
+      if (tex) {
+        tex.minFilter = this.tex.minFilter;
+        tex.repeat.set(FRAME_W / canvas.width, FRAME_H / canvas.height);
+      }
+      this.motionTextures.set(build, tex);
+    }
+    const tex = this.motionTextures.get(build);
+    if (!tex) return false;
+    this.motion = build; this.strikeKey = null;
+    this.frameCol = 0; this.frameRow = row;
+    super.setFrame(0, row);
+    tex.offset.set(col * tex.repeat.x, 1 - (row + 1) * tex.repeat.y);
+    this.mat.map = this.mat.emissiveMap = this.mesh.customDepthMaterial.map = tex;
+    return true;
+  }
+  clearMotions() {
+    if (this.motion) this.setFrame(0, this.walkRow());
+    for (const tex of this.motionTextures.values()) tex?.dispose();
+    this.motionTextures.clear();
+  }
+  showStrike(key, row = this.dirRow()) {
+    super.setFrame(STRIKES[key].col, row);
+    const sheet = strikeSheet(this.tex.image);
+    if (!sheet) return;
+    if (this.strikeTex?.image !== sheet) {
+      this.strikeTex?.dispose();
+      this.strikeTex = spriteTexture(sheet);
+      this.strikeTex.minFilter = this.tex.minFilter;
+      this.strikeTex.repeat.set(1 / STRIKE_COLS, 1 / 4);
+    }
+    this.motion = null; this.strikeKey = key; this.strikeRow = row;
+    this.strikeTex.offset.set(strikeColumn(key) / STRIKE_COLS, 1 - (row + 1) / 4);
+    this.mat.map = this.mat.emissiveMap = this.mesh.customDepthMaterial.map = this.strikeTex;
   }
 
   // Lean: shift the top of the quad sideways by s per unit of height. The feet stay where they are.
@@ -86,7 +172,10 @@ export class Player extends Actor {
     for (const e of G.entities) {
       if (e.kind !== 'npc' || !e.visibleNow) continue;
       const ox = this.pos.x - e.pos.x, oz = this.pos.z - e.pos.z, d = Math.hypot(ox, oz);
-      if (d < 0.6 && d > 0.001) { const [px, pz] = G.world.move(this.pos.x, this.pos.z, ox / d * (0.6 - d), oz / d * (0.6 - d), this.radius); this.pos.x = px; this.pos.z = pz; }
+      if (d < 0.6 && d > 0.001 && !G.world.inDoorway(e.pos.x, e.pos.z)) {
+        const [px, pz] = G.world.move(this.pos.x, this.pos.z, ox / d * (0.6 - d), oz / d * (0.6 - d), this.radius);
+        this.pos.x = px; this.pos.z = pz;
+      }
     }
   }
 
@@ -113,11 +202,12 @@ export class Player extends Actor {
     this.invuln = Math.max(0, this.invuln - dt); this.dodgeCd -= dt; this.comboT -= dt; this.ward = Math.max(0, this.ward - dt);
     this.artCd[0] -= dt; this.artCd[1] -= dt; this.turnT -= dt; this.sinceDiag += dt; this.wantFlourish = Math.max(0, (this.wantFlourish || 0) - dt); this.skidT -= dt; this.settleT = Math.max(0, this.settleT - dt);
     if (!G.world.coldAt(this.pos.x, this.pos.z)) s.rp = Math.min(d.maxRp, s.rp + dt * 1.2 * (hasTrait('beloved') ? 1.3 : 1)); // nothing comes back in a cold spot (Chapter 2)
-    if (G.world.def.kind === 'town' && this.state === 'move') s.hp = Math.min(d.maxHp, s.hp + dt * 0.4);
+    if ((G.world.def.kind === 'town' || G.world.def.kind === 'homestead') && this.state === 'move') s.hp = Math.min(d.maxHp, s.hp + dt * 0.4);
     if (G.paused || this.state === 'dead' || G.cutscene) {
       this.vel2.set(0, 0); this.pendingArt = null; this.leanTo = 0;
-      if (this.state !== 'dead') this.animate(G.paused ? 0 : dt, false);
-      this.applyLean(G.paused ? 0 : dt); this.sync(dt); this.mesh.visible = true; this.aura.update(G.paused ? 0 : dt);
+      const holdPose = this.state !== 'move' && (this.strikeKey || this.state === 'dodge');
+      if (this.state !== 'dead' && !this.work && (!holdPose || G.cutscene)) this.animate(G.paused ? 0 : dt, false);
+      this.applyLean(G.paused || this.work ? 0 : dt); this.sync(dt); this.mesh.visible = true; this.aura.update(G.paused ? 0 : dt);
       return;
     }
     Kindle.update(dt); fireTick(dt);
@@ -133,7 +223,7 @@ export class Player extends Actor {
         if (Input.pressed('dodge') && this.dodgeCd <= 0) { this.startDodge(ax); break; }
         this.artInput(dt);
         if (this.state !== 'move') break;
-        if (Input.pressed('interact')) { G.game.interact(); if (this.state !== 'move') break; }
+        if (Input.pressed('interact')) { G.game.interact(); if (this.state !== 'move' || G.cutscene) break; }
         if (Input.pressed('item')) G.game.quickItem();
         if (Input.pressed('lantern')) Land.toggleLantern(); // Bram's lantern, raised or lowered (systems/land.js)
         this.locomote(dt, ax, d);
@@ -141,16 +231,19 @@ export class Player extends Actor {
       }
       case 'attack': {
         const dur = this.atkDur;
-        if (this.stateT < 0.1 && !this.noLunge) this.moveBy(this.face.x * 3.2 * dt, this.face.y * 3.2 * dt);
-        // The slash arc appears when the wind-up ends, and the blow lands a beat after it.
+        if (!this.noLunge) {
+          // Keep the step the same length, centered on this weapon's contact frame.
+          const begin = Math.max(0, this.cutAt - 0.05);
+          const step = Math.min(begin + 0.1, this.stateT) - Math.max(begin, this.stateT - dt);
+          if (step > 0) this.moveBy(this.face.x * 3.2 * step, this.face.y * 3.2 * step);
+        }
+        // The sound and trail start on contact. Damage lands a beat later.
         if (this.atkFx && this.stateT >= this.cutAt) { this.atkFx(); this.atkFx = null; }
         if (!this.hitDone && this.stateT >= this.cutAt + 0.02) { this.hitDone = true; if (this.atkHit) this.atkHit(); }
         if (this.stateT > 0.12 && Input.pressed('attack')) this.queued = true;
         if (Input.pressed('dodge') && this.dodgeCd <= 0 && this.stateT > 0.08) { this.startDodge(ax); this.squash = 1; break; }
-        // Each combo hit steps through its own poses (wind-up, then the cut), with a quick snap of the sprite.
-        let pose = ATTACK, at = this.stateT;
-        for (const [frame, hold] of COMBO[this.combo] || []) { pose = frame; if (!hold || at < hold) break; at -= hold; }
-        this.setFrame(pose, this.dirRow());
+        if (this.noLunge) this.setFrame(ATTACK, this.dirRow());
+        else this.showStrike(swingPose(this.attack, this.stateT, this.cutAt, dur));
         this.squash = 1 - 0.1 * Math.max(0, 1 - this.stateT / 0.09);
         this.leanTo = this.face.x * (this.stateT < this.cutAt ? -0.03 : 0.06); // back into the wind-up, through on the cut
         if (this.stateT >= dur) { this.squash = 1; this.combo = (this.combo + 1) % 3; this.comboT = 0.4; this.state = 'move'; if (this.queued) this.startAttack(ax); }
@@ -158,13 +251,17 @@ export class Player extends Actor {
       }
       case 'dodge': {
         // A crouch, then the roll stretched low along its line, then a landing with dust (and a settle, below).
-        const T = 0.3, C = 0.04, t = this.stateT, dir = this.dodgeDir;
+        const T = DODGE_DURATION, C = 0.04, t = this.stateT, dir = this.dodgeDir;
         const sp = t < C ? 4 : 14.5 * (1 - (t - C) / (T - C)) + 2.5;
         this.moveBy(dir.x * sp * dt, dir.y * sp * dt);
-        if (t < C) { this.squash = 0.86; this.leanTo = -dir.x * 0.04; this.setFrame(0, this.walkRow()); }
+        const row = this.walkRow();
+        if (this.showMotion(dodgeSheet, dodgeFrame(t), row)) this.squash = 1;
+        else if (t < C) { this.squash = 0.86; this.leanTo = -dir.x * 0.04; this.setFrame(0, row); }
         else {
           const k = (t - C) / (T - C);
-          this.squash = 0.8 + 0.12 * k; this.leanTo = dir.x * 0.16 * (1 - k); this.setFrame(1, this.walkRow());
+          this.squash = 0.8 + 0.12 * k; this.leanTo = dir.x * 0.16 * (1 - k); this.setFrame(1, row);
+        }
+        if (t >= C) {
           if (Math.random() < 0.5) G.world.particles.spawn({ x: this.pos.x, y: this.pos.y + 0.15, z: this.pos.z, vy: 0.5, life: 0.4, size: 0.22, color: 0xa89878, alpha: 0.5 });
           this.ghostT -= dt; if (this.ghostT <= 0 && dt > 0) { this.ghostT = 0.07; fxGhost(this, { color: 0xb8c8e0, alpha: 0.3, life: 0.18 }); }
         }
@@ -198,6 +295,19 @@ export class Player extends Actor {
           for (const e of G.entities) if (e.kind === 'enemy' && e.targetable && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 2.7 + e.radius) { const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1; hitEnemy(e, 1.4, dx / l, dz / l, { knock: 7, art: true, pal: PAL.wind }); }
         }
         if (this.stateT >= 0.45) this.state = 'move';
+        break;
+      }
+      case 'watch_fire': {
+        const t = this.stateT, row = this.dirRow(), turn = watchTurn(t);
+        // Only the drawing turns. A dodge or buffered attack keeps the player's aim.
+        this.showStrike(...watchPose(row, t));
+        const weight = Math.sin(Math.PI * turn);
+        this.squash = 1 - 0.08 * Math.max(0, 1 - Math.abs(t - WATCH_FIRE.contact) / 0.10)
+          + 0.035 * weight - 0.07 * Math.max(0, 1 - Math.abs(t - WATCH_FIRE.close) / 0.06);
+        this.leanTo = 0.09 * weight * Math.cos(watchStart(row) - 2 * Math.PI * turn);
+        if (t > 0.12 && Input.pressed('attack')) this.queued = true;
+        if (t > 0.08 && Input.pressed('dodge') && this.dodgeCd <= 0) { this.squash = 1; this.startDodge(ax); break; }
+        if (t >= WATCH_FIRE.duration) { this.state = 'move'; this.squash = 1; if (this.queued) this.startAttack(ax); }
         break;
       }
       case 'guard': { // Ember Riposte: waiting for the blow (takeHit turns it into 'answer')
@@ -235,11 +345,7 @@ export class Player extends Actor {
         if (t >= 0.75) this.state = 'move';
         break;
       }
-      case 'busy': {
-        const chop = this.busyAnim === 'attack'; this.setFrame(chop && Math.floor(this.stateT * 6) % 2 === 0 ? 4 : 0, chop ? this.dirRow() : this.walkRow());
-        if (this.stateT >= this.busyT) { this.state = 'move'; const f = this.busyDone; this.busyDone = null; f?.(); }
-        break;
-      }
+      case 'busy': updateWork(this); break;
       case 'hurt': {
         const k = Math.max(0, 1 - this.stateT / 0.25);
         this.moveBy(this.knock.x * k * dt, this.knock.y * k * dt);
@@ -252,12 +358,59 @@ export class Player extends Actor {
     if (this.state !== 'move' && this.state !== 'flourish') { this.wasMoving = false; this.lift = 0; this.partKey = false; }
     if (this.settleT > 0 && (this.state === 'move' || this.state === 'flourish')) this.squash = 1 - 0.07 * Math.sin(Math.PI * this.settleT / 0.16);
     this.applyLean(dt);
+    this.mesh.visible = this.invuln <= 0 || ['dodge', 'slash', 'attack', 'spin', 'watch_fire', 'answer', 'beacon'].includes(this.state) || Math.floor(this.invuln * 22) % 2 === 0;
     this.sync(dt);
-    this.mesh.visible = this.invuln <= 0 || ['dodge', 'slash', 'attack', 'spin', 'answer', 'beacon'].includes(this.state) || Math.floor(this.invuln * 22) % 2 === 0;
     this.aura.update(dt);
   }
 
   applyLean(dt) { this.lean += (this.leanTo - this.lean) * Math.min(1, dt * 14); this.setShear(this.lean); }
+
+  sync(dt, snap) {
+    super.sync(dt, snap);
+    this.syncCarry();
+    if (this.work?.sheet) syncWork(this);
+    else if (this.strikeKey) {
+      this.mesh.scale.x *= STRIKE_W / FRAME_W;
+      this.mesh.scale.y *= STRIKE_H / FRAME_H;
+    }
+  }
+
+  // The overhead grip and the drawn pose use the same distance clock.
+  syncCarry() {
+    const held = G.game?.bonds?.held;
+    if (!held || this.state !== 'move' || G.cutscene || G.paused || this.work || this.strikeKey || this.motion === dodgeSheet) {
+      if (this.gift) this.gift.visible = false;
+      if (this.carryTex && this.mat.map === this.carryTex) {
+        this.mat.map = this.mat.emissiveMap = this.mesh.customDepthMaterial.map = this.tex;
+      }
+      return;
+    }
+    if (this.carryBase !== this.tex.image) {
+      this.carryBase = this.tex.image;
+      this.carryTex?.dispose();
+      this.carryTex = spriteTexture(carrySheet(this.carryBase, playerLook()));
+      this.carryTex.minFilter = this.tex.minFilter;
+      this.carryTex.repeat.set(FRAME_W / this.carryTex.image.width, FRAME_H / this.carryTex.image.height);
+    }
+    const row = this.frameRow ?? 0;
+    const col = carryColumn(this.carryTex.image, this.frameCol ?? 0, this.idleT, this.animT, this.carrySprint);
+    this.carryTex.offset.set(col * this.carryTex.repeat.x, 1 - (row + 1) * this.carryTex.repeat.y);
+    this.mat.map = this.mat.emissiveMap = this.mesh.customDepthMaterial.map = this.carryTex;
+    if (!this.gift) {
+      this.gift = new THREE.Mesh(new THREE.PlaneGeometry(GIFT_SIZE, GIFT_SIZE), new THREE.MeshBasicMaterial({ alphaTest: 0.5 }));
+      this.gift.rotation.x = SPRITE_TILT;
+      this.gift.userData.actorPart = true;
+      this.group.add(this.gift);
+    }
+    this.gift.visible = this.mesh.visible;
+    this.gift.material.map = itemTexture(held);
+    // Follow the palms through the character's lean, squash and step lift.
+    const grip = carryGrip(this.carryTex.image, col, row);
+    const offset = carryItemOffset(this.gift.material.map.image);
+    this.gift.position.set((grip.x + grip.y * this.shear) / CHAR_PPU * this.mesh.scale.x + offset.x * GIFT_SIZE,
+      grip.y / CHAR_PPU * this.mesh.scale.y + offset.y * GIFT_SIZE, -0.01)
+      .applyQuaternion(this.mesh.quaternion).add(this.mesh.position);
+  }
 
   // Walking and running, with weight.
   locomote(dt, ax, d) {
@@ -325,18 +478,39 @@ export class Player extends Actor {
 
   animate(dt, moving, sprint = false) {
     const row = this.walkRow(true);
+    const held = G.game?.bonds?.held;
+    this.carrySprint = moving && sprint && !!held && this.turnT <= 0 && this.tex.image.walk8?.[row];
     if (moving) {
       this.idleT = 0;
+      // The two planted sprint frames coincide with the distance-based footfalls.
+      if (sprint && this.turnT <= 0 && !held &&
+          this.showMotion(sprintSheet, Math.floor(this.animT * SPRINT_COLS / 4) % SPRINT_COLS, row)) {
+        this.lift = this.leanTo = 0; this.squash = 1;
+        return;
+      }
       // Four frames, JRPG fashion, each held the same time: a step, passing, the other step, passing. A row drawn
       // with the eight-frame art plays its frames 1, 3, 5 and 7, which carry the bob (passing a pixel higher than the
       // steps); any other row plays its three walk frames and the standing one, lifted a pixel on walk2 and standing.
       // The lift steps with the frames, never a smooth float; a sprint adds a pixel more.
       const w8 = this.tex.image.walk8?.[row], k = Math.floor(this.animT) % 4;
       this.setFrame(this.turnT > 0 ? 0 : w8 ? WALK8 + 2 * k : WALK_FRAMES[k], row);
+      if (this.carrySprint) {
+        this.lift = this.leanTo = 0; this.squash = 1;
+        return;
+      }
       this.lift = (k % 2) * PX * ((w8 ? 0 : 1) + (sprint ? 1 : 0));
       if (this.settleT <= 0) this.squash = 1;
     } else {
       this.animT = 0; this.lift = 0; this.idleT += dt;
+      if (held && this.tex.image.walk8?.[row]) {
+        this.setFrame(0, row);
+        if (this.settleT <= 0) this.squash = 1;
+        return;
+      }
+      if (!held && this.showMotion(idleSheet, idleFrame(this.idleT), row)) {
+        if (this.settleT <= 0) this.squash = 1;
+        return;
+      }
       const breath = Math.sin(this.idleT * 2.1); // an even breath, about three seconds long
       this.setFrame(breath > -0.1 ? 0 : IDLE_FRAMES[1], row);
       if (this.settleT <= 0) this.squash = 1 + 0.006 * breath;
@@ -367,14 +541,17 @@ export class Player extends Actor {
     if (this.comboT <= 0) this.combo = 0;
     const t = this.nearestEnemy(3.2);
     if (t) this.faceToward(t.pos.x - this.pos.x, t.pos.z - this.pos.z); else if (ax?.active) this.faceToward(ax.x, ax.z);
-    const finisher = this.combo === 2;
-    this.atkDur = finisher ? 0.42 : 0.28;
-    const hit = this.combo;
-    this.cutAt = COMBO[hit]?.[0]?.[1] || 0.04;
-    const weaponId = G.save.equip.weapon ?? 'unarmed';
+    const hit = this.combo, finisher = hit === 2;
+    this.attack = attackClip(G.save.equip.weapon, hit);
+    this.atkDur = HIT_LENGTHS[hit];
+    this.cutAt = this.attack.contact;
+    this.showStrike(attackPose(this.attack, 0));
     this.atkFx = () => {
-      fxSlash(this.pos, this.face, { combo: hit, finisher });
-      Audio.sfx('weapon_' + weaponId, { rate: finisher ? 0.89 : hit === 1 ? 1.07 : 1, volume: finisher ? 1 : 0.85 });
+      const weapon = G.save.equip.weapon;
+      fxWeaponAttack(this.pos, this.face, {
+        weapon, combo: hit, finisher, motion: this.attack.motion, hero: this.tex.image.combat?.id, row: this.dirRow(),
+      });
+      Audio.sfx('weapon_' + (weapon || 'unarmed'), { rate: finisher ? 0.89 : hit === 1 ? 1.07 : 1, volume: finisher ? 1 : 0.85 });
     };
     this.atkHit = () => {
       for (const e of G.entities) {
@@ -391,6 +568,10 @@ export class Player extends Actor {
     this.state = 'dodge'; this.stateT = 0; this.invuln = 0.34; this.closeDone = false;
     if (ax.active) { this.dodgeDir.set(ax.x, ax.z); this.faceToward(ax.x, ax.z, HOLD); } else this.dodgeDir.copy(this.face);
     const l = this.dodgeDir.length() || 1; this.dodgeDir.divideScalar(l);
+    const row = this.walkRow();
+    if (this.showMotion(dodgeSheet, 0, row)) {
+      this.squash = 1; this.lift = this.lean = this.leanTo = 0; this.setShear(0);
+    } else this.setFrame(0, row);
     this.ghostT = 0.04; this.dodgeCd = hasTrait('swift') ? 0.4 : 0.6; Audio.sfx('player_dodge'); skillXP('athletics', 1);
   }
 
@@ -450,15 +631,12 @@ export class Player extends Actor {
       fxMuzzle(this.pos.x + dx * 0.6, this.pos.y + 0.7, this.pos.z + dz * 0.6);
       this.pose(0.22);
     } else if (id === 'watch_fire') {
-      const r = 1.7 * (fk('wide_fire') ? 1.4 : 1);
-      groundFire(this.pos.x, this.pos.z, { r, dur: fk('long_watch') ? 8 : 5, mult: 0.35, every: 0.5, guard: true, heal: fk('warm_hearth') ? 0.02 : 0 });
-      fxRing(this.pos.x, this.pos.y + 0.07, this.pos.z, { pal: PAL.ember, r0: 0.3, r1: r, dur: 0.4, gain: 1.3, power: 5 });
-      G.world.vfx.lights.flash(this.pos.x, this.pos.y + 0.8, this.pos.z, PAL.ember.mid, 8, 0.5);
-      if (fk('flare')) {
-        fxExplosion(this.pos.x, this.pos.y + 0.5, this.pos.z, { pal: PAL.ember, size: r / 1.7 });
-        for (const e of this.foesWithin(r)) { const [dx, dz] = this.away(e); hitEnemy(e, 1.6, dx, dz, { magic: true, art: true, knock: 7, pal: PAL.ember }); }
-      }
-      this.pose(0.25);
+      this.state = 'watch_fire'; this.stateT = 0; this.queued = false; this.settleT = 0; this.vel2.set(0, 0);
+      this.showStrike(...watchPose(this.dirRow(), 0));
+      watchFire(this.pos.x, this.pos.z, {
+        r: 1.7 * (fk('wide_fire') ? 1.4 : 1), dur: fk('long_watch') ? 8 : 5,
+        heal: fk('warm_hearth') ? 0.02 : 0, flare: fk('flare'),
+      });
     } else if (id === 'ember_riposte') {
       this.state = 'guard'; this.stateT = 0; this.guardDur = fk('long_guard') ? 1.0 : 0.6;
       this.guardFx = fxGuard(this);
@@ -498,17 +676,30 @@ export class Player extends Actor {
 
   // The last foe fell (systems/kindle.js). It usually falls mid-swing, so the flick waits for the swing to end:
   // within the next 0.7 s of game time, the first moment you are back on your feet and not moving.
-  flourish() { this.wantFlourish = 0.7; }
+  flourish() {
+    const weapon = G.save.equip.weapon;
+    if (weapon && weapon !== 'oak_staff') this.wantFlourish = 0.7;
+  }
 
-  busy(t, done, anim = 'attack') { this.state = 'busy'; this.stateT = 0; this.busyT = t; this.busyDone = done; this.busyAnim = anim; this.vel2.set(0, 0); }
+  busy(kind, target, done) {
+    if (this.state !== 'move') return;
+    this.state = 'busy'; this.stateT = 0; this.turnT = 0; this.settleT = 0; this.lift = 0;
+    this.vel2.set(0, 0);
+    if (this.strikeKey || this.motion) this.setFrame(0, this.walkRow());
+    startWork(this, kind, target, done);
+  }
+  cancelWork() { stopWork(this); }
 
   snare(secs) { if (this.state === 'dead' || this.invuln > 0) return; if (!(this.snareT > 0)) { Events.emit('toast', { text: 'Rooted! You are slowed.', kind: 'warn' }); Audio.sfx('player_snare'); } this.snareT = Math.max(this.snareT || 0, secs); this.flash(0x60c060, 0.2); }
   takeHit(raw, dx = 0, dz = 0, mult = 1) {
     if (this.state === 'dead' || G.cutscene) return;
     if (this.state === 'guard') { this.answer(dx, dz); return; } // Ember Riposte
     if (this.invuln > 0) { if (this.state === 'dodge' && !this.closeDone) this.closeDodge(); return; }
+    this.cancelWork();
+    if (this.state === 'watch_fire') this.squash = 1;
     let dmg = damageToPlayer(raw, mult); if (this.ward > 0) { dmg = Math.max(1, Math.round(dmg * 0.5)); this.wardFx?.hit(); }
-    if (firesAt(this.pos.x, this.pos.z).some((f) => f.guard)) dmg = Math.max(1, Math.round(dmg * 0.75)); // standing in your Watch-fire
+    const watch = firesAt(this.pos.x, this.pos.z).find((f) => f.guard);
+    if (watch) { dmg = Math.max(1, Math.round(dmg * 0.75)); watch.hit(); }
     const help = G.runs?.help() || 0; if (help) dmg = Math.max(1, Math.round(dmg * (1 - help))); // the Hearth's help, if it is switched on (systems/runs.js)
     const s = G.save; s.hp -= dmg; Events.emit('hit_taken', { dmg });
     G.ui?.damage(this.pos.x, this.pos.y + 1.6, this.pos.z, dmg, 'player');

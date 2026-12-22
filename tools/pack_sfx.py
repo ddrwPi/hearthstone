@@ -6,6 +6,8 @@ import sys
 
 import numpy as np
 
+import pack_watch_fire
+
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'public/sfx'
 MS = 48  # 48 kHz
@@ -46,6 +48,9 @@ def prepare(path, key):
     return x * min(.74 / np.abs(x).max(), target / np.sqrt(power))
 
 
+# The small tinder ignition supports Beacon only.
+BEACON_IGNITION = 'aSYXDVjvLaFvXXUoQqbs'
+
 # Add body to airy blades and readable midrange to a few bass-heavy strikes.
 # Values are (supporting take, playback rate, amplitude, delay in ms).
 LAYERS = {
@@ -54,7 +59,7 @@ LAYERS = {
     'system': ('ui_move', 1.2, .56, 0),
     'weapon_lance': ('weapon_duellist_edge', 1.16, .41, 8),
     'player_dodge': ('weapon_unarmed', 1.36, .55, 12),
-    'art_beacon': ('art_watch_fire', 1.28, .42, 0),
+    'art_beacon': ('beacon_ignition', 1.28, .42, 0),
     'art_beacon_mastered': ('art_hearth_ward', .87, .5, 70),
     'foe_shield_attack': ('ember_guard', 1.32, .48, 0),
     'foe_flank_attack': ('weapon_unarmed', 1.24, .38, 0),
@@ -163,10 +168,19 @@ def rift(folder, clips, swishes):
         clips[key] = [audio * min(1, .74 / np.abs(audio).max())]
 
 
+def encode(bank, audio):
+    channels = audio.shape[1] if audio.ndim == 2 else 1
+    bitrate = '192k' if channels == 2 else '128k'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', '48000', '-ac', str(channels),
+                    '-i', '-', '-c:a', 'libmp3lame', '-b:a', bitrate, str(DEST / f'{bank}.mp3')],
+                   input=audio.astype('<f4').tobytes(), check=True)
+
+
 def pack(folder):
     banks = json.loads((ROOT / 'tools/sfx_takes.json').read_text())
     clips = {key: [prepare(folder / f'{take}.mp3', key) for take in ids]
-             for group in banks.values() for key, ids in group.items()}
+             for group in banks.values() for key, ids in group.items() if ids != ['mix:watch-fire']}
+    clips['beacon_ignition'] = [prepare(folder / f'{BEACON_IGNITION}.mp3', 'beacon_ignition')]
     swishes = [prepare(folder / f'{take}.mp3', 'swing') for take in SWISHES]
     rift(folder, clips, swishes)
     DEST.mkdir(parents=True, exist_ok=True)
@@ -174,6 +188,12 @@ def pack(folder):
              'export const SFX_BANKS = {']
     gap = np.zeros(GAP * MS, dtype='<f4')
     for bank, group in banks.items():
+        if bank == 'watch-fire':
+            # This sweep needs both channels. It occupies its own file without the mono bank gaps.
+            sweep = pack_watch_fire.render(clips['art_ember_bolt'], clips['art_beacon'][0])
+            lines.extend(["  'watch-fire': {", f'    art_watch_fire: [0, {len(sweep) // MS}],', '  },'])
+            encode(bank, sweep)
+            continue
         lines.append(f'  {bank}: {{')
         pieces, offset = [gap], GAP
         for key in group:
@@ -188,9 +208,7 @@ def pack(folder):
                 offset += duration + GAP
             lines.append(f'    {key}: {ranges},')
         lines.append('  },')
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', '48000', '-ac', '1',
-                        '-i', '-', '-c:a', 'libmp3lame', '-b:a', '128k', str(DEST / f'{bank}.mp3')],
-                       input=np.concatenate(pieces).astype('<f4').tobytes(), check=True)
+        encode(bank, np.concatenate(pieces))
     (ROOT / 'src/data/sfx_index.js').write_text('\n'.join(lines + ['};', '']))
 
 

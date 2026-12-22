@@ -1,13 +1,26 @@
 // Timber-framed buildings with stone bases, shingle roofs, glowing windows and flower boxes.
 import * as THREE from 'three';
 import { GeoBuilder, surfaceMat } from './geo.js';
+import { flowerMesh } from './flowers.js';
+import { buildBureau } from './bureau.js';
+import { buildForge } from './forge.js';
+import { buildHouse } from './house.js';
 import { tex } from '../art/textures.js';
 import { flowerSprite } from '../art/sprites.js';
 import { spriteTexture } from '../art/pixel.js';
 
 let windowMat = null;
 export function getWindowMat() {
-  if (!windowMat) windowMat = surfaceMat('window', { emissiveMap: 'window_glow', emissive: 0xffb060, emissiveIntensity: 0 });
+  if (windowMat) return windowMat;
+  windowMat = surfaceMat('window', { emissiveMap: 'window_glow', emissive: 0xffb060, emissiveIntensity: 0 });
+  // The Bureau's painted panes dim toward the arch. Ordinary window quads have white vertices.
+  const base = windowMat.onBeforeCompile, baseKey = windowMat.customProgramCacheKey;
+  windowMat.onBeforeCompile = (shader, renderer) => {
+    base(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance *= vColor.rgb;`);
+  };
+  windowMat.customProgramCacheKey = () => `${baseKey()}:window`;
   return windowMat;
 }
 
@@ -49,6 +62,12 @@ function tri(gb, key, a, b, c, n, units = 2) {
 }
 
 function flowerBox(group, x, y, z) {
+  const flowers = flowerMesh('Box');
+  if (flowers) {
+    flowers.position.set(x, y, z + 0.16);
+    group.add(flowers);
+    return;
+  }
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.22), surfaceMat('wood'));
   box.position.set(x, y, z + 0.12); box.castShadow = true; group.add(box);
   const t = spriteTexture(flowerSprite(['#e85a7a', '#f0c040', '#a070e0', '#f4f0e0'][Math.floor(Math.abs(x * 7 + z * 3)) % 4], Math.floor(x) % 4));
@@ -56,14 +75,57 @@ function flowerBox(group, x, y, z) {
   m.position.set(x, y + 0.42, z + 0.16); group.add(m);
 }
 
+// The cottage has a deep front stoop. The uprights and the old chimney stay in
+// the same place from the first visit through the final house upgrade.
+function cottageTrim(gb, x0, x1, y, z, wallH, floors) {
+  const door = (x0 + x1) / 2;
+  for (const side of [-1, 1]) {
+    const x = door + side * 0.8;
+    gb.box('stone', x - 0.14, y, z + 0.42, x + 0.14, y + 0.47, z + 0.7, 2);
+    gb.box('wood', x - 0.09, y + 0.47, z + 0.47, x + 0.09, y + 2.14, z + 0.65);
+    for (const h of [0.47, 1.91]) gb.box('metal', x - 0.12, y + h, z + 0.44, x + 0.12, y + h + 0.11, z + 0.68);
+    const corner = side < 0 ? x0 : x1;
+    gb.box('stone', corner - 0.16, y, z - 0.16, corner + 0.16, y + 0.98, z + 0.16, 2);
+    gb.box('wood', corner - 0.11, y + 0.98, z - 0.11, corner + 0.11, y + wallH - 0.25, z + 0.11);
+    const wx = corner - side;
+    for (let floor = 0; floor < floors; floor++) {
+      const wy = y + (floor ? 3.5 : 1.45);
+      for (const h of [-0.52, 0.41]) gb.box('wood', wx - 0.57, wy + h, z, wx + 0.57, wy + h + 0.11, z + 0.13);
+      for (const sx of [wx - 0.5, wx + 0.5]) gb.box('wood', sx - 0.09, wy - 0.41, z, sx + 0.09, wy + 0.41, z + 0.07);
+    }
+  }
+  gb.box('wood', door - 0.97, y + 2.12, z + 0.47, door + 0.97, y + 2.26, z + 0.76);
+  for (const h of [0.6, 1.57]) gb.box('metal', door - 0.56, y + h, z + 0.025, door - 0.12, y + h + 0.085, z + 0.07);
+}
+
 // A building whose windows stay dark after dark (the town going cold, Chapter 2).
 let darkWindowMat = null;
 const getDarkWindowMat = () => (darkWindowMat ||= surfaceMat('window', {}));
 
 export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, windowMat = null } = {}) {
+  const materialFor = (key) => key === 'window' ? (dark ? getDarkWindowMat() : windowMat || getWindowMat()) : key.startsWith('roof') ? roofMat(key) : surfaceMat(key);
+  if (def.id === 'homestead' || def.owner) {
+    const house = buildHouse(def, baseY, materialFor);
+    if (house) {
+      if (def.id === 'homestead' && def.level) for (const x of [-1.6, 1.6]) flowerBox(house, x, 0.86, def.d / 2 + 0.2);
+      return house;
+    }
+  }
+  if (def.id === 'forge' && !ruined) {
+    const forge = buildForge(def, baseY, materialFor);
+    if (forge) {
+      flowerBox(forge, 1.94, 0.87, def.d / 2 + 0.16);
+      return forge;
+    }
+  }
+  if (def.id === 'bureau' && !ruined) {
+    const bureau = buildBureau(def, baseY, materialFor);
+    if (bureau) return bureau;
+  }
   const group = new THREE.Group();
   const gb = new GeoBuilder();
   const x0 = def.x, x1 = def.x + def.w, z0 = def.z, z1 = def.z + def.d;
+  const cottage = def.id === 'homestead', dx = def.door ?? (x0 + x1) / 2;
   const floors = def.floors || 1;
   const wallH = ruined ? 1.3 : floors === 3 ? 6.2 : floors === 2 ? 4.5 : 2.8;
   const stoneH = ruined ? 1.3 : 0.95;
@@ -73,17 +135,31 @@ export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, wi
   gb.box('stone', x0 - 0.1, y0 - 0.2, z0 - 0.1, x1 + 0.1, y0 + 0.18, z1 + 0.1, 2);
   const walls = [[x0, z1, x1, z1, [0, 0, 1]], [x1, z0, x0, z0, [0, 0, -1]], [x1, z1, x1, z0, [1, 0, 0]], [x0, z0, x0, z1, [-1, 0, 0]]];
   if (ruined) {
-    // Broken stone walls with jagged tops, a few charred rafters.
+    // Jagged masonry with an opening at the actual walk-in door. Both sides of
+    // each broken wall are visible now that the roof has fallen in.
     for (const [ax, az, bx, bz, n] of walls) {
       const len = Math.hypot(bx - ax, bz - az), steps = Math.ceil(len / 0.5);
       for (let i = 0; i < steps; i++) {
         const t0 = i / steps, t1 = (i + 1) / steps, h = 0.5 + Math.abs(Math.sin(i * 2.3 + ax)) * 0.9;
-        gb.wall('stone', ax + (bx - ax) * t0, az + (bz - az) * t0, ax + (bx - ax) * t1, az + (bz - az) * t1, y0, y0 + h, n, 2, 0.55, 0.9);
-        gb.top('stone', Math.min(ax + (bx - ax) * t0, ax + (bx - ax) * t1) - 0.06, Math.min(az + (bz - az) * t0, az + (bz - az) * t1) - 0.06, Math.max(ax + (bx - ax) * t0, ax + (bx - ax) * t1) + 0.06, Math.max(az + (bz - az) * t0, az + (bz - az) * t1) + 0.06, y0 + h, 2);
+        const x = ax + (bx - ax) * (t0 + t1) / 2, z = az + (bz - az) * (t0 + t1) / 2;
+        if (n[2] === 1 && Math.abs(x - dx) < 0.65) continue;
+        const w = n[2] ? len / steps / 2 : 0.13, d = n[0] ? len / steps / 2 : 0.13;
+        gb.box('stone', x - w, y0, z - d, x + w, y0 + h, z + d, 2, 0.55);
       }
     }
-    for (let i = 0; i < 3; i++) gb.box('wood', x0 + 0.6 + i * 1.6, y0 + 1.2 + i * 0.2, z0 - 0.2, x0 + 0.85 + i * 1.6, y0 + 1.42 + i * 0.2, z1 + 0.2, 1);
-    gb.box('wood', x0 + 1.2, y0, z1 - 1.6, x0 + 2.8, y0 + 0.12, z1 - 0.4, 1); // bedroll platform
+    for (const x of [dx - 0.8, dx + 0.8]) gb.box('wood', x - 0.12, y0, z1 - 0.16, x + 0.12, y0 + 2.1, z1 + 0.16);
+    gb.box('wood', dx - 1.04, y0 + 2.05, z1 - 0.18, dx + 1.1, y0 + 2.23, z1 + 0.18);
+    gb.box('stone', dx - 0.8, y0, z1, dx + 0.8, y0 + 0.12, z1 + 0.55, 2);
+    const cz = (z0 + z1) / 2 - 0.5;
+    gb.box('stone_dark', x1 - 1.55, y0, cz - 0.44, x1 - 0.65, y0 + 1.05, cz + 0.44, 2);
+    gb.box('stone', x1 - 1.4, y0 + 1.05, cz - 0.3, x1 - 0.8, y0 + 2.55, cz + 0.3, 2);
+    gb.box('stone_dark', x1 - 1.4, y0 + 2.55, cz - 0.3, x1 - 1.1, y0 + 2.8, cz, 2);
+    gb.box('wood', x0 + 0.4, y0 + 0.18, z0 + 0.5, x0 + 1.5, y0 + 0.32, z0 + 2.5);
+    gb.box('plaza', x0 + 0.5, y0 + 0.32, z0 + 0.62, x0 + 1.4, y0 + 0.45, z0 + 2.35);
+    const blanket = (x, z) => [x0 + x, y0 + 0.46, z0 + z];
+    gb.quad('rug_red', blanket(0.47, 2.35), blanket(1.43, 2.35), blanket(1.43, 1.06), blanket(0.47, 1.06),
+      [0, 1, 0], [[1, 0], [1, 1], [0, 1], [0, 0]]);
+    gb.box('plaza', x0 + 0.59, y0 + 0.45, z0 + 0.63, x0 + 1.31, y0 + 0.58, z0 + 1.01);
   } else {
     for (const [ax, az, bx, bz, n] of walls) {
       gb.wall('stone', ax, az, bx, bz, y0, y0 + stoneH, n, 2, 0.6, 0.95);
@@ -109,12 +185,18 @@ export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, wi
       gb.box('wood', x0 - oh - 0.05, ry + rh - 0.05, zc - 0.12, x1 + oh + 0.05, ry + rh + 0.12, zc + 0.12, 1);
     }
     if (def.chimney) {
-      const cx = def.ridge === 'z' ? x0 + 0.9 : x1 - 1.1, cz = def.ridge === 'z' ? z0 + 1.0 : (z0 + z1) / 2 - 0.5;
+      // Keep a gable's chimney near the ridge, clear of the neighbouring street on wide roofs.
+      const cx = def.ridge === 'z' ? (x0 + x1) / 2 - 1.1 : x1 - 1.1, cz = def.ridge === 'z' ? z0 + 1.0 : (z0 + z1) / 2 - 0.5;
       gb.box('stone', cx - 0.3, ry - 0.5, cz - 0.3, cx + 0.3, ry + (def.ridge === 'z' ? def.w : def.d) * 0.42 + 1.0, cz + 0.3, 2);
       group.userData.chimney = [cx, ry + (def.ridge === 'z' ? def.w : def.d) * 0.42 + 1.1, cz]; // where its smoke comes out (world.js)
+      if (cottage) {
+        const top = group.userData.chimney[1];
+        gb.box('stone_dark', cx - 0.4, top - 0.22, cz - 0.4, cx + 0.4, top, cz + 0.4, 2);
+        gb.top('wall_top', cx - 0.23, cz - 0.23, cx + 0.23, cz + 0.23, top + 0.01);
+      }
     }
     // Door with frame + awning
-    const dx = def.door ?? (x0 + x1) / 2;
+    if (cottage) cottageTrim(gb, x0, x1, y0, z1, wallH, floors);
     gb.quad('door', [dx - 0.55, y0 + 0.18, z1 + 0.02], [dx + 0.55, y0 + 0.18, z1 + 0.02], [dx + 0.55, y0 + 2.0, z1 + 0.02], [dx - 0.55, y0 + 2.0, z1 + 0.02], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.9, 0.9, 1, 1]);
     gb.box('wood', dx - 0.72, y0 + 0.18, z1, dx - 0.55, y0 + 2.12, z1 + 0.1, 1);
     gb.box('wood', dx + 0.55, y0 + 0.18, z1, dx + 0.72, y0 + 2.12, z1 + 0.1, 1);
@@ -127,9 +209,10 @@ export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, wi
       if (n[2] !== 0) gb.quad('window', [cx - s, cy - s, cz], [cx + s, cy - s, cz], [cx + s, cy + s, cz], [cx - s, cy + s, cz], n, [[0, 0], [1, 0], [1, 1], [0, 1]]);
       else gb.quad('window', [cx, cy - s, cz + s * n[0]], [cx, cy - s, cz - s * n[0]], [cx, cy + s, cz - s * n[0]], [cx, cy + s, cz + s * n[0]], n, [[0, 0], [1, 0], [1, 1], [0, 1]]);
     };
+    const spacing = cottage ? Math.max(2, def.w - 2) : 2;
     for (let f = 0; f < floors; f++) {
       const wy = y0 + (f === 0 ? 1.45 : f === 1 ? 3.5 : 5.2);
-      for (let wx = x0 + 1; wx < x1 - 0.5; wx += 2) {
+      for (let wx = x0 + 1; wx < x1 - 0.5; wx += spacing) {
         if (f === 0 && Math.abs(wx - dx) < 1.2) continue;
         win(wx, wy, z1 + 0.025, [0, 0, 1]);
         if (f === 0) flowerBox(group, wx, wy - 0.62, z1);
@@ -155,6 +238,7 @@ export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, wi
         slope(gb, roofKey, [dx - hw - eo, yt - 0.04, zb], [dx - hw - eo, yt - 0.04, zf + 0.2], [dx, yd, zf + 0.2], [dx, yd, zb]);
         slope(gb, roofKey, [dx + hw + eo, yt - 0.04, zf + 0.2], [dx + hw + eo, yt - 0.04, zb], [dx, yd, zb], [dx, yd, zf + 0.2]);
         gb.box('wood', dx - 0.06, yd - 0.04, zb, dx + 0.06, yd + 0.06, zf + 0.22, 1); // its ridge
+        if (i === 0) group.userData.dormerRidge = [dx, yd + 0.06, zf + 0.12];
         const s = Math.max(0.16, Math.min(0.3, (yt - ys) / 2 - 0.08)), wy = (ys + yt) / 2 + 0.06, wz = zf + 0.03;
         gb.quad('window', [dx - s, wy - s, wz], [dx + s, wy - s, wz], [dx + s, wy + s, wz], [dx - s, wy + s, wz], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]]);
         gb.box('wood', dx - s - 0.07, wy - s - 0.09, zf, dx + s + 0.07, wy - s - 0.01, zf + 0.09, 1); // sill
@@ -162,14 +246,14 @@ export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, wi
     }
   }
 
-  const meshes = gb.build((key) => key === 'window' ? (dark ? getDarkWindowMat() : windowMat || getWindowMat()) : key.startsWith('roof') ? roofMat(key) : surfaceMat(key));
+  const meshes = gb.build(materialFor);
   meshes.forEach((m) => group.add(m));
 
   if (def.banners && !ruined) {
     const bmat = new THREE.MeshLambertMaterial({ map: surfaceMat('cloth_red').map, alphaTest: 0.5, side: THREE.DoubleSide });
-    for (const bx of [x0 + 2, x1 - 2]) {
-      const b = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.9), bmat);
-      b.position.set(bx, y0 + 3.3, z1 + 0.06); b.castShadow = true; group.add(b);
+    for (const bx of cottage ? [dx] : [x0 + 2, x1 - 2]) {
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(0.9, cottage ? 1.45 : 1.9), bmat);
+      b.position.set(bx, y0 + (cottage ? 3.5 : 3.3), z1 + 0.06); b.castShadow = true; group.add(b);
     }
   }
   return group;

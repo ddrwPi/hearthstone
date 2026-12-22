@@ -5,10 +5,13 @@
 //   - a stair tile that climbs nowhere, a flight narrower than two tiles, or anything solid, planted or hanging
 //     over a flight's apron (one tile each side, three above and below);
 //   - outdoors, a point of interest that can only be reached down a lane one tile wide;
+//   - an outdoor road that cannot be crossed, lands on a blocked tile or sends you straight back;
+//   - a missing Chapter 1 crossing or a broken rank requirement on the Deepwood road;
 //   - a must-see tile (paths, paving, stairs, aprons, kept ground) under a tree's canopy;
 //   - outdoors, ground you can walk on hidden behind a building from the camera (a person's middle out of sight;
 //     rule 6), unless it is fenced off (shut); and always a street, a stair or its apron, a door's step or anywhere
 //     the player stands to use something;
+//   - in town, touching roofs or a roof hiding the ground on the approach to another door;
 //   - outdoors, open ground that nobody can reach.
 // Run before a build:  npm run check:maps   (or node tools/checks/maps.mjs [path to a bundled maps.js])
 // Exits 1 if any map fails. --quiet prints only failures.
@@ -32,7 +35,50 @@ const { stairRamp, stepRule, flights, apronTiles } = await import(pathToFileURL(
 
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const MUST_SEE = new Set(['path', 'cobble', 'plaza', 'stairs', 'wood', 'chaos']);
+const roads = MAP_IDS.map(getMap).filter((m) => m.kind !== 'interior').flatMap((m) => m.exits);
+const PLAYER_RADIUS = 0.28; // Player.radius, used by World.move
 let failed = 0;
+
+// Check the two tiles in front of each town door at foot level, including the tallest homestead upgrade.
+// Five tiles south of the approach, the camera projects a roof about (20 + 5) / 17 tiles per unit of height.
+function checkTownFronts(buildings, baseOf, fails) {
+  for (const [i, b] of buildings.entries()) {
+    for (const other of buildings.slice(0, i)) {
+      // Both eaves extend 0.4 tiles beyond the wall.
+      const gapX = Math.max(b.x - other.x - other.w, other.x - b.x - b.w);
+      const gapZ = Math.max(b.z - other.z - other.d, other.z - b.z - b.d);
+      if (gapX < 2 && gapZ < 2) fails.push(`no daylight between the roofs of ${b.id} and ${other.id}`);
+    }
+    // Check across the whole facade, including the outside corners, not just at the door.
+    for (let x = b.x; x <= b.x + b.w; x += 0.5) {
+      const front = shadowOf(buildings, x, b.z + b.d + 0.5, baseOf(b), baseOf, 1.6);
+      if (front) { fails.push(`${front.id} covers the facade of ${b.id}`); break; }
+    }
+    const door = b.door ?? b.x + b.w / 2;
+    for (const dx of [-0.5, 0, 0.5]) {
+      const cover = shadowOf(buildings, door + dx, b.z + b.d + 2, baseOf(b), baseOf, 1.5);
+      if (cover) { fails.push(`${cover.id} hides the approach to ${b.id}`); break; }
+    }
+  }
+}
+
+// An F-rank can walk out and back along either bank. The Deepwood opens at E.
+function checkChapterRoads(m, fails) {
+  const routes = (to, rank) => m.exits.filter((ex) => ex.to === to && (!ex.need || ex.need({ rank, flags: {} })));
+  const required = { town: ['forest', 'homestead'], homestead: ['town'], forest: ['town', 'millwater'], millwater: ['forest'] };
+  for (const to of required[m.id] || []) {
+    const open = routes(to, 'F');
+    if (!open.length) { fails.push(`missing road to ${to} at Rank F`); continue; }
+    if (m.id !== 'millwater' && to !== 'millwater') continue;
+    const [west, east] = open.sort((a, b) => a.x0 - b.x0);
+    if (!east || west.x1 >= east.x0) fails.push(`expected separate west and east roads to ${to} at Rank F`);
+    else if (MAP_IDS.includes(to)) {
+      const entries = getMap(to).entries;
+      if (!(entries[west.entry]?.[0] < entries[east.entry]?.[0])) fails.push(`the roads to ${to} must arrive on their respective banks`);
+    }
+  }
+  if (m.id === 'forest' && (routes('deepwood', 'F').length || !routes('deepwood', 'E').length)) fails.push('the Deepwood road must be closed at Rank F and open at Rank E');
+}
 
 for (const id of MAP_IDS) {
   const m = getMap(id), { w, d } = m, outdoor = m.kind !== 'interior';
@@ -75,7 +121,7 @@ for (const id of MAP_IDS) {
     ...m.triggers.map((t) => ['trigger ' + t.id, t.x, t.z, t.r]),
     ...Object.entries(m.waypoints).map(([k, v]) => ['waypoint ' + k, v[0], v[1], 1.2]),
     ...m.exits.map((x) => ['exit to ' + x.to, (x.x0 + x.x1) / 2, (x.z0 + x.z1) / 2, Math.max(x.x1 - x.x0, x.z1 - x.z0) / 2 + 0.6]),
-    ...m.buildings.filter((b) => b.interact).map((b) => ['door ' + b.id, b.door ?? b.x + b.w / 2, b.z + b.d + 0.4, 1.2]),
+    ...m.buildings.filter((b) => b.interact || b.door !== undefined).map((b) => ['door ' + b.id, b.door ?? b.x + b.w / 2, b.z + b.d + 0.4, 1.2]),
   ];
   for (const p of m.props) {
     const add = (what, x, z, r) => pts.push([what, x, z, r]);
@@ -97,6 +143,43 @@ for (const id of MAP_IDS) {
     return '?';
   };
   const where = (x, z) => `${(x - m.origin[0]).toFixed(1)},${(z - m.origin[1]).toFixed(1)}`; // reported in the map's own (local) coordinates
+  for (const [x, z] of m.steppingStones || []) {
+    const tx = Math.floor(x), tz = Math.floor(z);
+    if (T(tx, tz)?.t !== 'shallows' || !seen[I(tx, tz)]) fails.push(`stepping stone outside a walkable ford at ${where(x, z)}`);
+  }
+  if (outdoor) {
+    // Game tests the player's centre against the exit rectangle. Even a thin strip at the
+    // edge needs room for the player's feet. Check the same four corners as World.move.
+    const clear = (x, z) => {
+      const tx = Math.floor(x), tz = Math.floor(z), t = T(tx, tz);
+      if (!open(t) || !seen[I(tx, tz)]) return false;
+      for (const dx of [-PLAYER_RADIUS, PLAYER_RADIUS]) for (const dz of [-PLAYER_RADIUS, PLAYER_RADIUS]) {
+        const cx = Math.floor(x + dx), cz = Math.floor(z + dz), c = T(cx, cz);
+        if (!open(c) || !stepRule(t, c, cx - tx, cz - tz)) return false;
+      }
+      return true;
+    };
+    const crosses = ({ x0, x1, z0, z1 }) => {
+      if (x1 <= x0 || z1 <= z0) return false;
+      for (let z = Math.max(0, Math.floor(z0)); z < Math.min(d, z1); z++) for (let x = Math.max(0, Math.floor(x0)); x < Math.min(w, x1); x++) {
+        // Closest point in the strip to this tile's centre, which can lie outside it.
+        const px = Math.max(x0, Math.min(x1, x + 0.5)), pz = Math.max(z0, Math.min(z1, z + 0.5));
+        if (wide[I(x, z)] && clear(px, pz)) return true;
+      }
+      return false;
+    };
+    for (const ex of m.exits) {
+      if (!crosses(ex)) fails.push(`no wide path into the exit to ${ex.to} at ${where(ex.x0, ex.z0)}`);
+      if (!MAP_IDS.includes(ex.to)) fails.push(`unknown destination: ${ex.to}`);
+      else if (!getMap(ex.to).entries[ex.entry]) fails.push(`missing entry: ${ex.to}.${ex.entry}`);
+    }
+    for (const ex of roads) if (ex.to === id && m.entries[ex.entry]) {
+      const [x, z] = m.entries[ex.entry];
+      if (!clear(x, z)) fails.push(`blocked arrival: ${ex.entry} at ${where(x, z)}`);
+      if (m.exits.some((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1)) fails.push(`arrival ${ex.entry} lands inside an exit`);
+    }
+    checkChapterRoads(m, fails);
+  }
   for (const [what, x, z, r] of pts) {
     if (!near(seen, x, z, r)) fails.push(`unreachable: ${what} at ${where(x, z)}`);
     else if (wide && !near(wide, x, z, r)) fails.push(`one-tile lane: ${what} at ${where(x, z)} can only be reached single file, through ${pinch(x, z, r)}`);
@@ -143,9 +226,11 @@ for (const id of MAP_IDS) {
   // 6. Outdoors: nothing a person stands on to use the town is behind a building (rule 6). Paving, stairs and their
   // aprons tile by tile; doors, and every point the player must reach, at the point itself.
   const shade = new Uint8Array(w * d); // 1 open ground behind a building, 2 must-see ground behind one (for --show)
-  if (outdoor && m.buildings.length) {
+  if (outdoor && (m.buildings.length || m.slots.house)) {
     const baseOf = (b) => { const t = T(Math.floor(b.x + 0.5), Math.floor(b.z + 0.5)); return t ? (t.h || 0) * 0.5 : 0; };
-    const behind = (x, z) => { const t = T(Math.floor(x), Math.floor(z)); return shadowOf(m.buildings, x, z, (t ? (t.h || 0) * 0.5 : 0) + BODY_H, baseOf); };
+    const buildings = m.slots.house ? [...m.buildings, { ...m.slots.house, id: 'homestead', floors: 2 }] : m.buildings;
+    if (id === 'town' || id === 'homestead') checkTownFronts(buildings, baseOf, fails);
+    const behind = (x, z) => { const t = T(Math.floor(x), Math.floor(z)); return shadowOf(buildings, x, z, (t ? (t.h || 0) * 0.5 : 0) + BODY_H, baseOf); };
     const byB = new Map(), note = (b, what) => { if (!byB.has(b.id)) byB.set(b.id, []); byB.get(b.id).push(what); };
     for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
       const t = T(x, z); if (!open(t) || !seen[I(x, z)]) continue;
@@ -154,7 +239,7 @@ for (const id of MAP_IDS) {
       if (must) note(b, where(x, z));
       else if (!t.shut) note(b, `open ${where(x, z)}`); // anywhere you can walk: fence it off (shut) or plant it out (MapBuilder.hedge)
     }
-    const spots = [...pts.filter(([what]) => !what.startsWith('exit') && !what.startsWith('spawn')), ...m.buildings.filter((b) => !b.interact && b.door !== undefined).map((b) => ['door ' + b.id, b.door, b.z + b.d + 0.4, 0])];
+    const spots = pts.filter(([what]) => !what.startsWith('exit') && !what.startsWith('spawn'));
     for (const [what, x, z] of spots) { const b = behind(x, z); if (b) note(b, `${what} (${where(x, z)})`); }
     for (const [id, list] of byB) fails.push(`behind ${id}, out of the camera's sight: ${list.slice(0, 30).join(' ')}${list.length > 30 ? ` ... (${list.length})` : ''}`);
   }

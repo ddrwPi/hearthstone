@@ -10,27 +10,31 @@ export default {
   beats: [
     { id: 'bastian_logs', gate: { 'npc.talks': '>=5' },
       say: "I keep a record of every patient who comes through the Hospital. Lately I've noticed a pattern.",
-      more: ["First they come in with headaches. Then they start forgetting little things.",
-        "After that, I never see them again. I keep checking the records in case I've missed someone."],
+      more: [
+        ["What have you noticed in the records?", "A few of my patients came in complaining of headaches. By their next visit they were forgetting little things."],
+        ["Did they get any better?", "I wish I knew. Not one of them came back for a third visit. I keep going through the records in case I missed someone."],
+      ],
       bark: "I should check the records again." },
     // ---- Chapter 2: the cold
     { id: 'bastian_ch2_cold', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
       say: "Six people came in this week with chilblains. I've put “weather” in the log. It isn't weather.",
-      more: ["They all live round the plaza. I marked them on a map. I didn't like the shape it made.",
-        "Lio's sending her warming salve over by the jar. I've stopped pretending ours is better."],
-      bark: "It isn't weather." },
+      more: [
+        ["Where do the patients live?", "I marked the homes of the people with chilblains on a map. They form a ring round the plaza."],
+        ["How are you treating them?", "Lio's sending over jars of warming salve for the chilblains. I've stopped pretending ours is better."],
+      ],
+      bark: "Six cases of chilblains this week." },
   ],
 
   react: [
     { id: 'bastian_react_faint', when: { 'npc.knows.faint': ['saw', 'heard'] }, cooldown: 5,
-      say: "You were out cold when they brought you in. If the Bureau asks, you put those bandages on yourself." },
+      say: "I heard you took a nasty fall. If anyone from the Bureau asks, you put those bandages on yourself." },
     { id: 'bastian_react_gate', when: { 'npc.knows.gate': ['saw', 'heard'] }, cooldown: 7,
       say: "I'm glad you made it out of that gate in one piece. The Hospital charges extra for reassembly." },
   ],
 
   situational: [
     { id: 'bastian_root', when: { 'time.weekday': 'Root' },
-      say: "I'm supposed to rest on Root-days, so I help Lio at the clinic. Could you hold this for a moment?" },
+      say: "The Hospital gives me Root-days off. I usually spend them helping Lio at the clinic." },
     { id: 'bastian_noon', when: { 'place.spot': 'apoth_front' },
       say: "I'm asking Lio to see a patient the Bureau turned away. If anyone asks, I came for willow bark." },
     { id: 'bastian_late', when: { 'time.hour': '>=19' },
@@ -45,11 +49,11 @@ export default {
     { id: 'bastian_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back already? I hope you're just here for a chat." },
     { id: 'bastian_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Can we talk on the way? I've got a patient waiting for a splint." },
     { id: 'bastian_greet_busy_2', mood: 'busy', weight: 0.5, cooldown: 3, say: "I've got a full waiting room and a form to explain why it's full. Can you give me a minute?" },
-    { id: 'bastian_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Sorry, my mind's still on the ward. We lost a patient this morning while we waited for the Bureau's approval." },
+    { id: 'bastian_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Sorry, my mind's still on the ward. I've got a patient who can't wait much longer for the Bureau to approve treatment." },
   ],
 
   smalltalk: [
-    { id: 'bastian_chat_conversation', say: "I'm not supposed to treat you here, so if anyone asks, we were just talking. I'll think of something to explain the bandages." },
+    { id: 'bastian_chat_conversation', say: "If you ever need stitches and the Bureau turns you away, come and see me for a chat. I'll think of some way to explain the bandages." },
     { id: 'bastian_chat_coat', say: "People see this coat and start telling me their rank. I'd much rather they told me where it hurts." },
     { id: 'bastian_chat_lio', say: "Lio's salves work better than half the remedies we stock. If I put that in a report, they'd send me to work in a lighthouse." },
     { id: 'bastian_chat_sleep', say: "I've got a perfectly good bed of my own. Most nights I end up on the cot by the Hospital stove." },

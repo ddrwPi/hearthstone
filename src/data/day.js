@@ -15,8 +15,11 @@ export const WEEKDAY_CUSTOMS = {
 export const BIRTHDAYS = { nell: ['Spring', 2], maddy: ['Spring', 14], lio: ['Spring', 19], tobin: ['Summer', 22], mira: ['Autumn', 4], garrick: ['Winter', 17] };
 export const FESTIVAL_STATE = { kept: '', quiet: 'kept quietly', lapsed: 'not held any more', replaced: 'the Great Assay is held instead' };
 
+// The most lines the card you wake to may show. Every line past this is behind its More button.
+export const DAY_BRIEF = 5;
 export const DAY_TEXT = {
-  title: 'Today', calendar: 'Calendar', sub: (wd, season, day, wx) => `${wd}-day · ${season} ${day} · ${wx}`,
-  story: 'Story', people: 'Looking for you', ripe: 'Your beds', custom: 'In town today', contract: 'On the board', dated: 'Coming',
+  title: 'Today', calendar: 'Calendar', more: 'More', less: 'Less', sub: (wd, season, day, wx) => `${wd}-day · ${season} ${day} · ${wx}`,
+  // The label beside each line, by its key. Short: they sit in a narrow column.
+  tag: { story: 'Story', people: 'People', ripe: 'Beds', custom: 'In town', contract: 'Board', dated: 'Coming' },
   nothing: 'Nothing is asked of you today. That is also a day.',
 };

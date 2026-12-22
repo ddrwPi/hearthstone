@@ -7,8 +7,8 @@ import { ITEMS } from '../data/items.js';
 // tools/process_flora.py. Loaded once at startup; a kind with no sheet, or a file that fails to load or has the
 // wrong size, quietly keeps its procedural sprite below.
 const FLORA_ART = new Map();
-export function preloadFlora() {
-  return Promise.all(Object.entries(FLORA_SHEETS).flatMap(([kind, list]) => list.map((d, i) => new Promise((done) => {
+export function preloadFlora(skip = []) {
+  return Promise.all(Object.entries(FLORA_SHEETS).filter(([kind]) => !skip.includes(kind)).flatMap(([kind, list]) => list.map((d, i) => new Promise((done) => {
     const img = new Image();
     img.onload = () => {
       if (img.width === d.w && img.height === d.h) {
@@ -129,6 +129,37 @@ export function grassSprite(variant = 0, tint = null) {
       for (let k = 0; k < hgt; k++) { b.set(Math.round(x), 11 - k, cols[Math.min(cols.length - 1, Math.floor(k / hgt * cols.length))]); x += lean; }
     }
     return b.toCanvas();
+  });
+}
+
+// Water's edge: arching sedge, cattails and a shorter fan of rushes.
+export function reedSprite(variant = 0) {
+  return memo(`reed:${variant}`, () => {
+    const b = new PixelBuffer(32, 32), r = rng(618 + variant);
+    const greens = ['#1d382a', '#305236', '#50753a', '#799443', '#a4b95b', '#d3cd7a'];
+    if (variant === 1) for (const [x, top, lean] of [[12, 2, -2], [19, 7, 3]]) {
+      for (let y = top + 6; y < 32; y++) {
+        const stem = x - Math.round(lean * (y - top - 6) / (25 - top));
+        b.set(stem, y, greens[3]); b.set(stem + 1, y, greens[0]);
+      }
+      b.set(x, top - 1, '#cc9a52');
+      b.rect(x - 1, top, 3, 7, '#572e1d'); b.rect(x - 1, top, 2, 6, '#9d5528');
+      b.rect(x - 1, top + 1, 1, 3, '#df9c4d');
+    }
+    // Each blade starts in the same root clump. The longest outer blades dip at their tips.
+    const reach = [28, 23, 20][variant], spread = [14, 10, 13][variant];
+    for (const dir of [-0.8, 0.4, -0.24, 0.86, -1, 0.08, 0.62, -0.55, 1, -0.36, 0.28]) {
+      const root = 15 + dir * 3 + r() * 2, height = reach * (0.78 + r() * 0.22);
+      const drop = Math.abs(dir) ** 2 * (variant === 0 ? 0.78 : 0.53);
+      for (let i = 0; i <= 48; i++) {
+        const t = i / 48, x = Math.round(root + dir * (spread - 3) * t * t);
+        const y = 31 - Math.round(height * (t - drop * t ** 3));
+        const light = Math.floor(t * 3.9) + (dir < 0 ? 1 : 0);
+        if (t < 0.83) b.set(x + 1, y, greens[Math.max(0, light - 2)]);
+        b.set(x, y, greens[light + (t > 0.88 ? 1 : 0)]);
+      }
+    }
+    const canvas = b.toCanvas(); canvas.ppu = 32; return canvas;
   });
 }
 
@@ -300,6 +331,21 @@ export function shadowBlob() {
   });
 }
 
+// The five poses in art-src/folk/wave.aseprite, exported as a horizontal strip.
+// Keep the small template below for an interrupted download.
+const waveFrames = [];
+export async function preloadWave() {
+  const img = new Image();
+  img.src = 'sprites/wave.png';
+  try { await img.decode(); } catch { return; }
+  if (img.width !== 5 * 26 || img.height !== 22) return;
+  for (let i = 0; i < 5; i++) {
+    const frame = document.createElement('canvas'); frame.width = 26; frame.height = 22;
+    frame.getContext('2d').drawImage(img, -i * 26, 0);
+    waveFrames[i] = frame;
+  }
+}
+
 const BUBBLES = {
   talk: ['.wwwwwwwwww.', 'wwwwwwwwwwww', 'ww.ww.ww.www', 'wwwwwwwwwwww', '.wwwwwwwwww.', '...ww.......', '...w........'],
   quest: ['.yyyyyyyyy.', 'yyyyyrrryyy', 'yyyyyrrryyy', 'yyyyyrrryyy', 'yyyyyyyyyyy', 'yyyyyrrryyy', '.yyyyyyyyy.', '...yy......', '...y.......'],
@@ -307,7 +353,8 @@ const BUBBLES = {
   wave: ['..y.y.y..', '..y.y.y.y', 'y.y.y.y.y', 'yyyyyyyyy', 'yyyyyyyyy', '.yyyyyyy.', '..yyyyy..', '...yyy...'], // a friend's hand up (systems/notice.js)
   heart: ['.pp...pp.', 'pppp.pppp', 'ppppppppp', 'ppppppppp', '.ppppppp.', '..ppppp..', '...ppp...', '....p....'],
 };
-export function bubbleSprite(kind) {
+export function bubbleSprite(kind, frame = 0) {
+  if (kind === 'wave' && waveFrames[frame]) return waveFrames[frame];
   return memo('bubble:' + kind, () => {
     const rows = BUBBLES[kind]; const b = new PixelBuffer(rows[0].length + 2, rows.length + 2);
     b.template(rows, { w: hex('#f4f0e6'), y: hex('#ffd860'), r: hex('#8a3a10'), p: hex('#ff6a8a') }, 1, 1);

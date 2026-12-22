@@ -58,7 +58,7 @@ export const Packs = {
   },
   // As a map is loaded: creatures standing together become packs, and each pack is given its jobs.
   onMap(id) {
-    if (!G.save || !G.world || G.world.def.gate || !['forest', 'deepwood', 'rift'].includes(id)) return;
+    if (!G.save || !G.world || G.world.def.gate || (G.world.def.kind !== 'forest' && id !== 'rift')) return;
     const lvl = G.save.level, all = mobs(), packs = id === 'rift' ? islandPacks(all) : [];
     if (id !== 'rift') for (const e of all) { const p = packs.find((q) => Math.hypot(q[0].home.x - e.home.x, q[0].home.y - e.home.y) < 5.5); if (p) p.push(e); else packs.push([e]); }
     packs.forEach((p, k) => {

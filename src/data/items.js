@@ -22,7 +22,7 @@ export const ITEMS = {
   koi: { name: 'Moon Koi', icon: 'fish', color: '#f0f0ff', type: 'fish', price: 120, tags: ['fish'], desc: 'Said to be lucky. Only bites at night.' },
   // Ingredients / crops / seeds
   berry: { name: 'Wild Berry', icon: 'berry', color: '#c83040', type: 'food', raw: true, price: 10, use: { hp: 8, rp: 4 }, desc: 'Tart and juicy.' },
-  flour: { name: 'Flour', icon: 'sack', color: '#e8e0d0', type: 'ingredient', price: 20, desc: 'Milled wheat from the capital.' },
+  flour: { name: 'Flour', icon: 'sack', color: '#e8e0d0', type: 'ingredient', price: 20, desc: 'Finely ground wheat for baking.' },
   egg: { name: 'Egg', icon: 'egg', type: 'ingredient', price: 15, desc: 'Fresh from Tobin\'s hens.' },
   honey: { name: 'Honey', icon: 'jar', color: '#e8a830', type: 'ingredient', price: 35, desc: 'Golden wildflower honey.' },
   turnip: { name: 'Turnip', icon: 'veg', color: '#f0e8f0', type: 'crop', price: 45, use: { hp: 12 }, desc: 'Crisp and earthy. Home-grown.' },
@@ -56,6 +56,24 @@ export const ITEMS = {
   traveler_garb: { name: 'Traveler\'s Garb', icon: 'armor', color: '#3a5a8a', type: 'armor', price: 30, stats: { def: 2 }, desc: 'Comfortable, not protective.' },
   leather_vest: { name: 'Hound-hide Vest', icon: 'armor', color: '#6a4a30', type: 'armor', price: 360, stats: { def: 8 }, look: '#6a4a30', cut: 'vest', desc: 'Light and tough.' },
   iron_mail: { name: 'Iron Mail', icon: 'armor', color: '#8a90a0', type: 'armor', price: 700, stats: { def: 15, agi: -1 }, look: '#7a8090', cut: 'armor', desc: 'Heavy but reassuring.' },
+  riding_tunic: { name: 'Riding Tunic', icon: 'armor', color: '#889e55', type: 'armor', price: 210, stats: { def: 4, agi: 1 }, scrap: { herb: 2 }, look: '#889e55', cut: 'tunic', desc: 'Quilted across the ribs and split at the hip for a long stride.' },
+  winter_shawl: { name: 'Winter Shawl', icon: 'armor', color: '#d54a59', type: 'armor', price: 340, stats: { def: 5, vit: 1 }, look: '#d54a59', cut: 'coat', desc: 'Thick wool lined with hound fur. Keeps the wind off your chest.' },
+  // Head
+  sun_circlet: { name: 'Sun Circlet', icon: 'armor', color: '#e8a443', type: 'helmet', price: 320, stats: { int: 2, matk: 1 }, desc: 'A sunstone at the brow lends a little heat to your Arts.' },
+  guard_helm: { name: 'Guard Helm', icon: 'armor', color: '#99abc3', type: 'helmet', price: 260, stats: { def: 3, agi: -1 }, desc: 'A stout steel cap. The cheek guards make it hard to look over your shoulder.' },
+  ranger_hood: { name: 'Ranger Hood', icon: 'armor', color: '#889e55', type: 'helmet', price: 140, stats: { def: 1, agi: 1 }, scrap: { thornbud: 1 }, desc: 'Close-fitting canvas that slips through thorn bushes without catching.' },
+  // Hands
+  linen_wraps: { name: 'Linen Wraps', icon: 'armor', color: '#d7beb1', type: 'gloves', price: 90, stats: { int: 1 }, scrap: { herb: 1 }, desc: 'Lio winds the linen so a little rune sits in each palm.' },
+  hide_gloves: { name: 'Hide Gloves', icon: 'armor', color: '#b9693d', type: 'gloves', price: 180, stats: { atk: 2 }, desc: 'Rough hide on the palms keeps a sword hilt from turning in your grip.' },
+  gauntlets: { name: 'Gauntlets', icon: 'armor', color: '#99abc3', type: 'gloves', price: 260, stats: { def: 2, atk: 1, agi: -1 }, desc: 'Overlapping iron plates protect the knuckles and add weight to a blow.' },
+  // Feet
+  riding_boots: { name: 'Riding Boots', icon: 'armor', color: '#b9693d', type: 'boots', price: 160, stats: { agi: 2 }, speed: 0.02, scrap: { hound_fang: 1 }, desc: 'Soft leather that bends easily at the ankle. +2% move speed.' },
+  greaves: { name: 'Greaves', icon: 'armor', color: '#99abc3', type: 'boots', price: 200, stats: { def: 2 }, desc: 'Curved steel guards turn a low cut away from the shin.' },
+  fur_boots: { name: 'Fur Boots', icon: 'armor', color: '#61667e', type: 'boots', price: 230, stats: { def: 1, vit: 1 }, desc: 'A double layer of hound fur cushions the heel on stony ground.' },
+  // Capes
+  riding_cloak: { name: 'Riding Cloak', icon: 'armor', color: '#889e55', type: 'cape', price: 130, stats: { vit: 1 }, scrap: { herb: 1 }, desc: 'Waxed wool sheds the rain on a long journey.' },
+  silk_cape: { name: 'Silk Cape', icon: 'armor', color: '#9c70be', type: 'cape', price: 280, stats: { int: 1, matk: 2 }, scrap: { moonpetal: 1 }, desc: 'Moonpetal dye holds a trace of magic in the silk.' },
+  royal_cape: { name: 'Royal Cape', icon: 'armor', color: '#d54a59', type: 'cape', price: 550, stats: { str: 1, vit: 1, int: 1 }, desc: 'Two rift shards sit in the clasp, cut to match an old royal seal.' },
   ember_ring: { name: 'Ember Ring', icon: 'ring', color: '#ff7040', type: 'accessory', price: 480, stats: { int: 4, matk: 4 }, desc: 'Arts burn a little hotter.' },
   swift_charm: { name: 'Swiftwind Charm', icon: 'ring', color: '#70e0c0', type: 'accessory', price: 520, stats: { agi: 4 }, speed: 0.1, desc: '+10% move speed.' },
   // Relics. They drop unidentified and cannot be sold or used until the Appraisal Office has named them; what they
@@ -114,11 +132,13 @@ export function rollFind(relic, r = Math.random) {
   const pool = FINDS.filter((id) => ITEMS[id].rarity === rarity);
   return pool[Math.floor(r() * pool.length)];
 }
-// What dismantling a piece of equipment gives back: half of what it takes to make, or scrap by rarity.
+// Dismantling returns half the recipe. Bought textiles have their own scraps
+// so a merchant's linen wraps cannot become a source of iron ore.
 export function salvageYield(id) {
   const rec = RECIPES.craft.find((q) => q.out === id), out = {};
   if (rec) for (const [k, n] of Object.entries(rec.req)) if (ITEMS[k] && ITEMS[k].type !== 'key' && n >= 2) out[k] = Math.floor(n / 2);
   if (Object.keys(out).length) return out;
+  if (ITEMS[id].scrap) return { ...ITEMS[id].scrap };
   return { legendary: { iron_ore: 4, chaos_shard: 3 }, rare: { iron_ore: 3, chaos_shard: 1 }, uncommon: { iron_ore: 2 } }[ITEMS[id].rarity] || { iron_ore: 1 };
 }
 
@@ -131,6 +151,10 @@ export const RECIPES = {
     { out: 'iron_mail', req: { iron_ore: 6, stone: 4 } },
     { out: 'ember_ring', req: { iron_ore: 2, chaos_shard: 2 } },
     { out: 'swift_charm', req: { hound_fang: 4, moonpetal: 1 } },
+    { out: 'hide_gloves', req: { hound_fang: 2, herb: 1 } },
+    { out: 'fur_boots', req: { hound_fang: 2, thornbud: 2 } },
+    { out: 'winter_shawl', req: { hound_fang: 3, moonpetal: 1 } },
+    { out: 'royal_cape', req: { moonpetal: 3, chaos_shard: 2, iron_ore: 1 } },
     // Blades are not made here: they are forged with Garrick, a step at a time (data/forge.js WEAPON_STEPS).
     // Tonics learned at Lio's still (STILL_STEPS); `still` is the step that teaches it.
     { out: 'strong_draught', req: { herb: 3, berry: 2 }, still: 1 },
@@ -148,9 +172,12 @@ export const RECIPES = {
 };
 
 export const SHOPS = {
-  general: { name: 'Tobin\'s Provisions', owner: 'tobin', open: [7, 19], stock: ['turnip_seed', 'herb_seed', 'moon_seed', 'flour', 'egg', 'honey', 'berry', 'potion'] },
-  forge: { name: 'Vane Forge', owner: 'garrick', open: [8, 18], stock: ['oak_staff', 'leather_vest', 'iron_mail', 'stone', 'wood'] }, // blades are forged, not bought (systems/forge.js)
-  apothecary: { name: 'Fen Apothecary', owner: 'lio', open: [9, 20], stock: (day, s) => ['potion', 'ether', ...['strong_draught', 'steadier', 'night_eye'].slice(0, s?.forge?.still || 0), 'herb', 'herb_seed', 'ember_ring', 'swift_charm'] }, // what the still has taught is on the shelf
+  general: { name: 'Tobin\'s Provisions', owner: 'tobin', open: [7, 19], stock: ['turnip_seed', 'herb_seed', 'moon_seed', 'flour', 'egg', 'honey', 'berry', 'potion',
+    'ranger_hood', 'riding_tunic', 'riding_boots', 'riding_cloak'] },
+  forge: { name: 'Vane Forge', owner: 'garrick', open: [8, 18], stock: ['oak_staff', 'leather_vest', 'iron_mail', 'stone', 'wood',
+    'guard_helm', 'gauntlets', 'greaves'] }, // blades are forged, not bought (systems/forge.js)
+  apothecary: { name: 'Fen Apothecary', owner: 'lio', open: [9, 20], stock: (day, s) => ['potion', 'ether', ...['strong_draught', 'steadier', 'night_eye'].slice(0, s?.forge?.still || 0), 'herb', 'herb_seed', 'ember_ring', 'swift_charm',
+    'linen_wraps', 'sun_circlet', 'silk_cape'] }, // what the still has taught is on the shelf
   // Market District. A shop with no cast owner names its `keeper`; `stock` may be a function of the day, and
   // `discount` scales its prices.
   tavern: { name: 'Grand Tavern', keeper: { name: 'The barkeep', line: 'The kitchen is open as long as the fire is.' }, open: [6, 27], stock: ['ale', 'cider', 'bread', 'grilled_fish', 'turnip_stew', 'hearth_pie'] },
@@ -159,7 +186,7 @@ export const SHOPS = {
   // Chapter 2: Gaunt's Auction House. Nothing for sale; he buys finds and chaos shards at a fifth over what they
   // are worth (the bin pays worth, a shop half), and the game remembers what you sold him (save.gaunt), for Chapter 3 (CHAPTER2_PLAN.md §11).
   auction: { name: 'Auction House', keeper: { name: 'Marcellus Gaunt', line: 'Friend. I pay better than anybody in the valley, and I remember who sold me what.' }, open: [8, 18], stock: [],
-    buys: (id) => ITEMS[id].type === 'treasure' || ITEMS[id].rarity || id === 'chaos_shard', pays: 1.2, foot: 'Gaunt pays a fifth over what the Shipping Bin pays, and remembers. ',
+    buys: (id) => ITEMS[id].type === 'treasure' || ITEMS[id].rarity || id === 'chaos_shard', pays: 1.2, foot: 'Gaunt pays a fifth more than the Shipping Bin.',
     sold: (s, id, n, gold) => { const g = (s.gaunt ||= { gold: 0, items: {} }); g.gold += gold; g.items[id] = (g.items[id] || 0) + n; } },
   pedlar: { name: "Pedlar's Cart", keeper: { name: 'The pedlar', line: 'Different every day. Gone tomorrow.' }, open: [8, 18], discount: 0.8,
     stock: (day, s) => { const pool = ['iron_ore', 'moonpetal', 'moon_seed', 'ether', 'potion', 'hound_fang', 'slime_gel', 'honey', 'trout', 'thornbud', 'wood', 'stone']; return [0, 1, 2, 3, ...(s?.works?.done?.pitch ? [4, 5] : [])].map((i) => pool[(day * 5 + i * 7) % pool.length]).filter((v, i, a) => a.indexOf(v) === i); } },

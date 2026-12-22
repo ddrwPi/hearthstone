@@ -9,24 +9,30 @@ export default {
   beats: [
     { id: 'abe_rocks', gate: { 'npc.talks': '>=2' },
       say: "The Bureau put me down as F-rank when I came here. They gave me a field of rocks and told me to grow a future.",
-      more: ["Well, I've grown a fine stone wall. Nothing grows on either side of it, mind you.",
-        "Sunny's been telling me for five years that we'll get a crop. I reckon she's just a bit early."],
+      more: [
+        ["What did you do with all the rocks?", "I've grown a fine stone wall with all those rocks. Still waiting for something to grow on either side of it."],
+        ["What does Sunny think of the farm?", "Sunny's been telling me for five years that we'll get a crop. I reckon she's just a bit early."],
+      ],
       bark: "A field of rocks." },
     { id: 'abe_cow', gate: { 'npc.talks': '>=4', 'time.season': 'Spring' },
       say: "Our only cow's off her feed. If we lose her, the children go without milk and I lose my reason to get up at five.",
-      more: ["Lio's given me a powder. I'm to mix it in warm mash and talk to her kindly. I do talk to her kindly. She's the only one on the farm who listens."],
+      more: [
+        ["Has Lio seen the cow?", "Lio gave me a powder for the cow. Says to mix it in warm mash and talk to her kindly. Who does she think I talk to all day?"],
+      ],
       bark: "Off her feed." },
     // ---- Chapter 2: the cold
     { id: 'abe_ch2_cold', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
       say: "Frost on the plaza, they say, and none on my field. First time those rocks have been on the warm side of anything.",
-      more: ["Sunny's brought the hens into the kitchen all the same. Tilly counts them twice a day.",
-        "We've only the one fire. I sit up with it. I'd sooner lose the sleep than the fire."],
-      bark: "I sit up with it." },
+      more: [
+        ["How are the hens managing?", "Sunny's brought the hens into the kitchen all the same. Tilly counts them twice a day."],
+        ["Are you keeping warm at night?", "I've been sitting up nights to keep our one fire going. I'd sooner lose the sleep than the fire."],
+      ],
+      bark: "Can't let the fire go out." },
   ],
 
   react: [
     { id: 'abe_react_rank', when: { 'npc.knows.rank': ['saw', 'heard'] }, cooldown: 10,
-      say: "Up from F, I hear. Good. Somebody had to. Don't forget the rest of us down here." },
+      say: "When you came here, we were both F-rank. I'm glad one of us got out." },
     { id: 'abe_react_home', when: { 'npc.knows.home': ['saw', 'heard'] }, cooldown: 10,
       say: "Your place is coming on, they say. A roof's the first thing. Then you can think about anything else." },
   ],
@@ -35,7 +41,7 @@ export default {
     { id: 'abe_store', when: { 'place.spot': 'store_front' },
       say: "I'm buying seed on credit again. Tobin writes it in his book, but I swear I've seen him rub it out as I'm leaving." },
     { id: 'abe_sunday', when: { 'time.weekday': 'Sun' },
-      say: "Market day. Sunny's selling her weaving. I'm carrying it. That's my job on a Sun-day. I'm good at it." },
+      say: "Sunny sells her weaving at the market on Sun-days. I carry it there and try to stay out of her way." },
     { id: 'abe_rain', when: { 'time.weather': 'rain' },
       say: "Rain! Good. The field needs it. Everything else on the farm will complain, but the field needs it." },
   ],
@@ -43,7 +49,7 @@ export default {
   greet: [
     { id: 'abe_greet_first', when: { 'npc.met': '!' }, say: "I'm Abe Whitlock. We farm out past the east road, or we try to. You're the one who moved into the old house, aren't you?" },
     { id: 'abe_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Still here? So am I. Long walk home." },
-    { id: 'abe_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Morning. Not a good one. The well's low. Don't mind me." },
+    { id: 'abe_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Sorry if I'm a bit short today. The well's getting low again." },
     { id: 'abe_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Can't stop long. Children, cow, field, in that order." },
   ],
 
@@ -52,7 +58,7 @@ export default {
     { id: 'abe_chat_sunny', say: "Sunny's Unmarked, and she's the smartest one in our family. The Bureau's never looked twice at her. Suits her fine." },
     { id: 'abe_chat_kids', say: "Tilly wants to be an assessor. Kit wants everything that isn't nailed down. I want them both fed. We've all got ambitions." },
     { id: 'abe_chat_mira', say: "The assessor got us the best land she could find. It was a poor lot to choose from, but I saw how hard she tried." },
-    { id: 'abe_low_1', mood: 'low', say: "Sometimes I think about going back east. Then I think about what's east. I stay." },
+    { id: 'abe_low_1', mood: 'low', say: "I was thinking about moving back east. Hard to start over with two little ones, though." },
   ],
 
   about: {
@@ -62,7 +68,7 @@ export default {
   topicNames: { sunny: 'Sunny Whitlock' },
 
   barks: [
-    { id: 'abe_bark_morning', say: "Morning." },
+    { id: 'abe_bark_morning', say: "How's your field?" },
     { id: 'abe_bark_rocks', say: "More rocks." },
   ],
 };

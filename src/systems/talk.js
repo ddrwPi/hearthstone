@@ -62,10 +62,12 @@ export function beatState(id, beat, f) {
 }
 
 // The beat they're in the middle of: the last one told, while its window is still open.
-function currentBeat(id) {
+function currentBeat(id, f) {
   const t = talkSave(), bid = t.cur[id]; if (!bid) return null;
   const beat = fileOf(id).beats?.find((b) => b.id === bid);
   if (!beat || t.beats[id]?.[beatKey(beat)] !== 'told') return null;
+  // A repair, a new relationship or a quest ending can make yesterday's advice obsolete.
+  if (!passes(beat.gate, f) || !passes(beat.when, f)) return null;
   const w = beatWindow(beat);
   return !w || today() < w.close ? beat : null;
 }
@@ -110,7 +112,7 @@ function beatChoice(id, f) {
   for (const beat of beats) {
     const st = beatState(id, beat, f);
     if (st === 'open' && passes(beat.when, f) && !bigTaken(beat)) (beatWindow(beat) ? open : gated).push(beat);
-    else if (st === 'missed' && beat.missed) missed.push(beat);
+    else if (st === 'missed' && beat.missed && passes(beat.when, f)) missed.push(beat);
   }
   const closes = (b) => beatWindow(b).close;
   open.sort((a, b) => (closes(a) < closes(b) ? -1 : closes(a) > closes(b) ? 1 : 0)); // stable; Infinity-safe
@@ -159,7 +161,7 @@ export const Talk = {
 
   facts(id) {
     const f = Facts.build(id, fileOf(id));
-    f['npc.beat'] = currentBeat(id)?.id ?? null;
+    f['npc.beat'] = currentBeat(id, f)?.id ?? null;
     return f;
   },
 
@@ -178,7 +180,7 @@ export const Talk = {
     } else if (kind === 'greet') {
       c = fromGroup(id, 'greet', [...(file.greet || []), ...townLines(id, 'greet')], f, seed);
     } else if (kind === 'bark') {
-      const beat = currentBeat(id);
+      const beat = currentBeat(id, f);
       const extra = beat?.bark ? [{ id: beat.id + '_bark', say: beat.bark }] : [];
       c = fromGroup(id, 'barks', [...(file.barks || []), ...extra, ...townLines(id, 'barks')], f, seed, { relax: true });
     } else if (kind === 'remark') { // what is plain to see (talk/_remarks.js): each once a day, the most pressing first
@@ -197,17 +199,21 @@ export const Talk = {
     return [[speaker, c.line.say]];
   },
 
-  // "What's on your mind?": the follow-ups of the beat (or line) they last told you, one at a time.
-  hasMore(id) {
-    const m = talkSave().more[id]; if (!m) return false;
-    const src = this.lookup(id, m.from); if (!src?.more || m.i >= src.more.length) return false;
-    if (fileOf(id).beats?.includes(src)) return currentBeat(id)?.id === src.id; // a beat: while it's current
-    return m.day === today(); // an ordinary line: the same day only
+  // Each follow-up is [the player's menu line, the NPC's reply]. Previewing never advances it.
+  followUp(id, f = this.facts(id)) {
+    const m = talkSave().more[id];
+    const src = m && this.lookup(id, m.from);
+    if (!src?.more?.[m.i]) return null;
+    if (fileOf(id).beats?.includes(src)) {
+      if (currentBeat(id, f) !== src) return null;
+    } else if (m.day !== today() || !passes(src.when, f) || (src.mood && src.mood !== f['npc.mood'])) return null;
+    return src.more[m.i];
   },
   more(id) {
-    if (!this.hasMore(id)) return null;
-    const m = talkSave().more[id], src = this.lookup(id, m.from);
-    return { line: { say: src.more[m.i++] }, group: 'more' };
+    const next = this.followUp(id);
+    if (!next) return null;
+    talkSave().more[id].i++;
+    return { line: { say: next[1] }, group: 'more' };
   },
   lookup(id, lineId) {
     const file = fileOf(id);
@@ -245,7 +251,7 @@ export const Talk = {
     };
     for (const [topic, lines] of Object.entries(file.about || {})) groups['about:' + topic] = lines.map((l) => row(l, 'about'));
     return {
-      id, facts: f, groups, mood: f['npc.mood'], beat: f['npc.beat'], hasMore: this.hasMore(id),
+      id, facts: f, groups, mood: f['npc.mood'], beat: f['npc.beat'], hasMore: !!this.followUp(id, f),
       next: { main: this.pick(id, 'main', f, { commit: false }), greet: this.pick(id, 'greet', f, { commit: false }), bark: this.pick(id, 'bark', f, { commit: false }) },
     };
   },

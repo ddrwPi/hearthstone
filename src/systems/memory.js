@@ -96,7 +96,9 @@ export const Memory = {
   // Does this person know about this entry? 'saw' if they were there; 'heard' once gossip has reached them.
   // `delay` is days for news to reach them; big news is a day faster. `minSize`: smaller news never reaches them.
   knows(id, e, { delay = 2, minSize = 1 } = {}) {
-    if (e.seenBy?.includes(id)) return 'saw';
+    // Supper replies distinguish dining at the table from just being in the room.
+    const witnesses = e.type === 'supper' && Array.isArray(e.data?.guests) ? e.data.guests : e.seenBy;
+    if (witnesses?.includes(id)) return 'saw';
     if (e.size < minSize) return null;
     const wait = Math.max(0, delay - (e.size >= 3 ? 1 : 0));
     return G.save.time.day - e.day >= wait ? 'heard' : null;

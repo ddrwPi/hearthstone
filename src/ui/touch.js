@@ -9,7 +9,6 @@ import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { Input } from '../core/input.js';
 import { el, esc, iconImg, skillIcon } from './dom.js';
-import { TAB } from './menu.js';
 
 const R = 50;          // px the knob travels for a full walk
 const R_RUN = 66;      // past this the walk becomes a run
@@ -55,7 +54,7 @@ function onDown(e) {
   const t = e.target;
   if (ui.panels.fishing) { ui.panels.fishPress(); return; }                              // tap anywhere to reel
   if (ui.dialogue.active) { if (!t.closest?.('.dlg')) ui.dialogue.advance(); return; }   // tap anywhere to read on
-  if (!live || t.tagName !== 'CANVAS') return;                                           // buttons answer for themselves
+  if (!live || !t.matches?.('#game canvas')) return;                                    // the map and buttons handle their own taps
   if (!stick && pinch.size === 0 && e.clientX < window.innerWidth * 0.5) {
     stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
     if (!used) { used = true; stickEl.classList.remove('ghost'); }
@@ -94,7 +93,7 @@ function wire(b, action, hold = null) {
 
 function build() {
   if (root || !ui) return;
-  const { slots, status, quest, prompt } = ui.els;
+  const { slots, status, prompt } = ui.els;
   root = el('div', 'tc off');
   stickEl = el('div', 'tc-stick ghost', '<i class="base"></i><i class="knob"></i>'); knob = stickEl.querySelector('.knob');
   main = el('div', 'tc-btn main', `<span class="ico">${skillIcon('attack', 'Attack')}</span><span class="lbl"></span>`); mainLabel = main.querySelector('.lbl');
@@ -110,7 +109,7 @@ function build() {
   wire(prompt, 'interact'); bubble = prompt; // the bubble over whatever you are facing can be tapped too
   menu.addEventListener('click', () => { if (G.started && !G.cutscene && !ui.dialogue.active && !ui.panels.open) ui.menu.toggle(); });
   status.addEventListener('click', () => { if (G.touch && live) ui.menu.show(0); });
-  quest.addEventListener('click', () => { if (G.touch && live) ui.menu.show(TAB.Quests); });
+  // The quest card opens out where it is when tapped (ui.js).
   document.documentElement.classList.add('tc-idle');
 }
 
@@ -125,7 +124,8 @@ export const Touch = {
     window.addEventListener('blur', dropAll);
     document.addEventListener('visibilitychange', () => { if (document.hidden) dropAll(); });
     // Keep the browser's own gestures (the made-up mouse click after a tap, long-press menus, page zoom) off the play area.
-    const play = (e) => G.touch && (e.target.tagName === 'CANVAS' || e.target.closest?.('.tc, .hud-actions, .prompt'));
+    // The Menu button and Bram's map both need the click a tap generates.
+    const play = (e) => G.touch && e.target.closest?.('#game canvas, .tc-btn, .hud-actions, .prompt');
     document.addEventListener('touchstart', (e) => { if (play(e)) e.preventDefault(); }, { passive: false });
     document.addEventListener('contextmenu', (e) => { if (G.touch && e.target.tagName !== 'INPUT') e.preventDefault(); });
     document.addEventListener('gesturestart', (e) => { if (G.touch) e.preventDefault(); });

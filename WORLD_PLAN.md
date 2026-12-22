@@ -725,11 +725,25 @@ the rain, sheltering; or away (not arrived, or the story has them). Order: not y
 asked to supper (at your gate); outside their hours (home); rain (shelter, for those who used to vanish in it);
 the story's spot; their routine. Hours apply even when the story has given someone a spot.
 
-**Homes** (placeholders: canon says what people do, not where they sleep). Mira, her house; Garrick, the rooms
-behind the forge; Lio, over the apothecary; Tobin, over the shop; Pell, the north-west house with Marten; Hollis,
-the first cottage in the Residential District; Wren (her mother cooks at the inn), Percy, Sable, Lisle and Gaunt,
-the inn; Thessaly, her tower; Calloway, the Academy. Out of doors from six to ten (Sable four to eleven).
-Bedtimes: Garrick, Tobin and Pell half past ten; Lio and Hollis eleven; Mira half past eleven.
+**Homes (2026-12-22).** The 19 bondable residents occupy 18 houses. Mira, Pell and Hollis kept their sites.
+The older couple still live in the second cottage by the shelter. A partner who moves in with you sleeps at the
+Homestead. Wren keeps the Ashby house if Maddy moves out.
+
+| Neighbourhood | Households |
+| --- | --- |
+| Bureau terrace | Pell and Marten Crane to the west, Mira to the east |
+| West of the pond | Linnet, Nell and Garrick on the north lane. Thessaly, Goldie and Lio on the south lane |
+| South of the Homestead bridge | Calder and Tobin on the upper lane. Odessa and Sable on the lower lane |
+| Residential District | Hollis near the shelter. Maddy and Wren, Percy and Rhea on the inn grounds. The inn rents Percy and Rhea separate cottages |
+| Gate Quarter and Combat District | Jessamy west of the hospital, Calloway east of the ring |
+
+Use **Find a home** on Bram’s map or select a roof. Names appear as people arrive in town. Private houses stay
+closed to the player. At the door, an awake resident can answer a knock. The lights and replies wait for the
+person to finish walking home, including when they leave an indoor job after dark.
+
+`src/data/residences.js` places each building. `src/data/households.js` lists the people behind each door.
+`src/systems/whereabouts.js` sets bedtimes and `src/systems/doorsteps.js` handles visits. To export the editable
+houses in `art-src/models/emberhollow-houses.blend`, run `blender -b --factory-startup --python-exit-code 1 --python tools/pack_house.py -- --town`.
 
 **Routes.** A* over the tiles, eight ways, by the player's own step rule (stairs only at their ends, no cutting
 corners), a little cheaper on roads, then pulled straight where a straight walk is clear. 0.5–6 ms on the town.

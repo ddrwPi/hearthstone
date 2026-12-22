@@ -6,13 +6,14 @@
 // save.romance = { partner, vowDay, movedIn, fest, places: { id: [index…] }, keeps: { id: day }, suppers: { id: n } }.
 // Every number here is a placeholder for Drew.
 import { G, Events } from '../core/state.js';
-import { NPCS } from '../data/npcs.js';
+import { NPCS, npcShortName } from '../data/npcs.js';
 import { heartsOf, addPower } from './stats.js';
 import { ROMANCE, ROMANCE_IDS, NEVER, HEART_FILES } from '../data/talk/hearts/index.js';
 import { EVENTS } from '../data/talk/_events.js';
 import { KEEPSAKES } from '../data/keepsakes.js';
 import { FESTIVALS, dateOf, dayCountOf, festivalOn } from '../data/calendar.js';
 import { passes } from './talk_schema.js';
+import { heartScene } from './score.js';
 import { Talk } from './talk.js';
 import { Time } from './time.js';
 
@@ -36,7 +37,7 @@ const NELL_DAY = dayCountOf(1, 'Autumn', 8); // the Harvest Weigh of Year 1: Rus
 const MOVE_IN_LEVEL = 2;                    // the Timber House: a room for two
 const PTS = { place: 25, fest: 60, keep: 40 }; // bond points for a place seen together, a fair kept, a keepsake
 const name = (id) => NPCS[id]?.name || id;
-const short = (id) => ({ calloway: 'Calloway' }[id] || name(id).split(' ')[0]);
+const short = (id) => npcShortName(id) || id;
 const tell = (text) => Events.emit('toast', { text, kind: 'bond' });
 
 // Her keepsake, once given, stands at its spot in the house and is told when you look there (data/keepsakes.js).
@@ -51,6 +52,13 @@ export const Romance = {
   on: (id) => ON.has(id),
   state() { return (G.save.romance ||= { partner: null, vowDay: null, movedIn: null, fest: null, places: {}, keeps: {}, suppers: {} }); },
   partner() { return G.save.romance?.partner || null; },
+  // A potential partner from the first meeting, or your Hearthbond. The five-heart answer can still change.
+  loveInterest(id) {
+    const bond = G.save?.bonds?.[id];
+    if (!bond || !this.on(id) || bond.vow === 'kin') return false;
+    const partner = this.partner();
+    return partner ? partner === id : !this.spokenFor(id);
+  },
   livesWithYou(id) { const r = G.save.romance; return !!r && r.partner === id && r.movedIn != null; },
   courting(id) { const b = G.save.bonds[id]; return this.on(id) && !!b && b.turn === 'more' && heartsOf(id) >= 6 && !this.partner(); },
   close(id) { return this.courting(id) || this.partner() === id; }, // courting, or your Hearthbond: walks, supper for two, fairs
@@ -104,7 +112,7 @@ export const Romance = {
     const kin = { label: "You're dear to me. Like family.", then: R.kin, fx: () => this.setTurn(id, 'kin') };
     if (this.spokenFor(id)) return [...SPOKEN, { choice: [kin] }];
     return [{ choice: [
-      ...(taken ? [] : [{ label: 'This is something more.', then: R.more, fx: () => this.setTurn(id, 'more') }]),
+      ...(taken ? [] : [{ label: "I want to be more than friends.", then: R.more, fx: () => this.setTurn(id, 'more') }]),
       kin,
       { label: "I don't know yet.", then: R.later || [[id, 'Then we leave it there. For now.']], fx: () => this.setTurn(id, 'later') },
     ] }];
@@ -122,10 +130,10 @@ export const Romance = {
   vowQuestion(id, kind) {
     const R = ROMANCE[id], wait = [[id, R.wait || '...Then I will ask again.']];
     if (kind === 'love' && !this.partner()) return [{ choice: [
-      { label: 'Say the vow back.', then: R.vowed, fx: () => this.swear(id, 'love') },
+      { label: 'Swear the Hearthbond as partners.', then: R.vowed, fx: () => this.swear(id, 'love') },
       { label: 'Not yet.', then: wait, fx: () => { G.save.bonds[id].vowLater = 'love'; } }] }];
     return [{ choice: [
-      { label: 'Swear it: kin, always.', then: R.kinVowed, fx: () => this.swear(id, 'kin') },
+      { label: 'Swear to be family.', then: R.kinVowed, fx: () => this.swear(id, 'kin') },
       { label: 'Not yet.', then: wait, fx: () => { G.save.bonds[id].vowLater = 'kin'; } }] }];
   },
   swear(id, kind) {
@@ -143,17 +151,28 @@ export const Romance = {
     if (!this.on(id)) return [];
     const b = G.save.bonds[id], R = ROMANCE[id], out = [];
     if (b.vowLater && !b.vow && b.events?.[10]) {
-      out.push({ label: 'About the vow…', fx: () => add([speaker, 'You said not yet. Is it still not yet?'], ...this.vowQuestion(id, b.turn === 'more' ? 'love' : 'kin'), again()) });
+      const kind = b.turn === 'more' && !this.partner() && !this.spokenFor(id) ? 'love' : 'kin';
+      const prompt = kind === 'love' ? 'Are you ready to be my Hearthbond?' : 'Will you swear to be my kin?';
+      out.push({ label: 'About the vow…', fx: () => {
+        // Rebuild the menu after the answer, so agreeing can't offer the same vow twice.
+        const [{ choice }] = this.vowQuestion(id, kind);
+        // A changed relationship needs the other proposal, including its setting and keepsake.
+        const changed = kind !== b.vowLater && EVENTS[id].find((e) => e.vow === kind && !e.locked);
+        const intro = changed ? heartScene(changed) : [[speaker, prompt]];
+        add(...intro, { choice: choice.map(({ label, then, fx }) => ({
+          label, fx: () => { fx(); add(...then, again()); },
+        })) });
+      } });
     }
     if (b.turn != null && !b.vow && heartsOf(id) >= 5) {
       const taken = this.partner() && this.partner() !== id, sub = [];
-      if (b.turn !== 'more' && !taken && !this.spokenFor(id)) sub.push({ label: "I'd like this to be something more.", fx: () => { this.setTurn(id, 'more'); add([speaker, R.change?.more || '...Oh. Yes. All right.'], again()); } });
+      if (b.turn !== 'more' && !taken && !this.spokenFor(id)) sub.push({ label: "I want to be more than friends.", fx: () => { this.setTurn(id, 'more'); add([speaker, R.change?.more || '...Oh. Yes. All right.'], again()); } });
       if (b.turn !== 'kin') sub.push({ label: "You're family to me.", fx: () => { this.setTurn(id, 'kin'); add([speaker, R.change?.kin || 'Family, then. That is no small thing.'], again()); } });
       if (sub.length) out.push({ label: 'About us…', fx: () => add({ choice: [...sub, { label: 'Never mind', fx: () => add(again()) }] }) });
     }
     if (this.canAskFair(id)) {
       const f = this.nextFair();
-      out.push({ label: `Keep the ${FESTIVALS[f.fid].name} with me?`, fx: () => add([speaker, this.askFair(id)], again()) });
+      out.push({ label: `Spend ${FESTIVALS[f.fid].name} with me?`, fx: () => add([speaker, this.askFair(id)], again()) });
     }
     return out;
   },

@@ -81,7 +81,7 @@ export const Land = {
     const up = this.raised(); G.lantern = up ? { x: p.x, z: p.z } : null;
     if (this.lanternWorld !== w) { this.lanternWorld = w; this.lanternObj = lanternMesh(); w.group.add(this.lanternObj); }
     const o = this.lanternObj; o.visible = up; if (up) { const f = G.player.facing || 'down', dx = f === 'left' ? -0.35 : 0.35; o.position.set(p.x + dx, p.y + 1.05 + Math.sin((G.elapsed || 0) * 3) * 0.03, p.z + 0.15); }
-    this.whispers(dt); this.tickFloats(dt);
+    this.landmarks(); this.tickFloats(dt);
     // Bram's map: mark the cells round you as walked
     const def = AREAS[id]; if (!def) return;
     if (!G.save.land.lanternHint && this.hasLantern() && !G.cutscene) { G.save.land.lanternHint = true; Events.emit('system', G.touch ? "Bram's lantern: the lantern button raises and lowers it." : "Bram's lantern: R raises and lowers it."); }
@@ -121,6 +121,7 @@ export const Land = {
   use(it) {
     const s = G.save, ui = G.ui, a = this.area();
     switch (it.kind) {
+      case 'land_mill': return this.mill(a);
       case 'land_hearth': return this.hearth(a);
       case 'land_read': return ui.dialogue.play(say(it.lines)); // something to look at that only tells you about itself
       case 'land_doorpost': {
@@ -133,18 +134,20 @@ export const Land = {
       }
       case 'land_fragment': return this.readFragment(it.frag);
       case 'land_namestone': { // a name only the lantern shows
-        const n = it.nameId; if (s.land.names.includes(n)) return ui.dialogue.play(say(T.namestone.again));
-        if (!this.raised() || !this.lanternNear(it.x, it.z, 3)) return ui.dialogue.play(say(T.namestone.worn));
-        return ui.dialogue.play([...say(T.namestone.lit), { choice: [
-          { label: T.namestone.readAsk, fx: later(() => { s.land.names.push(n); Audio.sfx('quest'); this.checkState(); Events.emit('system', T.namestone.readSystem); Events.emit('name_read', { id: n }); ui.dialogue.play(say(T.namestone.read)); }) },
+        const n = it.nameId, stone = T[NAMES[n].stoneText || 'namestone'];
+        if (s.land.names.includes(n)) return ui.dialogue.play(say(stone.again));
+        if (!this.raised() || !this.lanternNear(it.x, it.z, 3)) return ui.dialogue.play(say(stone.worn));
+        return ui.dialogue.play([...say(stone.lit), { choice: [
+          { label: stone.readAsk, fx: later(() => { s.land.names.push(n); Audio.sfx('quest'); this.checkState(); Events.emit('system', stone.readSystem); Events.emit('name_read', { id: n }); ui.dialogue.play(say(stone.read)); }) },
           { label: 'Leave it' },
         ] }]);
       }
       case 'land_map': return ui.dialogue.play([...say(T.map.wall), { choice: [{ label: T.map.open, fx: later(() => G.ui.landMap?.open({ travel: true })) }, { label: 'Leave it' }] }]);
       case 'land_lookout': {
-        const first = !a.view; a.view = true;
-        if (first) { Audio.sfx('quest'); Events.emit('system', T.lookout.first); Events.emit('lookout', { id: G.world.def.id }); }
-        return ui.dialogue.play([...say(T.lookout.read), { choice: [{ label: 'Read the carving round the post', fx: later(() => this.readFragment('ember_lookout')) }, { label: 'Come down' }] }]);
+        const def = AREAS[G.world.def.id], view = T[def.lookoutText || 'lookout'];
+        if (!a.view) { a.view = true; Audio.sfx('quest'); Events.emit('system', view.first); Events.emit('lookout', { id: G.world.def.id }); }
+        if (!def.lookoutFragment) return ui.dialogue.play(say(view.read));
+        return ui.dialogue.play([...say(view.read), { choice: [{ label: 'Read the carving round the post', fx: later(() => this.readFragment(def.lookoutFragment)) }, { label: 'Come down' }] }]);
       }
       case 'land_rift': return ui.dialogue.play(say(this.riftOpen(G.world.def.id) ? T.rift.open : T.rift.after));
       case 'land_secret': { // a cracked hearthstone: by day, a page under the stone beside it; at night, something under it glints
@@ -161,10 +164,27 @@ export const Land = {
     }
   },
 
+  // The island rift drives the current backwards. A working mill pays once each day, including the repair.
+  mill(a) {
+    const ui = G.ui, day = G.save.time.day, M = T.mill;
+    if (!a.rift) return ui.dialogue.play(say(M.jammed));
+    if (!a.wheel) return ui.dialogue.play([...say(M.ready), { choice: [
+      { label: M.clear, fx: later(() => {
+        a.wheel = true; a.flourDay = day; Audio.sfx('build');
+        Events.emit('beat', { id: 'mill_started' });
+        ui.dialogue.play([...say(M.freed), ['system', M.reward]]);
+      }) },
+      { label: 'Leave it' },
+    ] }]);
+    if (a.flourDay === day) return ui.dialogue.play(say(M.empty));
+    a.flourDay = day; Inv.give('flour'); Audio.sfx('pickup');
+    return ui.dialogue.play(say(M.collect));
+  },
+
   // A cold hearth: clear it, kindle it, light it. Lit, it is a place to rest, cook and keep your place.
   hearth(a) {
-    const ui = G.ui, s = G.save, id = G.world.def.id, H = T[AREAS[id]?.hearthText || 'hearth'];
-    const frag = id === 'forest' ? 'ember_camp' : null, readStone = frag ? [{ label: 'Read the hearthstone', fx: later(() => this.readFragment(frag)) }] : [];
+    const ui = G.ui, s = G.save, id = G.world.def.id, H = { ...T.hearth, ...T[AREAS[id].hearthText] };
+    const frag = AREAS[id].hearthFragment, readStone = frag ? [{ label: 'Read the hearthstone', fx: later(() => this.readFragment(frag)) }] : [];
     if (a.hearth === 0) return ui.dialogue.play([...say(H.cold), { choice: [
       { label: H.clearAsk, fx: later(() => { a.hearth = 1; Audio.sfx('pickup'); if (frag) this.readFragment(frag, say(H.cleared)); else ui.dialogue.play(say(H.cleared)); }) },
       { label: 'Leave it' },
@@ -212,11 +232,18 @@ export const Land = {
     ] }]);
   },
 
-  // Trees that whisper: a name floats up out of one as you pass, until you have read it.
-  whispers(dt) {
-    const w = G.world, p = G.player?.pos; if (!w || !p || G.cutscene) return;
+  // Trail signs are readable in passing. During Wren's rescue, leave the bridge to her white cloth.
+  // The Deepwood trees whisper until their names have been read.
+  landmarks() {
+    const w = G.world, p = G.player?.pos; if (!w || !p || G.cutscene || !AREAS[w.id]) return;
     this.whisperAt ||= {};
     for (const pr of w.def.props) {
+      if (pr.trail) {
+        if (w.id === 'forest' && G.save.quests.active.q_tremor?.done[0] && !G.save.flags.wren_home) continue;
+        const d = Math.hypot(pr.x - p.x, pr.z - p.z);
+        if (d < 5.5 && !floats.some((f) => f.sign === pr)) floatText(pr.trail, pr.x, w.heightAt(pr.x, pr.z) + 1.65, pr.z, pr);
+        continue;
+      }
       if (pr.kind !== 'speakingtree' || G.save.land.names.includes(pr.nameId)) continue;
       const d = Math.hypot(pr.x - p.x, pr.z - p.z), key = w.def.id + pr.nameId;
       if (d < 4 && (G.elapsed - (this.whisperAt[key] ?? -1e9)) > 14) { this.whisperAt[key] = G.elapsed; floatText(T.tree.whisper(pr.nameId), pr.x, (pr.y || 0) + 3.3, pr.z); }
@@ -276,17 +303,19 @@ Events.on('flag', (f) => { if (f.id === 'warden_defeated' && G.save?.land && !G.
 
 // A line that floats up over a place in the world and fades (a tree whispering).
 let floatLayer = null; const floats = [], FV = new THREE.Vector3();
-function floatText(text, x, y, z) {
+function floatText(text, x, y, z, sign = null) {
   if (!floatLayer) { floatLayer = document.createElement('div'); floatLayer.className = 'says'; document.getElementById('ui')?.prepend(floatLayer); }
-  const el = document.createElement('div'); el.className = 'say whisper'; el.textContent = text; floatLayer.appendChild(el);
-  floats.push({ el, x, y, z, t: 0 });
+  const el = document.createElement('div'); el.className = sign ? 'say trail' : 'say whisper'; el.textContent = text; floatLayer.appendChild(el);
+  floats.push({ el, x, y, z, t: 0, sign, world: G.world });
 }
 Land.tickFloats = (dt) => {
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t += dt; const life = 3.6;
-    if (f.t > life || G.cutscene) { f.el.remove(); floats.splice(i, 1); continue; }
-    const s = G.engine.worldToScreen(FV.set(f.x, f.y + f.t * 0.25, f.z));
-    f.el.style.left = s.x + 'px'; f.el.style.top = s.y + 'px'; f.el.style.opacity = String(Math.min(1, f.t / 0.6) * Math.min(1, (life - f.t) / 1.2) * 0.85);
+    const remaining = f.sign ? 5.5 - Math.hypot(f.x - G.player.pos.x, f.z - G.player.pos.z) : life - f.t;
+    if (remaining <= 0 || G.cutscene || f.world !== G.world) { f.el.remove(); floats.splice(i, 1); continue; }
+    const s = G.engine.worldToScreen(FV.set(f.x, f.sign ? f.y : f.y + f.t * 0.25, f.z));
+    f.el.style.left = s.x + 'px'; f.el.style.top = s.y + 'px';
+    f.el.style.opacity = String(f.sign ? Math.min(1, remaining) : Math.min(1, f.t / 0.6) * Math.min(1, remaining / 1.2) * 0.85);
   }
 };
 

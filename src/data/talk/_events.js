@@ -11,30 +11,30 @@
 //   locked : instead of lines, what the slot waits for ('Chapter 4', 'hearthbond'): written with that part of the
 //            story. A bond waits at a locked slot; nothing after it plays first.
 import { HEART_FILES } from './hearts/index.js'; // step 4g: the women on the romance road (merged below)
-// The 3-heart scenes of the first five were written with Chapter 1 and are voiced: never change their text.
+// Preserve the recorded 3-heart scenes for Mira, Garrick, Lio and Tobin. The voice index uses their exact wording.
 // Lines for Chapter 1 people at 3 hearts can play in Chapter 1, so the usual rules of what people know hold.
 
-// Sable at 3 hearts: the flowers, and the dare. Shared by both ways of finding her (below).
+// Sable at 3 hearts: the flowers. Shared by both ways of finding her (below).
 // Percy is in town from the day the High Assessor's wagon comes in, in Chapter 2.
 const CH2_PERCY = { 'story.chapter': '>=2', 'flag.coach_arrived': true };
 const SABLE_STONE = [
-  ['sable', 'Well. Go on. Say something.'],
-  ['sable', 'Somebody leaves flowers at that stone every Moon-day, and half this town wonders who. Here\'s your answer, with frost on its knees. Say something clever.'],
+  ['sable', 'I was hoping to be gone by the time anyone got up.'],
+  ['sable', 'Well, now you know who leaves the flowers at the Memorial Stone every Moon-day.'],
   { choice: [
     { label: 'Who are they for?', then: [
-      ['sable', 'Nobody on the stone. The Bureau cuts a name when it\'s sure whose fault it wasn\'t.'],
-      ['sable', 'These are the others. People on the wrong side of an order, while I stood on the right side of it. Every time.'],
+      ['sable', 'You won\'t find their names on that stone. The Bureau would have to explain how they died.'],
+      ['sable', 'I was under orders to leave those people behind. I followed orders. Every time.'],
     ] },
     { label: 'Say nothing.', then: [
       ['narrator', 'You say nothing. Neither does she, for a long moment.'],
-      ['sable', '...That\'s cheating. Silence was my move. They\'re for the ones who aren\'t on the stone. People I was ordered to leave.'],
+      ['sable', '...You\'re very good at keeping quiet. They\'re for people I was ordered to leave behind. Their names aren\'t on that stone.'],
     ] },
   ] },
-  ['sable', 'Rifts are fed, or they\'re starved. I told you that. I never told you what with.'],
-  ['sable', 'There\'s no stone for them. So: flowers, before anyone\'s up to ask. And now somebody\'s up. Wonderful.'],
-  ['sable', 'Tell nobody. Tell your assessor and she\'ll look at me the way she does, and I\'ll have to leave town.'],
+  ['sable', 'At the Spire they teach us to feed a rift or starve it. They take a good long time getting round to what you feed it.'],
+  ['sable', 'I bring flowers here because there\'s nowhere else to take them.'],
+  ['sable', 'Keep this between us. If your assessor gives me one of those pitying looks, I\'ll have to leave town.'],
   ['narrator', 'She pushes something into your hand without looking at it: a charm on a cord, light as a feather.'],
-  ['sable', 'Spire issue. I\'ve never needed it. You\'re slow. Don\'t thank me. Don\'t come on Moon-days. ...If you come, bring the yellow ones from by the pond. They last.'],
+  ['sable', 'Spire issue. You could use the extra speed. If you come back next Moon-day, bring the yellow flowers by the pond. They last.'],
 ];
 
 // Mira's 3-heart scene, recorded. Kept whole and in this order (tools/build_vo_index.mjs numbers its clips by it).
@@ -52,7 +52,7 @@ export const EVENTS = {
     // Seen after Rank E, your own line changes: the directive has come late. Mira's recorded lines are untouched. This
     // variant comes first so it is found first; the scene below has no `when` and is the one the voice index reads.
     { id: 'mira_heart3_late', hearts: 3, when: { 'you.rank': ['E', 'D', 'C', 'B', 'A', 'S'] },
-      lines: MIRA3.map((l) => (l[0] === 'player' ? ['player', 'That is about me. It has come a little late.'] : l)),
+      lines: MIRA3.map((l) => (l[0] === 'player' ? ['player', "Bit late for that. The rift's closed. What are they trying to tell you?"] : l)),
       reward: { item: 'bond_locket', power: 15 },
     },
     { id: 'mira_heart3', hearts: 3,
@@ -61,18 +61,18 @@ export const EVENTS = {
     },
     { id: 'mira_heart5', hearts: 5,
       lines: [
-        ['narrator', 'After supper, the fountain. Mira is sitting on the rim with a little book in her lap, bound in green cloth, its corners worn round.'],
-        ['mira', 'Oh, {name}! You came! Usually when I tell someone how quiet it is here after supper, I end up talking to the fountain.'],
-        ['mira', 'Can I show you something? It isn\'t Bureau property. That\'s the whole point of it.'],
+        ['narrator', 'After supper, you find Mira sitting on the rim of the fountain. A little green book rests in her lap, its corners worn round.'],
+        ['mira', 'Oh, {name}! Come and sit with me. I usually end up talking to the fountain.'],
+        ['mira', 'Can I show you something? It\'s my own book. I leave the Bureau\'s ledgers at work.'],
         ['narrator', 'She opens the book. Names in her small, careful hand, one to a line, page after page. A date by each, a letter, and a few words more.'],
         ['mira', 'I\'ve kept notes on everyone I\'ve ever assessed. I write down their rank, of course, but also what they said and what they were holding.'],
-        ['mira', 'The Bureau\'s ledger says “F”. Mine says “Brought her grandson\'s wooden sword so it could be measured too.” I started this book because nobody was writing those things down.'],
-        ['narrator', 'She turns to the last page with writing on it. Your name, and under it, underlined twice: crystal flickered.'],
+        ['mira', 'See this woman? All you\'d learn about her from the Bureau is that she\'s F-rank. She brought her grandson\'s wooden sword along so I could measure that too.'],
+        ['narrator', 'She turns to your name. Underneath it, two words are underlined twice. “Crystal flickered.”'],
         ['mira', 'I wrote that here the day we met. It took me a while to put it in the official ledger. I settled on a footnote.'],
         { choice: [
           { label: 'Why show me?', then: [
-            ['mira', 'Because you\'re in it. And because I\'ve never shown anyone, and I wanted to know what it felt like.'],
-            ['mira', 'It feels like being caught. In a nice way. Mostly.'],
+            ['mira', 'Because I saw your face when I told you your rank. I wanted you to know I remembered more than that about you.'],
+            ['mira', 'I must say, showing you the book feels a little like getting caught. In a nice way. Mostly.'],
           ] },
           { label: 'What else does it say about me?', then: [
             ['mira', 'Maybe later. I wrote something extremely unprofessional about your hair, and I stand by it.'],
@@ -88,13 +88,13 @@ export const EVENTS = {
         ['narrator', 'Evening, by the fountain. Mira is halfway through a story about a misfiled goat when the locket at your neck clicks open by itself.'],
         ['narrator', 'Inside, the little chip of stone is glowing: a small, steady gold, like a coal somebody has breathed on.'],
         ['mira', '...Oh. It opened. The catch is stiff. I used to need a hairpin.'],
-        ['narrator', 'She looks at the locket. Then she looks at you, looking at it.'],
+        ['narrator', 'Mira follows your gaze down to the stone.'],
         ['mira', '{name}, why are you staring at it like that? All I can see is an open locket.'],
         ['mira', 'I\'m going to be very calm about this. What do you see that I can\'t?'],
         { choice: [
           { label: 'It\'s glowing. Like a coal.', then: [
             ['mira', 'Glowing.'],
-            ['narrator', 'She doesn\'t write it down. You have never once seen her not write something down.'],
+            ['narrator', 'Her pen hovers over the page. Then she puts it away.'],
           ] },
           { label: 'Nothing. It\'s fine.', then: [
             ['mira', 'You\'re a terrible liar. It\'s one of the best things about you. Try again.'],
@@ -124,23 +124,23 @@ export const EVENTS = {
     // Before Chapter 5 he tells only his own letters; whose the others are is Chapter 5's to answer.
     { id: 'garrick_heart5', hearts: 5, when: { 'story.chapter': '<5' },
       lines: [
-        ['narrator', 'Late. The forge is banked and the yard is dark, and Garrick is sitting on the anvil block, which he never does. He doesn\'t tell you to go home.'],
+        ['narrator', 'The forge is dark for the night. Garrick sits on the anvil block, turning a little knife over in his hands.'],
         ['garrick', 'Sit. Or stand. Don\'t hover.'],
         ['garrick', 'You know the mantel over the tavern fire? There are initials carved into it. Somebody\'s put a line through every one.'],
-        ['garrick', 'Maybe you noticed. Most folk stop looking after a while.'],
-        ['garrick', 'G.V. Those are mine. Carved them myself with a knife I\'d made that week. I was prouder of those letters than I was of the knife.'],
+        ['garrick', 'If you look near the left end, you\'ll see a G and a V.'],
+        ['garrick', 'Garrick Vane. I carved them with this knife the week I made it. Prouder of those letters than I was of the knife.'],
         ['garrick', 'The week the Bureau struck my name off the registry, a clerk came round with a chisel and a list. He crossed me off the mantel too.'],
         { choice: [
           { label: 'Whose are the others?', then: [
-            ['garrick', 'That\'s their story to tell. Ask me again when I\'m braver. Don\'t hold your breath.'],
+            ['garrick', 'I can\'t tell you that. Not yet.'],
           ] },
           { label: 'Say nothing.', then: [
             ['narrator', 'You say nothing. He nods, as if that was the right answer.'],
           ] },
         ] },
         ['garrick', 'I haven\'t set foot in that tavern in ten years. Hollis thinks it\'s the singing.'],
-        ['garrick', 'That\'s the first time I\'ve told anyone. Sounds smaller when I say it out loud.'],
-        ['garrick', 'Go home. Elbow in. And don\'t thank me. I\'ll know.'],
+        ['garrick', 'You\'re the first person I\'ve told why.'],
+        ['garrick', 'It\'s late. Get home safe, eh?'],
       ],
       reward: { power: 20 },
     },
@@ -163,10 +163,10 @@ export const EVENTS = {
     },
     { id: 'lio_heart5', hearts: 5,
       lines: [
-        ['narrator', 'Root-day, before dawn. Somebody knocks very quietly at your door. It\'s Lio, with a lamp in each hand and a cup balanced on top of a flask.'],
+        ['narrator', 'Before dawn on Root-day you hear a soft knock. Lio stands there with two lamps and a flask tucked into her satchel.'],
         ['lio', 'You\'re up! Oh, I woke you, didn\'t I? Sorry. Will you walk with me? It\'s a bit of a trek, and it\'s still dark out.'],
         ['narrator', 'She walks fast with both lamps held high, past the last fence and down to where the ground goes soft and the reeds begin. The Fens lie grey and flat beyond, further than you can see.'],
-        ['narrator', 'On a flat stone at the water\'s edge sits a cup with last week\'s rain in it, and a leaf. She tips it out, fills the fresh cup from the flask, and sets it down.'],
+        ['narrator', 'A cup sits on a flat stone at the water\'s edge, half full of rain. She tips it out, rinses it and pours in some tea.'],
         ['lio', 'I bring my gran tea every Root-day. I make it nice and strong, just how she liked it. She said weak tea was just hot water with an apology in it.'],
         ['lio', 'The night the sky cracked, she put me somewhere safe and went out. She never came back. That\'s all anybody knows.'],
         ['lio', 'I leave it here in case she\'s come a long way and she\'s thirsty. I know it sounds silly. I\'ve been doing it for ten years.'],
@@ -175,12 +175,13 @@ export const EVENTS = {
             ['lio', '...Thank you. Don\'t say it again or I\'ll cry, and then the tea will be salty, and she\'d hate that.'],
           ] },
           { label: 'Top the cup up.', then: [
-            ['narrator', 'You take the flask and fill the cup to the brim. Lio makes a small sound and says nothing for a while, which for Lio is a very long time.'],
+            ['narrator', 'You take the flask and fill the cup to the brim. Lio catches her breath. For a while there\'s only the rustle of the reeds.'],
           ] },
         ] },
         ['lio', 'I\'ve never brought anyone. I walk here in the dark with both lamps lit, and I\'m scared the whole way. Every single week.'],
         ['narrator', 'The sky goes pale over the reeds. Lio blows out one lamp and hands you the other.'],
-        ['lio', 'Here, you can carry that one back. I don\'t need both when you\'re with me. ...Would you come with me again next week?'],
+        ['lio', "Here, you can carry that one back. I don't need both when you're with me. Would you come with me again next week?"],
+        ['player', "I will. You bring the tea."],
       ],
       reward: { items: { herb_tea: 2 }, power: 20 },
     },
@@ -202,7 +203,7 @@ export const EVENTS = {
     // Bram's board, from the cellar (Chapter 2): it waits until you have brought it up and Tobin knows about Bram.
     { id: 'tobin_heart5', hearts: 5, when: { 'flag.chess_taken': true, 'flag.lantern_returned': true },
       lines: [
-        ['narrator', 'Hearth-day evening. Tobin comes up the hill to your door with a chessboard under one arm, his own, and a pot of stew in the other hand.'],
+        ['narrator', 'On Hearth-day evening, Tobin turns up at your door with his chessboard under one arm and a pot of stew in his other hand.'],
         ['tobin', 'Marten says he\'s got a cold. What he\'s got is a losing streak. Let me in, will you? This pot\'s hot.'],
         ['narrator', 'He stops by Bram\'s chair. The old board stands on the little table where you set it, the game as it was left, and the slip in the lid: Your move, T.'],
         ['tobin', 'It\'s been my move for ten years. I\'m still not making it. Once I do, the game\'s over, and I\'m not ready for that.'],
@@ -210,7 +211,7 @@ export const EVENTS = {
         ['tobin', 'For forty years Bram opened every game the same way. He\'d move his king\'s pawn up two squares, then bring that knight out to guard it.'],
         ['tobin', 'Then he\'d sit back like a hen on eggs and wait for you to do something daft. I always did something daft.'],
         ['tobin', 'You\'d think I\'d have caught on after forty years.'],
-        ['narrator', 'You push the pawn up two, bring the knight out to mind it, and sit back.'],
+        ['narrator', 'You push your king\'s pawn up two squares. After Tobin replies, you bring out the knight and sit back.'],
         ['tobin', '...Oh, don\'t sit like that. That\'s just how Bram used to sit.'],
         ['tobin', 'He said I never beat him fair and square. Mind you, I did cheat a time or two. He caught me every time.'],
         ['tobin', 'Shall we play on Hearth-days? Here or at the shop, I don\'t mind. Marten can come and lose to the pair of us. Eat your stew.'],
@@ -225,7 +226,7 @@ export const EVENTS = {
         ['tobin', 'So I paid it every quarter. The money came out of the till, or out of Maisie\'s button tin when we were short.'],
         ['tobin', 'That\'s why there was a ruin up there for you to mend, and not some fellow\'s barn.'],
         ['tobin', 'I told myself the house had to be there when Bram came back. And he did come back, in his way. He came home and found you there.'],
-        ['narrator', 'He looks at you. You look at him.'],
+        ['narrator', 'You smile at him. Tobin suddenly finds something of great interest on the toe of his boot.'],
         ['tobin', 'Stop that. Stop looking at me like that. Like I\'m a nice old man. I\'m a stubborn old man with a bad head for sums. Ask Mira.'],
         { choice: [
           { label: 'Thank you, Tobin.', then: [
@@ -255,7 +256,7 @@ export const EVENTS = {
     { id: 'sable_heart3_wall', hearts: 3,
       lines: [
         ['narrator', 'Moon-day, before dawn. By the barred gate to the Gardens you meet Sable dropping down off the wall, frost on her knees and one flower left in her hand.'],
-        ['sable', 'The Memorial Stone\'s on the far side. Walls don\'t stop me. Nothing in this town stops me. Except, it turns out, you.'],
+        ['sable', 'The Memorial Stone\'s on the other side. Easier to climb the wall than wake the man with the key.'],
         ...SABLE_STONE,
       ],
       reward: { item: 'swift_charm', power: 15 },
@@ -275,8 +276,8 @@ export const EVENTS = {
         ['wren', 'This is my Book of Tremors. I\'ve recorded every one since last winter. I write down when it starts, how long it lasts and where I\'m standing. I think that matters.'],
         ['wren', 'I measure the strength of a tremor by how many cups rattle. Sometimes it\'s one or two. Sometimes it\'s the whole shelf. Nell\'s shelf is very scientific.'],
         ['wren', 'I make a neat copy of each page and send it to the Bureau without signing it. Mira pins them up behind her desk. She calls me “our correspondent”.'],
-        ['wren', "She doesn't know it's me. If she knew it was the bakery girl she'd still be kind about it. That's worse, somehow."],
-        ['wren', "The Bureau doesn't take the Unmarked. So I'm not a surveyor. I'm a girl with a notebook and very good handwriting."],
+        ['wren', "She doesn't know it's me. I'd hate for her to see a bakery girl with nice handwriting where she used to see a surveyor."],
+        ['wren', "The Bureau won't hire me because I'm Unmarked. But they'll take my figures."],
         ['narrator', "She turns to a fresh page, writes today's date, and under it, in small careful letters: witness, {name}."],
         ['wren', "There, now it's official. There are two of us! Have some buns. They're yesterday's, but that's a secret too."],
       ],
@@ -289,7 +290,7 @@ export const EVENTS = {
         ['wren', 'He used to write every week, then once a month. We haven\'t heard a word since this one. Mum\'s stopped asking about the post when the wagon comes. I still ask.'],
         ['wren', 'He went to the capital to earn money for us after Dad died. Mum says Corrie held me all the way from Kestrel Ford. I slept through it. I sleep through all the important bits.'],
         ['wren', "You're going places, {name}. Everybody knows it. One day you'll make it to the capital."],
-        ['wren', "When you do, would you look for him? Corrie Ashby. He's tall, he's got my nose and his laugh sounds like a squeaky door. If he's well, you don't have to say anything."],
+        ['wren', "When you do, would you look for Corrie Ashby? He's tall, he's got my nose and his laugh sounds like a squeaky door. I just want to know he's all right."],
         { choice: [
           { label: "I'll find him.", then: [
             ['wren', "Don't say find. Say look. If you say find, I'll start waiting for it."],
@@ -298,9 +299,10 @@ export const EVENTS = {
             ['wren', "Then he'll need someone there even more. Hang on a minute."],
           ] },
         ] },
-        ['wren', "I write to him every Gale-day, but I never send the letters. This one's my best. If you see him, will you give it to him?"],
+        ['narrator', 'Wren tucks his letter away and pulls out a fresh envelope.'],
+        ['wren', "I write to him every Gale-day. I never send them. If you see him, will you give him this one?"],
         ['narrator', 'She presses the letter into your hands, and a honey cake on top of it.'],
-        ['wren', "The cake's a bribe. The letter isn't. Don't mix them up."],
+        ['wren', "The cake's for you. He can buy his own. He's C-rank."],
       ],
       reward: { item: 'honey_cake', power: 20 },
     },
@@ -319,7 +321,8 @@ export const EVENTS = {
         ['hollis', 'Grandmother said someone had borrowed it. When I asked who, she just said “It\'s on loan” and went back to her knitting.'],
         ['player', 'Garrick could fit you a new one.'],
         ['hollis', "He offered, but I turned him down. I keep thinking there's something in particular that's meant to fit there."],
-        ['hollis', "Daft, eh? Big daft porter. ...You didn't laugh. Thank you for not laughing."],
+        ['player', "Then I'd leave it as it is, too."],
+        ['hollis', "Would you? Well, that's a relief. I thought you'd think me daft."],
         ['hollis', "Here. Bathhouse cider. The Soakers keep a crate. I'll tell Tobin you earned it. He won't believe me, which is half the fun."],
       ],
       reward: { items: { cider: 2 }, power: 15 },
@@ -327,7 +330,7 @@ export const EVENTS = {
     { id: 'hollis_heart5', hearts: 5,
       lines: [
         ['narrator', "It's getting on for dark. Hollis is sitting with his back to the fountain and his face to the forest road, his sword across his knees."],
-        ['hollis', "You've noticed I don't go under the trees after dark. Everybody's noticed. Everybody's very polite about my knees."],
+        ['hollis', "Folks think it's my knees that keep me out of the wood after dark. I let them think it."],
         ['hollis', "It isn't the knees."],
         ['hollis', 'Ten years ago I was in the militia at Kestrel Ford. The rift got bigger every night. We held the lane while the carts got away.'],
         ['hollis', "One night the grey swallowed the lane, and suddenly we were inside the rift. Something stood up in front of us. It was tall as a tree and just as still."],
@@ -354,7 +357,7 @@ export const EVENTS = {
             ['hollis', "Mira says the Library keeps the old founding records. I've never been in a library. I'll wipe my feet twice."],
           ] },
           { label: 'Of course I will.', then: [
-            ['hollis', "Just like that. No “why”. ...Mira says the Library keeps the old founding records. We'll start there. I'll wipe my feet twice."],
+            ['hollis', "Thanks, {name}. Mira says the Library keeps the old founding records. We'll start there. I'll wipe my feet twice."],
           ] },
         ] },
         ['narrator', 'He takes his thumb off the plaque. There\'s a clean print where it was, in the brass, over nothing.'],
@@ -372,7 +375,7 @@ export const EVENTS = {
         ['pell', "Do you want to see? You don't have to. Then again, I've been wanting to show somebody for about a year."],
         ['pell', "That's everybody. The whole town. Nell with her arms crossed. Garrick's nose, which he says isn't that big. Wren, eleven times. Twelve. I did one this morning."],
         ['pell', "That's the knight off the statue. Grandpa remembered what the plaque used to say, sort of, and I drew what he remembered. He says the nose is wrong. He can't say how."],
-        ['narrator', "Near the back there's a page of you. Several of you. The first is you on your first day, standing by the fountain and looking at it like it's just a fountain."],
+        ['narrator', "Near the back there's a whole page of sketches of you. In the first you're standing alone at the fountain."],
         ['pell', 'That was the day you came. You looked like somebody waiting for a wagon that had already gone.'],
         ['narrator', "The last one is from this week. You're laughing at something off the edge of the page. You don't remember what."],
         ['pell', "That's the one I like. You look like you live here. I couldn't draw that till you did."],
@@ -385,14 +388,14 @@ export const EVENTS = {
     { id: 'pell_heart5', hearts: 5, when: { 'flag.grounds_sank': true },
       lines: [
         ['narrator', 'Pell is writing dates down the margin of a page in very small writing. Spring 10. Spring 27. Summer 13. Summer 28.'],
-        ['pell', "You were going to ask why I wrote the fairs back on the board. You didn't ask. You looked like you were going to."],
+        ['pell', "All those crossed-out fairs on the board? I was the one who kept writing them back in."],
         ['pell', "Mum and Dad went to the coast for work when I was ten. I stayed with Grandpa. They left on the day of the Harvest Weigh, but all I remember is the cart pulling away."],
-        ['pell', "After that, every day felt the same. Grandpa still wakes up expecting to hear the bell, even though it's gone."],
-        ['pell', "That's why I put the fairs back on the board. If the board says it's Seedfair, we can still have one, even if it's just me and Grandpa and one seed."],
-        ['pell', "I just wanted somebody to remember. All it took was a bit of chalk."],
-        ['pell', 'When the board went down the hole, I started keeping them in here instead.'],
+        ['pell', "After they left, every day felt the same. Then one morning Grandpa got up early for Seedfair. He'd forgotten they'd cancelled it."],
+        ['pell', "So I wrote it back on the board. We had ourselves a Seedfair that day, just me and Grandpa and one seed."],
+        ['pell', "After that I did the same for all the other fairs."],
+        ['pell', 'Since the board went down the hole, I keep the dates in here.'],
         ['narrator', 'They turn the book round. Under the last date, in the same careful hand, there\'s a new one: Spring 1. The day {name} came.'],
-        ['pell', "I thought we could make a little fair of it. Just the two of us, like Seedfair. Then again, we could invite a few more people..."],
+        ['pell', "I thought we could have a little fair on the day you came. Just the two of us. Then again, Wren would never forgive me if I left her out."],
         ['pell', "Either way, it's going on the list."],
       ],
       reward: { power: 20 },
@@ -418,15 +421,15 @@ export const EVENTS = {
     { id: 'percy_heart3', hearts: 3, when: CH2_PERCY,
       lines: [
         ['narrator', "Percy is holding a sword in two pieces, one in each hand, as if he's waiting for them to apologise."],
-        ['percy', 'Ah. Partner. You find me at a moment of— this is not what it looks like.'],
-        ['percy', 'It looks like a broken sword. It is a broken sword. But the circumstances are honourable.'],
+        ['percy', 'Ah. Partner. Before you draw any conclusions, I can explain.'],
+        ['percy', 'Yes, the sword\'s broken. But the circumstances are entirely honourable.'],
         ['percy', "Article Two of the Ascendant Code: an Ascendant's blade is an Ascendant's honour. Clean, keen and whole. The Code is quite firm on whole."],
         ['percy', 'I broke it in the line of duty. Defending a civilian. From a threat.'],
         ['player', 'What threat?'],
         ['percy', "...A hen. Tobin's. The large one with opinions. It was going for Kit Whitlock's bun. I swung, the hen went left, and the fence post did not."],
-        ['percy', "Honour isn't winning, you see. Honour is telling the truth about the hen. I've only just decided that. I may write to the people who keep the Code."],
+        ['percy', "The Code doesn't cover hens. I looked. I think the honourable thing is to give a full account of what happened."],
         ['percy', "Garrick will mend it. He mended it last week. He says I hold it like a man carrying a fish."],
-        ['percy', "You won't put this in a— no, wait. I'm the one who writes reports on you. You can't report me. ...Can you?"],
+        ['percy', "You needn't include the incident in your report. Wait, I'm the one who writes those. You don't have to report on me, do you?"],
         ['percy', "Here, take this. It's a witness fee. Perfectly honourable. If I were paying you to keep quiet, that would be a bribe."],
       ],
       reward: { gold: 200, power: 15 },
@@ -436,7 +439,7 @@ export const EVENTS = {
       lines: [
         ['narrator', 'Percy is up before the bakery. His boots are not polished. That has never happened.'],
         ['percy', "Partner. Good morning. I haven't slept. That isn't a complaint. It's a report."],
-        ['percy', "I had that dream about the Assay again. I've been having it since I was twelve."],
+        ['percy', "I keep dreaming about my Assay. Same dream since I was twelve."],
         ['percy', "I'm back in the hall. The crystal's on its stand and Mother's in the front row in her grey gloves. Aurelian had his Assay the year before. He lit up the ceiling."],
         ['percy', "In the dream I put my hand on it and nothing happens. Nothing at all. And everybody waits. Mother waits. They go on waiting, and I go on standing there with my hand out, like somebody waiting to be asked to dance."],
         ['percy', "It didn't happen that way. At my real Assay, the crystal read D. Mother said “Well,” and then we went to lunch. It's a silly dream. I know that."],
@@ -456,17 +459,17 @@ export const EVENTS = {
     { id: 'percy_heart5_after', hearts: 5, locked: 'Chapter 4' }, // what the page in his pocket says about his rank
     { id: 'percy_heart7', hearts: 7, when: { ...CH2_PERCY, 'flag.cold_began': true }, // his drafts speak of the drills and the cold: after both have begun
       lines: [
-        ['narrator', 'Percy has six sheets of paper laid out in a row and weighted down with stones, like a man drying fish.'],
+        ['narrator', 'Percy has weighted down six drafts of a letter with stones. A loose page flaps in the breeze.'],
         ['percy', "I missed the Gale-day wagon. I've never missed it before. I couldn't decide which letter to send."],
-        ['percy', "You may read them. I'd like you to. I'd like a witness. I seem to like witnesses lately."],
-        ['narrator', 'The first draft runs to three pages. Dear Mother: the western posting proceeds admirably. Drills, inspections, the Code observed in every particular, and a full account of a hen.'],
-        ['narrator', 'The second cuts the hen. The third cuts the drills, which were mostly Kit. The fourth says the town is cold and the people are kind, and then crosses out kind.'],
-        ['narrator', 'The fifth is one paragraph, about you. Your partner is unorthodox. Your partner is effective. Your partner shares bread without being asked.'],
+        ['percy', "Would you read them? I could use a second opinion."],
+        ['narrator', 'The first draft takes three pages to describe the drills you\'ve done together, the inspections and, in some detail, the incident with the hen.'],
+        ['narrator', 'The second leaves out the hen. In the third he\'s cut your drills down to a sentence. In the fourth he tells her you\'ve been kind to him, then crosses out “kind”.'],
+        ['narrator', 'The fifth is a paragraph about you. “My partner has some very odd methods, Mother, but they work. We shared a loaf after drill today.”'],
         ['narrator', 'The sixth is four lines. Dear Mother. I am well. I have a friend here. Yours, Percival.'],
         ['percy', "I always end up writing that last one. And then I send the first one because it's the letter Mother would want."],
         { choice: [
           { label: 'Send the sixth.', then: [
-            ['percy', "She'll write back “noted”. ...She will, won't she? Which means she'll know about you. All right, I'll send the sixth."],
+            ['percy', "She'll write back “noted”. But at least she'll know I've made a friend. All right. The sixth."],
           ] },
           { label: 'Send all six.', then: [
             ['percy', "All six? She'll think I've gone west and gone mad. ...She'll read every one, though. She reads everything. All right. All six."],

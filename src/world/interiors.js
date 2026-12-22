@@ -185,6 +185,7 @@ const hanging = (m, x) => m.prop('hanging', x, 1.0, { solid: false, if: styleHas
 const wallMap = (m, x) => m.prop('wallmap', x, 1.0, { solid: false });
 const CHAIR_WALL = 4.68; // downstairs the hanging is on the strip of wall between the hearth and the window, behind Bram's chair
 const sleepHere = (name) => ({ kind: 'home_bed', name, label: 'Sleep', dz: 1.0, r: 1.3 });
+const wardrobeUse = { kind: 'wardrobe', name: 'Wardrobe', label: 'Change outfit', dz: 1.0, r: 1.1 };
 const homeDone = (m, tier, extra = {}) => finish(m, ['Ruined Homestead', 'Mended Cottage', 'Timber House', 'Hearth Manor'][tier], { home: true, tier, lampGain: 0.4, ...extra }); // lampGain: the lamps are turned low, so after dark the fire is the light of the room
 // The fire for each mended tier: a small fire, a full one, the great hearth. Brighter, further-reaching and
 // throwing more embers each time (HOUSE_PLAN.md §3). It is one drawn hearth, the farmhouse one, built bigger each time.
@@ -231,8 +232,8 @@ function keepsDown(m, tier) {
   keepPiece(m, 'rank_cert', 6.6, 1.03, { lift: 1.55, wall: true });
   keepPiece(m, 'trial_pennant', 7.35, 1.03, { lift: 1.3, wall: true });
   keepPiece(m, 'gate_token', 7.85, 1.03, { lift: 1.5, wall: true });
-  keepPiece(m, 'koi_board', 7.5, 1.03, { lift: 2.3, wall: true });
-  keepPiece(m, 'house_drawing', 6.68, 1.03, { lift: 2.25, wall: true }); // Pell's
+  keepPiece(m, 'koi_board', 7.5, 1.03, { lift: 2.15, scale: 0.88, wall: true });
+  keepPiece(m, 'house_drawing', 6.68, 1.03, { lift: 2.15, scale: 0.88, wall: true }); // Pell's
   keepLook(m, 'wall', 7.5, 1.0, { dz: 0.75, r: 0.8 });
   if (tier >= 2) keepPiece(m, 'pet_basket', 1.5, 3.45, { read: keepRead('pet_basket', { dz: 0.3, r: 0.6 }) });
   if (tier === 3) {
@@ -299,7 +300,7 @@ function home0() {
   north.forEach((h, x) => m.set(x, 0, { t: 'cobble', h }));
   sides.forEach((h, i) => { m.set(0, i + 1, { t: 'cobble', h }); m.set(w + 1, i + 1, { t: 'cobble', h: sides[(i + 2) % 6] }); });
   m.rect(0, d + 1, w + 1, d + 1, { t: 'cobble', h: 1 });
-  m.entries.door = door(m, 4, 'town', 'home'); m.rect(4, d + 1, 5, d + 1, { t: 'dirt', h: 0 });
+  m.entries.door = door(m, 4, 'homestead', 'home'); m.rect(4, d + 1, 5, d + 1, { t: 'dirt', h: 0 });
   for (const [x, z] of [[1, 5], [1, 6], [2, 6], [8, 6], [9, 5], [9, 6], [6, 3], [7, 3]]) m.set(x, z, { t: 'grass' }); // the field coming up through the boards
   for (const [x, z] of [[5, 4], [5, 5], [4, 6], [5, 6]]) m.set(x, z, { t: 'dirt' });
   m.scatter('grass', -M, -M, w + 1 + M, d + 2 + M, 0.3, r); m.scatter('flower', -M, -M, w + 1 + M, d + 2 + M, 0.04, r);
@@ -316,9 +317,9 @@ function home0() {
 // The cottage: one room. Hearth, chair, chest, bed, table.
 function home1() {
   const m = homeRoom('home_1', 9, 6);
-  m.entries.door = door(m, 4, 'town', 'home'); lanternPeg(m, 3.3, 6.3);
+  m.entries.door = door(m, 4, 'homestead', 'home'); lanternPeg(m, 3.3, 6.3);
   rug(m, 6.5, 4.6, 3.6, 2.1); hanging(m, CHAIR_WALL);
-  hearthSide(m, 1); wallMap(m, 7.2);
+  hearthSide(m, 1); wallMap(m, 7.1);
   m.entries.bed = bed(m, 8.5, { use: sleepHere('Bed') }); bedside(m, 8.5);
   const seats = supperTable(m, 'suppertable', 6.5, 4.5, [[5.5, 4.5, 'right'], [7.5, 4.5, 'left']]);
   m.prop('lamp', 1.5, 6.5); m.prop('lamp', 9.5, 6.5);
@@ -327,10 +328,10 @@ function home1() {
 // The Timber House: a wider room below and a loft above, where the bed goes.
 function home2() {
   const m = homeRoom('home_2', 11, 7);
-  m.entries.door = door(m, 5, 'town', 'home'); lanternPeg(m, 4.3, 7.3);
+  m.entries.door = door(m, 5, 'homestead', 'home'); lanternPeg(m, 4.3, 7.3);
   rug(m, 6.5, 4.5, 4.2, 2.4); hanging(m, CHAIR_WALL);
   m.entries.from_up = flight(m, 10, 2, 'up', 'home_2_up', 'from_down');
-  hearthSide(m, 2); wallMap(m, 6.9);
+  hearthSide(m, 2); wallMap(m, 7.1);
   shelf(m, 9.0);
   const seats = supperTable(m, 'suppertable', 6.5, 4.5, [[5.5, 4.5, 'right'], [7.5, 4.5, 'left'], [6.5, 3.5, 'down']]);
   m.prop('lamp', 1.5, 7.5); m.prop('lamp', 11.5, 7.5);
@@ -341,7 +342,7 @@ function home2up() {
   rug(m, 6.6, 3.5, 2.7, 1.55); hanging(m, 7.5);
   m.entries.from_down = flight(m, 1, 2, 'down', 'home_2', 'from_up');
   m.entries.bed = bed(m, 7.5, { use: sleepHere('Bed') }); bedside(m, 7.5);
-  piece(m, 'wardrobe', 5.4, 1.25); piece(m, 'washstand', 4.2, 1.3);
+  piece(m, 'wardrobe', 5.4, 1.25, { use: wardrobeUse }); piece(m, 'washstand', 4.2, 1.3);
   m.prop('lamp', 8.5, 5.5);
   return homeDone(m, 2);
 }
@@ -349,9 +350,9 @@ function home2up() {
 function home3() {
   const m = homeRoom('home_3', 13, 8);
   rug(m, 7.5, 5.3, 5.5, 3.15); hanging(m, CHAIR_WALL);
-  m.entries.door = door(m, 6, 'town', 'home'); lanternPeg(m, 5.3, 8.3);
+  m.entries.door = door(m, 6, 'homestead', 'home'); lanternPeg(m, 5.3, 8.3);
   m.entries.from_up = flight(m, 12, 2, 'up', 'home_3_up', 'from_down');
-  hearthSide(m, 3); wallMap(m, 6.6);
+  hearthSide(m, 3); wallMap(m, 7.1);
   piece(m, 'bookshelf', 9.0, 1.5); shelf(m, 10.4);
   const seats = supperTable(m, 'longtable', 7.5, 5.5, [[5.6, 5.5, 'right'], [9.4, 5.5, 'left'], [6.9, 4.6, 'down'], [8.1, 4.6, 'down']], [[6, 5], [8, 5]]);
   m.prop('lamp', 1.5, 8.5); m.prop('lamp', 13.5, 8.5);
@@ -363,7 +364,7 @@ function home3up() {
   m.entries.from_down = flight(m, 1, 2, 'down', 'home_3', 'from_up');
   m.entries.bed = bed(m, 10.5, { use: sleepHere('Bed') }); bedside(m, 10.5);
   bed(m, 6.0, { read: { name: 'Guest Bed', label: 'Look', dz: 1.0, lines: ['A bed made up for a guest, the blanket turned down. Nobody has slept in it yet.'] } }, 'guestbed');
-  piece(m, 'wardrobe', 8.2, 1.25); piece(m, 'washstand', 4.4, 1.3);
+  piece(m, 'wardrobe', 8.2, 1.25, { use: wardrobeUse }); piece(m, 'washstand', 4.4, 1.3);
   m.prop('lamp', 11.5, 6.5);
   return homeDone(m, 3);
 }
@@ -427,7 +428,7 @@ function auction() {
   piece(m, 'lectern', 6.5, 2.4, { read: { name: 'The Block', label: 'Look', dz: 1.1, lines: ['The auctioneer\'s block, new, the varnish still tacky. A gavel lies across it like a sleeping dog.', 'There is a brass plate on the front: THE GILDED COMPACT. EVERYTHING HAS A PRICE.'] } });
   for (const [x, z] of [[2.4, 2.0], [3.8, 2.0], [2.6, 6.4], [11.0, 6.2]]) piece(m, 'covered', x, z, { box: [0.9, 0.9, 0.7, 'cloth_red'], read: { name: 'Covered Lot', label: 'Look', dz: 0.9, lines: ['Something under a cloth, with a lot number pinned to it. You lift a corner.', 'A tag in a tidy hand: RESERVED FOR A FRIEND. Nothing else.'] } });
   m.prop('wallbanner', 4.6, 1.04, { solid: false, cloth: 'cloth_red' }); m.prop('wallbanner', 8.4, 1.04, { solid: false, cloth: 'cloth_red' });
-  m.prop('lamp', 1.5, 7.6); m.prop('lamp', 12.5, 7.6); m.prop('urn', 5.3, 8.4); m.prop('urn', 7.7, 8.4);
+  m.prop('lamp', 1.5, 7.6); m.prop('lamp', 12.5, 7.6); m.prop('urn', 5.3, 8.4); m.prop('urn', 8.7, 8.4);
   return finish(m, 'Auction House');
 }
 // The Enchanter's Tower (Thessaly's; open once Chapter 2 is over): one round room, books, a teapot and chalk.

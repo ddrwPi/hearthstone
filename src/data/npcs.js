@@ -13,8 +13,8 @@ const LANTERNS = [[19, 'plaza_w'], [20, 'plaza_s'], [21, 'store_front']]; // Moo
 // then be given its own.
 const WEEK = ['Sun', 'Moon', 'Ember', 'Root', 'Gale', 'Hearth', 'Star'];
 const EVERY = (entry) => Object.fromEntries(WEEK.map((d) => [d, entry]));
-const LESSONS = [[7, 'plaza_s'], [9, 'lessons'], [12, 'fountain_side'], [13, 'lessons'], [15, 'plaza_s'], [17, 'fountain_side']]; // Odessa's school days
-const LINNET_WORK = [[8, 'appraisal:desk'], [13, 'fountain_side'], [14, 'appraisal:desk'], [18, 'fountain_side']];
+const LESSONS = [[7, 'plaza_s'], [9, 'lessons'], [12, 'terrace_bench'], [13, 'lessons'], [15, 'tf_bench_s'], [17, 'fountain_side'], [18, 'terrace_bench']]; // Odessa's school days
+const LINNET_WORK = [[8, 'appraisal:desk'], [13, 'tf_bench_w'], [14, 'appraisal:desk'], [18, 'west_garden']];
 
 // Bondable characters. `look.sheet` names drawn art in public/sprites/<sheet>.png; the rest of the look is the
 // generator fallback used if that file is missing. Heart events are in src/data/talk/_events.js.
@@ -105,7 +105,7 @@ export const NPCS = {
     portrait: 'portraits/wren.png', look: { sheet: 'wren', skin: '#f4cdb0', hair: '#f0c040', hairStyle: 'ponytail', eyes: '#3a6ad0', eyeStyle: 'soft', blush: true, cut: 'dress', outfit: '#d04848', accent: '#fff0c8', pants: '#5a4030', boots: '#7a4a2a', gear: [['satchel', '#a8703a']] }, schedule: [[6, 'plaza_n']],
     week: {
       Sun: [{ when: OPEN('market'), at: [[6, 'bakery_front'], [11, 'jory_cart'], [13, 'plaza_e'], [15, 'plaza_n']] }, // gossip at Jory's cart, then the plaza market
-        { at: [[6, 'plaza_n'], [11, 'plaza_e'], [15, 'plaza_n']] }],
+        { at: [[6, 'plaza_n'], [11, 'tf_stall_ne'], [13, 'plaza_e'], [15, 'plaza_n']] }],
       Moon: bakeryDay([null, [[11, 'plaza_n'], ...LANTERNS]]),
       Ember: bakeryDay([null, [[11, 'plaza_n']]]),
       Root: bakeryDay([null, [[11, 'plaza_n']]]),
@@ -183,12 +183,12 @@ export const NPCS = {
     look: { sheet: 'linnet', skin: '#f2d6c4', hair: '#8a7460', hairStyle: 'long', eyes: '#5a6a7a', cut: 'coat', outfit: '#9a9ca4', accent: '#2a8a8a', pants: '#3a3a44', boots: '#6a4a2a' },
     loves: ['pottery_shard', 'old_coin', 'herb_tea'], likes: ['corroded_trinket', 'gilded_idol', 'berry_jam'], dislikes: ['slime_gel', 'minnow'],
     hours: [8, 22],
-    schedule: [[8, 'plaza_e'], [13, 'fountain_side'], [14, 'plaza_e'], [18, 'fountain_side']],
+    schedule: [[8, 'tf_stall_ne'], [13, 'tf_bench_e'], [14, 'tf_stall_ne'], [18, 'west_garden']],
     week: {
       ...EVERY([{ when: OPEN('artisan'), at: LINNET_WORK }]),
-      Sun: [{ when: OPEN('market'), at: [[8, 'jory_cart'], [11, 'plaza_e'], [16, 'fountain_side']] }, { at: [[8, 'plaza_e'], [16, 'fountain_side']] }], // buying "junk" in case
+      Sun: [{ when: OPEN('market'), at: [[8, 'jory_cart'], [11, 'plaza_e'], [16, 'west_garden']] }, { at: [[8, 'plaza_e'], [16, 'west_garden']] }], // buying "junk" in case
       Moon: [{ when: { ...OPEN('artisan'), ...OPEN('gardens') }, at: [...LINNET_WORK, [19, 'library:club']] }, { when: OPEN('artisan'), at: LINNET_WORK }], // book club with Mira and Odessa
-      Star: [{ when: OPEN('gardens'), at: [[8, 'fountain_side'], [10, 'library:books'], [16, 'fountain_side']] }, { when: OPEN('artisan'), at: LINNET_WORK }], // the Library
+      Star: [{ when: OPEN('gardens'), at: [[8, 'terrace_bench'], [10, 'library:books'], [16, 'west_garden']] }, { when: OPEN('artisan'), at: LINNET_WORK }], // the Library
     },
   },
   goldie: { // 29. The shelter all day; Sun-day an adoption stall at the market; Root-day at Lio's with her patients
@@ -197,11 +197,11 @@ export const NPCS = {
     look: { sheet: 'goldie', skin: '#e0b088', hair: '#e8c060', hairStyle: 'wild', eyes: '#4a7a3a', cut: 'apron', outfit: '#c0602a', accent: '#3a7a4a', pants: '#6a4a30', boots: '#5a3a24' },
     loves: ['grilled_fish', 'egg', 'berry'], likes: ['minnow', 'bread', 'turnip'], dislikes: ['hound_fang', 'slime_gel'],
     hours: [7, 21],
-    schedule: [[7, 'pond'], [10, 'plaza_w'], [13, 'pond'], [17, 'plaza_s']], // the shelter shut behind its gate: out with whoever needs walking
+    schedule: [[7, 'pond'], [10, 'pond_walk'], [13, 'pond'], [17, 'knight_circle']], // the shelter shut behind its gate: out with whoever needs walking
     week: {
-      ...EVERY([{ when: OPEN('residential'), at: [[7, 'shelter_front'], [12, 'plaza_s'], [13, 'shelter_front']] }]),
-      Sun: [[7, 'pond'], [9, 'tf_stall_e'], [15, 'pond'], [17, 'plaza_s']], // the adoption stall
-      Root: [[7, 'pond'], [9, 'apoth_front'], [13, 'pond'], [17, 'plaza_s']], // at Lio's clinic with her patients
+      ...EVERY([{ when: OPEN('residential'), at: [[7, 'shelter_front'], [12, 'east_road'], [13, 'shelter_front']] }]),
+      Sun: [[7, 'pond'], [9, 'tf_stall_e'], [15, 'pond'], [17, 'knight_circle']], // the adoption stall
+      Root: [[7, 'pond'], [9, 'apoth_front'], [13, 'pond_walk'], [17, 'knight_circle']], // at Lio's clinic with her patients
       Hearth: [[7, 'pond'], [14, 'plaza_w'], [15, 'plaza_s'], [16, 'fountain_side'], [17, 'pond']], // every dog in the shelter through the plaza at once
     },
   },
@@ -211,11 +211,11 @@ export const NPCS = {
     look: { sheet: 'calder', skin: '#e0b898', hair: '#2a2a30', hairStyle: 'long', eyes: '#4a3a2a', cut: 'coat', outfit: '#7a2a34', accent: '#d0a040', pants: '#2a2228', boots: '#3a2418', acc: 'beard', extra: 'hat' },
     loves: ['cider', 'honey', 'herb_tea'], likes: ['ale', 'bread', 'berry_jam'], dislikes: ['iron_ore', 'stone'],
     hours: [10, 24],
-    schedule: [[10, 'fountain_side'], [13, 'tf_bench_w'], [16, 'plaza_s'], [18, 'fountain_side']], // the tavern shut: he plays the fountain instead
+    schedule: [[10, 'fountain_side'], [12, 'tf_bench_w'], [16, 'plaza_s'], [18, 'fountain_east']], // the tavern shut: he plays the fountain instead
     week: {
-      ...EVERY([{ when: { ...OPEN('gardens'), ...OPEN('leisure') }, at: [[10, 'fountain_side'], [13, 'library:books'], [17, 'plaza_s'], [18, 'tavern:stage']] },
-        { when: OPEN('leisure'), at: [[10, 'fountain_side'], [13, 'tf_bench_w'], [17, 'plaza_s'], [18, 'tavern:stage']] }]),
-      Hearth: [{ when: OPEN('leisure'), at: [[10, 'fountain_side'], [13, 'plaza_s'], [18, 'tavern:stage']] }, { at: [[10, 'fountain_side'], [13, 'plaza_s'], [18, 'fountain_side']] }], // busking in the plaza for children
+      ...EVERY([{ when: { ...OPEN('gardens'), ...OPEN('leisure') }, at: [[10, 'fountain_side'], [12, 'library:books'], [17, 'plaza_s'], [18, 'tavern:stage']] },
+        { when: OPEN('leisure'), at: [[10, 'fountain_side'], [12, 'tf_bench_w'], [17, 'plaza_s'], [18, 'tavern:stage']] }]),
+      Hearth: [{ when: OPEN('leisure'), at: [[10, 'fountain_side'], [13, 'plaza_s'], [18, 'tavern:stage']] }, { at: [[10, 'fountain_side'], [13, 'plaza_s'], [18, 'fountain_east']] }], // busking in the plaza for children
     },
   },
   // ---- Step 4g (WORLD_PLAN.md §7): four townsfolk who were villagers, now with hearts, to 10 and the vow
@@ -226,7 +226,7 @@ export const NPCS = {
     portrait: 'portraits/nell.png', look: { sheet: 'nell' },
     loves: ['flour', 'honey', 'berry_jam'], likes: ['egg', 'berry', 'cider'], dislikes: ['slime_gel', 'chaos_shard'],
     hours: [6, 21], rainIndoors: true,
-    schedule: [[6, 'plaza_n'], [14, 'plaza_s'], [17, 'plaza_n']], // the bakery behind its gate: loaves from a basket at the Bureau steps
+    schedule: [[6, 'plaza_n'], [14, 'plaza_s'], [17, 'west_garden']], // the bakery behind its gate: loaves from a basket at the Bureau steps
     week: { ...EVERY([{ when: OPEN('market'), at: [[6, 'bakery_front'], [14, 'plaza_s'], [16, 'bakery_front']] }]),
       Hearth: [{ when: OPEN('market'), at: [[6, 'bakery_front']] }, { at: [[6, 'plaza_n']] }] }, // pies from the window all day
   },
@@ -235,7 +235,7 @@ export const NPCS = {
     portrait: 'portraits/maddy.png', look: { sheet: 'maddy' },
     loves: ['trout', 'honey', 'herb_tea'], likes: ['egg', 'turnip', 'flour'], dislikes: ['slime_gel', 'koi'],
     hours: [6, 20], rainIndoors: true,
-    schedule: [[6, 'store_front'], [8, 'plaza_e'], [11, 'fountain_side'], [14, 'store_front']],
+    schedule: [[6, 'store_front'], [8, 'tf_stall_ne'], [11, 'east_garden'], [14, 'tf_stall_e'], [16, 'store_front']],
     week: EVERY([{ when: OPEN('residential'), at: [[6, 'inn_front'], [9, 'store_front'], [10, 'inn_front']] }]), // the inn kitchen, out on the step
   },
   odessa: { // 27, the schoolteacher; the old stories when the inspector isn't looking. The fork: Hale's poems
@@ -243,7 +243,7 @@ export const NPCS = {
     portrait: 'portraits/odessa.png', look: { sheet: 'odessa' },
     loves: ['old_coin', 'honey_cake', 'moonpetal'], likes: ['herb_tea', 'berry_jam', 'pottery_shard'], dislikes: ['hound_fang', 'slime_gel'],
     hours: [7, 21], rainIndoors: true,
-    schedule: [[7, 'plaza_s'], [10, 'plaza_e'], [13, 'tf_bench_s'], [17, 'fountain_side']],
+    schedule: [[7, 'tf_bench_s'], [10, 'pond_walk'], [13, 'tf_bench_s'], [17, 'fountain_side'], [18, 'terrace_bench']],
     week: { Moon: [{ when: OPEN('gardens'), at: [...LESSONS, [19, 'library:club']] }, { at: LESSONS }], Ember: LESSONS, Root: LESSONS, Gale: LESSONS }, // lessons by the old stage
   },
   calloway: { // 44, A-rank, Commander of the Academy (Ch 2). Brisa's letters on Ember-day
@@ -260,10 +260,10 @@ export const NPCS = {
     look: { sheet: 'jessamy', skin: '#e2c09a', hair: '#4a3020', hairStyle: 'bob', eyes: '#7a8a96', cut: 'armor', outfit: '#2a2a30', accent: '#c0c4cc', pants: '#2a2428', boots: '#1a1418' },
     loves: ['hearth_pie', 'iron_ore', 'cider'], likes: ['bread', 'trout', 'stone'], dislikes: ['slime_gel'],
     hours: [6, 23],
-    schedule: [[6, 'tf_arch_w'], [14, 'inn_front'], [16, 'fountain_side'], [19, 'plaza_w'], [21, 'gate_w']],
+    schedule: [[6, 'tf_arch_w'], [14, 'east_garden'], [16, 'knight_circle'], [19, 'plaza_w'], [21, 'gate_w']],
     week: {
-      Ember: [{ when: OPEN('combat'), at: [[6, 'tf_arch_w'], [14, 'academy_yard'], [17, 'inn_front'], [21, 'gate_w']] }], // drill: the best in the rank, never promoted
-      Hearth: [[6, 'tf_arch_w'], [14, 'inn_front'], [15, 'tf_bench_w'], [18, 'fountain_side'], [21, 'gate_w']], // cleaning her father's lantern on a bench
+      Ember: [{ when: OPEN('combat'), at: [[6, 'tf_arch_w'], [14, 'academy_yard'], [17, 'east_garden'], [21, 'gate_w']] }], // drill: the best in the rank, never promoted
+      Hearth: [[6, 'tf_arch_w'], [14, 'east_garden'], [15, 'tf_bench_w'], [18, 'knight_circle'], [21, 'gate_w']], // cleaning her father's lantern on a bench
     },
   },
   rhea: { // 27, C-rank, lance, from Gullhaven. Met at the Deepwood's wild rift; in town once you have closed it together.
@@ -273,15 +273,21 @@ export const NPCS = {
     look: { sheet: 'rhea', skin: '#c8956a', hair: '#a8805a', hairStyle: 'short', eyes: '#4a3020', cut: 'coat', outfit: '#5a7a62', accent: '#6a4a30', pants: '#5a4434', boots: '#3a2418' },
     loves: ['grilled_fish', 'trout', 'herb_tea'], likes: ['bread', 'ale', 'hound_fang'], dislikes: ['koi', 'slime_gel'],
     hours: [6, 23],
-    schedule: [[6, 'inn_front'], [16, 'inn_front'], [18, 'fountain_side'], [21, 'inn_front']],
+    schedule: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tf_bench_e'], [21, 'inn_front']],
     week: {
       ...EVERY([{ when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }]), // evenings at the tavern's end table, with the book
-      Sun: [{ when: OPEN('market'), at: [[6, 'inn_front'], [9, 'jory_cart'], [11, 'inn_front'], [18, 'fountain_side']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }], // a sealed purse into Jory's cart, for the south (else her everyday)
-      Gale: [{ when: OPEN('coach'), at: [[6, 'inn_front'], [10, 'coach_stop'], [12, 'inn_front'], [18, 'fountain_side']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }], // at the wagon, not expecting anything
+      Sun: [{ when: OPEN('market'), at: [[6, 'inn_front'], [9, 'jory_cart'], [11, 'inn_front'], [18, 'tf_bench_e']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }], // a sealed purse into Jory's cart, for the south (else her everyday)
+      Gale: [{ when: OPEN('coach'), at: [[6, 'inn_front'], [10, 'coach_stop'], [12, 'inn_front'], [18, 'tf_bench_e']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }], // at the wagon, not expecting anything
     },
     hideUntilFlag: 'rhea_rift',
   },
 };
+
+export function npcShortName(id) {
+  if (id === 'tobin') return 'Tobin';
+  if (id === 'calloway') return 'Calloway';
+  return NPCS[id]?.name.split(' ')[0];
+}
 
 // People who are seen once, in a staged scene (systems/stage.js), and never walk the town. Named here so the
 // dialogue window can show them.
@@ -291,12 +297,129 @@ export const PASSERS = {
 };
 
 export const GIFT_LINES = {
-  love: ['This is... perfect. How did you know?', 'Oh! I love this! Thank you!'],
-  like: ['Thank you, this is lovely.', 'Oh, nice. I\'ll put this to use.'],
-  neutral: ['Thanks, I suppose.', 'Oh. A... gift. Thank you.'],
-  dislike: ['...Why would you give me this?', 'Ugh. No thank you.'],
+  love: ["How did you know? I love these!", "Oh, I've been hoping for one of these. Thank you!"],
+  like: ["Thanks, I like that.", "That's lovely of you. Thank you."],
+  neutral: ["Thanks for thinking of me.", "For me? Thank you."],
+  dislike: ["I don't much care for these, I'm afraid.", "Thanks for the thought, but once is plenty."],
 };
 
+// A gift has already changed hands when they answer. Each reply fits every item in that preference.
+export const GIFT_REPLIES = {
+  mira: {
+    love: ["Oh, that's my favourite! Sorry, was that loud?", "Can we keep this between us? I'm not sharing."],
+    like: ["That's lovely. I'll make a little room on my desk.", "For me? Oh, thank you, I do like these."],
+    neutral: ["Thank you. I'll just put this somewhere safe.", "Oh! Give me a second to put my pen down. Thank you."],
+    dislike: ["Oh dear. Could we stick to tea next time?", "I'll take it, but I really wish you hadn't."],
+  },
+  garrick: {
+    love: ["Now that's worth stopping work for.", "Good eye. Couldn't have picked better myself."],
+    like: ["Aye, I can use that. Thanks.", "Good stuff. Much obliged."],
+    neutral: ["I'll find a use for it.", "Leave it there. Thanks."],
+    dislike: ["Try Lio next time. She likes these.", "Can't say I'm fond of it."],
+  },
+  lio: {
+    love: ["Oh, I love this! Sorry, I nearly took your fingers off.", "For me? All of it? Oh, thank you!"],
+    like: ["I was just wishing I had some of this!", "Ooh, that's a good one. Thank you!"],
+    neutral: ["Hang on, I've got room in here somewhere. Thanks!", "Oh, that's kind of you!"],
+    dislike: ["Oh. I think I'll keep this outside.", "I wish you'd brought me a handful of weeds instead. I like weeds!"],
+  },
+  tobin: {
+    love: ["Well, bless you. That's an old favourite of mine.", "Give me the pick of the whole market and I'd still choose this."],
+    like: ["Aye, that'll do nicely. Thank you, dear.", "Just what I needed. Saves me a trip."],
+    neutral: ["That's kind of you, young'un.", "I'll tuck it away for later. Ta."],
+    dislike: ["Best keep that well away from the produce.", "What am I to do with this, scare the crows?"],
+  },
+  sable: {
+    love: ["Where did you get this? I'd like more.", "I was hoping you'd let me have that."],
+    like: ["Good choice. I'll keep it.", "You know my tastes better than I thought."],
+    neutral: ["All right. I'll take it.", "For me? Hm."],
+    dislike: ["One of these is quite enough.", "I'll find someone who likes it. I don't."],
+  },
+  wren: {
+    love: ["How did you know? Wait, let me guess who told you!", "Oh, I love these! I'm showing Pell."],
+    like: ["That's a good one! Mum would agree.", "Oh, lovely! I know just where to put this."],
+    neutral: ["For me? Thanks! What's the story behind it?", "I'll squeeze it in next to my notebook. Thanks!"],
+    dislike: ["Oh. I was hoping for a bun.", "I'm going to need a different bag for this."],
+  },
+  hollis: {
+    love: ["Oh, lovely! That's made my day, that has.", "I'd carry trunks up six flights of stairs for this."],
+    like: ["That's grand. Thank you kindly.", "I was running a bit short of that. Cheers!"],
+    neutral: ["Hand it over, then. I've room for it.", "Thank you kindly. Nice of you to think of me."],
+    dislike: ["That takes me back somewhere I'd rather forget.", "I'll pass this on if you don't mind."],
+  },
+  pell: {
+    love: ["Oh, look at the colour! I wish I had a pencil that shade.", "My favourite! I want to draw it first."],
+    like: ["That's lovely. Grandpa will want a look, too.", "I like it! Did you pick it out yourself?"],
+    neutral: ["Oh, thank you. I'll show Grandpa.", "For me? That's kind of you."],
+    dislike: ["It's rather ugly. Then again, it might be fun to draw.", "I'm never quite sure what to do with these."],
+  },
+  percy: {
+    love: ["For me? Oh, splendid! Mother never lets me choose my own presents.", "How absolutely splendid. I shall write home about this."],
+    like: ["Excellent choice. You have very good taste.", "I do like these. How kind of you."],
+    neutral: ["I accept with thanks.", "That's very civil of you."],
+    dislike: ["Oh. Is it too late to decline?", "Mother says one must always thank the giver. Thank you."],
+  },
+  thessaly: {
+    love: ["Ah. Now you have my attention.", "I've been looking for this. You've saved me a good deal of trouble."],
+    like: ["Hm. You do have some sense.", "Good. I've a use for that."],
+    neutral: ["Put it over there, would you?", "I'll have a look at it later."],
+    dislike: ["Next time, come empty-handed.", "I've thrown better things out of my window."],
+  },
+  linnet: {
+    love: ["Oh, lovely. I think I'll keep this one for myself.", "How did you know I was looking for this?"],
+    like: ["An interesting choice. I like it.", "That's a particularly nice example. Thank you."],
+    neutral: ["A gift? For a moment I thought you wanted a valuation.", "Thank you. I'll take a closer look later."],
+    dislike: ["I'd rather you kept these away from my papers.", "Oh dear. I hope you didn't pay much for this."],
+  },
+  goldie: {
+    love: ["Oh, my favourite! I'd better hide it from the dogs.", "You've made me very happy. And a few noses very curious."],
+    like: ["Lovely! I'll take this back to the shelter.", "Oh, I like these. Thanks, love!"],
+    neutral: ["Thank you! Here, let me wipe my hands.", "Oh, how kind! Sorry about the fur."],
+    dislike: ["Please don't bring any more of these around the animals.", "Oh, love. I'd better get that out of sight."],
+  },
+  calder: {
+    love: ["Just the thing for my voice. Thank you, friend.", "Oh, that's a favourite of mine. You know how to keep a singer happy."],
+    like: ["That's very welcome, friend.", "Much obliged. I do enjoy these."],
+    neutral: ["Thank you, friend. I'll find room in my case.", "For me? How kind."],
+    dislike: ["Heavy, isn't it? I'm a little old to take up mining.", "I'll see if the smith wants this."],
+  },
+  nell: {
+    love: ["Oh, I know exactly what I'll bake with this!", "Lovely. I can't seem to keep enough of this in the kitchen."],
+    like: ["That's a treat. Thank you, dear.", "Good choice, love. I do like that."],
+    neutral: ["Let me dust the flour off my hands first. Thank you.", "Thank you, dear. You needn't have."],
+    dislike: ["Mercy. That's going nowhere near my bread.", "I don't fancy this at all, love."],
+  },
+  maddy: {
+    love: ["Oh, look at that. I'm saving some for myself for once.", "You're spoiling me, love. I could get used to it."],
+    like: ["Lovely. That'll come in handy in the kitchen.", "Good timing, love. I was nearly out."],
+    neutral: ["For me? Here, let me take it.", "That was kind of you, love."],
+    dislike: ["What on earth am I going to do with this?", "This'll have to stay out of my kitchen, love."],
+  },
+  odessa: {
+    love: ["Oh! How did you know? Did one of the children tell you?", "This is lovely. I'm going to be smiling all through my marking."],
+    like: ["I'll take this along to my next book club meeting. Thank you.", "What a nice surprise. I do like these."],
+    neutral: ["Thank you. How thoughtful of you.", "For me? That's very kind."],
+    dislike: ["I'd better put this where the children can't find it.", "I can think of a dozen children who'd love this. I'm afraid I don't."],
+  },
+  calloway: {
+    love: ["Excellent. You've got a good eye.", "If I sent the whole company shopping for me, they couldn't do better."],
+    like: ["That'll do nicely. Thank you.", "A sound choice. I can use that."],
+    neutral: ["Thank you, Ascendant.", "Very kind of you."],
+    dislike: ["A bit too delicate for my taste.", "I'd prefer something more practical next time."],
+  },
+  jessamy: {
+    love: ["If Hale asks, this was a personal gift. I'm keeping it.", "Oh, this is my favourite. How did you know?"],
+    like: ["I can use that. Much obliged.", "Good choice. Thank you."],
+    neutral: ["A personal gift. Right. Thank you.", "I'll put it with my things after duty."],
+    dislike: ["Ugh. I'll need to wash my gloves.", "Please don't bring me any more of that stuff."],
+  },
+  rhea: {
+    love: ["That's just what I fancy after a hunt.", "That's my favourite. I'll owe you one."],
+    like: ["Useful. Thanks.", "That's good stuff. Where'd you find it?"],
+    neutral: ["I'll make room in the pack.", "Thanks. What do I owe you?"],
+    dislike: ["Can't use this. I'll trade it.", "If you're bringing me something again, make it tea."],
+  },
+};
 
 // Ambient villagers (no bonds) for life in the town. Their lines are in src/data/talk/<name>.js. A villager with a
 // `schedule` (and `week`, `fest`) moves as the cast do; one without stands at `at`. Routines: story/townsfolk.md.
@@ -312,34 +435,34 @@ export const VILLAGERS = [
   // Whitlocks). Friendship without hearts: talk files, no gifts. `home` is where they sleep (systems/whereabouts.js):
   // a building, a district gate, or the road out. Looks, homes, hours and weeks are placeholders for Drew.
   { id: 'rusk', name: 'Rusk Marlow', portrait: 'portraits/rusk.png', look: { sheet: 'rusk' }, home: { b: 'tavern', district: 'leisure', bed: 25 }, hours: [11, 24],
-    schedule: [[11, 'plaza_e'], [13, 'store_front'], [15, 'fountain_side'], [19, 'tf_bench_w']], // the tavern shut: nowhere to be
-    week: { ...EVERY([{ when: OPEN('leisure'), at: [[11, 'plaza_e'], [13, 'store_front'], [15, 'tavern:tap'], [19, 'tavern:floor'], [21, 'tavern:tap']] }]),
-      Sun: [{ when: { ...OPEN('leisure'), ...OPEN('market') }, at: [[11, 'bakery_front'], [12, 'plaza_e'], [15, 'tavern:tap'], [19, 'tavern:floor'], [21, 'tavern:tap']] }, // a bun from Nell, bought very slowly
-        { when: OPEN('leisure'), at: [[11, 'plaza_e'], [13, 'store_front'], [15, 'tavern:tap'], [19, 'tavern:floor'], [21, 'tavern:tap']] }] } },
+    schedule: [[11, 'tf_stall_e'], [13, 'store_porch'], [15, 'tf_bench_e'], [19, 'tf_bench_w']], // the tavern shut: nowhere to be
+    week: { ...EVERY([{ when: OPEN('leisure'), at: [[11, 'tf_stall_e'], [13, 'store_porch'], [15, 'tavern:tap'], [19, 'tavern:floor'], [21, 'tavern:tap']] }]),
+      Sun: [{ when: { ...OPEN('leisure'), ...OPEN('market') }, at: [[11, 'bakery_front'], [12, 'tf_stall_e'], [15, 'tavern:tap'], [19, 'tavern:floor'], [21, 'tavern:tap']] }, // a bun from Nell, bought very slowly
+        { when: OPEN('leisure'), at: [[11, 'tf_stall_e'], [13, 'store_porch'], [15, 'tavern:tap'], [19, 'tavern:floor'], [21, 'tavern:tap']] }] } },
   { id: 'agathe', name: 'Mother Agathe', portrait: 'portraits/agathe.png', look: { sheet: 'agathe' }, home: { b: 'inn', district: 'residential', bed: 22 }, hours: [7, 21],
-    schedule: [[7, 'store_front'], [9, 'plaza_s'], [12, 'fountain_side'], [14, 'store_front'], [17, 'plaza_s']],
+    schedule: [[7, 'store_front'], [9, 'tf_flowers_e'], [12, 'east_garden'], [14, 'store_front'], [17, 'tf_bench_e']],
     week: { ...EVERY([{ when: OPEN('residential'), at: [[7, 'inn_front'], [10, 'store_front'], [11, 'inn_front']] }]), // the inn, and Tobin's for the day's needs; Hearth-day tea with Lio at four
       Sun: [{ when: { ...OPEN('residential'), ...OPEN('market') }, at: [[7, 'inn_front'], [9, 'bakery_front'], [10, 'plaza_e'], [11, 'inn_front']] },
         { when: OPEN('residential'), at: [[7, 'inn_front'], [10, 'store_front'], [11, 'inn_front']] }] } },
   { id: 'bastian', name: 'Bastian Moss', portrait: 'portraits/bastian.png', look: { sheet: 'bastian' }, home: { b: 'hospital', district: 'gatequarter', bed: 24 }, hours: [7, 22],
-    schedule: [[7, 'apoth_front'], [9, 'plaza_n'], [12, 'apoth_front'], [13, 'plaza_n'], [19, 'fountain_side']],
-    week: { ...EVERY([{ when: OPEN('gatequarter'), at: [[7, 'hospital_front'], [12, 'apoth_front'], [13, 'hospital_front'], [19, 'fountain_side']] }]), // a word with Lio at noon
-      Root: [{ when: OPEN('gatequarter'), at: [[7, 'apoth_front'], [17, 'hospital_front'], [19, 'fountain_side']] }, { at: [[7, 'apoth_front'], [19, 'fountain_side']] }] } }, // Lio's clinic all day
+    schedule: [[7, 'apoth_front'], [9, 'plaza_n'], [12, 'apoth_front'], [13, 'plaza_n'], [19, 'east_garden']],
+    week: { ...EVERY([{ when: OPEN('gatequarter'), at: [[7, 'hospital_front'], [12, 'apoth_front'], [13, 'hospital_front'], [19, 'east_garden']] }]), // a word with Lio at noon
+      Root: [{ when: OPEN('gatequarter'), at: [[7, 'apoth_front'], [17, 'hospital_front'], [19, 'east_garden']] }, { at: [[7, 'apoth_front'], [19, 'east_garden']] }] } }, // Lio's clinic all day
   { id: 'jory', name: 'Jory Tallow', portrait: 'portraits/jory.png', look: { sheet: 'jory' }, home: { b: 'inn', district: 'residential' }, hours: [8, 21],
     days: ['Sun', 'Moon', 'Ember', 'Root', 'Hearth', 'Star'], // Gale-day he is out on the south road, and nobody asks
-    schedule: [[8, 'plaza_e'], [12, 'store_front'], [13, 'plaza_e'], [17, 'plaza_n']],
-    week: { Sun: [{ when: OPEN('market'), at: [[8, 'jory_cart'], [17, 'plaza_n']] }, { at: [[8, 'plaza_e'], [17, 'plaza_n']] }] } }, // the cart, restocked
+    schedule: [[8, 'plaza_e'], [12, 'store_front'], [13, 'plaza_e'], [17, 'east_road']],
+    week: { Sun: [{ when: OPEN('market'), at: [[8, 'jory_cart'], [17, 'east_road']] }, { at: [[8, 'plaza_e'], [17, 'east_road']] }] } }, // the cart, restocked
   { id: 'marten', name: 'Marten Crane', portrait: 'portraits/marten.png', look: { sheet: 'marten' }, home: { b: 'house_nw', bed: 20 }, hours: [8, 19],
     schedule: [[8, 'fountain_side'], [12, 'tf_bench_s'], [14, 'fountain_side']], // by the fountain, near Pell
     week: { Root: [{ when: OPEN('residential'), at: [[8, 'fountain_side'], [14, 'bath_front'], [17, 'fountain_side']] }, { at: [[8, 'fountain_side'], [14, 'pond'], [17, 'fountain_side']] }], // the Soakers
       Hearth: [[8, 'fountain_side'], [14, 'store_porch']] } }, // chess with Tobin, lost on purpose
   { id: 'sully', name: 'Sully Brook', portrait: 'portraits/sully.png', look: { sheet: 'sully' }, home: { b: 'bathhouse', district: 'residential', bed: 23 }, hours: [7, 22],
-    schedule: [[7, 'pond'], [12, 'plaza_e'], [14, 'pond'], [19, 'fountain_side']], // the bathhouse shut: his feet in the pond
-    week: EVERY([{ when: OPEN('residential'), at: [[7, 'bath_front'], [12, 'plaza_e'], [13, 'bath_front']] }]) }, // the book on bets goes round the plaza at noon
+    schedule: [[7, 'pond_walk'], [12, 'tf_bench_e'], [14, 'pond'], [19, 'pond_walk']], // the bathhouse shut: his feet in the pond
+    week: EVERY([{ when: OPEN('residential'), at: [[7, 'bath_front'], [12, 'tf_bench_e'], [13, 'bath_front']] }]) }, // the book on bets goes round the plaza at noon
   { id: 'hale', name: 'Sergeant Hale', portrait: 'portraits/hale.png', look: { sheet: 'hale' }, home: { gate: 'gatequarter' }, hours: [6, 22], // the wardens' barracks
     schedule: [[6, 'gate_w'], [9, 'plaza_n'], [11, 'plaza_e'], [13, 'gate_w'], [17, 'fountain_side'], [18, 'gate_w']],
     week: { Sun: [{ when: OPEN('market'), at: [[6, 'gate_w'], [9, 'jory_cart'], [12, 'plaza_e'], [13, 'gate_w'], [17, 'fountain_side'], [18, 'gate_w']] }, // watching Jory's cart
-        { at: [[6, 'gate_w'], [9, 'plaza_e'], [13, 'gate_w'], [17, 'fountain_side'], [18, 'gate_w']] }] }, allWeather: true }, // a warden stands in the rain
+        { at: [[6, 'gate_w'], [9, 'plaza_e'], [11, 'tf_board'], [13, 'gate_w'], [17, 'fountain_side'], [18, 'gate_w']] }] }, allWeather: true }, // a warden stands in the rain
   // The Whitlocks walk in from their farm (the East Road is step 5: until then they come and go by the west road).
   { id: 'abe', name: 'Abe Whitlock', portrait: 'portraits/abe.png', look: { sheet: 'abe' }, home: { edge: 'gate_w' }, hours: [8, 17], days: ['Sun', 'Moon', 'Root'],
     schedule: [[8, 'gate_w'], [9, 'store_front'], [11, 'apoth_front'], [13, 'tf_bench_w'], [16, 'gate_w']], // seed on credit; the cow
@@ -352,6 +475,6 @@ export const VILLAGERS = [
     week: { Sun: [[8, 'gate_w'], [9, 'bureau_desk'], [12, 'tf_stall_ne'], [15, 'gate_w']] } }, // watching Mira assess
   { id: 'kit', name: 'Kit Whitlock', portrait: 'portraits/kit.png', look: { sheet: 'kit' }, home: { edge: 'gate_w' }, hours: [8, 16], days: ['Sun', 'Moon', 'Ember', 'Root', 'Gale'], child: true, lively: true,
     schedule: [[8, 'gate_w'], [9, 'lessons_b'], [12, 'plaza_w'], [13, 'lessons_b'], [15, 'gate_w']], // at noon, Hollis's shadow
-    week: { Sun: [[8, 'gate_w'], [9, 'plaza_e'], [11, 'fountain_side'], [12, 'plaza_w'], [15, 'gate_w']] } },
+    week: { Sun: [[8, 'gate_w'], [9, 'tf_stage'], [11, 'fountain_side'], [12, 'plaza_w'], [15, 'gate_w']] } },
 ];
 export const villagerId = (v) => v.id || v.name.toLowerCase();

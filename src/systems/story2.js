@@ -7,7 +7,7 @@ import { G, Events } from '../core/state.js';
 import { Audio } from '../core/audio.js';
 import { SCENES } from '../data/story.js';
 import { CH2_TEXT, coldLevel, COLD_MAX, DRILL } from '../data/ch2.js';
-import { NPCS } from '../data/npcs.js';
+import { npcShortName } from '../data/npcs.js';
 import { skillXP } from './stats.js';
 import { Quests } from './quests.js';
 import { Inv } from './inventory.js';
@@ -23,6 +23,12 @@ const today = () => G.save.time.day;
 const hour = () => Math.floor(G.save.time.min / 60) % 24;
 const play = (lines, done) => G.ui.dialogue.play(lines, done);
 const raise = (id) => Events.emit('flag', { id }); // after a flag is set: quests and the talk system hear of it
+
+// Stage takes local marks. Keep each group of actors tied to its landmark as the roads move.
+function marksAt(waypoint) {
+  const { waypoints, origin } = G.world.def, [x, z] = waypoints[waypoint];
+  return (dx = 0, dz = 0, dir = 'down') => [x - origin[0] + dx, z - origin[1] + dz, dir];
+}
 
 // Windows that go dark, a few more each night of the cold. The forge and the Bureau never do.
 const DARK_ORDER = ['tavern', 'theatre', 'house_nw', 'cottage_a', 'bathhouse', 'tailor', 'jeweller', 'library', 'bakery', 'mira_house', 'appraisal', 'cottage_b', 'greenhouse', 'shelter', 'inn', 'hospital', 'gate_chamber', 'store'];
@@ -101,7 +107,7 @@ export const Story2 = {
     if (id === 'tobin' && s.ch2?.porch === today()) return sc('porch');
     if (id === 'thessaly' && Quests.active('q2_grate') && !(s.flags.lantern_returned && Inv.count('bram_lantern'))) return sc('thessaly_no');
     const friend = this.friend(); // her first lesson, the day you bring somebody (story/side_stories.md, "Thessaly's Lessons")
-    if (id === 'thessaly' && s.flags.ch2_done && !s.flags.ward_wide && friend) return [...SCENES.ward_lesson(NPCS[friend]?.name.split(' ')[0] || 'your friend'), { fx: () => this.wardLearned() }, ...CH2_TEXT.wardLearned];
+    if (id === 'thessaly' && s.flags.ch2_done && !s.flags.ward_wide && friend) return [...SCENES.ward_lesson(npcShortName(friend) || 'your friend'), { fx: () => this.wardLearned() }, ...CH2_TEXT.wardLearned];
     if (id === 'calloway' && this.drillOn()) return [...CH2_TEXT.drillOffer, { choice: [
       { label: 'Fall in', fx: () => setTimeout(() => this.drill(), 80) },
       { label: 'Not today', then: CH2_TEXT.drillNo, fx: () => { st().drillNo = today(); } },
@@ -147,7 +153,7 @@ export const Story2 = {
     if (n >= 3 && c.read !== n) {
       this.said = () => { c.morn = day; c.read = n; }; const fires = Math.max(9, 26 - n * 3);
       return [['system', `Overnight readings. Fires burning at dawn: ${fires}.`],
-        ['system', n < COLD_MAX ? `The plaza is colder than yesterday.${s.flags.bram_known ? ' This house: holding.' : ''}` : `The plaza is no colder than yesterday. It has stopped falling. It has not risen.${s.flags.bram_known ? ' This house: holding.' : ''}`]];
+        ['system', n < COLD_MAX ? `The plaza is colder than yesterday.${s.flags.bram_known ? ' This house: holding.' : ''}` : `Plaza temperature unchanged since yesterday. Still below freezing.${s.flags.bram_known ? ' This house: holding.' : ''}`]];
     }
     c.morn = day; return [];
   },
@@ -216,34 +222,36 @@ export const Story2 = {
 
   // ---------------------------------------------------------------- the wagon (§4, step 5): the morning after "Word from the Capital"
   coachScene() {
-    const f = G.save.flags;
+    const stop = marksAt('coach_stop'), road = marksAt('east_road');
     Stage.run([
-      { set: 'music', to: 'bureau' }, { set: 'coach' }, { player: [56.4, 17.1, 'right'] },
-      { put: 'coachman', at: [61.8, 15.9, 'down'] },
+      { set: 'music', to: 'bureau' }, { set: 'coach' }, { player: stop(-1.8, -0.3, 'right') },
+      { put: 'coachman', at: stop(3.6, -1.5) },
       { wait: 0.4 }, { say: sc('coach_arrive_1') },
-      { put: 'percy', at: [59.8, 15.9, 'down'] }, { walk: 'percy', to: [59.0, 16.9] },
+      { put: 'percy', at: stop(1.6, -1.5) }, { walk: 'percy', to: stop(0.8, -0.5) },
       { say: sc('coach_arrive_2') },
-      { put: 'calloway', at: [59.8, 15.9, 'down'] }, { walk: 'calloway', to: [60.4, 17.2] },
+      { put: 'calloway', at: stop(1.6, -1.5) }, { walk: 'calloway', to: stop(2.2, -0.2) },
       { say: sc('coach_arrive_3') },
-      { put: 'lisle', at: [59.8, 15.9, 'down'] }, { walk: 'lisle', to: [57.8, 17.2] }, { face: 'lisle', dir: 'left' },
+      { put: 'lisle', at: stop(1.6, -1.5) }, { walk: 'lisle', to: stop(-0.4, -0.2) }, { face: 'lisle', dir: 'left' },
       { say: sc('coach_arrive_4') },
-      { walk: 'lisle', to: [52, 17.2] }, { walk: 'lisle', to: [46, 19.2], wait: false }, { wait: 0.3 }, { walk: 'calloway', to: [52, 16.7] }, { walk: 'calloway', to: [46, 18.7], wait: false }, { wait: 0.5 },
-      { walk: 'percy', to: [52, 17.5] }, { walk: 'percy', to: [47, 19.5] },
+      { walk: 'lisle', to: road(2.5, -3.3) }, { walk: 'lisle', to: road(-3.5, -1.3), wait: false }, { wait: 0.3 },
+      { walk: 'calloway', to: road(2.5, -3.8) }, { walk: 'calloway', to: road(-3.5, -1.8), wait: false }, { wait: 0.5 },
+      { walk: 'percy', to: road(2.5, -3) }, { walk: 'percy', to: road(-2.5, -1) },
     ], () => { G.save.flags.coach_arrived = true; raise('coach_arrived'); });
   },
 
   // ---------------------------------------------------------------- the pit (§7, step 8)
   pitScene() {
-    const f = G.save.flags;
+    const rope = marksAt('festival_rope'), grounds = marksAt('festival_grounds');
     Stage.run([
-      { set: 'music', to: 'rift' }, { player: [24.5, 40.2, 'down'] },
-      { look: [18.4, 52.6] }, { wait: 1.2 },
+      // Keep the conversation up the road, clear of the gate's stone arch.
+      { set: 'music', to: 'rift' }, { player: rope(-0.85, -2.8, 'right') },
+      { look: grounds() }, { wait: 1.2 },
       { say: sc('pit_1') },
-      { put: 'lisle', at: [22.4, 50.6, 'left'] }, { put: 'percy', at: [21.2, 51.0, 'left'] },
+      { put: 'lisle', at: grounds(5.2, -0.5, 'left') }, { put: 'percy', at: grounds(4, 0.3, 'left') },
       { say: sc('pit_2') },
-      { look: null }, { put: 'gaunt', at: [26.4, 40.0, 'left'] }, { wait: 0.6 },
+      { look: null }, { put: 'gaunt', at: rope(0.9, -2.8, 'left') }, { wait: 0.6 },
       { set: 'music', to: 'bureau' }, { say: sc('pit_3') },
-      { walk: 'gaunt', to: [24.6, 33.0] },
+      { walk: 'gaunt', to: rope(0.1, -7.2) },
     ], () => {
       G.save.flags.pit_seen = true; G.save.flags.leisure_shut = true; raise('leisure_shut'); raise('pit_seen');
       G.game.rebuild(); // the gate shuts behind the order

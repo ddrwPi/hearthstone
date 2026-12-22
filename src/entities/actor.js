@@ -22,6 +22,7 @@ export class Actor {
     this.baseEmissive = new THREE.Color(0x2e2a30);
     this.mat = new THREE.MeshLambertMaterial({ map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide, emissive: this.baseEmissive.clone(), emissiveMap: this.tex });
     this.mesh = new THREE.Mesh(geo, this.mat);
+    this.mesh.userData.actorPart = true;
     this.mesh.rotation.x = SPRITE_TILT; this.mesh.castShadow = castShadow;
     this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.tex, alphaTest: 0.5 });
     if (!blobTex) blobTex = new THREE.CanvasTexture(shadowBlob());

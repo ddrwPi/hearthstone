@@ -4,9 +4,30 @@ import { G } from '../core/state.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { NPCS } from '../data/npcs.js';
+import { Romance } from '../systems/romance.js';
+import { heartsOf } from '../systems/stats.js';
 import { el, esc, portraitURL, sub } from './dom.js';
 
 const CPS = 58; // characters per second
+const HEART = 'M8 14.5C6.8 13.4 1 9.2 1 5.5A3.8 3.8 0 0 1 8 3.4A3.8 3.8 0 0 1 15 5.5C15 9.2 9.2 13.4 8 14.5Z';
+
+function bondMeter(id) {
+  const hearts = heartsOf(id), progress = (G.save.bonds[id].pts || 0) % 100;
+  const meter = el('span', 'bond-meter');
+  meter.setAttribute('role', 'meter');
+  meter.setAttribute('aria-label', `Bond with ${NPCS[id].name}`);
+  meter.setAttribute('aria-valuemin', '0');
+  meter.setAttribute('aria-valuemax', '10');
+  meter.setAttribute('aria-valuenow', hearts + progress / 100);
+  meter.setAttribute('aria-valuetext', `${hearts} of 10 hearts` + (progress ? `, ${progress}% toward the next heart` : ''));
+  // The number counts completed hearts. Only the next heart shows partial progress.
+  const row = Array.from({ length: 10 }, (_, i) => {
+    const partial = i === hearts && progress ? `<path class="filled" d="${HEART}" style="clip-path:inset(0 ${100 - progress}% 0 0)"/>` : '';
+    return `<svg viewBox="0 0 16 16"><path class="${i < hearts ? 'filled' : 'empty'}" d="${HEART}"/>${partial}</svg>`;
+  });
+  meter.innerHTML = `<span aria-hidden="true">${row.join('')}</span><b>${hearts}/10</b>`;
+  return meter;
+}
 
 export class Dialogue {
   constructor(root) {
@@ -60,7 +81,8 @@ export class Dialogue {
     else if (npc) { name = npc.name; pic = portraitURL(who); }
     else if (reg) { name = reg.name; pic = portraitURL(who, reg); }
     this.nm.textContent = name;
-    this.nm.style.color = npc?.color || '';
+    this.nm.style.setProperty('--speaker', npc?.color || '');
+    if (Romance.loveInterest(who)) this.nm.append(bondMeter(who));
     this.por.classList.toggle('none', !pic);
     if (pic) this.por.innerHTML = `<img class="pix" src="${pic}" alt="">`;
     this.full = text; this.shown = 0; this.typing = true; this.more.style.visibility = 'hidden';
@@ -96,12 +118,16 @@ export class Dialogue {
     this.more.style.visibility = 'hidden';
     list.forEach((c, k) => {
       const b = el('button', 'choice frame nodia', `<span class="kn">${k + 1}</span>${esc(sub(c.label))}`);
-      b.addEventListener('click', () => this.choose(k)); b.addEventListener('mouseenter', () => { this.sel = k; this.paintSel(); });
+      b.addEventListener('click', () => this.choose(k)); b.addEventListener('mouseenter', () => { this.sel = k; this.paintSel(false); });
       this.choicesEl.appendChild(b);
     });
     this.paintSel();
   }
-  paintSel() { [...this.choicesEl.children].forEach((b, k) => b.classList.toggle('sel', k === this.sel)); }
+  paintSel(reveal = true) {
+    const list = this.choicesEl;
+    [...list.children].forEach((b, k) => b.classList.toggle('sel', k === this.sel));
+    if (reveal && list.scrollHeight > list.clientHeight) list.children[this.sel]?.scrollIntoView({ block: 'nearest' });
+  }
   hideChoices() { this.choices = null; this.choicesEl.innerHTML = ''; this.box.style.visibility = ''; }
   choose(k) {
     const c = this.choices?.[k]; if (!c) return;

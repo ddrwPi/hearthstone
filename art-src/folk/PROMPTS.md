@@ -149,3 +149,10 @@ no compositing afterwards". One image, right first time, except that the side ro
 front and back rows. `tools/even_rows.py <grid> <out>` scales each row so its standing figure matches the shortest
 row's; `tobin_grid.png` is the evened grid. Processed with `--posed --height 97`: he stands 96 px, a little shorter
 than the hero (103), with a face the hero's size.
+
+## Jory Tallow's sprite proportions (2026-12-21)
+
+Redrew `jory_grid.png` with the built-in image generator using Jory's original sheet and portrait for his
+appearance and `ref/proportions_hero.png` for scale. A second pass narrowed the copper hair and restored the
+olive cap. Compared his face with the hero and Rhea in town, including the pose where he holds up a honey jar.
+Packed with `--posed` at the default height. His dialogue portrait is unchanged.

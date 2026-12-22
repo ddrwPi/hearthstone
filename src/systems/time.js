@@ -17,6 +17,8 @@ const KEYS = [
   [20, { sun: C('#5a70b8'), sunI: 0.6, sky: C('#34406c'), ground: C('#1e1c2c'), hemiI: 0.6, fog: C('#1c2442'), night: 1, exp: 1.0 }],
   [24, { sun: C('#7088c8'), sunI: 0.55, sky: C('#2c3c6c'), ground: C('#1a1a2c'), hemiI: 0.6, fog: C('#121a30'), night: 1, exp: 1.0 }],
 ];
+// Moonlight on the paving and softer reflected light on faces and walls between streetlamps.
+const TOWN_SKY = C('#99ade1'), TOWN_GROUND = C('#bfafcf');
 // Indoors the light is the same at any hour: warm and even, with the lamps lit.
 const INDOOR = { sun: C('#ffe6c4'), sunI: 0.95, sky: C('#ffeeda'), ground: C('#5c4a3c'), hemiI: 1.0, fog: C('#0b0a10'), night: 0.28, exp: 1.0 };
 // The house is the one interior that keeps the hour: by day it is lit like any other room, and after dark the
@@ -68,6 +70,13 @@ export const Time = {
     else if (indoor) k = G.world.def.home ? mix(INDOOR, HOME_NIGHT, byHour(this.hour()).night) : INDOOR;
     else {
       k = byHour(this.hour());
+      // Follow the sun here, before weather can bring the lamps on early.
+      if (kind === 'town' || kind === 'homestead') {
+        k.sky.lerp(TOWN_SKY, k.night);
+        k.ground.lerp(TOWN_GROUND, k.night);
+        k.hemiI += k.night;
+        k.sunI += 0.35 * k.night;
+      }
       const wx = this.t.weather;
       if (wx === 'rain' || wx === 'cloud') { const g = wx === 'rain' ? 0.55 : 0.8; k.sunI *= g; k.fog.lerp(C('#7a8494'), wx === 'rain' ? 0.5 : 0.25).multiplyScalar(k.night > 0.5 ? 0.5 : 1); k.night = Math.min(1, k.night + (wx === 'rain' ? 0.25 : 0.08)); }
       if (kind === 'forest') { k.sunI *= 0.85; k.fog.lerp(C('#6a8a70'), 0.15); }

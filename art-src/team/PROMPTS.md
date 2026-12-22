@@ -6,13 +6,15 @@ looks are mine, from `story/love_interests.md`: placeholders for Drew.
 
 ## Processing
 
-    python3 -I tools/process_sheet.py art-src/team/<id>_grid.png /tmp/<id>_posed.png --posed --height 128
-    python3 -I tools/process_sheet.py art-src/team/<id>_combo.png public/sprites/<id>.png --combo-into /tmp/<id>_posed.png --height 128
+    python3 -I tools/process_sheet.py art-src/team/jessamy_grid.png /tmp/jessamy_posed.png --posed --height 109
+    python3 -I tools/process_sheet.py art-src/team/jessamy_combo.png public/sprites/jessamy.png --combo-into /tmp/jessamy_posed.png --height 108
+    python3 -I tools/process_sheet.py art-src/team/rhea_grid.png /tmp/rhea_posed.png --posed --height 116
+    python3 -I tools/process_sheet.py art-src/team/rhea_combo.png public/sprites/rhea.png --combo-into /tmp/rhea_posed.png --height 114
     portraits: art-src/team/<id>_portrait.png, scaled to 512 x 512 as public/portraits/<id>.png
 
-`--height 128` because the weapon stands above the head and counts in the height; the body then comes out as tall
-as the cast. The sheet is the full 13 frames: thrust in column 4, wind-up / sweep / overhead in 8-10, sitting and
-working in 11-12. Wide poses are trimmed to the 80-pixel frame round the head, so a long weapon's tip is cut.
+The packer measures height to the weapon tip. From crown to boots, Jessamy stands about 93–98 pixels tall
+and Rhea about 104 pixels. The sheet has 13 frames. Thrust goes in column 4, wind-up / sweep / overhead in
+8-10, sitting and working in 11-12. Wide poses are trimmed to the 80-pixel frame around the head.
 
 ## Looks
 
@@ -52,3 +54,17 @@ All five right first time. Abe and Calloway came out looking younger than their 
 four attachments are still uploading does not send; it went through a few seconds later on its own for Calloway.
 Sources replaced in place: `rhea_portrait.png`, `art-src/folk/{hale,abe,sunny}_portrait.png`,
 `art-src/ch2/portraits/calloway.png`. Pose sheets unchanged.
+
+## Rhea's sprite proportions (2026-12-21)
+
+Redrew the pose and combat grids with the built-in image generator. Used `art-src/heroes/ref/hero.png` for
+proportions and `public/portraits/rhea.png` for her face and hair. The standing figure is about three heads tall,
+with the hair as wide as the shoulders. Kept the ledger pose and used a shorter stride and foreshortened spear
+in combat so her boots and blade fit inside the frame. The portrait is unchanged.
+
+## Jessamy's sprite proportions (2026-12-22)
+
+Redrew both grids with the built-in image generator. Used Rhea's grids for scale and Jessamy's portrait for
+her face and bob. In the guard pose she holds the halberd beside her face. The thrust and sweep use a
+foreshortened shaft to keep the axe blade inside the 80-pixel frame. After comparing her front and side views
+with the Wanderer on level ground, reduced both packing heights by 10 pixels. The portrait is unchanged.

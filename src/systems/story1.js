@@ -134,13 +134,13 @@ export const Story1 = {
   testOn() { return Quests.active('q_faces') && !!G.save.flags.garrick_met && !G.save.flags.garrick_test; },
   placePost() {
     if (!this.testOn() || G.world?.id !== 'town' || alive([this.post]).length) return;
-    const o = G.world.def.origin || [0, 0], m = mark('forge_front', 2.2, 2.0);
-    this.post = G.game.spawnEnemy('dummy', m[0] + o[0], m[1] + o[1], 1);
+    const [x, z] = G.world.def.waypoints.training_post;
+    this.post = G.game.spawnEnemy('dummy', x, z, 1);
   },
   onLanded({ e, finisher, training }) {
     if (!training || !finisher || !this.testOn() || e !== this.post) return;
     const c = st(); c.blows = (c.blows || 0) + 1;
-    if (c.blows < TEST_BLOWS) return Events.emit('toast', { text: CH1.testCount(c.blows, TEST_BLOWS), kind: 'obj' });
+    if (c.blows < TEST_BLOWS) { Events.emit('quests'); return Events.emit('toast', { text: CH1.testCount(c.blows, TEST_BLOWS), kind: 'obj' }); }
     raise('garrick_test'); Events.emit('system', CH1.testDone);
   },
   // Garrick hands the sword back with an edge on it.
@@ -154,24 +154,25 @@ export const Story1 = {
 
   // ---------------------------------------------------------------- Ember 3: the roof
   // What the Home Board says while the roof waits for its day, or null when it can go up (or is not the story's).
-roofWaits() {
+  roofWaits() {
     if (G.save.home.level > 0) return null;
     if (!Quests.active('q_home')) return this.on() && !Quests.done('q_home') ? CH1.roofNotYet : null; // not signed over yet: built now, the roof-raising would never come
     if (!Quests.objectiveDone('q_home', 0)) return CH1.roofTobin;
     const c = st(); if (c.stacked == null) return CH1.roofNeeds;
     return today() <= c.stacked ? CH1.roofTomorrow : null;
   },
-    roofIsScene() { return Quests.active('q_home') && G.save.home.level === 0 && G.world?.id === 'town'; },
+  roofIsScene() { return Quests.active('q_home') && G.save.home.level === 0 && G.world?.id === 'homestead'; },
   raise() {
     if (Stage.active) return;
     const s = G.save, came = ['tobin', 'garrick', 'lio', 'hollis'];
     for (const id of [...came, 'kit']) this.hide.add(id);
-    const gate = 'homestead_gate';
+    // Tobin meets you on the town side of the gate. The neighbours raise the roof in the cottage yard.
+    const yard = 'house_front';
     Stage.run([
       { set: 'music', to: 'title' }, { fade: 1, t: 0.7 },
-      { player: mark(gate, 4.6, 1.6, 'down') },
-      { put: 'tobin', at: mark(gate, 3.4, 3.0, 'up') }, { put: 'garrick', at: mark(gate, 5.8, 3.2, 'up') }, { put: 'lio', at: mark(gate, 4.6, 3.6, 'up') },
-      { put: 'hollis', at: mark(gate, 7.0, 2.6, 'left') }, { put: 'kit', at: mark(gate, 7.8, 3.4, 'left') },
+      { player: mark(yard, 0, 0.75, 'down') },
+      { put: 'tobin', at: mark(yard, -1.25, 2.35, 'up') }, { put: 'garrick', at: mark(yard, 1.25, 2.35, 'up') }, { put: 'lio', at: mark(yard, 0, 2.8, 'up') },
+      { put: 'hollis', at: mark(yard, -2.4, 1.6, 'right') }, { put: 'kit', at: mark(yard, 2.4, 1.6, 'left') },
       { fade: 0, t: 0.9 }, { say: CH1.roofBefore },
       { fade: 1, t: 0.9 }, { fx: () => { Base.upgradeHouse(); } }, { wait: 1.2 }, { fx: () => Audio.sfx('build') }, { wait: 0.9 },
       { set: 'music', to: 'home' }, { fade: 0, t: 1.2 },
@@ -229,7 +230,7 @@ roofWaits() {
   onReach(id) {
     if (id !== 'wren_log' || !this.wrenLost() || st().wren) return;
     st().wren = 'seen'; if (!Quests.objectiveDone('q_tremor', 1)) Events.emit('reach', { id: 'wren_stake' }); // found without the second stake: it counts
-    play(CH1.wrenSeen);
+    Events.emit('quests'); play(CH1.wrenSeen);
   },
   // As a map is loaded (game.js): the post in Garrick's yard, Wren on her log, Lio at the gate as you bring her in.
   onMap(id) {

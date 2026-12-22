@@ -27,13 +27,13 @@ export const KEEPSAKES = {
       ['tobin', "That's for the house, not the pot. Don't open it till you need it."]],
     lines: [
       "A jar of pickled turnips, the lid sealed with wax and Tobin's thumbprint.",
-      'He would not say what needing it looks like. You suspect he does not know either, and put it there in case.'],
+      'You asked Tobin how you would know when you needed it. He had to think about that. He may still be thinking.'],
   },
   moonpetal_pot: {
     name: 'Potted Moonpetal', spot: 'sill', tier: 1, from: 'lio', earned: hosted('lio'), art: 'keep_moonpetal', box: [0.24, 0.34, 0.2, 'leaves'],
     gift: [
       ['narrator', 'Lio has had a clay pot in her lap all evening. She carries it to the windowsill and turns it twice before she is happy with it.'],
-      ['lio', "It's a moonpetal. I grew it in soil from your garden, so really it's yours. It kept leaning this way. I think it wants to live here. Is that silly? It's a bit silly."]],
+      ['lio', "I grew this moonpetal in a handful of soil from your garden. Look how it leans toward the fire. I think it knows it's home."]],
     lines: [
       'A moonpetal in a clay pot, grown in soil from your own garden. Lio turned it twice before she would leave it.',
       'It opens a little after dark, when the fire is low. It leans toward the hearth, not the window.'],
@@ -51,9 +51,9 @@ export const KEEPSAKES = {
     name: 'Reading Lamp', spot: 'bedside', tier: 1, from: 'mira', earned: hosted('mira'), art: 'keep_lamp', box: [[0.5, 0.5, 0.45, 'wood'], [0.22, 0.42, 0.22, 'roof_teal', 0.5]], // on its own small table
     gift: [
       ['narrator', 'Mira has kept a parcel under her chair all evening. She puts it on the table with both hands: a reading lamp with a green shade.'],
-      ['mira', "I told myself I'd bring nothing. I panicked. It's a lamp. For reading in bed. I signed for it, it's all in order, please don't look at the form."]],
+      ['mira', "I thought you might like to read in bed. The Bureau lets me requisition one lamp a year. Please don't read what I put under “Location”."]],
     lines: [
-      'A reading lamp with a green shade, the kind the Bureau issues one to a desk.',
+      'A reading lamp with a green shade, the kind you see on every desk at the Bureau.',
       "The requisition tag is still tied to it, filled in, in full, in Mira's hand. Purpose: reading. Location: not the Bureau."],
   },
   whetstone: {
@@ -69,7 +69,7 @@ export const KEEPSAKES = {
     name: 'Old Kingdom Coin', spot: 'mantel', tier: 1, from: 'wren', earned: hosted('wren'), art: 'keep_coin', box: [0.1, 0.1, 0.03, 'metal'],
     gift: [
       ['narrator', 'Wren has been turning something over in her fingers under the table all evening. When she gets up to go, she stands it on its edge on the mantel and steps back to check it is straight.'],
-      ['wren', "It's an Old Kingdom coin. From my collection. I had nine. Now I've got eight. Don't say anything. I've decided, and if you say anything I'll un-decide."]],
+      ['wren', "This one's from my Old Kingdom collection. I've got eight others, so you can keep it. Quick, say thank you before I change my mind."]],
     lines: [
       'An Old Kingdom coin, worn thin, stood on its edge on the mantel. One of the Gilded Kings, in profile, with a very silly nose.',
       "A slip of paper is folded under it in Wren's quick hand: where she found it, the date, and, underlined twice, “for the house”."],
@@ -78,7 +78,7 @@ export const KEEPSAKES = {
     name: 'Mended Jug', spot: 'sill', tier: 1, from: 'hollis', earned: hosted('hollis'), art: 'keep_jug', box: [0.2, 0.28, 0.2, 'roof_red'],
     gift: [
       ['narrator', 'Hollis carried a jug up the road under one arm, the way other people carry a loaf. It has been broken: a seam of little iron staples runs right round its belly. He sets it on your windowsill and turns it so the mend faces the room.'],
-      ['hollis', "Somebody brought it me in three pieces and never came back for it. A jug wants a house. Fill it with something. It holds. I made sure."]],
+      ['hollis', "A fellow brought me this jug in three pieces. Never came back for it. I left it full of water overnight. Dry as a bone underneath."]],
     lines: [
       'An earthenware jug on the windowsill, broken once in three and put back together with a row of little iron staples.',
       'Hollis turned it so the mend faces the room. He says a mended thing is the only kind you can trust: you know where it was weak.'],
@@ -87,7 +87,7 @@ export const KEEPSAKES = {
     name: 'Drawing of the House', spot: 'wall', tier: 1, from: 'pell', earned: hosted('pell'), art: 'keep_drawing', box: [0.42, 0.32, 0.03, 'timber'],
     gift: [
       ['narrator', 'Pell has had a flat parcel under their arm since the gate. Before they go, they unwrap it: a charcoal drawing of your house from the lane, with smoke coming out of the chimney.'],
-      ['pell', "I've drawn it a hundred times without the smoke. This is the first one with. I think it should live inside. Then again— no. It should."]],
+      ['pell', "I've drawn this house a hundred times. That's the first time I've had to draw smoke coming out of the chimney. I thought you should have it."]],
     lines: [
       'A charcoal drawing of your house seen from the lane, in a frame Pell made from four whittled sticks and a bit of string.',
       'There is smoke coming out of the chimney. In the corner, very small, Pell has written the date, and under it: “with smoke”.'],
@@ -97,7 +97,7 @@ export const KEEPSAKES = {
     name: 'Pocket Ascendant Code', spot: 'mantel', tier: 1, from: 'percy', earned: hosted('percy'), art: 'keep_codebook', box: [0.16, 0.22, 0.06, 'roof_teal'],
     gift: [
       ['narrator', "When he stands to go he pats every pocket, finds what he was looking for, and props it on the mantel: a small blue book, gilt-edged, its spine cracked white with use."],
-      ['percy', "The Ascendant Code. Pocket edition. I know it by heart, so I don't need it. That's the reason. That's the only reason. Goodnight!"]],
+      ['percy', "The Ascendant Code. Pocket edition. I know it by heart, so you might as well have it. Just… ignore the notes in the margins, would you?"]],
     lines: [
       "A pocket copy of the Ascendant Code, blue cloth, gilt edges, the spine cracked white. HOUSE LYLE is stamped inside the cover.",
       "Some pages are underlined so hard the pencil went through. One margin, in a careful young hand: 'Ask Sable about this.' It has been crossed out, and written in again."],

@@ -15,8 +15,9 @@ import { Land } from './land.js';
 import { Inv } from './inventory.js';
 import { heartsOf } from './stats.js';
 import { Voices } from './voices.js';
-import { talkSave } from './memory.js';
-import { NPCS } from '../data/npcs.js';
+import { Memory, talkSave } from './memory.js';
+import { TALK } from '../data/talk/index.js';
+import { NPCS, npcShortName } from '../data/npcs.js';
 import { ITEMS } from '../data/items.js';
 import { AREAS } from '../data/land.js';
 import { VISITS, VISIT_LINES, SABLE_LEAVES, COMPANY, COMPANY_MIN_HEARTS, COMPANY_LINES, STORY_STAYS } from '../data/outings.js';
@@ -24,18 +25,27 @@ import { TEAM, REST_DAYS } from '../data/team.js';
 // A friend on the team (data/team.js) who can fight: she comes with you anywhere out of doors, gates and rifts too.
 const fights = (id) => !!TEAM[id]?.joins(G.save);
 
-export const WILD = new Set(['forest', 'deepwood']); // the land maps people can be met on
-const WALKS = new Set(['town', ...WILD]); // where a friend walks with you; anywhere else they wait outside
-const first = (id) => NPCS[id]?.name.split(' ')[0] || id;
+export const WILD = new Set(Object.keys(AREAS)); // the land maps people can be met on
+const WALKS = new Set(['town', 'homestead', ...WILD]); // where a friend walks with you; anywhere else they wait outside
 const pick = (a) => Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : a;
+
+// Seeing the lantern's memory tells the player. The town hears about Bram only after Tobin does.
+function knowsBram(id) {
+  if (!G.save.flags.tobin_told) return false;
+  if (id === 'tobin') return true;
+  const news = talkSave().log.find((e) => e.type === 'bram');
+  if (!news) return !!G.save.flags.lantern_returned; // old save, or the news has aged out of the log
+  return Memory.knows(id, news, { delay: TALK[id]?.gossipDelay, minSize: TALK[id]?.gossipMinSize });
+}
 
 export const Outings = {
   talks: {}, fightAt: -99, lastMap: null, homeSaid: null,
 
   init() {
     Events.on('kill', () => { // a word after a fight, now and then
-      const c = this.near(); if (!c || G.elapsed - this.fightAt < 25 || Math.random() > 0.4) return;
-      this.fightAt = G.elapsed; setTimeout(() => Voices.sayText(c, pick(COMPANY_LINES[c.id]?.fight || [])), 1200);
+      const c = this.near(), lines = COMPANY_LINES[c?.id]?.fight;
+      if (!lines?.length || c.moonPick || G.elapsed - this.fightAt < 25 || Math.random() > 0.4) return;
+      this.fightAt = G.elapsed; setTimeout(() => Voices.sayText(c, pick(lines)), 1200);
     });
   },
 
@@ -97,7 +107,7 @@ export const Outings = {
     const busy = (r.days && !r.days.includes(Time.weekday())) || talkSave().mood?.[id] === 'busy' || this.visit(id);
     if (busy) return L.no;
     G.save.company = { id, day: G.save.time.day, said: {} }; this.homeSaid = null; this.lastMap = G.world.def.id;
-    Events.emit('toast', { text: `${first(id)} walks with you.`, kind: 'bond' });
+    Events.emit('toast', { text: `${npcShortName(id) || id} walks with you.`, kind: 'bond' });
     return pick(L.yes);
   },
   // Someone you asked along can be sent home; someone the story walks beside you stays till the story is done
@@ -105,7 +115,7 @@ export const Outings = {
   stays(id) { return this.companion() === id && G.save.company.story ? pick(STORY_STAYS[id] || STORY_STAYS.anyone) : null; },
   dismiss(line = 'done') {
     const id = this.companion(); if (!id || G.save.company.story) return null;
-    G.save.company.id = null; Events.emit('toast', { text: `${first(id)} heads home.`, kind: 'bond' });
+    G.save.company.id = null; Events.emit('toast', { text: `${npcShortName(id) || id} heads home.`, kind: 'bond' });
     return COMPANY_LINES[id][line];
   },
   // The companion entity, if it is on this map and near you.
@@ -127,7 +137,9 @@ export const Outings = {
     if (this.lastMap !== here) { this.lastMap = here; this.enterT = G.elapsed; }
     if (G.elapsed - this.enterT > 2 && say(here)) return; // a word about where you have come to
     const marks = AREAS[here]?.marks, o = G.world.def.origin || [0, 0], p = G.player.pos;
-    const key = (m) => m.id === 'hollow' && G.save.flags.bram_known && L.hollowBram ? 'hollowBram' : m.id; // after the Ch 2 reveal, the Hollow is Bram's
-    if (marks) for (const m of marks) if (L[key(m)] && Math.hypot(m.x + o[0] - p.x, m.z + o[1] - p.z) < 4.5 && say(key(m))) return;
+    if (marks) for (const m of marks) {
+      if (c.said[m.id] || (m.id === 'hollow' && c.said.hollowBram) || Math.hypot(m.x + o[0] - p.x, m.z + o[1] - p.z) >= 4.5) continue;
+      if (say(m.id === 'hollow' && L.hollowBram && knowsBram(id) ? 'hollowBram' : m.id)) return;
+    }
   },
 };

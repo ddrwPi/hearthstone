@@ -28,39 +28,39 @@ const held = (s) => (s.land ? Land.counts(s).held : 0);
 export const PETITIONS = {
   E: {
     gold: 40, power: 4,
-    intro: 'Mira has opened a folder with your name on it. Five lines, each wanting a proof she can file.',
+    intro: "Your petition is the Bureau's checklist for promotion. Mira checks off each task as you finish it.",
     proofs: [
-      { id: 'mark', title: 'A Mark', text: 'Mark confirmed by the crystal.', mark: true, test: (s) => [s.quests.completed.includes('q_register') ? 1 : 0, 1] },
-      { id: 'roof', title: 'A roof', text: 'Mend the house into a cottage.', test: (s) => [Math.min(1, s.home.level), 1] },
-      { id: 'table', title: 'A table', text: 'Three people who will vouch for you: those who came to raise your roof, or anyone you have talked to on more than one day.', test: (s) => [vouches(s), 3] },
-      { id: 'field', title: 'A field', text: 'A first harvest from your own beds, or a first meal cooked at your hearth.', test: (s, t) => [(t.harvest || 0) + (t.cook || 0) > 0 || s.skills.cooking.lv > 1 ? 1 : 0, 1] },
-      { id: 'steel', title: 'Steel', text: "Pass Garrick's test at the post in his yard.", test: (s) => [s.flags.garrick_test || s.quests.completed.includes('q_faces') ? 1 : 0, 1] },
-      { id: 'deed', title: 'A deed', text: 'Close the Crimson Rift.', test: (s) => [s.flags.warden_defeated ? 1 : 0, 1] },
+      { id: 'mark', title: 'A Mark', text: 'Register with Mira at the Bureau.', mark: true, test: (s) => [s.quests.completed.includes('q_register') ? 1 : 0, 1] },
+      { id: 'roof', title: 'A roof', text: 'Repair your cottage at the Home Board.', hint: 'Meet Tobin, gather 10 Timber and 5 Fieldstone, then sleep before raising the roof.', test: (s) => [Math.min(1, s.home.level), 1] },
+      { id: 'table', title: 'A table', text: 'Get three neighbours to vouch for you.', hint: 'Talk to three people in your Bonds tab on two different days. Those who helped with the roof need just one chat.', test: (s) => [vouches(s), 3] },
+      { id: 'field', title: 'A field', text: 'Harvest a crop or cook a meal.', hint: 'Use the Home Board to build Garden Beds for crops or a Hearth Kitchen to cook at home.', test: (s, t) => [(t.harvest || 0) + (t.cook || 0) > 0 || s.skills.cooking.lv > 1 ? 1 : 0, 1] },
+      { id: 'steel', title: 'Steel', text: "Pass Garrick's test at the training post.", hint: 'Finish three full combos on the post in the forge yard.', test: (s) => [s.flags.garrick_test || s.quests.completed.includes('q_faces') ? 1 : 0, 1] },
+      { id: 'deed', title: 'A deed', text: 'Close the Crimson Rift.', hint: 'Follow the story into the north-west of the Whisperwood.', test: (s) => [s.flags.warden_defeated ? 1 : 0, 1] },
     ],
   },
   D: {
     gold: 100, power: 8,
-    intro: 'The next folder is thicker. Mira has started it before anyone asked her to.',
+    intro: "Mira files each task automatically. Choose the Whisperwood on Bram's map at home to check its hearth, rift and names.",
     proofs: [
-      { id: 'roof', title: 'A roof', text: 'Raise the cottage into a Timber House.', test: (s) => [Math.min(2, s.home.level), 2] },
-      { id: 'table', title: 'A table', text: 'Two friends at three hearts.', test: (s) => [hearts(s, 3), 2] },
-      { id: 'supper', title: 'A supper', text: 'Sit two guests down at your own table on the same evening.', test: (s, t) => [t.supper2 ? 1 : 0, 1] },
-      { id: 'street', title: 'A street', text: 'Pay for the works on one shut district and see it reopened.', test: (s) => [districts(s), 1] },
-      { id: 'land', title: 'Land', text: 'Hold the Whisperwood: its hearth lit, its names read, its rift closed.', test: (s) => [Land.state('forest', s) === 'held' ? 1 : 0, 1] },
-      { id: 'steel', title: 'Steel', text: 'Clear the E-Rank Gate with a mark of C or better.', test: (s) => (['S', 'A', 'B', 'C'].includes(s.grades?.gate_e?.best) ? [1, 1] : [0, 1]) },
-      { id: 'upset', title: 'An upset', text: "Clear the week's open notice from the column above your own.", test: (s, t) => [Math.min(1, t.upset || 0), 1] },
+      { id: 'roof', title: 'A roof', text: 'Upgrade your cottage to a Timber House.', hint: 'Bring 30 Timber, 20 Fieldstone, 3 Iron Ore and 600 gold to the Home Board in your yard.', test: (s) => [Math.min(2, s.home.level), 2] },
+      { id: 'table', title: 'A table', text: 'Reach three hearts with two friends.', hint: 'Talk to them daily and give gifts they like. Check Menu → Bonds for hearts and gift preferences.', test: (s) => [hearts(s, 3), 2] },
+      { id: 'supper', title: 'A supper', text: 'Serve supper to two guests on the same evening.', hint: 'Invite friends with three hearts before 6 PM. Serve the same dish to everyone, yourself included, at your table between 6 and 9 PM.', test: (s, t) => [t.supper2 ? 1 : 0, 1] },
+      { id: 'street', title: 'A street', text: 'Reopen one district.', hint: 'Check the gate west of Vane Forge for the cost of reopening the Artisan District. Districts reopened during the story count too.', test: (s) => [districts(s), 1] },
+      { id: 'land', title: 'Land', text: 'Hold the Whisperwood.', hint: "Light the Camp Hearth, defeat the Wild Rift guardian and read the Merrow doorpost. Raise Bram's Lantern from “What Bram Kept” to read the stone by the ford.", test: (s) => [Land.state('forest', s) === 'held' ? 1 : 0, 1] },
+      { id: 'steel', title: 'Steel', text: 'Clear the E-Rank Gate with a mark of C or better.', hint: 'Enter the Gate Chamber north-east of the plaza. To improve your mark, dodge hits, finish quickly and use fewer items and embers.', test: (s) => (['S', 'A', 'B', 'C'].includes(s.grades?.gate_e?.best) ? [1, 1] : [0, 1]) },
+      { id: 'upset', title: 'An upset', text: 'Complete a contract from one rank above yours.', hint: 'At the Bureau Bounty Board, take the contract marked “Open to any rank this week” and collect its reward.', test: (s, t) => [Math.min(1, t.upset || 0), 1] },
     ],
   },
   C: {
     gold: 200, power: 12,
-    intro: 'A third folder. Mira says nothing about it and files it under your name.',
+    intro: 'You can start this checklist before your Rank D hearing. The D-Rank Gate opens once you hold Rank D.',
     proofs: [
-      { id: 'roof', title: 'A roof', text: 'Raise the house into Hearth Manor.', test: (s) => [Math.min(3, s.home.level), 3] },
-      { id: 'table', title: 'A table', text: 'Four friends at five hearts.', test: (s) => [hearts(s, 5), 4] },
-      { id: 'street', title: 'Streets', text: 'Four districts reopened.', test: (s) => [districts(s), 4] },
-      { id: 'land', title: 'Land', text: 'Hold two parts of the land.', test: (s) => [held(s), 2] },
-      { id: 'ring', title: 'The ring', text: 'Clear three trials in the ring.', test: (s) => [Math.min(3, s.trials?.best || 0), 3] },
-      { id: 'steel', title: 'Steel', text: 'Clear the D-Rank Gate.', test: (s) => [Math.min(1, s.gates?.clears?.gate_d || 0), 1] },
+      { id: 'roof', title: 'A roof', text: 'Upgrade your Timber House to Hearth Manor.', hint: 'Bring 60 Timber, 40 Fieldstone, 10 Iron Ore, 3 Chaos Shards and 2,000 gold to the Home Board in your yard.', test: (s) => [Math.min(3, s.home.level), 3] },
+      { id: 'table', title: 'A table', text: 'Reach five hearts with four friends.', hint: 'Check Menu → Bonds for hearts and favourite gifts. Talk daily and invite friends with three hearts to supper.', test: (s) => [hearts(s, 5), 4] },
+      { id: 'street', title: 'Streets', text: 'Reopen four districts.', hint: 'At each closed district gate, check which materials to bring and pay for the works. Districts reopened during the story count too.', test: (s) => [districts(s), 4] },
+      { id: 'land', title: 'Land', text: "Hold two areas on Bram's map.", hint: "Try Millwater, south of the Whisperwood. Light the Mill Hearth, defeat the island rift guardian and raise Bram's Lantern to read the Millstone in the south-west.", test: (s) => [held(s), 2] },
+      { id: 'ring', title: 'The ring', text: 'Clear the first three trials in order.', hint: 'Strike the Trial Gong east of the Combat Academy. Choose the next trial after each win until you beat the Trial of Thorns.', test: (s) => [Math.min(3, s.trials?.best || 0), 3] },
+      { id: 'steel', title: 'Steel', text: 'Clear the D-Rank Gate.', hint: 'At Rank D, enter the Gate Chamber north-east of the plaza. Take the D-Rank arch and defeat every enemy inside.', test: (s) => [Math.min(1, s.gates?.clears?.gate_d || 0), 1] },
     ],
   },
 };
@@ -71,7 +71,7 @@ export const BOARD_PER_COLUMN = 2;
 
 export const RULES = [
   { id: 'wood', name: 'Licence past the tree line', lifts: ['E'],
-    at: (i) => (i >= 1 ? 'The Whisperwood and the Deepwood.' : 'None. You may walk into the Whisperwood, but not on the Bureau\'s account.') },
+    at: (i) => (i >= 1 ? 'The Whisperwood, Millwater and the Deepwood.' : 'None. You may walk into the Whisperwood and Millwater at your own risk.') },
   { id: 'board', name: 'The bounty board', lifts: ['E', 'D', 'C'],
     at: (i) => (i >= 3 ? 'Every posted column.' : i >= 1 ? `Columns F to ${'FEDC'[i]}.` : 'The F column only: carrying and fetching.') },
   { id: 'stipend', name: 'Stipend, each Star-day', lifts: ['E', 'D', 'C', 'B', 'A', 'S'],
@@ -94,9 +94,9 @@ export const RANK_TEXT = {
   noSale: 'Chaos shards: not licensed below Rank E.',
   // Reporting the rift closed with lines of the petition still blank.
   hearingWaits: (missing) => [
-    ['narrator', 'Mira has your folder open. She turns it round so you can read it.'],
-    ['narrator', `${missing.length > 1 ? 'Lines are' : 'One line is'} still blank: ${missing.join(', ')}.`],
-    ['narrator', 'She cannot take a petition with blanks to the crystal. Fill them, then come back.'],
+    ['mira', "Here's your petition for Rank E. I've marked what you still need to do before your hearing."],
+    ...missing.map((p) => ['system', p.text]),
+    ['system', 'Open Menu → Rank for the full checklist. Mira files each proof automatically.'],
   ],
 };
 
@@ -104,10 +104,10 @@ export const RANK_TEXT = {
 // (data/team.js ROLL). Placeholders for Drew.
 export const PASSED = {
   abe: 'Off the bottom line already. Good. Leaves more room for me.',
-  hollis: 'Up a tier! I have held that bottom line down a long while. Somebody had to get off it.',
-  lio: 'So I am under you on the stone now. Do not let it go to your head.',
-  jessamy: 'You have passed me on the roll. I am deciding how I feel about that.',
+  hollis: "Up a rank already! Looks like I've got the bottom row to myself.",
+  lio: "You outrank me now. I still get to tell you when to stay in bed.",
+  jessamy: "You've passed me on the roll. Give me a minute to be pleased for you.",
   hale: 'Your name is over mine. Enjoy the view.',
   percy: 'I read the roll this morning. Twice.',
-  rhea: 'Above me. Fine. You are buying.',
+  rhea: "You outrank me now? Fine. You're buying.",
 };

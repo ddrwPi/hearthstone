@@ -7,14 +7,18 @@ export default {
 
   beats: [
     { id: 'sunny_cloth', gate: { 'npc.talks': '>=3' },
-      say: "I sell Tobin my cloth for less than it's worth and he sells it for more than he should. Then he gives Abe the seed. It all comes round.",
-      more: ["I get the teal from fen weed and the saffron from the crocuses by the wall. Turns out Abe's wall is good for something."],
-      bark: "It all comes round." },
+      say: "I let Tobin have my cloth cheap. He sells it for a tidy profit and slips Abe a few extra bags of seed.",
+      more: [
+        ["How do you get those colours?", "I dye the cloth myself. Fen weed gives me the teal, and the saffron comes from the crocuses by Abe's wall."],
+      ],
+      bark: "Cloth for seed. Fair enough." },
     // ---- Chapter 2: the cold
     { id: 'sunny_ch2_cold', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
       say: "I've been knitting since the cold came. Mittens, for the whole lane. Abe holds the wool and says nothing.",
-      more: ["Nobody's paid for a pair and I haven't asked.",
-        "A cold with no reason is the worst sort. You can't even be cross with the sky."],
+      more: [
+        ["How much for a pair of mittens?", "I'm giving the mittens away. Half the lane's helped us out at one time or another."],
+        ["Is it cold out at the farm too?", "This cold's a funny thing. You can't even blame the weather when it's warm just down the road."],
+      ],
       bark: "Mittens for the lane." },
   ],
 
@@ -35,7 +39,7 @@ export default {
   greet: [
     { id: 'sunny_greet_first', when: { 'npc.met': '!' }, say: "Hello, I'm Sunny Whitlock. My husband Abe's the one carrying everything. If you're missing anything, my Kit's probably got it." },
     { id: 'sunny_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Hello again! I'm still spinning. It's that kind of day." },
-    { id: 'sunny_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "Lovely day for it! Whatever it is. I've decided it's lovely." },
+    { id: 'sunny_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "I've got the morning's spinning done and both children still have their shoes. It's a good day." },
     { id: 'sunny_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Hello. Forgive the yawning. We were up all night with the cow. She's feeling better than we are." },
   ],
 
@@ -43,7 +47,7 @@ export default {
     { id: 'sunny_chat_unmarked', say: "I'm Unmarked. The crystal looked at me and found nothing to say. I find that very restful." },
     { id: 'sunny_chat_kit', say: "If you find a strange hat, a spoon or even a small dog in your house, that'll be Kit's doing. Send it back, please. And send Kit home too." },
     { id: 'sunny_chat_tilly', say: "Tilly sorts the hens by temperament. She has a ledger. The hens don't know they're being assessed. Neither do I, half the time." },
-    { id: 'sunny_chat_weave', say: "See how those two threads keep crossing over each other? By the time I've finished this shawl, they'll both have had a turn on top." },
+    { id: 'sunny_chat_weave', say: "I keep losing my place in this shawl whenever Kit goes quiet. That's when I have to see what he's up to." },
     { id: 'sunny_low_1', mood: 'low', say: "Abe tells me it'll come right. I tell him it'll come right. One of us has to believe it at any given time. We take turns." },
   ],
 

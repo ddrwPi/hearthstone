@@ -42,6 +42,11 @@ for (const [bank, index] of Object.entries(SFX_BANKS)) {
   count += ranges.length;
 }
 
+// The spin has its own stereo bank. Keep the old ignition out of the playable Arts list.
+assert.deepEqual(sources['watch-fire'], { art_watch_fire: ['mix:watch-fire'] });
+assert.deepEqual(SFX_BANKS['watch-fire'], { art_watch_fire: [0, 1080] });
+assert(!SFX_BANKS.arts.art_watch_fire);
+
 const need = (id) => assert(clips.has(id), `Missing sound ${id}`);
 for (const [id, item] of Object.entries(ITEMS)) if (item.type === 'weapon') need('weapon_' + id);
 for (const id of ['unarmed', 'halberd', 'lance']) need('weapon_' + id);
@@ -101,4 +106,7 @@ play('art_rift_cut');
 assert.deepEqual(fades, [[0, ctx.currentTime, 0.005]]);
 assert.deepEqual(stops, [ctx.currentTime + 0.03]);
 assert.equal(starts.at(-1)[1], clips.get('art_rift_cut')[0] / 1000);
+ctx.currentTime = 4;
+play('art_watch_fire');
+assert.deepEqual(starts.at(-1), [4, 0, 1.08]);
 console.log(`Sound checks passed for ${clips.size} cues and ${count} takes in ${Object.keys(SFX_BANKS).length} banks, plus ${ambience.length} ambience loops.`);

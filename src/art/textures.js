@@ -175,6 +175,13 @@ const GEN = {
   hanging_plain() { return hanging('#d9cdb0', '#a8946a', 57); },
   hanging_red() { return hanging('#9a2a28', '#d9a441', 58); },
   stone() { return toTexture(bricks(64, 31, ['#a8a090', '#9c9484', '#b2aa98', '#948c7c'], '#4e4840'), { units: 2 }); },
+  riverstone() {
+    const b = new PixelBuffer(64, 64), r = rng(124), grain = noise2(56, 16), wash = noise2(204, 8);
+    ramp(b, ['#686863', '#86847a', '#9d9b8c', '#b2ad99', '#c9bea4'], (x, y) =>
+      0.6 * wash(x / 8, y / 8) + 0.4 * grain(x / 4, (x + y) / 4), 0.16, r);
+    for (let i = 0; i < 74; i++) b.set(r() * 64, r() * 64, r() < 0.6 ? '#d0c6ad' : '#62645e');
+    return toTexture(b, { units: 2 });
+  },
   stone_dark() { return toTexture(bricks(64, 33, ['#5e5868', '#544e60', '#686274'], '#28242e'), { units: 2 }); },
   stairs() {
     const s = 32, b = new PixelBuffer(s, s), r = rng(15);
@@ -226,6 +233,20 @@ const GEN = {
     const s = 32, b = new PixelBuffer(s, s), r = rng(19);
     for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const k = y % 8; b.set(x, y, shade(k < 2 ? '#24180f' : k < 5 ? '#3a2818' : '#46301f', 0.9 + r() * 0.2)); }
     return toTexture(b, { units: 1 });
+  },
+  riverbank() {
+    // Exposed earth between the grass roots and the wet line. The ends of the strip repeat.
+    const b = new PixelBuffer(64, 12), r = rng(162), n = noise2(38, 16);
+    for (let x = 0; x < b.w; x++) {
+      const sod = Math.floor(n(x / 4, 2) * 5 + r() * 2), root = r() < 0.09;
+      for (let y = 0; y < b.h; y++) {
+        const c = y < sod ? (y === sod - 1 ? '#425028' : '#62813e')
+          : y < sod + 1 ? '#493d2f' : root && y < sod + 4 ? '#9a7949'
+          : y >= 9 + Math.floor(r() * 2) ? '#514338' : r() < 0.06 ? '#ad9777' : '#805d42';
+        b.set(x, y, shade(c, 0.66 + n(x / 4, y / 2) * 0.5 + r() * 0.18));
+      }
+    }
+    return toTexture(b);
   },
   dirt() {
     const s = 32, b = new PixelBuffer(s, s), r = rng(20), n = noise2(12, 8);

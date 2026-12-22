@@ -1,8 +1,9 @@
-// The land outside the town (WORLD_PLAN.md §2 to §4): what each area holds and what it says. Every line here was
-// written by Claude as a placeholder for Drew to rewrite (tone: story/README.md, "Tone rules for writers").
+// The land outside the town (WORLD_PLAN.md §2 to §4): what each area holds and what it says.
+// Draft text for Drew to revise (tone: story/README.md, "Tone rules for writers").
 //
 // Save: `save.land` (systems/land.js, landDefaults):
 //   areas[id] = { hearth: 0 cold | 1 cleared | 2 lit, rift: 0 open | day it closed, view: bool, secret: bool }
+//   areas.millwater also keeps wheel (running) and flourDay (last collection)
 //   names     = [nameId, ...]       names read aloud, in the order read: the player's own Hearthroll
 //   fragments = [fragmentId, ...]   Hearth Fragments found, in the order found
 //   hollow    = { from: day, stones: 0..7, stoneDay: day }   the Crimson Hollow healing, and Bram's cairn
@@ -15,7 +16,7 @@
 // Each area, keyed by its map id.
 export const AREAS = {
   forest: {
-    name: 'The Whisperwood', seal: 'ember',
+    name: 'The Whisperwood', seal: 'ember', hearthFragment: 'ember_camp', lookoutFragment: 'ember_lookout',
     // what the System calls the camp in the waypoint list once its hearth is lit
     camp: { label: "The charcoal-burners' camp", entry: 'camp' },
     names: ['merrow', 'crow'], // every name to read before it is held
@@ -29,7 +30,27 @@ export const AREAS = {
       { id: 'hollow', label: 'The Crimson Hollow', x: 11, z: 7, icon: 'hollow' },
       { id: 'ford', label: 'The ford', x: 36.5, z: 44.5, icon: 'ford' },
       { id: 'crow', label: 'A stone by the ford', x: 41.6, z: 42.6, icon: 'stone' },
-      { id: 'west', label: 'To the Deepwood', x: 1, z: 23.5, icon: 'road' },
+      { id: 'west', label: 'Deepwood (E)', x: 1, z: 23.5, icon: 'road' },
+      { id: 'yard', label: 'Timber yard', x: 16.5, z: 54.6, icon: 'ruin' },
+      { id: 'pond', label: 'Fishing pond', x: 50, z: 60, icon: 'ford' },
+      { id: 'mill_west', label: 'Millwater', x: 27, z: 73, icon: 'road' },
+      { id: 'mill_east', label: 'Millwater', x: 44, z: 73, icon: 'road' },
+    ],
+  },
+  millwater: {
+    name: 'Millwater', seal: 'ember', hearthText: 'millHearth', lookoutText: 'ridge',
+    camp: { label: 'The old mill', entry: 'mill' },
+    names: ['vale'],
+    marks: [
+      { id: 'wood_west', label: 'Whisperwood', x: 27, z: 2.6, icon: 'road' },
+      { id: 'wood_east', label: 'Whisperwood', x: 44, z: 2.6, icon: 'road' },
+      { id: 'mill', label: 'Mill hearth', x: 26.5, z: 17.5, icon: 'hearth' },
+      { id: 'wheel', label: 'Mill wheel', x: 36, z: 20, icon: 'ruin' },
+      { id: 'quarry', label: 'Old quarry', x: 8.5, z: 8.5, icon: 'ruin' },
+      { id: 'ridge', label: 'East ridge', x: 63.5, z: 25.5, icon: 'view' },
+      { id: 'rift', label: 'Island rift', x: 36.5, z: 36.2, icon: 'rift' },
+      { id: 'vale', label: "Miller's stone", x: 10.5, z: 51.5, icon: 'stone' },
+      { id: 'shed', label: 'Flour shed', x: 62, z: 52.5, icon: 'ruin' },
     ],
   },
   // The old forest west of the Whisperwood (WORLD_PLAN.md §3, step 3). Its wild rift, in the thornlings' clearing,
@@ -57,8 +78,10 @@ export const SEEN_CELL = 3;
 // `area` is a map you can walk now; the rest are his marks for places not yet built (WORLD_PLAN.md §3).
 export const VALLEY = [
   { id: 'town', label: 'Emberhollow', x: 0.57, y: 0.47, kind: 'town' },
+  { id: 'homestead', label: 'Homestead', x: 0.66, y: 0.69, kind: 'home' },
   { id: 'forest', area: 'forest', label: 'The Whisperwood', x: 0.33, y: 0.47, kind: 'wood' },
   { id: 'deepwood', area: 'deepwood', label: 'Deepwood', x: 0.11, y: 0.44, kind: 'wood', note: 'her road. not past the second stone' },
+  { id: 'millwater', area: 'millwater', label: 'Millwater', x: 0.29, y: 0.75, kind: 'mill', note: 'both banks lead to the mill' },
   { id: 'watchhill', label: 'Watch Hill', x: 0.52, y: 0.12, kind: 'hill', note: 'the old fire ring' },
   { id: 'lamps', label: "Lamplighters' Path", x: 0.27, y: 0.2, kind: 'road', note: 'NO', cross: true },
   { id: 'farms', label: 'The Old Farms', x: 0.82, y: 0.6, kind: 'farms', note: 'Whitlocks still. the rest gone' },
@@ -82,6 +105,18 @@ export const FRAGMENTS = {
     seal: 'ember', area: 'forest', kind: 'A page', where: 'Folded under a stone in the Merrow house',
     text: 'Ivo says the knight walked in at the place where the wood goes quiet, and that the quiet is her still standing there. I told him it is only the trees. He took his hat off when we passed it all the same.',
   },
+  ember_cart: {
+    seal: 'ember', area: 'forest', kind: 'A carving', where: 'On the cart rail at the timber yard',
+    text: "Pip Merrow rode to the mill on this cart. Pip Merrow drove it home. Someone has cut a little horse beside his name, with six legs for speed.",
+  },
+  ember_quarry: {
+    seal: 'ember', area: 'millwater', kind: 'A tally', where: 'Cut into the rock above the quarry',
+    text: "Forty blocks for the bridge. Two round stones for the mill. One small stone for the knight to sit on while we mend her boot.",
+  },
+  ember_mill: {
+    seal: 'ember', area: 'millwater', kind: 'A receipt', where: 'Inside the lid of a flour chest',
+    text: "One sack to the watch, paid in full. The knight tried to pay twice. I put the second penny in her loaf where she would find it.",
+  },
   ember_lookout: {
     seal: 'ember', area: 'forest', kind: 'A rhyme', where: 'Carved round the lookout post',
     text: 'One fire in the hollow, one on the hill, one in your window, keep them all still. Keep one for the knight, who has none of her own.',
@@ -92,6 +127,7 @@ export const FRAGMENTS = {
 export const NAMES = {
   merrow: { area: 'forest', line: 'Ivo and Bett Merrow, charcoal-burners of the Whisperwood, and their boy Pip.' },
   crow: { area: 'forest', line: 'Tamsin Crow, who kept the ford, and carried folk across it when the water was high.' },
+  vale: { area: 'millwater', stoneText: 'vale', line: 'Edda Vale, miller of Millwater. She kept a sack of flour by the door for anyone who came hungry.' },
   fenn: { area: 'deepwood', line: 'Aldo Fenn, woodcutter, who cut only what had already fallen.' },
   tey: { area: 'deepwood', line: 'Mab and Orrin Tey, twins, who went in after a goat and did not come out.' },
   elswyth: { area: 'deepwood', line: 'Elswyth, who walked in here with her shield. The tree knows no more than that.' },
@@ -164,6 +200,35 @@ export const LAND_TEXT = {
     readSystem: 'Name added to your Hearthroll: Tamsin Crow.',
     again: ['TAMSIN CROW. SHE KEPT THE FORD.'],
   },
+  vale: {
+    worn: ['There is a handprint in the stone, white as flour. Something glimmers under it when you shade it from the sun.'],
+    lit: ['The lantern picks out the flour in each cut.', 'EDDA VALE. MILLER.'],
+    readAsk: 'Read the name aloud',
+    read: ['As you say her name, a little puff of flour lifts out of the letters.'],
+    readSystem: 'Edda Vale has a place on your Hearthroll.',
+    again: ['EDDA VALE. MILLER.'],
+  },
+  millHearth: {
+    cold: ['A cold fire under the mill wall. Someone used the last of the kindling to prop up a broken stool.'],
+    clearAsk: 'Clear the hearth',
+    cleared: ['You shovel out a pan of ash. Two little paw prints cross the stone underneath.'],
+    lit: ['A mouse bolts out of the wall. You have the fire to yourself.'],
+    litSystem: 'Mill hearth relit. You can travel to the old mill from any waypoint.',
+    sit: 'The stones are warm enough to sit on.',
+  },
+  mill: {
+    jammed: ['Two logs are wedged under the wheel. You tug at one and the river pushes it back. The water is running uphill.', 'Downstream, a violet light shines through the trees on the island.'],
+    ready: ['The current runs south again. One end of the log has come loose.'],
+    clear: 'Pull the logs free',
+    freed: ['You heave the logs onto the bridge. The wheel turns a quarter turn, sticks, then rolls on. Flour trickles into the bin.'],
+    reward: 'The mill will have a bag of Flour for you each day. Collect it here at the wheel.',
+    collect: ['You fill a bag with fresh flour and fold the top over twice.'],
+    empty: ['A fine dust coats the bin. There will be more flour tomorrow.'],
+  },
+  ridge: {
+    read: ['You can see clear across the island. A cart bridge reaches it from the west. The stones of the east ford are just below you.'],
+    first: 'You found the east ridge above Millwater.',
+  },
   watchfire: {
     cold: ['A ring of fire-blackened stones on the top of the rise, older than the ruin behind it. The ash in it has gone to soil and grown moss.', 'Somebody kept a fire here, facing into the wood, for a long time.'],
     clearAsk: 'Clear the moss out of the ring',
@@ -200,7 +265,7 @@ export const LAND_TEXT = {
     down: ['Old Brindle lies down, carefully, the way old dogs do, and does not get up.', 'Round its neck, under the grey, is a collar with a brass tag: the shield and flame.'],
     downSystem: 'Remnant laid to rest. Its record is in the Hall of Records.',
   },
-  edge: "The Bureau's wardens have chalked a line across the road: NO F-RANKS PAST THIS MARK. You are an F-rank.",
+  edge: "The Deepwood requires Rank E. The road to Millwater is open. Take the south fork over the rise.",
   held: (name) => `${name} is held. It adds to your house's seal.`,
   deepRiftNews: 'Word from the Deepwood: a wild rift has opened in the thornlings\' clearing. The wood is kept, not held, until it is closed.',
   kept: (name) => `${name} is kept. The colour is coming back.`,

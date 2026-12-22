@@ -70,9 +70,9 @@ export function chairLines(s) {
   const f = s.flags || {}, h = s.home, heard = !!s.quests?.active?.q_rift?.done?.[0];
   if (f.bram_known) return h.core === 'hearth' ? [ // Chapter 2: you know whose chair it is
     "Bram's chair. Bram Oakes, who walked into the wood with a lantern and held the rift shut for ten years.",
-    'You sit in it, for the first time. The fire with him in it is warm on your shins. It seems right.']
+    'You sit down and stretch your legs. The gold fire warms your shins.']
     : ["Bram's chair. Bram Oakes, who walked into the wood with a lantern and held the rift shut for ten years.",
-      "You sit in it, for the first time, for a minute. It does not fit you. You don't think it minds."];
+      "You sit for a minute. The seat still fits Bram better than it fits you."];
   if (h.level === 0) return [
     'A high-backed chair, still turned toward the cold grate. Ten winters of rain have been at it. The seat is worn to the shape of somebody.',
     "In town they call this Bram's place. This would be Bram's chair."];
@@ -107,9 +107,9 @@ export const CORE = {
   intro: [
     ['narrator', "You take the Warden's Core out of your pack. It is warm, and it beats, slowly, like something asleep. The fire leans toward it."],
     ['system', 'Object identified: ANCHOR.'],
-    ['system', 'A person held it. For a long time.'],
-    ['system', 'They have finished holding.'],
-    ['system', 'The hearth will take it, and will not give it back. A forge will take it also. Host to decide.'],
+    ['system', 'Someone held this anchor in place for years.'],
+    ['system', 'Their watch is over.'],
+    ['system', 'The hearth and the forge can both accept it. The choice is permanent.'],
   ],
   lay: [
     ['narrator', 'You set it down among the coals. It does not burn. It settles, the way a stone settles into a riverbed, and the slow beat inside it stops.'],

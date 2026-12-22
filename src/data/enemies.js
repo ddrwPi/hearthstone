@@ -16,6 +16,7 @@ export const ENEMIES = {
 
 export const WILD_GUARDIANS = {
   forest: { hp: 240, atk: 28 },
+  millwater: { hp: 196, atk: 21 },
   deepwood: { hp: 440, atk: 37, sprite: 'greymaw' },
 };
 

@@ -34,10 +34,11 @@ export class Aura {
     // The outline: a hint from half a Kindle, a blaze when full, a flash on a flare.
     const want = (full ? 0.8 + 0.2 * Math.sin(this.t * 7) : v > 0.5 ? (v - 0.5) * 0.7 : 0) + this.flareK;
     this.a += (want - this.a) * Math.min(1, dt * 8);
-    const sil = this.sil, tex = pl.tex;
+    const sil = this.sil, tex = pl.mat.map;
     sil.visible = this.a > 0.01 && pl.mesh.visible;
     if (sil.visible) {
       sil.u.uAlpha.value = Math.min(1.2, this.a); sil.u.uTime.value = this.t;
+      sil.u.uMap.value = tex;
       sil.u.uMapXf.value.set(tex.offset.x, tex.offset.y, tex.repeat.x, tex.repeat.y);
       sil.position.copy(pl.group.position); sil.position.y += pl.mesh.position.y;
       back.copy(G.engine.camera.position).sub(sil.position).normalize(); sil.position.addScaledVector(back, -0.08);

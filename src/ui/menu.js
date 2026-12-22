@@ -1,8 +1,9 @@
-// Pause menu: Status, Rank, Skills, Calling (and its Arts), Items, Bonds, Quests, System.
+// Pause menu: Status, Rank, Skills, Calling (and its Arts), Items, Wardrobe, Bonds, Journal, System.
 import { G, Events } from '../core/state.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { ITEMS, worth } from '../data/items.js';
+import { EQUIP_LABELS, EQUIP_SLOTS, VISIBLE_SLOTS, isEquipment } from '../data/equipment.js';
 import { NPCS } from '../data/npcs.js';
 import { QUESTS, STORY_RESTS } from '../data/story.js';
 import { Inv, MAX_SLOTS } from '../systems/inventory.js';
@@ -15,48 +16,136 @@ import { Callings } from '../systems/callings.js';
 import { Bonds } from '../systems/bonds.js';
 import { Romance } from '../systems/romance.js';
 import { CALLINGS, FORKS, rankXp, MAX_RANK } from '../data/callings.js';
-import { el, esc, iconImg, skillIcon, fmt, portraitURL, frameCanvas } from './dom.js';
+import { el, esc, iconImg, skillIcon, fmt, portraitURL, frameCanvas, gearStats, gearChips, gearCompare, coin } from './dom.js';
 import { syncSection } from './syncui.js';
 import { offlineSection } from './offlineui.js';
 import { Land } from '../systems/land.js';
 import { Rank } from '../systems/rank.js';
+import { Errands } from '../systems/errands.js';
+import { npcLocation } from '../systems/questguide.js';
+import { Chapters } from '../systems/chapters.js';
 import { Quests } from '../systems/quests.js';
-import { rankPage } from './rankpage.js';
+import { track, tracked, contractKey } from '../systems/tracking.js';
+import { rankLink, rankPage } from './rankpage.js';
+import { wardrobe } from './wardrobe.js';
 
-const TABS = ['Status', 'Rank', 'Skills', 'Calling', 'Items', 'Bonds', 'Quests', 'System'];
+const GIFT_ICON = '<svg class="gift-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h16v4H2zM4 11v7h12v-7M10 7v11M10 7C1 7 4 0 7 3c1 1 2 2 3 4Zm0 0c9 0 6-7 3-4-1 1-2 2-3 4Z"/></svg>';
+const TABS = ['Status', 'Rank', 'Skills', 'Calling', 'Items', 'Wardrobe', 'Bonds', 'Journal', 'System'];
 export const TAB = Object.fromEntries(TABS.map((t, k) => [t, k])); // by name, for whoever opens the menu at a tab
+
+// The tracker and the Journal use the same action and landmark. Keep completed steps below the action.
+export function questSteps(id, history = false) {
+  const rows = Quests.steps(id, history);
+  const actions = rows.filter((step) => !step.done).map((step) => {
+    const where = npcLocation(step.npc);
+    return `<div class="obj">${esc(step.text)}${where ? `<div class="quest-place">${esc(where)}</div>` : ''}</div>${rankLink(step.checklist)}`;
+  }).join('');
+  const done = rows.filter((step) => step.done);
+  if (!done.length) return actions;
+  return actions + `<details class="quest-history"><summary>${done.length} ${done.length === 1 ? 'step' : 'steps'} completed</summary>${done.map((step) => `<div class="obj done">${esc(step.text)}</div>`).join('')}</details>`;
+}
 
 export class Menu {
   constructor(root) { this.root = root; this.openFlag = false; this.tab = 0; this.sel = null; this.artPick = null; }
   get open() { return this.openFlag; }
   show(tab = null) {
     if (tab !== null) this.tab = tab;
+    this.wardrobeSlot = undefined; this.returnToItems = false;
     this.openFlag = true; this.veil = el('div', 'veil'); this.wrap = el('div', 'menu');
     this.side = el('div', 'side frame nodia'); this.content = el('div', 'content frame nodia');
+    this.content.addEventListener('click', (e) => { if (e.target.closest('.rank-link')) this.switchTab(TAB.Rank); });
     this.wrap.append(this.side, this.content); this.root.append(this.veil, this.wrap);
     Audio.sfx('ui_ok'); this.render();
   }
   // The Calling tab, opened from your own hearth: there a choice already made can be changed.
   showCalling(atHearth = false) { this.atHearth = atHearth; this.artPick = null; this.show(TAB.Calling); }
+  showWardrobe() { this.show(TAB.Wardrobe); }
   hide(silent = false) { if (!this.openFlag) return; this.openFlag = false; this.atHearth = false; this.veil.remove(); this.wrap.remove(); Input.clear(); if (!silent) Audio.sfx('ui_back'); }
   toggle(tab = null) { if (this.openFlag) this.hide(); else this.show(tab); }
+  switchTab(tab, { item = null, slot } = {}) {
+    this.returnToItems = tab === TAB.Wardrobe && this.tab === TAB.Items;
+    this.wardrobeSlot = slot;
+    this.tab = tab; this.sel = this.returnToItems ? this.sel : item; this.content.scrollTop = 0;
+    Audio.sfx('ui_move'); this.render();
+  }
   render() {
     this.side.innerHTML = `<div class="mt">MENU</div>`;
-    TABS.forEach((t, k) => { const b = el('button', k === this.tab ? 'on' : '', t); b.addEventListener('click', () => { this.tab = k; this.sel = null; Audio.sfx('ui_move'); this.render(); }); this.side.appendChild(b); });
+    TABS.forEach((t, k) => { const b = el('button', k === this.tab ? 'on' : '', t); b.addEventListener('click', () => this.switchTab(k)); this.side.appendChild(b); });
     if (G.touch) { const x = el('button', 'mclose', '✕ Close'); x.addEventListener('click', () => this.hide()); this.side.appendChild(x); } // no Tab or Esc on a phone
     else this.side.appendChild(el('div', 'hint', 'Tab / Esc to close<br>← → to switch tabs'));
+    if (G.touch && this.side.scrollWidth > this.side.clientWidth) {
+      const active = this.side.querySelector('.on');
+      this.side.scrollLeft = active.offsetLeft - (this.side.clientWidth - active.offsetWidth) / 2;
+    }
     const y = this.content.scrollTop; this.content.innerHTML = '';
     this['tab' + TABS[this.tab]](this.content);
     this.content.scrollTop = y;
   }
   onKey(e) {
     if (!this.openFlag) return false;
-    if (e.code === 'ArrowRight') { this.tab = (this.tab + 1) % TABS.length; this.sel = null; this.render(); Audio.sfx('ui_move'); return true; }
-    if (e.code === 'ArrowLeft') { this.tab = (this.tab + TABS.length - 1) % TABS.length; this.sel = null; this.render(); Audio.sfx('ui_move'); return true; }
+    if (this.tab === TAB.Items) {
+      if (e.code === 'KeyG') {
+        if (!e.repeat) this.content.querySelector('.hold-gift')?.click();
+        return true;
+      }
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+        const grid = this.content.querySelector('.bag .grid'), slots = [...grid.querySelectorAll('button')];
+        const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+        const i = slots.findIndex((slot) => slot.classList.contains('sel'));
+        const next = i < 0 ? 0 : i + { KeyW: -cols, KeyA: -1, KeyS: cols, KeyD: 1 }[e.code];
+        slots[next]?.click();
+        this.content.querySelector('.bag .sel')?.scrollIntoView({ block: 'nearest' });
+        return true;
+      }
+    }
+    if (e.code === 'ArrowRight') { this.switchTab((this.tab + 1) % TABS.length); return true; }
+    if (e.code === 'ArrowLeft') { this.switchTab((this.tab + TABS.length - 1) % TABS.length); return true; }
     return false;
   }
 
   tabRank(c) { c.appendChild(el('h3', '', 'Rank')); rankPage(c); }
+
+  tabWardrobe(c) {
+    c.appendChild(wardrobe(G.save.look, G.save.equip, (apply) => {
+      if (apply) G.player.refreshLook();
+      if (this.returnToItems) this.switchTab(TAB.Items, { item: this.sel });
+      else this.switchTab(TAB.Status);
+    }, this.wardrobeSlot));
+  }
+
+  // Visible slots open their own wardrobe page. For accessories,
+  // select a spare in the bag when available.
+  equipment(c) {
+    const { equip, inv } = G.save, list = el('div', 'equip-list');
+    for (const slot of EQUIP_SLOTS) {
+      const id = equip[slot], label = EQUIP_LABELS[slot], visible = VISIBLE_SLOTS.includes(slot);
+      const spare = !visible && inv.find((q) => q.id !== id && ITEMS[q.id].type === slot);
+      const row = el('div', 'equip-entry');
+      row.dataset.slot = slot;
+      const pick = el('button', 'equip-choice', `<span class="equip-icon">${id ? iconImg(id) : '◇'}</span>
+        <span class="equip-info"><span class="equip-label">${esc(label)}</span>
+        <span class="equip-name">${id ? esc(ITEMS[id].name) : 'Empty'}</span>
+        ${id ? `<span class="statl">${esc(gearStats(id))}</span>` : ''}</span>`);
+      pick.disabled = !visible && !spare;
+      if (!pick.disabled) {
+        pick.title = `${label} · ${visible ? 'Open wardrobe' : 'Compare in Items'}`;
+        pick.onclick = () => visible ? this.switchTab(TAB.Wardrobe, { slot }) : this.switchTab(TAB.Items, { item: spare.id });
+      }
+      row.append(pick);
+      if (id) {
+        const remove = el('button', 'equip-remove', 'Unequip');
+        remove.setAttribute('aria-label', `Unequip ${ITEMS[id].name}`);
+        remove.onclick = () => {
+          const ok = Inv.unequip(slot);
+          if (ok && this.tab === TAB.Items) this.sel = id;
+          Audio.sfx(ok ? 'equip' : 'ui_error'); this.render();
+        };
+        row.append(remove);
+      }
+      list.append(row);
+    }
+    c.append(el('div', 'section-t', 'Equipment'), list);
+  }
 
   tabStatus(c) {
     const s = G.save, d = derived(), hp = hearthPower(), next = G.game.nextRank();
@@ -65,30 +154,25 @@ export class Menu {
     const info = el('div');
     info.innerHTML = `<h3 style="margin:0">${esc(s.name)}</h3><div class="t2" style="color:var(--ink-dim)">Awakened · Hearthmark bearer · ${esc(HOUSE_LEVELS[s.home.level].name)}</div>
       <div style="display:flex;gap:26px;align-items:center;margin-top:10px"><div class="rank-big" style="color:${RANK_COLORS[s.rank]}">${s.rank}</div>
-      <div><div class="power"><small>HEARTH POWER</small>${fmt(hp)}</div>${next && Rank.registered() ? `<div style="font:600 13px var(--tech);color:var(--ink-dim);margin-top:4px">Petition for Rank ${next}: ${Rank.count(next).join(' of ')} proofs</div>` : ''}</div></div>`;
+      <div><div class="power"><small>HEARTH POWER</small>${fmt(hp)}</div>${next && Rank.registered() ? rankLink(Rank.checklist(next)) : ''}</div></div>`;
     top.append(spr, info); c.appendChild(top);
+    const dress = el('button', 'btn ghost open-wardrobe', 'Wardrobe');
+    dress.onclick = () => this.switchTab(TAB.Wardrobe);
+    info.append(dress);
     const g = el('div', 'stat-grid');
     const rows = [['LEVEL', s.level], ['EXP', `${fmt(s.xp)}/${fmt(xpToNext(s.level))}`], ['HP', `${Math.ceil(s.hp)}/${d.maxHp}`], ['RP', `${Math.floor(s.rp)}/${d.maxRp}`],
       ['STR', d.str], ['VIT', d.vit], ['INT', d.int], ['AGI', d.agi], ['ATK', d.atk], ['MATK', d.matk], ['DEF', d.def], ['CRIT', Math.round(d.crit * 100) + '%'],
       ['SPEED', (d.speed / 4.4 * 100).toFixed(0) + '%'], ['BOND', '×' + d.bondMult.toFixed(2)], ['GOLD', fmt(s.gold)], ['DAY', `${s.time.day} · ${Time.season()}`]];
     for (const [k, v] of rows) g.appendChild(el('div', '', `<span>${k}</span>${v}`));
     c.appendChild(g);
-    c.appendChild(el('div', 'section-t', `Equipment (${G.touch ? 'tap' : 'click'} to unequip)`));
-    const eq = el('div', 'grid'); eq.style.gridTemplateColumns = 'repeat(3, minmax(0, 260px))';
-    for (const slot of ['weapon', 'armor', 'accessory']) {
-      const id = s.equip[slot];
-      const r = el('div', 'row', `<div class="ic">${id ? iconImg(id) : ''}</div><div class="main"><div class="t2" style="text-transform:uppercase;letter-spacing:.15em;font-size:11px">${slot}</div><div class="t1">${id ? esc(ITEMS[id].name) : '—'}</div></div>`);
-      r.style.cursor = id ? 'pointer' : ''; if (id) r.addEventListener('click', () => { Inv.unequip(slot); Audio.sfx(s.equip[slot] ? 'ui_error' : 'equip'); this.render(); });
-      eq.appendChild(r);
-    }
-    c.appendChild(eq);
+    this.equipment(c);
     c.appendChild(el('div', 'section-t', 'Traits'));
     const tw = el('div'); for (const t of s.traits) tw.appendChild(el('span', 'trait', `<b>${esc(TRAITS[t].name)}</b> — ${esc(TRAITS[t].desc)}`)); c.appendChild(tw);
   }
 
   tabSkills(c) {
     c.appendChild(el('h3', '', 'Skills'));
-    c.appendChild(el('div', 'sub', 'Skills grow by doing. Every two levels also raise the matching attribute and your Hearth Power, and each skill has perks to earn.'));
+    c.appendChild(el('div', 'sub', 'Skills grow by doing. Every two levels raise an attribute and your Hearth Power.'));
     const list = el('div', 'skill-list'); c.appendChild(list);
     for (const [k, def] of Object.entries(SKILLS)) {
       const sk = G.save.skills[k];
@@ -154,7 +238,7 @@ export class Menu {
     c.appendChild(el('div', 'section-t', 'Signature'));
     const sg = def.signature, how = G.touch ? 'When your Kindle is full, tap the glowing circle.' : 'When your Kindle is full, press K and L together.';
     c.appendChild(el('div', 'row', `<div class="ic skill-tile">${skillIcon(sg.id)}</div><div class="main"><div class="t1">${esc(sg.name)}</div><div class="t2">${esc(sg.desc)} ${how}</div><div class="t2" style="color:${max ? def.color : 'var(--ink-faint)'}">${esc(sg.mastered)}</div></div>`));
-    c.appendChild(el('div', 'sub', 'Kindle fills when you fight cleanly: blows landed without being hit, close dodges, finishers, foes falling. A hit you take costs a third of it.'));
+    c.appendChild(el('div', 'sub', 'Kindle fills as you fight cleanly. A hit you take costs a third of it.'));
 
     c.appendChild(el('div', 'section-t', 'Other Callings'));
     for (const [k, C] of Object.entries(CALLINGS)) {
@@ -164,39 +248,73 @@ export class Menu {
   }
 
   tabItems(c) {
-    const s = G.save;
-    c.appendChild(el('h3', '', `Items <span style="font:600 14px var(--tech);color:var(--ink-dim)">${s.inv.length}/${MAX_SLOTS}</span>`));
+    const s = G.save, id = this.sel && Inv.count(this.sel) ? this.sel : null;
+    const slot = ITEMS[id]?.type;
+    const selected = s.inv[this.bagIndex]?.id === id ? this.bagIndex : s.inv.findIndex((st) => st.id === id);
+    const head = el('div', 'items-head', `<h3>Items <span>${s.inv.length}/${MAX_SLOTS}</span></h3>`);
+    const dress = el('button', 'btn ghost open-wardrobe', 'Wardrobe');
+    dress.onclick = () => this.switchTab(TAB.Wardrobe, { slot: VISIBLE_SLOTS.includes(slot) ? slot : undefined });
+    if (!G.touch) head.append(el('span', 'bag-keys', 'WASD to select · G to hold a gift'));
+    head.append(dress); c.append(head);
     if (s.aside?.length) c.appendChild(el('div', 'sub', esc(`Set aside until there is room: ${s.aside.map((q) => `${ITEMS[q.id].name}${q.n > 1 ? ' ×' + q.n : ''}`).join(', ')}`)));
     const cols = el('div', 'cols bag');
     const g = el('div', 'grid');
     for (let i = 0; i < Math.max(MAX_SLOTS, s.inv.length); i++) { // a key item may sit past the last slot (Inv.add)
       const st = s.inv[i];
-      const d = el('div', 'slot' + (st ? '' : ' empty') + (st && this.sel === st.id ? ' sel' : ''), st ? `${iconImg(st.id, ITEMS[st.id].name)}<span class="n">${st.n}</span>${s.quick === st.id ? '<span class="q">Q</span>' : ''}` : '');
-      if (st) { d.title = ITEMS[st.id].name; d.addEventListener('click', () => { this.sel = st.id; Audio.sfx('ui_move'); this.render(); }); }
+      const related = st && isEquipment(slot) && ITEMS[st.id].type === slot;
+      const d = el(st ? 'button' : 'div', 'slot' + (!st ? ' empty' : i === selected ? ' sel' : related ? ' same-slot' : ''), st ? `${iconImg(st.id, ITEMS[st.id].name)}<span class="n">${st.n}</span>${s.quick === st.id ? '<span class="q">Q</span>' : ''}` : '');
+      if (st) {
+        d.title = ITEMS[st.id].name;
+        if (st.id === Bonds.held) {
+          d.innerHTML += GIFT_ICON;
+          d.setAttribute('aria-label', d.title + ', held as a gift');
+        }
+        d.addEventListener('click', () => {
+          this.sel = st.id; this.bagIndex = i; Audio.sfx('ui_move'); this.render();
+          if (G.touch) this.content.querySelector('.detail .acts')?.scrollIntoView({ block: 'nearest' });
+        });
+      }
       g.appendChild(d);
     }
     const det = el('div', 'detail');
-    const id = this.sel && Inv.count(this.sel) ? this.sel : null;
     if (id) {
       const it = ITEMS[id];
-      const stats = it.stats ? Object.entries(it.stats).map(([k, v]) => `${k.toUpperCase()} ${v > 0 ? '+' : ''}${v}`).join(' · ') : '';
-      const use = it.use ? [it.use.hp && `HP +${it.use.hp}`, it.use.rp && `RP +${it.use.rp}`, it.use.buff && `buff ${it.use.buff.secs}s`].filter(Boolean).join(' · ') : '';
-      det.innerHTML = `<div class="item-heading">${iconImg(id)}<div><div class="dn">${esc(it.name)}</div><div class="dt">${it.type} · ${worth(id) ? 'sells for ' + fmt(worth(id)) + 'g' : 'priceless'}</div></div></div><div class="dd">${esc(it.desc)}${stats || use ? `<br><span class="statl">${stats || use}</span>` : ''}</div>`;
+      const compare = gearCompare(id);
+      const use = it.use ? [it.use.hp && `<span class="fact good">HP +${it.use.hp}</span>`, it.use.rp && `<span class="fact stat">RP +${it.use.rp}</span>`, it.use.buff && `<span class="fact stat">Buff ${it.use.buff.secs}s</span>`].filter(Boolean).join('') : '';
+      const chips = gearChips(id) + use;
+      det.innerHTML = `<div class="item-heading">${iconImg(id)}<div><div class="dn">${esc(it.name)}</div><div class="dt">${esc(EQUIP_LABELS[slot] || slot)} · ${worth(id) ? `sells for ${coin(worth(id))}` : 'priceless'}</div></div></div>${chips ? `<div class="facts">${chips}</div>` : ''}${compare ? `<div class="facts">${compare}</div>` : ''}<div class="dd">${esc(it.desc)}</div>`;
       const acts = el('div', 'acts');
       const btn = (t, fn) => { const b = el('button', 'btn', t); b.addEventListener('click', () => { fn(); this.render(); }); acts.appendChild(b); };
-      if (it.use) { btn('Use', () => { Audio.sfx(Inv.use(id) ? 'heal' : 'ui_error'); }); btn(s.quick === id ? 'Quick ✓' : 'Set Quick (Q)', () => { s.quick = id; Audio.sfx('ui_ok'); }); }
-      if (['weapon', 'armor', 'accessory'].includes(it.type)) btn('Equip', () => { Inv.equip(id); Audio.sfx(s.equip[it.type] === id ? 'equip' : 'ui_error'); });
+      if (it.use) { btn('Use', () => { Audio.sfx(Inv.use(id) ? 'heal' : 'ui_error'); }); btn(s.quick === id ? 'Quick ✓' : G.touch ? 'Set Quick' : 'Set Quick (Q)', () => { s.quick = id; Audio.sfx('ui_ok'); }); }
+      if (isEquipment(slot) && s.equip[slot] !== id) btn('Equip', () => {
+        const old = s.equip[slot], ok = Inv.equip(id);
+        if (ok && !Inv.count(id)) this.sel = old;
+        Audio.sfx(ok ? 'equip' : 'ui_error');
+      });
+      if (Bonds.canHold(id)) {
+        const holding = Bonds.held === id;
+        const hold = el('button', 'btn ghost hold-gift', GIFT_ICON + (holding ? 'Put away' : 'Hold as gift'));
+        hold.onclick = () => {
+          if (holding) { Bonds.putAway(); Audio.sfx('ui_back'); this.render(); }
+          else if (Bonds.hold(id)) { Audio.sfx('ui_ok'); this.hide(true); }
+        };
+        acts.append(hold);
+      }
       det.appendChild(acts);
-    } else det.innerHTML = '<div class="dd">Select an item to see details.</div>';
+      // Only show reactions the player has learned from gifts or supper.
+      for (const [taste, label] of [['love', 'Loved by'], ['like', 'Liked by'], ['dislike', 'Disliked by']]) {
+        const names = Object.keys(NPCS).filter((k) => s.bonds[k]?.known?.[id] === taste).map((k) => NPCS[k].name);
+        if (names.length) det.append(el('div', 'gift-taste ' + taste, label + ' ' + esc(names.join(', '))));
+      }
+    } else det.innerHTML = '<div class="dd">Select an item to see its details or hold it as a gift.</div>';
     const right = el('div'); right.appendChild(det);
-    right.appendChild(el('div', 'section-t', 'Equipped'));
-    for (const slot of ['weapon', 'armor', 'accessory']) { const e = s.equip[slot]; right.appendChild(el('div', 'row', `<div class="ic">${e ? iconImg(e) : ''}</div><div class="main"><div class="t2">${slot[0].toUpperCase() + slot.slice(1)}</div><div class="t1">${e ? esc(ITEMS[e].name) : '—'}</div></div>`)); }
+    this.equipment(right);
     cols.append(g, right); c.appendChild(cols);
   }
 
   tabBonds(c) {
     c.appendChild(el('h3', '', 'Bonds'));
-    c.appendChild(el('div', 'sub', 'Talk every day and give gifts. Each heart raises your Hearth Power; some hearts unlock stories.'));
+    c.appendChild(el('div', 'sub', 'Hearts raise your Hearth Power and open stories. Pick an item on the hotbar, then walk up to someone and use Give. One gift per person each day.'));
     for (const [id, def] of Object.entries(NPCS)) {
       const b = G.save.bonds[id], met = b.met, h = heartsOf(id);
       const card = el('div', 'bond-card');
@@ -212,22 +330,48 @@ export class Menu {
     }
   }
 
-  tabQuests(c) {
-    const q = G.save.quests;
+  tabJournal(c) {
+    const q = G.save.quests, current = tracked();
+    const controls = (card, key) => {
+      const selected = current?.key === key, pinned = selected && current.pinned;
+      card.classList.toggle('tracked', selected);
+      const actions = el('div', 'quest-controls');
+      const pin = el('button', 'btn ghost track-quest', pinned ? '◆ Tracking' : 'Track');
+      pin.setAttribute('aria-pressed', String(!!pinned));
+      pin.title = pinned ? 'Return to automatic tracking' : 'Keep this quest on the tracker and map';
+      pin.addEventListener('click', () => { track(pinned ? null : key); Audio.sfx('ui_move'); this.render(); });
+      actions.appendChild(pin);
+      if (selected) {
+        const map = el('button', 'btn ghost quest-map', 'Show on map');
+        map.addEventListener('click', () => { this.hide(true); G.ui.landMap.open({ focus: true }); });
+        actions.appendChild(map);
+      }
+      card.appendChild(actions);
+    };
     c.appendChild(el('h3', '', 'Journal'));
     { const row = el('div'); row.style.marginBottom = '8px'; for (const [label, fn] of [['Today', 'today'], ['Calendar', 'calendar']]) { const b = el('button', 'btn ghost', label); b.style.marginRight = '8px'; b.addEventListener('click', () => { this.hide(true); setTimeout(() => G.ui.panels[fn](), 60); }); row.appendChild(b); } c.appendChild(row); } // what the morning holds, and the weeks ahead (systems/day.js)
     if (G.touch) { const b = el('button', 'btn ghost', "Bram's map"); b.style.marginBottom = '8px'; b.addEventListener('click', () => { this.hide(true); setTimeout(() => G.ui.landMap.open(), 60); }); c.appendChild(b); } // a phone has no M key
-    const ids = Object.keys(q.active).sort((a, b) => (QUESTS[a].kind === 'main' ? 0 : 1) - (QUESTS[b].kind === 'main' ? 0 : 1));
-    if (G.save.flags[STORY_RESTS.after]) { const d = el('div', 'sub', STORY_RESTS.journal); d.style.marginBottom = '8px'; c.appendChild(d); } // the last chapter built is told
-    if (!ids.length) c.appendChild(el('div', 'sub', 'No active quests. Talk to the villagers.'));
+    const ids = [...Quests.storyOrder(), ...Object.keys(q.active).filter((id) => QUESTS[id].kind !== 'main')];
+    const up = Chapters.upcoming();
+    if (up) c.appendChild(el('div', 'sub quest-next', esc(up.rests ? STORY_RESTS.journal : Chapters.nextNote(up))));
+    if (!ids.length && !up) c.appendChild(el('div', 'sub', 'No active quests. Talk to the villagers.'));
     for (const id of ids) {
-      const def = QUESTS[id], a = q.active[id];
-      const objs = def.objectives.map((o, i) => def.seq && !a.done.slice(0, i).every(Boolean) ? '' : `<div class="obj ${a.done[i] ? 'done' : ''}" style="padding-left:15px;position:relative">${a.done[i] ? '◆' : '◇'} ${esc(o.text)}${o.count > 1 ? ` (${Math.min(a.prog[i], o.count)}/${o.count})` : ''}</div>`).join('');
-      const turn = def.turnIn && a.done.every(Boolean) ? `<div class="statl" style="margin-top:4px">→ ${esc(Quests.reportNote(id) || `Report to ${NPCS[def.turnIn.npc].name}`)}</div>` : '';
-      c.appendChild(el('div', 'qcard ' + def.kind, `<div class="kind">${def.kind === 'main' ? 'STORY' : def.kind === 'favour' ? 'FAVOUR' : 'REQUEST'}</div><div class="qn">${esc(def.title)}</div><div class="qd">${esc(typeof def.desc === 'function' ? def.desc(G.save) : def.desc)}</div>${objs}${turn}`));
+      const def = QUESTS[id];
+      const card = el('div', 'qcard k-' + def.kind, `<div class="kind">${def.kind === 'main' ? 'STORY' : def.kind === 'favour' ? 'FAVOUR' : 'REQUEST'}</div><div class="qn">${esc(def.title)}</div><div class="qd">${esc(typeof def.desc === 'function' ? def.desc(G.save) : def.desc)}</div>${questSteps(id, true)}`);
+      controls(card, id); c.appendChild(card);
     }
     const bounties = G.save.bounty.list.filter((b) => b.taken && !b.claimed);
-    if (bounties.length) { c.appendChild(el('div', 'section-t', 'Accepted bounties')); for (const b of bounties) c.appendChild(el('div', 'row', `<div class="main"><div class="t1">${esc(b.text)}</div><div class="t2">${b.type === 'deliver' ? `${Math.min(Inv.count(b.target), b.count)}/${b.count}` : `${b.prog || 0}/${b.count}`} · ${b.gold}g</div></div>`)); }
+    if (bounties.length) c.appendChild(el('div', 'section-t', 'Contracts for today'));
+    for (const b of bounties) {
+      const { text, progress, ready, hint, terms, expired } = Errands.contract(b);
+      const place = b.to && !expired ? npcLocation(b.to) : '';
+      const status = expired ? `<span class="req no">${esc(expired)}</span>` : `<span class="req ${ready ? 'ok' : ''}">${esc(progress)} · ${b.gold}g</span>`;
+      const rules = terms ? `<div class="req">${esc(terms)}</div>` : '';
+      const delivery = place ? `<div class="t2">${ready ? '' : esc(Errands.names(b.to)) + ' · '}${esc(place)}</div>` : '';
+      const card = el('div', 'row', `<div class="main"><div class="t1">${esc(text)} ${status}</div>${rules}${hint ? `<div class="t2">${esc(hint)}</div>` : ''}${delivery}</div>`);
+      if (!expired) controls(card.firstElementChild, contractKey(b));
+      c.appendChild(card);
+    }
     // What you have found out in the land (systems/land.js): names read aloud, and Hearth Fragments by seal.
     const roll = Land.hearthroll(), frags = Land.fragmentsBySeal();
     if (roll.length) { c.appendChild(el('div', 'section-t', 'Your Hearthroll')); for (const line of roll) c.appendChild(el('div', 'row', `<div class="main"><div class="t2">${esc(line)}</div></div>`)); }
@@ -268,7 +412,7 @@ export class Menu {
     const sl = (label, key) => { const l = el('label', 'slider', `<span style="width:70px">${label}</span><input type="range" min="0" max="1" step="0.05" value="${st[key]}">`); l.querySelector('input').addEventListener('input', (e) => { st[key] = +e.target.value; Audio.setVolumes(); localStorage.setItem('hearthmark.settings', JSON.stringify(st)); }); if (key === 'sfx') l.querySelector('input').addEventListener('change', () => Audio.sfx('ui_move')); c.appendChild(l); };
     sl('Music', 'music'); sl('Effects', 'sfx');
     c.appendChild(el('div', 'section-t', 'Controls'));
-    if (G.touch) c.appendChild(el('div', 'kbd', ['<b>Left thumb</b>', 'Move. Put it down anywhere on the left half; push further out to run', '<b>Sword button</b>', 'Attack (hold to keep the combo going)', '<b>The same button</b>', 'Talk, enter, gather, fish: it changes when you face something', '<b>Chevrons</b>', 'Dodge roll (invulnerable)', '<b>Art and item circles</b>', 'Your two Arts and your quick item', '<b>Name bubble</b>', 'Tap the bubble over a person or thing to use it, even mid-fight', '<b>Top left</b>', 'Tap your portrait for the menu, the quest for the Journal', '<b>Two fingers, right half</b>', 'Pinch to zoom the camera'].map((x) => `<div>${x}</div>`).join('')));
-    else c.appendChild(el('div', 'kbd', ['<b>WASD / Arrows</b>', 'Move (Shift to sprint)', '<b>J / Left click</b>', 'Attack (3-hit combo)', '<b>Space</b>', 'Dodge roll (invulnerable)', '<b>K / L</b>', 'Arts in slot K / L', '<b>E / Enter</b>', 'Talk, interact, gather, fish', '<b>Q</b>', 'Use quick item', '<b>Tab / I</b>', 'Menu', '<b>Mouse wheel</b>', 'Zoom camera'].map((x) => `<div>${x}</div>`).join('')));
+    if (G.touch) c.appendChild(el('div', 'kbd', ['<b>Left thumb</b>', 'Drag on the left half to move. Push farther to run. Walk through doors to go inside.', '<b>Sword button</b>', 'Attack (hold to keep the combo going)', '<b>The same button</b>', 'Talk, give a held gift, gather or fish depending on what you face', '<b>Chevrons</b>', 'Dodge roll (invulnerable)', '<b>Hotbar</b>', 'Swipe to cycle through gifts or tap an item to hold it. Tap it again to put it away.', '<b>Art and item circles</b>', 'Your two Arts and your quick item', '<b>Name bubble</b>', 'Tap the bubble over a person or thing to use it, even mid-fight', '<b>Top left</b>', 'Tap your portrait for the menu, the quest to see every quest you have', '<b>Two fingers, right half</b>', 'Pinch to zoom the camera'].map((x) => `<div>${x}</div>`).join('')));
+    else c.appendChild(el('div', 'kbd', ['<b>WASD / Arrows</b>', 'Move (Shift to sprint). Walk through doors to go inside.', '<b>J / Left click</b>', 'Attack (3-hit combo)', '<b>Space</b>', 'Dodge roll (invulnerable)', '<b>K / L</b>', 'Arts in slot K / L', '<b>E / Enter</b>', 'Talk, give a held gift, interact, gather, fish', '<b>Q</b>', 'Use quick item', '<b>I</b>', 'Items. Use WASD to select and G to hold a gift.', '<b>Esc</b>', 'Close a window or put away a gift', '<b>Tab</b>', 'Menu', '<b>Click the quest, top left</b>', 'See every quest you have, and open the Journal', '<b>Scroll / 1–8</b>', 'Hold a gift from the hotbar. Select it again to put it away.', '<b>Shift + scroll</b>', 'Zoom camera'].map((x) => `<div>${x}</div>`).join('')));
   }
 }

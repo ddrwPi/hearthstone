@@ -54,22 +54,22 @@ export const REST_DAYS = 2;
 // with no supper. `move`: shouted as she uses a move, by move id. `meal`: at your table after a day's fighting.
 export const TEAM_LINES = {
   jessamy: {
-    join: "Regulation four-twelve: a warden may accompany a registered Ascendant beyond the arch. I looked it up. I'm coming.",
-    order: { close: 'At your shoulder.', back: 'Behind you. Understood.', all: 'Permission to be thorough? Thank you.' },
-    fall: "I'm down. That's... noted. Carry on.",
-    grumble: "I was carried home by a carter. A carter. There's no form for how that felt.",
+    join: "I've checked the rules. I can fight beside you now.",
+    order: { close: 'At your shoulder.', back: 'Behind you. Understood.', all: 'Right. Clearing the field.' },
+    fall: "I'm down! Keep moving.",
+    grumble: "A carter brought me home after that fight. First time I've ever come through the arch lying down.",
     tired: "I told Agathe I was fit for duty. Then she asked when I last ate. Try me tomorrow.",
     move: { hold: 'To me! Eyes on me!', sweep: 'Clear!', brace: 'Behind me. Now.' },
-    meal: "Mealtime is eighteen hundred. I am exactly on time. That is not eagerness.",
+    meal: "After a day like that, even I can put the watch book away for supper.",
   },
   rhea: {
-    join: "All right, I'll come with you. Keep up and we'll split the bounties evenly. You do the counting.",
-    order: { close: "Close. Fine. Don't trip on me.", back: "Hold back? ...All right. All right.", all: 'Finally.' },
+    join: "Next hunt's ours if you want it. Half each.",
+    order: { close: "I'll stay close. Watch the lance.", back: "Fine. I'll cover you from behind.", all: 'Finally.' },
     fall: 'I took one hit too many. Go on, I\'ll be fine.',
     grumble: "Remind me to duck next time. I might even listen.",
     tired: "I skipped supper and I'm paying for it today. Ask me tomorrow.",
     move: { lunge: 'Mine!', pin: 'Hold still.', mark: 'That one. Both of us.' },
-    meal: "It's about the food. It's only about the food. Pass the bread.",
+    meal: "I could eat twice my share tonight. Pass the bread.",
   },
 };
 
@@ -97,15 +97,17 @@ export const RHEA_MEET = {
   first: [
     ['rhea', "Stay downwind and keep quiet. That tear's mine."],
     ['rhea', "I've been tracking those beasts for three days. The Bureau pays me for every one I kill."],
-    ['rhea', "You're the one with the funny Mark. ...Fine. Stand there. Don't touch anything."],
+    ['player', "If we close the rift, the beasts stop coming."],
+    ['rhea', "Exactly. So keep that Mark of yours away from it."],
   ],
-  again: [['rhea', "You're still here? Go pick some berries. I've got this."]],
+  again: [['rhea', "Back again? Stay clear of the rift."]],
   rises: "Here comes the big one. Take the left!",
   closed: [
-    ['rhea', "You closed it."],
-    ['rhea', "Do you know what just disappeared into that hole? A season's pay."],
-    ['rhea', "The Bureau doesn't pay us to close rifts. I'd have kept it fed and collected the bounties."],
-    ['rhea', "You kept up, though. Nobody keeps up."],
+    ['rhea', "You just cost me a season's pay."],
+    ['player', "The Bureau won't pay for closing a rift?"],
+    ['rhea', "Only for the beasts. I could've kept that rift fed and collected a bounty every day."],
+    ['player', "There are other places to hunt."],
+    ['rhea', "There are. And you kept up with me. Hardly anyone does."],
     ['rhea', "I hunt here in the mornings and stay at the inn. Come find me if you want a partner."],
   ],
 };

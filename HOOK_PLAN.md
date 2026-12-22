@@ -195,6 +195,9 @@ A quest goes in only if it passes all four:
 3. **A change you can see** afterwards, in the world or in what someone says.
 4. **A cost or a choice:** time, risk, a rule, or who you side with.
 
+And its description is plain (added 2026-12-20, `story/README.md`, "Rules for descriptions"): what to do, where and
+why, in one or two short sentences, with nothing left to be guessed. The reason in rule 1 is that sentence.
+
 Verbs the engine already has: walk someone somewhere (company), search by the lantern or by signs, hold a
 place against waves (the trial code), be somewhere at an hour (scenes), cook or forge to order, fish a
 particular fish, keep a fire lit, hold a piece of land.

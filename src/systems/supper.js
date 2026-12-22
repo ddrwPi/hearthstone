@@ -22,7 +22,7 @@ const HOURS = 120;                                       // how long the evening
 const POINTS = { one: 60, each: 30 }, TASTE = { love: 20, like: 10, neutral: 0, dislike: -10 };
 export const DISHES = new Set(RECIPES.cook.map((r) => r.out)); // anything a hearth cooks, made or bought
 const GATE = [[0, 0], [1.3, 0.3], [-1.3, 0.4], [0.4, 1.3]];     // where each guest stands round the gate waypoint
-const TIP = 'Guest at the gate. Supper: serve a cooked dish at the table indoors, one portion for each person.';
+const TIP = 'Tobin has come for supper. Serve one portion of the same dish for everyone at the table, including yourself.';
 
 const lines = (id, slot) => SUPPER[id]?.[slot] || SUPPER.any[slot];
 const say = (id, slot) => { const L = lines(id, slot); return L[G.save.time.day % L.length]; };
@@ -53,7 +53,7 @@ export const Supper = {
     Life.ensure();
     if (talkSave().mood[id] === 'busy') return { ok: false, line: say(id, 'busy') };
     this.plan().guests.push(id);
-    Events.emit('toast', { text: `${NPCS[id].name} will be at your gate at six.`, kind: 'bond' });
+    Events.emit('toast', { text: `${NPCS[id].name} will meet you at the Homestead gate in town at six.`, kind: 'bond' });
     return { ok: true, line: say(id, 'accept') };
   },
 
@@ -72,7 +72,12 @@ export const Supper = {
     if (!G.save || !G.started) return;
     this.sync();
     const p = this.peek(); if (!p || p.served || !p.guests.length) return;
-    if (h === 18) Events.emit('toast', { text: G.game.seatGuests() ? `${listNames(p.guests)} ${p.guests.length > 1 ? 'have' : 'has'} come in and sat down.` : p.guests.length > 1 ? 'Your guests are waiting at your gate.' : `${NPCS[p.guests[0]].name} is waiting at your gate.`, kind: 'bond' });
+    if (h === 18) {
+      const text = G.game.seatGuests() ? `${listNames(p.guests)} ${p.guests.length > 1 ? 'have' : 'has'} come in and sat down.`
+        : G.world?.id === 'homestead' ? 'Head inside to welcome your supper guests.'
+        : `${p.guests.length > 1 ? 'Your guests are' : NPCS[p.guests[0]].name + ' is'} waiting at the Homestead gate in town.`;
+      Events.emit('toast', { text, kind: 'bond' });
+    }
     if (h === 21 && G.game.unseatGuests()) Events.emit('toast', { text: SUPPER.narr.left, kind: 'warn' });
   },
   // Talking to a guest who is waiting: one line, at the gate or from their seat.
@@ -86,11 +91,11 @@ export const Supper = {
   table() {
     const s = G.save, p = this.peek(), ui = G.ui, min = s.time.min, tell = (t) => ui.dialogue.play([['narrator', t]]);
     if (p?.served) return tell('Supper is done for today. The table has been wiped down.');
-    if (min < OPEN) return tell(p?.guests.length ? `The table. ${listNames(p.guests)} will be at the gate at six.` : 'The table. Supper is an evening thing, after six: alone, or with anyone who knows you well enough to be asked before then.');
+    if (min < OPEN) return tell(p?.guests.length ? `${listNames(p.guests)} will join you here at six.` : 'You can have supper here from six onwards. To invite a friend, reach three hearts with them and ask before six.');
     if (min >= LAST) return tell('It is too late to sit down to supper.');
     const here = G.entities.filter((e) => e.seat).map((e) => e.id), n = here.length + 1;
     ui.panels.pickItem(here.length ? `Supper for ${n}` : 'Supper alone', (it) => DISHES.has(it.id) && it.n >= n, (dish) => { if (dish) this.serve(dish, here); },
-      n > 1 ? `One portion each: ${n} of the same dish.` : 'A cooked dish. What it does for you lasts all of tomorrow.');
+      n > 1 ? `One portion each: ${n} of the same dish.` : 'Choose a cooked dish. Any attack or defence bonus lasts all of tomorrow.');
   },
   // What plays, by who came. The rewards are given when it ends (`finish`), behind a fade.
   serve(dish, here) {
@@ -106,7 +111,10 @@ export const Supper = {
       const seen = (s.home.pairSeen ||= {});
       for (const [x, y] of here.length === 2 ? [[0, 1]] : here.length === 3 ? [[0, 1], [1, 2]] : [[0, 1], [2, 3]]) {
         const [a, b] = [here[x], here[y]].sort(), key = pairKey(a, b), scenes = SUPPER.pairs[key] || SUPPER.pairAny;
-        L.push(...cast(scenes[(seen[key] || 0) % scenes.length], { a, b })); seen[key] = (seen[key] || 0) + 1;
+        // Rotate shared exchanges together so two different pairs never repeat the same lines at one meal.
+        const sequence = SUPPER.pairs[key] ? key : 'pairAny';
+        const next = seen[sequence] || 0;
+        L.push(...cast(scenes[next % scenes.length], { a, b })); seen[sequence] = next + 1;
       }
     }
     for (const id of here) L.push(...Keeps.gift(id)); // what each brings the first time they come, and leaves (data/keepsakes.js)
@@ -126,7 +134,7 @@ export const Supper = {
     if (p.tobin && here.includes('tobin')) { h.tobin = 'done'; Inv.give('turnip', 1); }
     p.fed = { atk: u.buff?.atk || 0, def: u.buff?.def || 0, rp: here.length > 0 };
     const tomorrow = [p.fed.atk && `ATK +${p.fed.atk}`, p.fed.def && `DEF +${p.fed.def}`, p.fed.rp && 'max RP +10%'].filter(Boolean);
-    Events.emit('toast', { text: tomorrow.length ? `Supper. Tomorrow, all day: ${tomorrow.join(', ')}` : 'Supper. Nothing of this dish lasts till tomorrow.', kind: 'quest' });
+    Events.emit('toast', { text: tomorrow.length ? `Supper bonus for tomorrow: ${tomorrow.join(', ')}` : 'Supper finished. This dish gives no bonus tomorrow.', kind: 'quest' });
     s.time.min += HOURS; Audio.sfx(here.length ? 'trade_charm' : 'heal', { volume: 0.7 }); Events.emit('stats');
   },
 

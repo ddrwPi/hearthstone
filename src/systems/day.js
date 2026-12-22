@@ -1,9 +1,10 @@
 // The day and the week on one card (HOOK_PLAN.md §7.2 and §7.3; step 5). `Day.today()` gathers what this morning
-// holds, each as { head, lines }: the story's next step, who is looking for you, your beds, the town's custom, the
-// board, and what is coming with its day. `Day.calendar(n)` lists the next n days with whatever is dated on them.
+// holds, as a few { key, text } lines: the story's next step, who is looking for you, your beds, the town's custom,
+// the board, and the next dated thing. `Day.today(true)` is every line. `Day.calendar(n)` lists the next n days with whatever is dated on them.
 // Nothing is saved: it is all read from the save as it stands.
 import { G } from '../core/state.js';
 import { Time } from './time.js';
+import { npcLocation } from './questguide.js';
 import { Quests } from './quests.js';
 import { Chapters } from './chapters.js';
 import { Rank } from './rank.js';
@@ -16,7 +17,7 @@ import { ITEMS } from '../data/items.js';
 import { QUESTS } from '../data/story.js';
 import { FESTIVALS, dateOf, dayCountOf } from '../data/calendar.js';
 import { STIPEND_DAY } from '../data/rank.js';
-import { WEEKDAY_CUSTOMS, BIRTHDAYS, FESTIVAL_STATE, DAY_TEXT as T } from '../data/day.js';
+import { WEEKDAY_CUSTOMS, BIRTHDAYS, FESTIVAL_STATE, DAY_BRIEF } from '../data/day.js';
 
 const WEEK = ['Sun', 'Moon', 'Ember', 'Root', 'Gale', 'Hearth', 'Star'];
 const wd = (day) => WEEK[(day - 1) % 7];
@@ -34,7 +35,7 @@ export const Day = {
     if (wd(day) === 'Gale') out.push({ kind: 'post', text: 'The post wagon' });
     const up = Chapters.upcoming(); if (up && up.day != null && Math.max(up.day, s.time.day + 1) === day) out.push({ kind: 'story', text: up.text });
     if (Quests.active('q_home') && s.home.level === 0 && s.ch1?.stacked != null && day === Math.max(s.ch1.stacked + 1, s.time.day)) out.push({ kind: 'story', text: 'The roof-raising' });
-    if (Quests.active('q_rift') && Quests.allDone('q_rift') && Story1.hearingDay() != null && day === Math.max(Story1.hearingDay(), s.time.day)) out.push({ kind: 'story', text: 'Your hearing at the Bureau' });
+    if (Quests.allDone('q_rift') && Story1.hearingDay() != null && day === Math.max(Story1.hearingDay(), s.time.day) && Rank.complete('E')) out.push({ kind: 'story', text: 'Your hearing at the Bureau' });
     return out;
   },
   // The next dated things, soonest first: [{ day, text }].
@@ -52,38 +53,60 @@ export const Day = {
     }
     return { ripe, dry, empty, n: (h.beds || []).length };
   },
-  today() {
-    const s = G.save, day = s.time.day, out = [];
+  // What this morning holds, as lines of { key, text } in reading order. The card you wake to is short: one line a
+  // kind (two for people), `DAY_BRIEF` lines at most, the least pressing dropped first. `all` gives every line, as
+  // the card's More button shows them. Returns { lines, more }: `more` is how many lines the short card left out.
+  today(all = false) {
+    const s = G.save, day = s.time.day;
     // The story: what is in hand, or what it waits for
-    const main = Object.keys(s.quests.active).filter((id) => QUESTS[id].kind === 'main');
+    const main = Quests.storyOrder();
     const story = [];
-    for (const id of main) { const def = QUESTS[id], a = s.quests.active[id]; const k = def.objectives.findIndex((o, i) => !a.done[i] && Quests.live(id, i)); const note = def.turnIn && a.done.every(Boolean) ? (Quests.reportNote(id) || `Report to ${first(def.turnIn.npc)}`) : k >= 0 ? def.objectives[k].text : null; if (note) story.push(`${def.title}: ${note}`); }
-    if (story.length) out.push({ head: T.story, lines: story });
+    for (const id of main) {
+      const step = Quests.steps(id)[0];
+      if (!step) continue;
+      const note = step.checklist ? Quests.reportNote(id) : step.text;
+      story.push([QUESTS[id].title, note, npcLocation(step.npc)].filter(Boolean).join(' · '));
+    }
+    const up = Chapters.upcoming();
+    if (!story.length && up && !up.rests) story.push(Chapters.nextNote(up));
     // Who is looking for you
-    const people = [], seek = Seek.who(), sid = G.save.seek?.id, seeker = seek && seek === sid ? (VILLAGERS.find((v) => villagerId(v) === sid)?.name || seek) : seek; // someone without hearts has their name in the villagers' list
+    let people = []; const seek = Seek.who(), sid = G.save.seek?.id, seeker = seek && seek === sid ? (VILLAGERS.find((v) => villagerId(v) === sid)?.name || seek) : seek; // someone without hearts has their name in the villagers' list
     if (seeker) people.push(`${seeker} is looking for you`);
-    for (const [id, def] of Object.entries(QUESTS)) if (def.giver && def.kind !== 'favour' && Quests.offerable(id) && met(def.giver)) people.push(`${first(def.giver)} has something to ask`);
-    for (const b of (s.bounty?.list || [])) if (b.taken && !b.claimed && !b.failed && b.to) people.push(`${first(b.to)} is waiting on a delivery`);
+    for (const [id, def] of Object.entries(QUESTS)) if (def.giver && def.kind !== 'favour' && Quests.offerable(id) && met(def.giver)) people.push([`${first(def.giver)} has something to ask`, npcLocation(def.giver)].filter(Boolean).join(' · '));
+    for (const b of (s.bounty?.list || [])) if (b.taken && !b.claimed && !b.failed && b.to) people.push([`${first(b.to)} is waiting on a delivery`, npcLocation(b.to)].filter(Boolean).join(' · '));
     const guests = Supper.peek?.()?.guests || []; if (guests.length && !Supper.peek().served) people.push(`Supper at six: ${guests.map(first).join(', ')}`);
     const letters = Post.unread(); if (letters) people.push(`${letters} unread ${letters > 1 ? 'letters' : 'letter'} in your letterbox`);
-    if (people.length) out.push({ head: T.people, lines: [...new Set(people)] });
+    people = [...new Set(people)];
     // Your beds
     const b = this.beds(), beds = [];
     if (b.ripe) beds.push(`${b.ripe} ${b.ripe > 1 ? 'beds are' : 'bed is'} ready to harvest`);
     if (b.dry) beds.push(`${b.dry} ${b.dry > 1 ? 'beds want' : 'bed wants'} water`);
     if (b.n && b.empty) beds.push(`${b.empty} ${b.empty > 1 ? 'beds are' : 'bed is'} empty`);
-    if (beds.length) out.push({ head: T.ripe, lines: beds });
-    // In town today
-    const custom = [...(WEEKDAY_CUSTOMS[Time.weekday()] || []), ...this.on(day).filter((e) => e.kind === 'festival' || e.kind === 'birthday').map((e) => e.text)];
-    if (custom.length) out.push({ head: T.custom, lines: custom });
+    // In town today: what falls on this date, and what the weekday always brings
+    const dated = this.on(day).filter((e) => e.kind === 'festival' || e.kind === 'birthday').map((e) => e.text), customs = WEEKDAY_CUSTOMS[Time.weekday()] || [];
     // On the board
     Quests.refreshBounties();
-    const mine = s.bounty.list.filter((x) => Quests.bountyOpen(x) && !x.claimed && !x.failed), open = mine.find((x) => x.open && !Quests.inColumn(x));
-    if (Rank.registered() && mine.length) out.push({ head: T.contract, lines: [`${mine.length} ${mine.length > 1 ? 'contracts' : 'contract'} you may take`, ...(open ? [`Open this week, from the ${open.rank} column: ${open.text}`] : [])] });
+    const mine = Rank.registered() ? s.bounty.list.filter((x) => Quests.bountyOpen(x) && !x.taken && !x.claimed && !x.failed && !G.errands?.contract(x).expired) : [], open = mine.find((x) => x.open && !Quests.inColumn(x));
+    const count = `${mine.length} ${mine.length > 1 ? 'contracts' : 'contract'} you may take`, upset = open && `Open this week, from the ${open.rank} column: ${open.text}`;
     // Coming
-    const coming = this.coming(4).filter((e) => e.day > day);
-    if (coming.length) out.push({ head: T.dated, lines: coming.map((e) => `${wd(e.day)}-day, ${inDays(e.day - day)}: ${e.text}`) });
-    return out;
+    const coming = this.coming(4).filter((e) => e.day > day && (main.length || e.text !== up?.text)).map((e) => `${wd(e.day)}-day, ${inDays(e.day - day)}: ${e.text}`);
+
+    const full = [['story', story], ['people', people], ['ripe', beds], ['custom', [...customs, ...dated]], ['contract', mine.length ? [count, ...(upset ? [upset] : [])] : []], ['dated', coming]].flatMap(([key, texts]) => texts.map((text) => ({ key, text })));
+    if (all) return { lines: full, more: 0 };
+    // The short card. Each candidate is [how soon it is dropped, place on the card, key, text].
+    const want = b.ripe || b.dry, growing = [b.ripe && `${b.ripe} ready to harvest`, b.dry && `${b.dry} ${b.dry > 1 ? 'want' : 'wants'} water`].filter(Boolean).join(' · ');
+    const pick = [
+      story[0] && [0, 0, 'story', story[0]],
+      people[0] && [1, 1, 'people', people[0]],
+      dated.length && [2, 4, 'custom', dated.join(' · ')],
+      want && [3, 3, 'ripe', growing],
+      coming[0] && [4, 6, 'dated', coming[0]], // never a morning without a dated thing (HOOK_PLAN.md, "How we will know it worked")
+      people[1] && [5, 2, 'people', people.length > 2 ? `${people[1]}, and ${people.length - 2} more` : people[1]],
+      !dated.length && customs.length && [6, 4, 'custom', customs.join(' · ')],
+      mine.length && [7, 5, 'contract', upset || count],
+      !want && beds.length && [8, 3, 'ripe', beds[0]],
+    ].filter(Boolean).sort((x, y) => x[0] - y[0]).slice(0, DAY_BRIEF).sort((x, y) => x[1] - y[1]);
+    return { lines: pick.map(([, , key, text]) => ({ key, text })), more: Math.max(0, full.length - pick.length) };
   },
   // The next `n` days, each with what falls on it.
   calendar(n = 28) {

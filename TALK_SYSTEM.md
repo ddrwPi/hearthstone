@@ -43,7 +43,7 @@ None of this needs simulation or AI. It needs the game to **remember** what happ
 
 | Piece | Where | What it does |
 |---|---|---|
-| A conversation | `Bonds.talk` / `Bonds.converse` in `src/systems/bonds.js` | 1. A quest hook (`Quests.talkHook`) or a line the story has put in someone's mouth for the day (`G.story.talkOver`). 2. A heart event that is due (`Bonds.dueEvent`). 3. Otherwise the selector's pick, then the menu: "What's on your mind?", "Ask about…", a gift, supper, goodbye. Villagers (Lisle, Gaunt and the eleven townsfolk of world step 4e who have no hearts) get the same conversation with no bond. |
+| A conversation | `Bonds.talk` / `Bonds.converse` in `src/systems/bonds.js` | 1. A quest hook (`Quests.talkHook`) or a line the story has put in someone's mouth for the day (`G.story.talkOver`). 2. A heart event that is due (`Bonds.dueEvent`). 3. Otherwise the selector's pick, then the menu: a follow-up in the player's own words, "Ask about…", supper, goodbye. Villagers (Lisle, Gaunt and the eleven townsfolk of world step 4e who have no hearts) get the same conversation with no bond. |
 | The selector | `Talk` in `src/systems/talk.js` | Picks the best line for this person now: beats, reactions, situational lines, small talk, greetings, barks, topics (section 8). |
 | Facts | `src/systems/facts.js`, checked by `passes(when, facts)` in `talk_schema.js` | One snapshot of the moment: time, weather, place, story, flags, quests, hearts, mood, festival, open districts, what this person knows. |
 | Memory and gossip | `src/systems/memory.js` | A capped log of news (23 kinds, `NEWS_TYPES`), who saw it, and when each person hears it (section 4). |
@@ -62,7 +62,7 @@ None of this needs simulation or AI. It needs the game to **remember** what happ
 | `src/systems/talk_schema.js` | The fact list (with types and allowed values), the `when` rules, the allowed fields, the future-chapter flags and the spoiler word list. No imports, so the game and the lint script share it. |
 | `src/systems/memory.js` | The memory log, gossip (`knows`), when each flag was set, and `talkSave()`, which creates `G.save.talk` on first use |
 | `src/systems/facts.js` | Builds the facts snapshot |
-| `src/systems/talk.js` | The selector: beats, reactions, situational, small talk, greetings, barks, "Ask about…", "What's on your mind?" |
+| `src/systems/talk.js` | The selector: beats, reactions, situational, small talk, greetings, barks, "Ask about…" and topic-specific follow-ups |
 | `src/data/talk/` | One file per person (`mira`, `garrick`, `lio`, `tobin`, `sable`, `wren`, `hollis`, `pell`), `_town.js`, `_exchanges.js`, and `index.js`, which lists them |
 | `src/ui/talk_debug.js` | The F8 overlay (dev builds only) |
 | `tools/talk_lint.mjs` | `npm run lint:talk` |
@@ -284,6 +284,7 @@ Listens to the events above, plus new ones the game needs to start emitting (one
 | `npc.beat` | `'calloway_asks'` | The NPC's current story beat |
 | `npc.knows.<type>` | `npc.knows.dice: 'heard'` | `'saw'`, `'heard'` or absent, for the most recent memory of that type |
 | `npc.saidToday`, `npc.giftToday` | `true` | |
+| `you.courting.<id>` | `true` | Another character can comment on an active courtship. Check separately that they know about it. |
 | `town.festivalsRestored` | `4` | `town.residents` waits for recruitment |
 
 Facts are computed only when needed (a talk, a floating-line check, an exchange check), never every frame.
@@ -307,7 +308,7 @@ when: { 'time.weather': 'rain', 'npc.hearts': '>=3', 'flag.ch3_done': true, 'tim
 { id: 'garrick_rain_1', when: { 'time.weather': 'rain' }, say: "Rain's good for the forge. Keeps the yard cool. Nothing else good about it." }
 ```
 Optional fields:
-- `more: [..]` — follow-ups for "What's on your mind?"
+- `more: [[playerLine, reply], …]` gives each optional follow-up a line the player can choose. The menu shows that line, then the NPC says the reply. Each line must make sense with what the player already knows, even if they resume the topic later. Use a `then` scene with `choice` for alternate answers to a direct question.
 - `then: [..]` — a full dialogue scene in dialogue.js format, when one line isn't enough
 - `once: true` — never repeats
 - `cooldown: 7` — days before it can play again (default 7 for main lines, 2 for barks)
@@ -326,8 +327,10 @@ export default {
   beats: [
     { id: 'calloway_asks', opens: { flag: 'ch2_started', days: 2 }, closes: { days: 6 },
       say: "Commander from the capital wants me teaching at her Academy. Told her I don't train for the Bureau.",
-      more: ["She said it isn't for the Bureau, it's for the kids. Annoying woman. Probably right.",
-             "Your elbow's still out, by the way. Saw it from across the plaza."],
+      more: [
+        ["What did she say to that?", "She said I'd be teaching the kids, not the Bureau. Annoying woman. Probably right."],
+        ["Any advice for me?", "Your elbow's still out. Saw it from across the plaza."],
+      ],
       missed: "Calloway came round twice while you were off somewhere. Asked me to teach. I said no. Twice.",
       bark: "Academy. Hmph." },
     { id: 'first_flame', gate: { 'ss.the_board': '>=2', 'flag.ch3_started': true },
@@ -403,7 +406,7 @@ Every beat has a main line, two or three `more` follow-ups, a `missed` version (
 
 ## 8. The selector
 
-`Talk.pick(npc, kind)`, where `kind` is `'main'`, `'small'` (small talk only), `'greet'`, `'bark'` or `'about:<id>'`. *As built (world step 4c, 2026-12-16): also `'remark'`, the barks in `_remarks.js` (what is plain to see: hurt, late, a new weapon, an animal), which the floating lines try first three times in four; and the fact `you.newWeapon`. World step 4d (2026-12-17) adds `you.company`, the friend walking with you.* "What's on your mind?" uses `Talk.more(npc)`.
+`Talk.pick(npc, kind)`, where `kind` is `'main'`, `'small'` (small talk only), `'greet'`, `'bark'` or `'about:<id>'`. *As built (world step 4c, 2026-12-16): also `'remark'`, the barks in `_remarks.js` (what is plain to see: hurt, late, a new weapon, an animal), which the floating lines try first three times in four; and the fact `you.newWeapon`. World step 4d (2026-12-17) adds `you.company`, the friend walking with you.* The menu reads the next pair with `Talk.followUp(npc)`. Choosing the player's line consumes the reply with `Talk.more(npc)`.
 
 For a main line it checks these groups **in order** and takes the first group that has a playable line:
 
@@ -466,13 +469,14 @@ A weekday block can carry `when:` (same syntax as lines), so Garrick only goes t
 ## 10. Delivery
 
 ### A conversation
-Today it's one line, then Gift or Goodbye. The new flow:
+Selecting an item on the hotbar or choosing **Hold as gift** in Items changes the interaction with a bondable character to **Give**. The prompt names the item and recipient. Active quest conversations, ready deliveries and guests waiting for supper take priority. When the prompt says **Talk**, the conversation follows the usual rules and no gift is given. A successful gift takes one item and clears the selection. It counts separately from daily talk.
+
+An ordinary conversation follows this order.
 1. **Greeting**, only when something stands out (you've been away 5+ days, it's late, you're hurt, it's a festival). Otherwise skip it.
 2. **One main line** from the selector.
 3. **A menu:**
-   - **What's on your mind?** Plays the current beat's `more` lines one at a time. Shown only when there's something left to say.
+   - **Follow-up.** Show the next player line from `more` only while the topic still applies. A beat can carry over to the next day. Other follow-ups expire overnight.
    - **Ask about…** opens a list of people (and later places) this NPC has opinions on. Topics appear as hearts grow: everyone at 0, closer friends at 2, personal topics at 4.
-   - **Give a gift:** unchanged.
    - **Goodbye.**
 
 **Talking again the same day** gives a short line ("Back already?", in their voice, from `greet` with `'npc.saidToday': true`) and the menu, not a new main line. If they have no such line available, they say a main line as before. Bond points still come once a day, as now.
@@ -544,6 +548,8 @@ The story gives every bondable four heart events (3, 5, 7 and 10 hearts; `story/
 5. **Nobody explains the lore in full.**
 6. **No voice-over and no edits to voiced Chapter 1 text.**
 7. **Every line gets an id**, `<npc>_<topic>_<n>`, unique across all files.
+
+These are for what people say. What the journal and the Bounty Board say (quest, favour and notice descriptions) has its own, stricter rules: `story/README.md`, "Rules for descriptions".
 
 ---
 

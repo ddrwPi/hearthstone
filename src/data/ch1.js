@@ -21,8 +21,8 @@ export const CH1 = {
     ['narrator', 'The ground shakes. Every head in the square turns west, to the trees behind you.'],
   ],
   arriveB: [
-    ['kit', "Hollis! HOLLIS! It followed me! I only looked at it!"],
-    ['narrator', 'Something purple and faceless comes through the hedge after the boy. Fast.'],
+    ['kit', "Hollis! HOLLIS! They followed me! I only looked at them!"],
+    ['narrator', 'Two purple shapes tear through the hedge after him. Neither has a face.'],
   ],
   arriveC: [
     ['hollis', "Get behind me, Kit. That's it, stay there."],
@@ -31,9 +31,9 @@ export const CH1 = {
   arriveTip: 'Chaos Motes. Strike with J. Three blows make a combo.',
   arriveTipTouch: 'Chaos Motes. Tap Attack. Three blows make a combo.',
   arriveAfter: [
-    ['hollis', "Well. That's the first one to get as far as the forge."],
-    ['kit', "You hit it! With a sword! Hollis, they hit it with a SWORD!"],
-    ['hollis', "I saw, lad. I was standing next to it."],
+    ['hollis', "That's the first time the motes have made it this far into town."],
+    ['kit', "Hollis! Did you see what they did with that sword?"],
+    ['hollis', "I saw, lad. It went right past my nose."],
     ['hollis', "I'm Hollis Brand, the town porter. This is Kit, who promised me he wouldn't go past the hedge."],
     ['kit', "I didn't go PAST it."],
     ['hollis', "You must be the new arrival. Mira's expecting you at the Bureau."],
@@ -54,9 +54,9 @@ export const CH1 = {
   assayAfter: (flag) => [
     { fx: 'music:home' },
     ['mira', "Oh, before you go, there's one more form. There's always one more."],
-    ['mira', "You're from the Ash Quarter in Lumenhall. There's no family listed here. Should we write to anyone back home?"],
+    ['mira', "You're from the Ash Quarter in Lumenhall. There's no family listed here. Who should we write to if you're hurt?"],
     { choice: [
-      { label: 'Three children. Nib, Tansy and Pim.', then: [['mira', "The Bureau won't count them as family, but there's room in the margin for all three names."]] },
+      { label: 'Three kids I looked after. Nib, Tansy and Pim.', then: [['mira', "There's no box for that. Here, I'll put all three names in the margin."]] },
       { label: 'Nobody the form would count.', then: [['mira', "I know what you mean. I leave room in the margin for people the Bureau forgets."]] },
     ] },
     { fx: flag },
@@ -65,32 +65,36 @@ export const CH1 = {
     ['mira', "At Rank F, you may only take contracts from the first column. Your licence excludes the woods."],
     ['mira', "You may not enter the Gate Quarter or sell anything you bring out of a rift."],
     ['mira', "You'll receive the lowest stipend, paid on Star-day each week you complete a contract."],
-    ['mira', "The Bureau calls everyone at your rank \"Ash\". I've never liked that name."],
-    ['mira', "I've started your petition for Rank E. You'll need proof for each item on the list."],
-    ['mira', "Your house is east of the square. Go and see it. Someone is usually at the gate."],
-    ['system', 'Petition for Rank E opened. It is on the Rank page of the menu.'],
+    ['mira', "The Bureau calls every F-rank “Ash”. I wish they'd take the trouble to learn people's names."],
+    ['mira', "I've started your petition. It's a list of what you need to do to reach Rank E."],
+    ['mira', "Take the lane southeast of the fountain. Tobin said he'd meet you at the Homestead gate, just before you leave town."],
+    ['system', 'Open Menu → Rank to see your Rank E checklist. Mira files each proof automatically.'],
   ],
 
   // ---- The ruin, and Tobin at its gate
   ruin: [
-    ['narrator', 'Four walls, mostly. A chimney. A gate that still latches.'],
-    ['tobin', "This used to be Bram's place. So you're the one the Bureau gave it to."],
+    ['narrator', 'An old man leans on the gate. Across the bridge, a chimney pokes up through the trees.'],
+    ['tobin', "So the Bureau finally found someone for Bram's old place."],
     ['tobin', "Don't look at it like that. The chimney's sound and the soil's good. The rest is just work."],
     ['tobin', "I'm Tobin Reed. I run the store on the east side of town. Most days I end up walking past here."],
     ['player', 'Who was Bram?'],
-    ['tobin', "A man who kept his gate oiled. Ten years gone, and it still doesn't squeak."],
-    ['tobin', "You'll need ten pieces of timber and five stones for the roof. Try the stumps and rocks around the square."],
-    ['tobin', "Stack everything by your Home Board. Once it's ready, I'll bring the neighbours round the next morning."],
-    ['tobin', "Here, take this loaf. It's yesterday's bread, so don't thank me."],
+    ['tobin', "An old friend. We played chess every Hearth-day for forty years."],
+    ['tobin', "He oiled that gate every week. Ten years gone, and it still doesn't squeak."],
+    ['tobin', "Through here, over the bridge. Your cottage is just past the letterbox."],
+    ['tobin', "For the roof we'll need ten pieces of timber and five stones. Try the stumps and rocks in the meadow south of the cottage."],
+    ['tobin', "Keep the lot handy. I'll bring the neighbours round the morning after you've gathered it."],
+    ['tobin', "Here, take these two loaves. Yesterday's bread, so don't thank me."],
     ['narrator', 'He leaves before you can. The gate does not squeak behind him.'],
   ],
 
   // ---- Garrick, the post, and the edge
   garrick: (s) => [
-    ['garrick', s?.flags?.roof_raised ? "You held a ridge beam well enough. Now show me what you fought with at my door." : "So you're the one who fought that thing outside my forge."],
+    ['garrick', s?.flags?.roof_raised ? "Strong arms. I saw you hold that ridge beam. Let's see how you handle a sword." : "So you're the one who fought off those motes at the west gate."],
     ['garrick', "Let me see the blade."],
     ['narrator', 'He holds your sword up to the forge light. Not for long.'],
-    ['garrick', "I can take the rust off, but you swing from the shoulder. Let's fix that before I sharpen it."],
+    ['garrick', "I can take the rust off. First, show me your swing."],
+    ['narrator', "Garrick steps back to give you room. Halfway through your first swing, he taps your elbow."],
+    ['garrick', "There. You're swinging from the shoulder."],
     ['garrick', "Practise on the post in the yard. Keep your elbow in and finish three clean combos, then come back."],
     ['system', "Garrick's test: land the last blow of a full combo on the post, three times."],
   ],
@@ -111,10 +115,10 @@ export const CH1 = {
     ['lio', "That thing at the gate caught him in the ribs, and he didn't tell anyone."],
     ['hollis', "It's a bruise."],
     ['lio', "It's the size of a dinner plate. Sit down, Hollis."],
-    ['lio', s?.flags?.roof_raised ? "{name}! I brought tea to your roof and never once asked how you were. Are you hurt? Have you eaten?"
-      : "You're {name}, from the gate. I'm Lio. I make the tonics and the tea. Are you hurt? Have you eaten?"],
+    ['lio', s?.flags?.roof_raised ? "{name}! I meant to ask when we fixed your roof. Did you get hurt at the gate?"
+      : "You're {name}, from the gate. I'm Lio, the herbalist. Did you get hurt too?"],
     { choice: [
-      { label: 'Not since the wagon.', then: [['lio', "I thought so. How about some tea to start with?"]] },
+      { label: "A few scratches. Nothing serious.", then: [['lio', "Let me see. Oh, those should heal nicely."]] },
       { label: "I'm fine.", then: [['lio', "That's what Hollis said. Look where he's sitting."]] },
     ] },
     ['lio', "Here, take some Mendleaf Tea. It's ready to drink. Come back if anything turns a strange colour."],
@@ -123,13 +127,13 @@ export const CH1 = {
   ],
 
   // ---- The roof
-  roofNeeds: 'Stack ten Timber and five Fieldstone. The neighbours will come the next morning.',
+  roofNeeds: 'Gather 10 Timber and 5 Fieldstone in the meadow south of the cottage. Keep them in your bag.',
   roofNotYet: 'The Bureau has not signed this house over to you yet.',
-  roofTobin: 'Somebody is standing at the gate. Speak to him first.',
-  roofTomorrow: 'Your stack is ready. The neighbours come in the morning. Sleep first.',
-  stacked: 'Tobin has seen your stack. The neighbours will come to raise the roof in the morning.',
+  roofTobin: 'Go back across the bridge and talk to Tobin on the town side of the Homestead gate.',
+  roofTomorrow: 'Sleep on the bedroll inside the cottage. Return to this board in the morning to build the Mended Cottage.',
+  stacked: 'You have the materials. Sleep on the bedroll inside your cottage, then use the Home Board in the morning.',
   roofBefore: [
-    ['narrator', 'They are at your gate early. Tobin has a list. Garrick has a keg of nails.'],
+    ['narrator', 'The neighbours gather in your yard. Tobin has a list. Garrick has a keg of nails.'],
     ['tobin', "I told the others you'd have everything stacked and ready for us."],
     ['garrick', "Ridge first. I'm not doing this twice."],
     ['lio', "I brought tea. And bandages. Mostly tea."],
@@ -138,7 +142,7 @@ export const CH1 = {
   ],
   roofAfterA: [
     ['narrator', 'It takes all morning. Nobody asks where you learned to lay a roof.'],
-    ['narrator', 'Your hands remember another house, on a street in Lumenhall. You let them.'],
+    ['narrator', 'You tied these same knots on a roof back in the Ash Quarter.'],
     ['narrator', 'When the last slate is down, Tobin kneels and lights a fire. The hearth has been cold for ten years.'],
     ['tobin', "There. It draws from the north, so mind your eyes."],
     { fx: 'sfx:system' },
@@ -149,7 +153,7 @@ export const CH1 = {
     ['garrick', "Roof's a roof."],
     ['hollis', "That means he's pleased."],
     ['tobin', "Once you've had a good night's sleep, you'll have to invite us back for supper."],
-    ['system', 'Four neighbours came to raise your roof. Each will speak for you now.'],
+    ['system', 'You need three neighbours to vouch for you. A single chat with any roof helper earns their support.'],
   ],
 
   // ---- Wren
@@ -162,7 +166,7 @@ export const CH1 = {
     ['lio', "Mira. Wren isn't at the bakery. She went out of the west gate at first light with a bundle of sticks."],
     ['lio', "She's always back by the time the second batch comes out of the oven. That was hours ago."],
     ['mira', "Into the woods? On her own? Why would she..."],
-    ['lio', "I'd go. But it will be dark before I find her, and I can't. Not in there. Not in the dark."],
+    ['lio', "I tried to go after her. I got as far as the trees and... I couldn't go any further."],
     ['mira', "Protocol again. I can't send anyone past the tree line without a C-rank team. Not even Jessamy."],
     ['narrator', 'She looks at you. Then she looks hard at her ledger.'],
     ['player', 'I was going for a walk anyway.'],
@@ -177,8 +181,8 @@ export const CH1 = {
   ],
   wrenFound: [
     { fx: 'music:home' },
-    ['wren', "I was fine. I had a stick."],
-    ['wren', "...I've been on that log since breakfast."],
+    ['wren', "I had them cornered."],
+    ['wren', "All right, they had me cornered. I've been on that log since breakfast."],
     ['player', 'What are the stakes for?'],
     ['wren', "I've been measuring the tremors. Please don't tell Mira I'm the one leaving those stakes."],
     ['wren', "The ground shakes harder the further you go, especially in the north-west. I almost got a reading there."],
@@ -188,10 +192,10 @@ export const CH1 = {
   wrenHome: (beforeDark) => [
     ['lio', "WREN."],
     ['narrator', 'Lio runs out to meet Wren before you reach the gate. She checks both arms, then pulls her close.'],
-    ['wren', "I'm fine! They had a sword. Lio, you're squeezing me too tight!"],
+    ['wren', "I'm fine! {name} got the motes off me. Lio, you're squeezing me too tight!"],
     ...(beforeDark
       ? [['lio', "You went after her even though you could get in trouble. Thank you for bringing her home."],
-        ['wren', "Back before the lamps are lit. Nell won't even have missed me."]]
+        ['wren', "Think Nell will let me back in the bakery if I offer to do the washing up?"]]
       : [['lio', "I stood here as it got dark, trying to make myself go in after her."],
         ['lio', "You brought her home. I won't forget that."]]),
     ['narrator', 'Up on the terrace, one window of the Bureau is still lit. Mira is writing her report.'],
@@ -208,8 +212,8 @@ export const CH1 = {
   missedMorning: [
     { fx: 'music:memory' },
     ['narrator', 'You wake at home. Someone carried you back.'],
-    ['lio', "Hollis found her at first light. She's safe. Cold, and cross, but safe."],
-    ['lio', "You went in after her. That counts for something. Rest today."],
+    ['lio', "Hollis found Wren at first light. She's safe. Cold, and cross, but safe."],
+    ['lio', "I was worried about you too. Please, get some rest."],
   ],
 
   // ---- The report goes east, and the answer is weeks
@@ -225,7 +229,8 @@ export const CH1 = {
     ['mira', "The tremors have stopped. Don't tell me why. Not here, not yet."],
     ['mira', "Your hearing is tomorrow morning. Say it there, where the whole town can hear you."],
   ],
-  hearingNote: 'Tomorrow morning: your hearing at the Bureau',
+  hearingNote: 'Meet Mira at the Bureau tomorrow morning for your hearing.',
+  hearingReady: 'Talk to Mira at the Bureau for your Rank E hearing.',
   hearingBefore: [
     ['narrator', 'Word got round. Half the square has found a reason to be on the terrace.'],
     ['mira', "{name}. The tremors have stopped, and the whole wood has gone quiet. Tell them what you found."], // in place of the recorded scene's first line, which is not voiced and spoke of "an hour ago"
@@ -233,11 +238,11 @@ export const CH1 = {
   hearingMid: [
     { fx: 'music:title' },
     ['narrator', 'Nobody speaks. Then Hollis starts to clap, alone and badly. Garrick joins him.'],
-    ['wren', "It MOVED. I'm telling everyone. I have told everyone."],
+    ['wren', "It MOVED! Nell's going to wish she'd come up here."],
     ['tobin', "I've watched that stone for ten years. I've never seen it change anyone's rank."],
   ],
   hearingAfter: [
-    ['mira', "Your new licence covers the woods, the Gate Quarter and second-column contracts. You can sell what you bring out now."],
+    ['mira', "Your new licence covers the woods, the Gate Quarter and second-column contracts. You can sell chaos shards now."],
     ['mira', "I've started your folder for Rank D. Don't look at me like that. It's only a folder."],
   ],
 
@@ -252,5 +257,5 @@ export const CH1 = {
 
   // ---- What is coming, for the tracker
   tease: { q_tremor: 'Word from the Bureau' },
-  ch2Waits: 'Use your new licence: clear an E-column contract or the E-Rank Gate',
+  ch2Waits: 'Finish an E contract from the plaza Bounty Board and collect your pay, or clear the E-Rank Gate in the Gate Chamber north-east of the plaza. Then sleep.',
 };

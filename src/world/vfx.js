@@ -12,7 +12,7 @@ import { rng } from '../art/pixel.js';
 let noiseTex = null, whiteTex = null, flareTex = null, runeTex = null;
 
 // 256 px, tiles in both directions. R: soft cloud. G: cells (blobby flakes). B: ridges (veins, cracks).
-function noiseTexture() {
+export function noiseTexture() {
   if (noiseTex) return noiseTex;
   const S = 256, data = new Uint8Array(S * S * 4);
   const lattice = (period, seed) => {

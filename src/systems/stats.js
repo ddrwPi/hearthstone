@@ -1,6 +1,7 @@
 // Character progression: level/XP, RF-style use-based skills, traits, arts, derived stats, Hearth Power and rank.
 import { G, Events } from '../core/state.js';
 import { ITEMS } from '../data/items.js';
+import { EQUIP_SLOTS, isEquipment } from '../data/equipment.js';
 import { NPCS } from '../data/npcs.js';
 import { Land } from './land.js';
 
@@ -52,7 +53,7 @@ export const TRAITS = {
 export const ARTS = {
   rift_slash: { name: 'Rift Slash', desc: 'Dash forward, cutting through everything in your path.', rp: 10, cd: 1.2, calling: 'ember' },
   ember_bolt: { name: 'Ember Bolt', desc: 'Hurl a bolt of hearthfire. Scales with MATK.', rp: 8, cd: 0.6, calling: 'ember' },
-  watch_fire: { name: 'Watch-fire', desc: 'Plant a fire at your feet. Foes in it burn, and you take a quarter less harm standing in it.', rp: 18, cd: 8, calling: 'ember' },
+  watch_fire: { name: 'Watch-fire', desc: 'Spin to draw a ring of fire. Foes inside burn, and you take a quarter less harm while inside.', rp: 18, cd: 8, calling: 'ember' },
   ember_riposte: { name: 'Ember Riposte', desc: 'Raise your guard. A blow that lands in the next moment is turned aside and answered with a burning cut.', rp: 14, cd: 4, calling: 'ember' },
   hearth_ward: { name: 'Hearth Ward', desc: 'Heal 30% HP and halve damage taken for 4s.', rp: 22, cd: 10, hearth: true }, // given by your own hearth the day its first fire is lit (systems/story1.js)
   cyclone: { name: 'Cyclone', desc: 'Spin, striking all enemies around you.', rp: 16, cd: 3, unlock: 7 },
@@ -90,15 +91,42 @@ export function homeBonus() {
   return { hp: [0, 10, 25, 45][lv] || 0, rp: [0, 5, 12, 25][lv] || 0 };
 }
 
+const emptyGearStats = () => ({ atk: 0, matk: 0, def: 0, str: 0, vit: 0, int: 0, agi: 0, speed: 0, bond: 0 });
+function wornIn(slot) {
+  const id = G.save.equip?.[slot];
+  return typeof id === 'string' && ITEMS[id]?.type === slot ? id : null;
+}
+function addGear(out, id, sign = 1) {
+  if (!id) return;
+  const it = ITEMS[id];
+  for (const [k, v] of Object.entries(it.stats || {})) out[k] += sign * v;
+  if (it.speed) out.speed += sign * it.speed;
+  if (it.bond) out.bond += sign * it.bond;
+  if (it.type === 'weapon') out.atk += sign * (G.save.forge?.heat?.[id] || 0);
+}
+
 export function equipStats() {
-  const out = { atk: 0, matk: 0, def: 0, str: 0, vit: 0, int: 0, agi: 0, speed: 0, bond: 0 };
-  for (const slot of ['weapon', 'armor', 'accessory']) {
-    const id = G.save.equip[slot]; if (!id) continue; const it = ITEMS[id];
-    for (const [k, v] of Object.entries(it.stats || {})) out[k] += v;
-    if (it.speed) out.speed += it.speed; if (it.bond) out.bond += it.bond;
-    if (slot === 'weapon') out.atk += G.save.forge?.heat?.[id] || 0; // a clean heat at Garrick's forge stays in the blade (systems/forge.js)
-  }
+  const out = emptyGearStats();
+  for (const slot of EQUIP_SLOTS) addGear(out, wornIn(slot));
   return out;
+}
+
+export function itemStats(id) {
+  if (typeof id !== 'string' || !isEquipment(ITEMS[id]?.type)) return [];
+  const out = emptyGearStats();
+  addGear(out, id);
+  return Object.entries(out).filter(([, v]) => v);
+}
+
+// What wearing `id` in place of what is in its slot now would change, stat by stat, forge heat included.
+// { worn: item id or null, diff: [[stat, change], ...] } with unchanged stats left out; null if `id` is not gear.
+export function gearDelta(id) {
+  const slot = typeof id === 'string' && ITEMS[id]?.type;
+  if (!isEquipment(slot)) return null;
+  const worn = wornIn(slot), delta = emptyGearStats();
+  addGear(delta, id);
+  addGear(delta, worn, -1);
+  return { worn, diff: Object.entries(delta).filter(([, v]) => Math.abs(v) > 1e-9) };
 }
 
 export function derived() {

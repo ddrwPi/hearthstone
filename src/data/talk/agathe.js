@@ -9,17 +9,20 @@ export default {
 
   beats: [
     { id: 'agathe_room7', gate: { 'npc.talks': '>=5' },
-      say: "You'll have heard about Room 7. Everyone has. It's made up every morning. That's all there is to say about it.",
-      more: ["I put out clean sheets and a jug of water, and I leave the window open an inch. That's how he liked it.",
-        "No, love, I won't rent it out for any amount of money. Let's talk about something else."],
-      bark: "Made up every morning." },
+      say: "People keep asking why I make up Room 7 every morning when I never let anyone stay there.",
+      more: [
+        ["What's Room 7 like?", "A little room with a window over the road. I leave it open an inch and put fresh water by the bed. My Ned liked it that way."],
+        ["Who's Ned?", "My husband. He went out on watch one night and never came back. If he comes home, I want him to find his room just as he left it."],
+      ],
+      bark: "Room 7's taken, love." },
   ],
 
   react: [
     { id: 'agathe_react_faint', when: { 'npc.knows.faint': ['saw', 'heard'] }, cooldown: 7,
-      say: "Carried home! And you didn't come to me for soup. I've a mind to bring it to you and stand there while you eat it." },
+      say: "I heard they had to carry you home. I might just bring you some soup and stand there till you finish it." },
     { id: 'agathe_react_supper', when: { 'npc.knows.supper': ['saw', 'heard'] }, cooldown: 10,
-      say: "I hear you've been feeding people. Good. A table's for filling. What did you give them? Was it enough?" },
+      say: "I hear you've been having people over for supper. Good for you, love. Did you have enough to go round?",
+      more: [["Everyone got a plate.", "Good. Keep a loaf handy for whoever comes knocking just as you sit down."]] },
   ],
 
   situational: [
@@ -34,7 +37,7 @@ export default {
     { id: 'agathe_hearth', when: { 'time.weekday': 'Hearth', 'time.hour': '>=15' },
       say: "Hearth-day. The herbalist comes at four for tea, and I make her eat a slice of something. She thinks she's visiting me." },
     { id: 'agathe_rain', when: { 'time.weather': 'rain' },
-      say: "Rain. Boots by the fire, the lot of you. I'm not mopping twice." },
+      say: "Leave those wet boots by the fire when you come in, love. I'm not mopping twice." },
     { id: 'agathe_evening', when: { 'time.hour': '>=18' },
       say: "Supper's on. Maddy's made the stew. If you haven't eaten, you're eating." },
   ],
@@ -45,17 +48,17 @@ export default {
     { id: 'agathe_greet_again', when: { 'npc.saidToday': true }, cooldown: 2, say: "Back again, love? Something you forgot, or something you're not saying?" },
     { id: 'agathe_greet_busy_1', mood: 'busy', weight: 0.5, cooldown: 3, say: "Six rooms to turn and a chimney smoking. Walk with me." },
     { id: 'agathe_greet_low_1', mood: 'low', weight: 0.5, cooldown: 3, say: "Oh, good, it's you. Sit with me a minute, love. I'd like some company, even if I don't feel much like talking." },
-    { id: 'agathe_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "Every room's full and nobody's complained. I may sing. Don't let me." },
+    { id: 'agathe_greet_bright_1', mood: 'bright', weight: 0.5, cooldown: 3, say: "All six rooms let and nobody's complained. I may sing. Don't let me." },
   ],
 
   smalltalk: [
     { id: 'agathe_chat_sit', say: "Sit down, love. I can tell when someone's hungry. I've had forty years of practice." },
     { id: 'agathe_chat_tea', say: "I remember how every guest takes their tea. One fellow likes it so strong it's almost black. I'll know how you take yours by Gale-day." },
     { id: 'agathe_chat_tobin', say: "Tobin's my oldest friend and the stubbornest man alive. He won't see a doctor unless I march him there. So I march him." },
-    { id: 'agathe_chat_tablecloth', say: "If anyone mentions a tablecloth to you, it was mine, it was always mine, and she knows it." },
+    { id: 'agathe_chat_tablecloth', say: "If Prue ever asks you about my tablecloth, tell her it's been mine since before the sky broke. She knows it, too." },
     { id: 'agathe_chat_strays', say: "I've got a soft spot for anyone who needs a place to stay, especially if they've just lost theirs. Don't spread it about." },
     { id: 'agathe_chat_ned', when: { 'npc.talks': '>=7' }, say: "My Ned was a night watchman. One night he went out on the Whisperwood road and never came home. I still set a place for him on Hearth-days." },
-    { id: 'agathe_low_1', mood: 'low', say: "Some mornings I set too many cups out. Hands remember things the head's put away." },
+    { id: 'agathe_low_1', mood: 'low', say: "I set out a second cup for Ned this morning. It's been ten years and I still catch myself doing it." },
   ],
 
   about: {

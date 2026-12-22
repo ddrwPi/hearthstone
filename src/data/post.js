@@ -8,7 +8,7 @@ const hearts = (s, id, n) => (s.bonds?.[id]?.pts || 0) >= n * 100;
 
 export const LETTERS = [
   { id: 'l_welcome', from: 'Mira Ashdown', title: 'Bureau of Ascendancy: Notice of Registration', when: (s) => done(s, 'q_register'),
-    lines: ['A printed form, filled in by hand: registered, F-rank, resident at the old house past the plaza.',
+    lines: ['A form dated the day you registered. Starting rank: F. Residence: the old house past the plaza.',
       'At the bottom, smaller, in the same hand: “Welcome to Emberhollow. The form doesn\'t have a box for that, so I\'ve written it here. M.”'] },
   { id: 'l_odessa_class', from: "Miss Finch's pupils", title: 'Drawings', when: (s) => talks(s, 'odessa', 1),
     lines: ['Four drawings folded together. One is of you, very tall, with a sword bigger than you are. One is a frog.',
@@ -20,11 +20,11 @@ export const LETTERS = [
     lines: ['A list on the back of a feed bill: pans (very good), pins, string, honey, a bell, “something in a box, ask”.',
       'At the bottom: “Prices on request. Questions on request. Answers not guaranteed. — J.T.”'] },
   { id: 'l_tilly_report', from: 'Tilly Whitlock', title: 'Assessment (Unofficial)', when: (s) => talks(s, 'tilly', 2),
-    lines: ['Ruled into neat columns. Boots: muddy. Kindness: high. Rank: F (official), “more than they say” (mine).',
+    lines: ['Ruled into neat columns. Boots: muddy. Kindness: high. Rank: “more than they say”.',
       '“Please don\'t show this to Miss Ashdown. I haven\'t finished being an assessor yet. — T. Whitlock, aged 9”'] },
   { id: 'l_sully_odds', from: 'Sully Brook', title: 'The Book (Extract)', when: (s) => talks(s, 'sully', 2),
-    lines: ['A page torn from a betting book. “The newcomer: to reach E-rank by spring, 4 to 1. To stay the year, evens. To be liked by Garrick, 20 to 1.”',
-      'Underneath: “Prove me wrong and I\'ll stand you a bath. — S.B., Captain (ret.)”'] },
+    lines: ['A page from a betting book, dated the day you arrived. “The newcomer. To stay the year, evens. To get a smile out of Garrick, 20 to 1.”',
+      'Underneath: “Get him to laugh and I\'ll pay for your next bath. — S.B., Captain (ret.)”'] },
   { id: 'l_agathe_supper', from: 'Mother Agathe', title: 'A Note', when: (s) => talks(s, 'agathe', 3),
     lines: ['On inn paper: “There is a place at my table on Hearth-days and you are not using it. Maddy has noticed. I have noticed.”',
       '“Come and eat. — A. Penny”'] },

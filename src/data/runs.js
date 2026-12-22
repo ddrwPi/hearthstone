@@ -36,9 +36,9 @@ export const GRADES = [['S', 92], ['A', 80], ['B', 66], ['C', 50], ['D', 34], ['
 export const GRADE_COST = { hit: 7, draught: 5, ember: 3, perTenSecondsOver: 1, maxTime: 20 };
 export const PAR = { rift: 240, gate: 75 }; // seconds: the Crimson Rift; a gate, for each of its rooms and its guardian
 export const GRADE_LINES = {
-  S: 'Nothing to mark. I looked.', A: 'Clean. You wasted one step. I counted.', B: 'You were hit when you did not need to be. Otherwise, yes.',
-  C: 'It is closed. That is the whole of what I can say for it.', D: 'You won by having more blood than it had patience.',
-  E: 'I have seen that done worse. Once.', F: 'You are alive. Do not confuse that with a clearance.',
+  S: 'I looked for something to criticise. Couldn\'t find a thing.', A: 'Good footwork. You only wasted one step.', B: 'Good work. Keep your guard up all the way to the end.',
+  C: 'You got the job done. We can work on technique.', D: 'That was an expensive way to win.',
+  E: 'I have seen that done worse. Once.', F: 'It counts as a win. Please train before you try that again.',
 };
 export const GRADE_TEXT = {
   mark: (g) => `Sable's mark on the clearance: ${g}.`,
@@ -55,16 +55,16 @@ export const PREP_TEXT = {
 
 // ---- A fall: an afternoon lost, and one thing learned about what beat you (said once each, in order).
 export const TELLS = {
-  warden: ["When its arm goes back wide, that is the sweep. Step in behind it, not away.", "The rings on the ground are where it comes down. Move once. People die moving twice.", "Stay close. The Warden calls its motes when you give it room.", "Past half, it is faster, not stronger. Count its beats again."],
+  warden: ["When its arm goes back wide, that is the sweep. Step in behind it, not away.", "Get clear of every ring on the ground. They all hit at once.", "Stay close. The Warden calls its motes when you give it room.", "At half health the Warden speeds up. Watch for three rings instead of one."],
   mote: ["It crouches before it hops. Be somewhere else when it lands."],
   hound: ["It shows you its side before it lunges. Dodge across it, not back."],
-  thorn: ["It cannot shoot and turn. Come at it from where it is not looking."],
+  thorn: ["When it lines up a shot, circle round behind it."],
   wisp: ["It only fires while it is still. Make it move."],
   cragback: ["Step out of the ring. Go back in just after the stomp."],
 };
 export const FALL_TEXT = {
   tellFrom: (line) => `And somebody left word for you. I wrote it down: "${line}"`,
-  system: 'Host incapacitated. An afternoon lost. HP partially restored. The Hearth kept you alive.',
+  system: 'Host recovering. HP and RP partially restored. Check the time before heading out.',
   help: (pct) => `The Hearth holds a little more here: harm −${pct}%.`,
 };
 export const HELP_STEP = 0.1, HELP_MAX = 0.4; // with the Hearth's help on: harm taken less by this for each fall in the same place

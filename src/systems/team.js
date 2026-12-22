@@ -16,14 +16,14 @@ import { Audio } from '../core/audio.js';
 import { derived, heartsOf } from './stats.js';
 import { Voices } from './voices.js';
 import { Outings } from './outings.js';
-import { NPCS } from '../data/npcs.js';
+import { NPCS, npcShortName } from '../data/npcs.js';
 import { TEAM, ORDERS, STEADY, POWER, TIRED, REST_DAYS, TEAM_LINES, RHEA_MEET } from '../data/team.js';
 import { NPC } from '../entities/npc.js';
 import { WALK_FRAMES, ATTACK, WINDUP, SLASH_WIDE, FINISHER } from '../art/characters.js';
 import { fxImpact, PAL } from '../entities/skillfx.js';
 import { Trials } from './trials.js';
 
-const first = (id) => NPCS[id]?.name.split(' ')[0] || id;
+const first = (id) => npcShortName(id) || id;
 const today = () => G.save.time.day;
 const WARD_REACH = 7; // how near she must be for your Hearth Ward to cover her
 const foesAlive = () => Trials.active ? [] : G.entities.filter((e) => e.kind === 'enemy' && e.targetable && !e.cfg.training); // a ring trial is yours alone: she watches
@@ -246,7 +246,7 @@ export const Team = {
   setOrders(id, k) { this.st(id).orders = k; return TEAM_LINES[id]?.order?.[k] || 'Understood.'; },
   // Why she cannot come today, if she cannot.
   cannot(id) {
-    if (this.resting(id)) return TEAM_LINES[id]?.grumble ? "Still mending. Day after tomorrow. Ask me then." : 'Not today.';
+    if (this.resting(id)) return TEAM_LINES[id]?.grumble ? "Still mending. I need a little more rest." : 'Not today.';
     if (this.tired(id)) return TEAM_LINES[id]?.tired || 'Not today.';
     return null;
   },

@@ -7,27 +7,27 @@
 export default {
   id: 'mira',
   events: [
-    // The Hearthbond, in canon words (story/characters.md): the back of the green ledger, the page headed "Mine".
+    // The Hearthbond: the back of the green ledger, the page headed “Mine”.
     { id: 'mira_heart10', hearts: 10, vow: 'love', when: { 'npc.turn': 'more', 'you.partner': '!' },
       lines: [
         ['narrator', 'After supper, the fountain. Mira has the green ledger in her lap and a pen she has plainly been holding for some time.'],
         ['mira', '{name}, come and sit with me. I\'ve drafted this four times. Every draft began with an apology, so I crossed those out. It\'s very short now.'],
-        ['narrator', 'She opens the ledger past your page, past every page, to the very back, where the paper is clean. At the top, in her careful hand, one word: Mine.'],
-        ['mira', 'The front of the book is everyone I\'ve ever measured. The back has always been empty. I couldn\'t think what went there. I think I was waiting to find out.'],
+        ['narrator', 'She turns to the very back of the green ledger. At the top of a clean page she\'s written “Mine” and underlined it three times.'],
+        ['mira', 'The front of the book is full of people I\'ve assessed. I kept the back pages for myself and somehow never wrote a word here.'],
         { choice: [
           { label: 'What goes there?', then: [
-            ['mira', 'That\'s the question. I\'ve been asking it in triplicate for a month.'],
+            ['mira', 'Well, that\'s what I had so much trouble drafting.'],
           ] },
           { label: 'You\'ve underlined it.', then: [
             ['mira', 'Three times. The third was a slip. I\'m keeping it.'],
           ] },
         ] },
-        ['mira', 'I spend all day recording people\'s ranks and where they live. Nobody\'s ever asked what I\'d write if I knew I\'d be the only person to read it.'],
-        ['mira', 'I\'d write that you came to the fountain when I said it was quiet. Every time. That you let me be wrong about the regulations and right about you.'],
-        ['mira', 'There isn\'t a form for this. I looked. I went through the whole cabinet, and then I sat on the floor of the records room and laughed, and Hollis put his head round the door and went away again very quietly.'],
+        ['mira', 'For a start, I\'d write about the evening I showed you this book. I was so nervous I could barely turn the pages.'],
+        ['mira', 'Then you sat down next to me, and suddenly I wanted to tell you everything in it.'],
+        ['mira', 'Would you believe I went looking for a form for this? Hollis found me on the floor of the records room, laughing.'],
         ['narrator', 'She holds the pen out to you nib first, notices, and turns it round.'],
-        ['mira', 'So I\'m not filing it. I\'m asking.'],
-        ['mira', 'I\'d like to put you in my ledger. Not the Bureau\'s. Mine.'],
+        ['mira', 'I\'d like our names on this page, side by side.'],
+        ['mira', '{name}, will you be my Hearthbond?'],
       ],
       reward: { power: 30 },
     },
@@ -38,18 +38,18 @@ export default {
         ['mira', '{name}! Good, you\'re here. I\'ve made a change to the ledger. Will you have a look before I lose my nerve? You\'re the only person I\'d trust with it.'],
         ['narrator', 'The column has a heading, small and neat: Next of kin.'],
         ['mira', 'Every Bureau form has that box. Mine has said my father since the day I joined. He answers every letter by return. I post one in three. That\'s my fault, not his.'],
-        ['mira', 'Yours says “none on record”. I\'ve been looking at that line for months. I hate it. I hate it more than any line I\'ve ever filed.'],
+        ['mira', 'When you arrived, the box on your file said “none on record”. I kept thinking about who would come for you if you got hurt.'],
         { choice: [
           { label: 'What does next of kin mean?', then: [
             ['mira', 'It\'s the person they send for if anything happens to you. Someone you know will come.'],
           ] },
           { label: 'Who else is in the column?', then: [
-            ['mira', 'Nobody yet. You\'d be the first. It\'s a very exclusive column. I ruled it myself.'],
+            ['mira', 'Nobody yet. Yours is the first page I\'ve added it to.'],
           ] },
         ] },
         ['mira', 'I never had a brother or a sister. On forms I used to put a little dash in that line. I hated the dash.'],
         ['mira', 'I\'m happy with what we are to each other already. I\'d just like to have it in writing somewhere the Bureau has no say.'],
-        ['mira', 'I\'d like to put you in my ledger. Not the Bureau\'s. Mine. Under kin, in ink, where nobody can strike it out.'],
+        ['mira', 'May I write my name here as your sworn kin? And put yours down on my page, too?'],
       ],
       reward: { power: 30 },
     },
@@ -59,13 +59,13 @@ export default {
     // what category you fall under.
     turn: [
       ['narrator', 'The fountain again, a few evenings after the ledger. Mira has brought two honey cakes and is pretending one of them was an accident.'],
-      ['mira', 'I\'ve been thinking about the ledger. About your line in it. It\'s the only line in the book I keep going back to, and that\'s a finding, I suppose.'],
-      ['mira', 'Everybody in there has a category. Farmer, porter, grandmother with wooden sword... I wrote your name a week ago, and I still haven\'t worked out what to put beside it.'],
+      ['mira', 'I keep opening the ledger at your page, even when I\'m looking for somebody else.'],
+      ['mira', 'Next to everyone else\'s name I\'ve written a little description. Farmer, porter, grandmother with a wooden sword. I can\'t seem to find the right words for you.'],
       ['mira', 'So, purely for the record, what are we to each other?'],
       ['narrator', 'She has her pen ready. Her hand is not quite steady.'],
     ],
     more: [
-      ['mira', 'Something more. Right. Yes. I\'m writing that down. I\'m writing it very neatly so you can\'t see my hand shaking.'],
+      ['mira', 'Oh, good. I was hoping you\'d say that. Give me a moment, I can\'t write a thing till my hand stops shaking.'],
       ['mira', 'There isn\'t a category for it. I\'ll make one. I\'m allowed. It\'s my book.'],
     ],
     kin: [
@@ -76,7 +76,7 @@ export default {
       ['mira', 'Pending. That\'s allowed. Half my tray is pending. I\'ll leave your line open, in pencil.'],
     ],
     change: {
-      more: 'You\'d like to amend your category. There\'s a form for amendments. I\'ve had it filled in for a while, actually. Don\'t read into that. Read into it a bit.',
+      more: 'I\'d like that too. I may already have pencilled in an amendment, actually.',
       kin: 'Family, then. I\'m amending it now, in ink. It\'s still the best line in the book.',
     },
     // Sun-day is her one day off (outings.js COMPANY), so these are daytime walks.
@@ -95,37 +95,37 @@ export default {
       ] },
       { map: 'town', near: 'bureau_desk', lines: [
         ['narrator', 'Mira stops in front of the Bureau with her hands in her coat pockets, as if she has never seen it before.'],
-        ['mira', 'It\'s shut. I\'ve never once looked at it shut, from the outside. It looks smaller. I feel taller. Is that allowed?'],
-        ['mira', 'Every morning I walk up those steps and turn into Assessor Ashdown. Today I\'m just standing here holding your hand.'],
-        ['mira', 'Oh. I\'m holding your hand. In front of the Bureau. ...I\'m not letting go. Let them write me up.'],
+        ['mira', 'I don\'t think I\'ve ever stood here on my day off. I keep wanting to pop in and check the post.'],
+        ['mira', 'It\'s silly. Here I am on a lovely walk with you, thinking about the post.'],
+        ['mira', 'And now I\'m holding your hand in front of the Bureau. ...I\'m keeping hold of it. Let them write me up.'],
       ] },
     ],
     supper: [
       [
-        ['narrator', 'Supper for two. Mira sets a honey cake on the table with the air of someone presenting evidence.'],
+        ['narrator', 'Mira sets a honey cake on the table. She bumps her knee on a chair and murmurs a quick apology to it.'],
         ['mira', 'I told Nell it was for a colleague. She said “the same colleague?” and I said yes, and she tied two bows on it.'],
         ['mira', 'I\'ve decided something. I\'m not going to apologise once tonight. If I start, you\'re to stop me.'],
         ['player', 'You just apologised to the chair.'],
-        ['mira', 'The chair was in my way. That was a ruling, not an apology. ...Fine. It was a bit of an apology.'],
+        ['mira', 'That was before I made the decision. It doesn\'t count.'],
         ['narrator', 'She laughs, and leaves her fork crooked, and doesn\'t notice she has.'],
         ['mira', 'This is the nicest evening I\'ve ever had that nobody will ask me to account for.'],
       ],
       [
-        ['narrator', 'The second supper. Mira arrives exactly on time, then admits she walked round the plaza four times to make sure of it.'],
+        ['narrator', 'Halfway through supper Mira puts down her fork, takes a deep breath, then picks it up again.'],
         ['mira', 'I wrote to my father about you. Properly. Not “a change in my district\'s figures”. Your name, and what you\'re like.'],
-        ['mira', 'I posted it. I walked it to the post myself so I couldn\'t change my mind on the way.'],
-        ['mira', 'He\'ll answer by return. He always does. He\'ll ask what you read. Answer honestly. He judges everyone by it, and he\'s usually right, which is very annoying.'],
-        ['narrator', 'Under the table her foot finds yours and stays there, very officially.'],
-        ['mira', 'That isn\'t a regulation. That\'s my foot. I\'m told the two are often confused.'],
+        ['mira', 'It\'s in the post already. Otherwise I\'d still be rewriting it.'],
+        ['mira', 'He\'ll ask what you\'re reading. He judges people by their books, and he\'s usually right, which is terribly annoying.'],
+        ['narrator', 'Under the table her foot finds yours and stays there.'],
+        ['mira', 'So, what shall I tell him you\'re reading? Take your time. I can always say you\'re between books.'],
       ],
     ],
     festival: {
-      yes: 'Keep the {fest} with you? Together? In public? ...Yes. I\'ll take the whole day. I\'ve never taken a whole day. I\'ll fill in the form tonight.',
-      no: 'Oh, not this time, I\'m so sorry, it\'s too late to move anything and the Bureau has me counting heads at the {fest}. Ask me earlier next time. Much earlier. I like notice.',
+      yes: 'Together? Yes, I\'d love to. I\'ll ask someone else to cover the headcount.',
+      no: 'Oh, I\'m sorry, I\'ve left it too late to find anyone else to do the headcount. Will you ask me again for the next one?',
       day: [
         ['narrator', 'The {fest}. Mira has a ribbon in her hair that isn\'t Bureau blue, and keeps touching it as if to check it\'s still allowed.'],
-        ['mira', 'I\'ve always worked the {fest}. Clipboard, headcount, lost children. This is the first one I\'ve ever just stood in.'],
-        ['mira', 'It\'s different from the inside. Nobody told me. Hold my hand, so I don\'t start a census out of habit.'],
+        ['mira', 'I usually spend the whole day counting heads and finding lost children. I keep reaching for my clipboard.'],
+        ['mira', 'Quick, take my hand before I start a census out of habit.'],
       ],
     },
     // love_interests.md: a regulation with one clause struck out in red.
@@ -143,20 +143,20 @@ export default {
       ],
     },
     vowed: [
-      ['mira', 'You said it back. You actually— right. Yes. I\'m writing it in. Now, in ink, before either of us can amend it.'],
-      ['narrator', 'She writes your name at the top of the clean page, under Mine, and blots it, and looks at it for a long time.'],
+      ['mira', 'You said yes! Right. I need to write this down before I start crying.'],
+      ['narrator', 'Mira opens the green ledger to a page headed “Mine”. She writes your names side by side, blots the ink and looks at them for a long while.'],
       ['mira', 'I\'ll need to tell the Bureau my change of address. There\'s a form. For once I\'m going to enjoy a form.'],
     ],
     kinVowed: [
-      ['mira', 'Kin. In ink. Sworn. I\'m going to cry on the ledger and the ink\'s going to run, and I don\'t care in the least.'],
-      ['mira', 'If anything ever happens, they\'ll send for me. I\'ll come. I\'ll be early. I\'ll walk round the plaza twice and still be early.'],
+      ['mira', 'I\'m writing you in as next of kin. Oh, I\'m going to cry on the ledger and the ink\'s going to run, and I don\'t care in the least.'],
+      ['mira', 'If you ever need me, send for me. I\'ll be early. I\'ll walk round the plaza twice and still be early.'],
     ],
     wait: 'Pending, then. That\'s all right. I\'ll keep the page clean. I\'m very good at keeping a page clean.',
     home: {
       breakfast: [
         'The desk opens at eight. I leave at quarter to. I\'ve left at quarter to for years. I\'m going to leave at ten to today, and be late, and blame you.',
         'I\'ve made toast. It started out as toast and made its own decisions. Eat it anyway. It\'s a ruling.',
-        'It\'s Gale-day. I\'ll be short with everyone once the post comes in. You get to see me beforehand, while I\'m still good company.',
+        'I hope the mail wagon\'s late this week. I do like the post, but I\'d much rather have another cup of tea with you.',
         'I\'ve filed your boots by the door. Pairs together. Left on the left. Don\'t look at me like that, it\'s how I show affection.',
       ],
       evening: [

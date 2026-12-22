@@ -9,19 +9,24 @@ export default {
   beats: [
     { id: 'kit_rescue', gate: { 'npc.talks': '>=2' },
       say: "I rescued a hat. It was on a man's head and it looked sad. I'm going to give it back when it's happier.",
-      more: ["The hat looks happier now, so I'd better give it back. You weren't going to ask if you could keep it, were you?"],
-      bark: "Rescued it." },
+      more: [
+        ["Time to give that hat back, Kit.", "I think the hat misses him now. I'd better put it back before his ears get cold."],
+      ],
+      bark: "I rescued a hat!" },
     // ---- Chapter 2: the cold
     { id: 'kit_ch2_cold', gate: { 'quest.q2_cold': ['active', 'done'], 'flag.ch3_done': '!' },
       say: "My breath makes smoke in the square! I was a dragon. Then Mister Hollis said come away from there.",
-      more: ["It's cold in the round bits. I stood in one. My feet went to sleep.",
-        "Tilly's drawn all the round bits in her book. I'm not allowed to steal that page."],
+      more: [
+        ["Why did Hollis stop your dragon game?", "I stood in one of those frost circles in the square till my feet went to sleep."],
+        ["Does Tilly play dragons too?", "No, she draws all the frost circles in her book. I'm not allowed to steal that page."],
+      ],
       bark: "I was a dragon!" },
   ],
 
   react: [
     { id: 'kit_react_pet', when: { 'npc.knows.pet': ['saw', 'heard'] }, cooldown: 7,
-      say: "You've got an animal! Can I hold it? Can I keep it? Can I hold it for a bit and then keep it?" },
+      say: "You've got an animal! Can I hold it? Can I keep it? Can I hold it for a bit and then keep it?",
+      more: [["You can say hello. No keeping.", "What if it wants to keep me?"]] },
   ],
 
   situational: [
@@ -40,9 +45,11 @@ export default {
   ],
 
   smalltalk: [
-    { id: 'kit_chat_dog', say: "I asked Goldie if I could have a dog. She said “one day”. Do you know how long that is?" },
+    { id: 'kit_chat_dog', say: "I asked Goldie if I could have a dog. She said “one day”. Do you know how long that is?",
+      more: [["Ask Goldie what you can do to help.", "I can teach the dogs to fetch. I'm very good at throwing things."]] },
     { id: 'kit_chat_pell', say: "Pell can draw anything. They drew me as a hero. I'm going to be a hero. Or a pedlar. Pedlars get carts." },
-    { id: 'kit_chat_sword', say: "Is that a real sword? Can I hold it? Can I hold it with you holding it too?" },
+    { id: 'kit_chat_sword', say: "Have you got a real sword? Could I hold one if you held it too?",
+      more: [["Let's start with a wooden one.", "Can I paint it silver? From a long way off nobody'll know."]] },
     { id: 'kit_chat_tilly', say: "I took Tilly's notebook once. I gave it right back when I saw how many times she'd written my name in it." },
   ],
 
@@ -55,6 +62,6 @@ export default {
   barks: [
     { id: 'kit_bark_mine', say: "Mine now!" },
     { id: 'kit_bark_race', say: "Can't catch me!" },
-    { id: 'kit_bark_dog', say: "Is that a dog?" },
+    { id: 'kit_bark_dog', say: "I want a dog!" },
   ],
 };

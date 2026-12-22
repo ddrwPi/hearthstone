@@ -1,8 +1,11 @@
 // Builds a playable diorama from a map definition and answers spatial queries (height, collision, interactables).
 import * as THREE from 'three';
 import { G } from '../core/state.js';
-import { getMap, treeShape, OCCLUDE_K, POST_PROPS } from './maps.js';
+import { getMap, OCCLUDE_K, POST_PROPS } from './maps.js';
 import { stairRamp, stepRule } from './steps.js';
+import { tileRoute } from './routes.js';
+import { buildBanks, bordersWater } from './banks.js';
+import { pathMaterial } from './paths.js';
 import { SHOPS } from '../data/items.js';
 import { RANKS, RANK_COLORS } from '../systems/stats.js';
 import { GATE_TIERS } from '../data/gates.js';
@@ -10,18 +13,28 @@ import { styleOf } from '../data/rooms.js';
 import { Gates } from '../systems/gates.js';
 import { Land } from '../systems/land.js';
 import { PRIVATE } from '../systems/whereabouts.js';
+import { residenceDoor } from '../systems/doorsteps.js';
 import { Time } from '../systems/time.js';
 let SMOKE_TEX = null, SMOKE_GEO = null;
 import { GeoBuilder, surfaceMat, patchMaterial, LEVEL, SPRITE_PPU, SPRITE_TILT, SHARED } from './geo.js';
+import { wildflowerBatch } from './flowers.js';
+import { hasWestPlaza } from './westPlaza.js';
+import { buildHomeInterior } from './homeInterior.js';
+import { Foliage } from './foliage.js';
+import { GroundCoverIndex } from './groundcover.js';
 import { buildBuilding, getWindowMat, setRoofSheen } from './buildings.js';
 import { buildProp, getLanternMat } from './props.js';
 import { Particles } from './particles.js';
 import { Vfx } from './vfx.js';
 import { tex } from '../art/textures.js';
+import { FLORA_SHEETS } from '../art/flora_sheets.js';
 import { rng, spriteTexture } from '../art/pixel.js';
-import { treeSprite, bushSprite, floraVariants, flowerSprite, grassSprite, rockSprite, moonpetalSprite, stumpSprite } from '../art/sprites.js';
+import { treeSprite, bushSprite, floraVariants, flowerSprite, grassSprite, reedSprite, rockSprite, moonpetalSprite, stumpSprite } from '../art/sprites.js';
 
 const LAMP_POOL = 8;
+const WATER_Y = -0.2;
+// A ford is level with the path for movement, but its riverbed continues below the water.
+const terrainLevel = (tile) => tile.t === 'shallows' ? -1 : tile.h;
 const EMBER = [0xffb050, 0xff7028]; // a wood fire's sparks; a hearth can name its own pair
 const TOP = { home_wall: 'wall_top', floor_wood: 'floor_wood', carpet: 'carpet', wall: 'wall_top', wall_stone: 'wall_top', dark: 'dark', grass: 'grass', path: 'path', cobble: 'cobble', plaza: 'plaza', stairs: 'stairs', wood: 'wood', farmland: 'farmland', dirt: 'dirt', chaos: 'chaos', riftfloor: 'rift_floor', sand: 'sand' };
 const SIDE = { home_floor: 'wood', floor_wood: 'wood', carpet: 'wood', wall: 'wall_in', wall_stone: 'stone', dark: 'dark', grass: 'cliff', path: 'cliff', dirt: 'cliff', farmland: 'cliff', cobble: 'stone', plaza: 'stone', stairs: 'stone', wood: 'wood', chaos: 'stone_dark', riftfloor: 'stone_dark', sand: 'cliff' };
@@ -30,6 +43,40 @@ const SIDE = { home_floor: 'wood', floor_wood: 'wood', carpet: 'wood', wall: 'wa
 const topKey = (t) => t === 'home_floor' ? styleOf(G.save).floor : TOP[t] || 'grass';
 const sideKey = (t) => t === 'home_wall' ? styleOf(G.save).wall : SIDE[t] || 'cliff';
 const FLOWER_COLORS = ['#f0c040', '#e85a7a', '#a070e0', '#f4f0e0'];
+
+// A broad, worn top, sloping shoulders and a darker wet base. Batch all the stones with the terrain.
+function riverStone(gb, edges, x, z, rx, rz) {
+  const r = rng(Math.round(x * 100) * 10000 + Math.round(z * 100));
+  const n = rx > 0.25 ? 12 : 8, turn = (r() - 0.5) * 1.4, cos = Math.cos(turn), sin = Math.sin(turn);
+  const rise = Math.min(0.2, rx * 0.55) * (rx < 0.25 ? 0.45 + r() * 0.45 : 0.85 + r() * 0.15), top = WATER_Y + rise;
+  const tint = 0.78 + r() * 0.44, base = [], shoulder = [], crown = [];
+  for (let i = 0; i < n; i++) {
+    const a = -(i + r() * 0.35) * 2 * Math.PI / n, radius = 0.81 + r() * 0.2;
+    const u = Math.cos(a) * radius * rx, v = Math.sin(a) * radius * rz;
+    const point = (scale, y) => [x + (cos * u - sin * v) * scale, y, z + (sin * u + cos * v) * scale];
+    base.push(point(1.08, -LEVEL));
+    shoulder.push(point(1, WATER_Y + rise * (0.27 + r() * 0.26)));
+    crown.push(point(0.63 + r() * 0.2, top - rise * r() * 0.12));
+  }
+  const face = (a, b, c, d, normal, lo, hi) => {
+    const uv = [a, b, c, d].map(([px, py, pz]) => [px / 2, (py - pz) / 2]);
+    gb.quad('riverstone', a, b, c, d, normal, uv, [lo * tint, lo * tint, hi * tint, hi * tint]);
+  };
+  // A thin wash of darker water and broken glints where the current meets the rock.
+  const atWater = (p, scale) => [x + (p[0] - x) * scale, WATER_Y + 0.003, z + (p[2] - z) * scale];
+  const offset = r(), repeats = rx > 0.25 ? 2 : 1;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = shoulder[i], b = shoulder[j];
+    const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz);
+    face(base[i], base[j], b, a, [-dz / len, 0, dx / len], 0.22, 0.54);
+    face(a, b, crown[j], crown[i], [-0.8 * dz / len, 0.6, 0.8 * dx / len], 0.6, 1.08);
+    if (i % 2 === 0) face([x, top, z], crown[i], crown[j], crown[(i + 2) % n], [0, 1, 0], 1.08, 1);
+    const u = offset + repeats * i / n, v = u + repeats / n;
+    edges.quad('ripple', atWater(a, 1.24), atWater(b, 1.24), atWater(b, 0.98), atWater(a, 0.98),
+      [0, 1, 0], [[u, 0], [v, 0], [v, 1], [u, 1]]);
+  }
+  return { x, z, rx, rz, cos, sin, rise };
+}
 
 // Ledge cues, drawn as thin strips on top of the terrain so a change of level reads even when its cliff face
 // points away from the camera: the 'rim_*' strips are a dark outline plus a lit lip along the top of every drop
@@ -47,6 +94,17 @@ function edgeMaterials() {
   };
   const r = rng(404), lip = Array.from({ length: 32 }, () => 3 + Math.floor(r() * 4)), nick = Array.from({ length: 32 }, () => r() < 0.3);
   edgeMats = {
+    wash: make(8, (x, i) => {
+      if (i < 2) return [13, 41, 43, 105 - i * 24];
+      if ((x < 4 || (x > 16 && x < 23)) && i === (x < 4 ? 3 : 4)) return [157, 214, 211, 94];
+      return [69, 155, 160, (8 - i) * 8];
+    }),
+    ripple: make(6, (x, i) => {
+      if (i < 2) return [11, 40, 54, 84];
+      const crest = x < 7 || (x >= 12 && x < 15) || (x >= 21 && x < 26);
+      if (crest && i === (x < 12 ? 3 : 2)) return [176, 225, 229, 120];
+      return [78, 151, 175, (6 - i) * 8];
+    }),
     ...Object.fromEntries(Object.entries({ rim_grass: [226, 246, 150], rim_stone: [255, 248, 222], rim_rift: [226, 176, 255] }).map(([k, c]) => // lip colour by ground
       [k, make(10, (x, i) => i === 0 || (i === 1 && !nick[x]) ? [18, 22, 16, 175] : i < 2 + lip[x] ? [...c, i < lip[x] ? 135 : 85] : [0, 0, 0, 0])])),
     // A course of kerb setts, laid where plaza paving meets other ground so its stepped outline reads as built.
@@ -71,7 +129,7 @@ export class World {
     this.id = mapId; this.def = getMap(mapId);
     this.group = new THREE.Group(); G.engine.scene.add(this.group);
     this.lamps = []; this.anims = []; this.waterTex = []; this.shafts = []; this.emitters = []; this.lightCount = 0;
-    this.interactables = []; this.resources = []; this.extraBlocks = new Set(); this.posts = new Map(); this.treeBatches = []; this.coldSpots = [];
+    this.interactables = []; this.doors = new Set(); this.resources = []; this.extraBlocks = new Set(); this.posts = new Map(); this.coldSpots = [];
     this.particles = new Particles(this.group); this.vfx = new Vfx(this.group);
     this.heal(); this.prepStairs(); this.buildTerrain(); this.buildDecor(); this.buildBuildings(); this.buildProps(); this.buildResources();
     if (!this.def.indoor) { // Bram's lantern, when it is raised after dark: a pooled lamp that walks with you (systems/land.js)
@@ -96,14 +154,33 @@ export class World {
   tile(x, z) { const { w, d, tiles } = this.def; x = Math.floor(x); z = Math.floor(z); return (x < 0 || z < 0 || x >= w || z >= d) ? null : tiles[z * w + x]; }
   heightAt(x, z) {
     const t = this.tile(x, z); if (!t || t.t === 'void') return 0;
+    if (t.t === 'shallows') {
+      // Feet follow the tops and settle to water level in the gaps. The whole ford stays passable.
+      let y = WATER_Y;
+      for (const s of this.steppingStones) {
+        const dx = x - s.x, dz = z - s.z;
+        const u = (dx * s.cos + dz * s.sin) / s.rx, v = (dz * s.cos - dx * s.sin) / s.rz;
+        y = Math.max(y, WATER_Y + s.rise * THREE.MathUtils.smoothstep(1.44 - u * u - v * v, 0, 1));
+      }
+      return y;
+    }
     if (t.t !== 'water' && !t.ramp) return t.h * LEVEL; // only water is clamped (you wade, you do not sink); a stair well goes below the floor
     if (t.ramp) { // stairs: stand on the tread under your feet
       const r = t.ramp, fx = x - Math.floor(x), fz = z - Math.floor(z), f = r.dx ? (r.dx > 0 ? fx : 1 - fx) : (r.dz > 0 ? fz : 1 - fz);
       return (r.lo + (r.hi - r.lo) * (Math.min(r.n - 1, Math.floor(f * r.n)) + 1) / (r.n + 1)) * LEVEL;
     }
-    return Math.max(t.h, -0.4) * LEVEL;
+    return Math.max(t.h * LEVEL, WATER_Y);
   }
   isWater(x, z) { const t = this.tile(x, z); return !!t && t.t === 'water'; }
+  // The approach extends past the spots where people stand outside, including under the awning in rain.
+  doorAt(x, z) {
+    for (const door of this.doors) if (Math.abs(x - door.x) <= door.r && z >= door.z - 0.5 && z <= door.z + 1.9) return door;
+    return null;
+  }
+  inDoorway(x, z) {
+    const inside = this.def.entries.door; // the two-tile gap leading back to town (interiors.js)
+    return inside ? Math.abs(x - inside[0]) <= 1 && Math.abs(z - inside[1]) <= 1.6 : !!this.doorAt(x, z);
+  }
   blocked(x, z) { const t = this.tile(x, z), k = `${Math.floor(x)},${Math.floor(z)}`; return !t || t.block || t.t === 'water' || t.t === 'void' || this.extraBlocks.has(k) || this.posts.has(k); }
   // Height rule between the tile under an actor's centre (ax,az) and a tile its body touches (bx,bz). Level ground
   // connects freely. A flight of stairs joins the ground only at its two ends, the low ground below its first
@@ -126,11 +203,35 @@ export class World {
     for (let j = tz - 1; j <= tz + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { const l = this.posts.get(`${i},${j}`); if (l) for (const p of l) if (Math.abs(x - p.x) < r + p.h && Math.abs(z - p.z) < r + p.h) return true; }
     return false;
   }
+  fitsAt(x, z, r) {
+    const pass = (cx, cz) => !this.wall(cx, cz) && this.canStep(x, z, cx, cz);
+    return pass(x - r, z - r) && pass(x + r, z - r) && pass(x - r, z + r) && pass(x + r, z + r) && !this.hitsPost(x, z, r);
+  }
+  // An old save may now overlap a wall or a lamp. In town the nearest empty tile can be in a fenced garden
+  // or beyond a locked gate, so only relocate onto ground connected to the plaza.
+  restorePosition(pos, radius) {
+    const [x, z] = pos;
+    const anchor = this.id === 'town' ? this.def.waypoints.plaza_n : this.id === 'homestead' ? this.def.entries.home : null;
+    const safe = (tx, tz) => this.fitsAt(tx, tz, radius) && !this.tile(tx, tz).shut &&
+      !this.def.exits.some(e => tx >= e.x0 && tx <= e.x1 && tz >= e.z0 && tz <= e.z1) &&
+      tileRoute(this, tx, tz, anchor[0], anchor[1]);
+    if (anchor ? safe(x, z) : !this.wall(x, z)) return pos;
+    for (let r = 0; r <= 10; r++) {
+      let best = null, distance = Infinity;
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r || dx * dx + dz * dz >= distance) continue;
+        const tx = Math.floor(x) + dx + 0.5, tz = Math.floor(z) + dz + 0.5;
+        if (this.blocked(tx, tz)) continue;
+        if (anchor && !safe(tx, tz)) continue;
+        best = [tx, tz]; distance = dx * dx + dz * dz;
+      }
+      if (best) return best;
+    }
+    return anchor ? anchor.slice(0, 2) : pos;
+  }
   // Moves a circle of radius r from (px,pz) by (dx,dz) with axis-separated sliding. Returns new [x,z].
   move(px, pz, dx, dz, r = 0.3) {
-    // A spot is fine if the centre may step there from where it stands and the whole body fits around the new centre.
-    const pass = (x, z, fx, fz) => !this.wall(x, z) && this.canStep(fx, fz, x, z);
-    const strict = (x, z) => this.canStep(px, pz, x, z) && pass(x - r, z - r, x, z) && pass(x + r, z - r, x, z) && pass(x - r, z + r, x, z) && pass(x + r, z + r, x, z) && !this.hitsPost(x, z, r);
+    const strict = (x, z) => this.canStep(px, pz, x, z) && this.fitsAt(x, z, r);
     // Already somewhere the rule forbids (an old save, a teleport, a spawn)? Then only solid tiles stop you, so you can walk out.
     const loose = (x, z) => !this.wall(x - r, z - r) && !this.wall(x + r, z - r) && !this.wall(x - r, z + r) && !this.wall(x + r, z + r);
     const ok = strict(px, pz) ? strict : loose;
@@ -202,9 +303,20 @@ export class World {
   }
 
   buildTerrain() {
+    this.homeInterior = buildHomeInterior(this.def, G.save);
+    if (this.homeInterior) {
+      this.group.add(this.homeInterior.group);
+      this.steppingStones = [];
+      this.reeds = [];
+      return;
+    }
     const { w, d, tiles } = this.def; const gb = new GeoBuilder(); const r = rng(5);
     const T = (x, z) => (x < 0 || z < 0 || x >= w || z >= d) ? null : tiles[z * w + x];
     const water = new GeoBuilder(), edges = new GeoBuilder();
+    const { top, reeds, pebbles } = buildBanks(this.def, gb, edges, WATER_Y);
+    this.reeds = reeds;
+    const paths = this.def.kind === 'interior' ? null : pathMaterial(this.def);
+    for (const stone of pebbles) riverStone(gb, edges, ...stone);
     // A strip W deep hugging the (dx,dz) edge of tile (x,z); texture row 0 sits on the edge.
     const strip = (key, x, z, dx, dz, y, W) => {
       let x0 = x, x1 = x + 1, z0 = z, z1 = z + 1, uv;
@@ -216,23 +328,31 @@ export class World {
     };
     for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
       const t = T(x, z); if (t.t === 'void') continue;
-      if (t.ramp) { this.buildStair(gb, x, z, t, T); continue; }
-      const y = t.h * LEVEL;
-      if (t.t === 'water') { gb.top('dirt', x, z, x + 1, z + 1, y, 1, [0.3, 0.3, 0.3, 0.3]); water.top('water', x, z, x + 1, z + 1, -0.2, 2); }
-      else if (t.t === 'shallows') { // a ford: a stony bed you wade across, under a skin of water, with stepping stones
-        gb.top('dirt', x, z, x + 1, z + 1, y - 0.06, 1, [0.55, 0.55, 0.55, 0.55]); water.top('water', x, z, x + 1, z + 1, y + 0.03, 2);
-        for (let k = 0; k < 2; k++) { const sx = x + 0.2 + r() * 0.45, sz = z + 0.2 + r() * 0.45; gb.box('stone', sx, y - 0.06, sz, sx + 0.3 + r() * 0.12, y + 0.09, sz + 0.26, 1); }
+      // The stage model includes the deck and treads. Keep the tiles for walking and pathfinding.
+      if (t.stage && hasWestPlaza()) {
+        if (!t.ramp) r(); // Consume the usual terrain tint so nearby cobbles keep their colours.
+        continue;
       }
-      else {
+      if (t.ramp) { this.buildStair(gb, x, z, t, T); continue; }
+      const y = terrainLevel(t) * LEVEL;
+      if (t.t === 'water' || t.t === 'shallows') {
+        top(gb, 'dirt', x, z, y, 1, [0.3, 0.3, 0.3, 0.3], true);
+        top(water, 'water', x, z, WATER_Y, 2, undefined, true);
+        continue; // no ledge, shadow strip or wall across the current
+      } else {
         const hi = (dx, dz) => { const n = T(x + dx, z + dz); return n && n.t !== 'void' && n.h > t.h ? 1 : 0; };
         const corner = (dx, dz) => 1 - 0.3 * Math.min(1, hi(dx, 0) + hi(0, dz) + hi(dx, dz));
-        const tint = (0.93 + r() * 0.1) * (1 + 0.05 * Math.max(-1, Math.min(3, t.h))); // higher ground is a touch brighter
-        const key = topKey(t.t);
-        gb.top(key, x, z, x + 1, z + 1, y, tex(key).userData.units, [corner(-1, 1) * tint, corner(1, 1) * tint, corner(1, -1) * tint, corner(-1, -1) * tint]);
+        const key = topKey(t.t), road = paths?.has(key);
+        // The outdoor material supplies continuous colour variation across tile boundaries.
+        const variation = r();
+        const tint = (road ? 0.98 : 0.93 + variation * 0.1) * (1 + 0.05 * Math.max(-1, Math.min(3, t.h)));
+        const colors = [corner(-1, 1) * tint, corner(1, 1) * tint, corner(1, -1) * tint, corner(-1, -1) * tint];
+        if (road) top(gb, 'routes', x, z, y, 1, colors);
+        else top(gb, key, x, z, y, tex(key).userData.units, colors);
       }
-      if (t.t !== 'water' && t.t !== 'dark') for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
-        const nt = T(x + dx, z + dz); if (!nt || nt.ramp) continue; // nothing at the map edge or where stairs meet the ground
-        if (t.t === 'plaza' && nt.h === t.h && nt.t !== 'plaza' && nt.t !== 'void') strip('kerb', x, z, dx, dz, y + 0.012, 7 / 32);
+      if (t.t !== 'dark') for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+        const nt = T(x + dx, z + dz); if (!nt || nt.ramp || bordersWater(t, nt)) continue;
+        if (!paths && t.t === 'plaza' && nt.h === t.h && nt.t !== 'plaza' && nt.t !== 'void') strip('kerb', x, z, dx, dz, y + 0.012, 7 / 32);
         if (t.t === 'wall' || t.t === 'wall_stone' || t.t === 'home_wall') continue; // wall tops are cut away, not ledges: no lip
         if (nt.t === 'void' || nt.h < t.h) strip(this.def.kind === 'rift' ? 'rim_rift' : ['grass', 'path', 'dirt', 'farmland'].includes(t.t) ? 'rim_grass' : 'rim_stone', x, z, dx, dz, y + 0.014, 10 / 32);
         else if (nt.t !== 'water' && nt.h > t.h) strip('shade', x, z, dx, dz, y + 0.01, Math.min(0.85, 0.34 + (nt.h - t.h) * LEVEL * 0.55));
@@ -240,10 +360,10 @@ export class World {
       const sides = [[0, 1, [0, 0, 1], x, z + 1, x + 1, z + 1], [0, -1, [0, 0, -1], x + 1, z, x, z], [1, 0, [1, 0, 0], x + 1, z + 1, x + 1, z], [-1, 0, [-1, 0, 0], x, z, x, z + 1]];
       for (const [dx, dz, n, ax, az, bx, bz] of sides) {
         const nt = T(x + dx, z + dz);
-        const nh = !nt ? t.h - 3 : nt.t === 'void' ? -14 : nt.h;
+        if (bordersWater(t, nt)) continue;
+        const nh = !nt ? t.h - 3 : nt.t === 'void' ? -14 : terrainLevel(nt);
         if (nh >= t.h) continue;
         const yb = nh * LEVEL;
-        if (t.t === 'water') continue;
         if (t.t === 'grass') {
           const band = Math.min(0.5, y - yb);
           gb.wall('grass_side', ax, az, bx, bz, y - band, y, n, 1, 0.85, 1, 1.0);
@@ -254,7 +374,9 @@ export class World {
         }
       }
     }
+    this.steppingStones = (this.def.steppingStones || []).map((stone) => riverStone(gb, edges, ...stone));
     const matFor = (key) => {
+      if (key === 'routes') return paths.material;
       if (key === 'chaos') return surfaceMat('chaos', { fade: false, emissiveMap: 'chaos_glow', emissive: 0xc040ff, emissiveIntensity: 1.8 });
       if (key === 'rift_floor') return surfaceMat('rift_floor', { fade: false, emissiveMap: 'rift_floor_glow', emissive: 0x9030d0, emissiveIntensity: 1.4 });
       return surfaceMat(key, { fade: false });
@@ -266,17 +388,24 @@ export class World {
     water.build(() => wmat, { castShadow: false }).forEach((m) => { m.receiveShadow = true; this.group.add(m); });
   }
 
-  spriteBatch(canvas, list, { sway = 0, shadow = true, fade = true, canopy = null } = {}) {
+  trackGroundCover(mesh, list, w, h, sway) {
+    if (list.some((p) => p.clearKey)) {
+      // Allocate the selection tint at build time so aiming never recompiles a material.
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
+    }
+    if (list.some((it) => it.scattered)) this.groundCover.push({ mesh, list, halfWidth: w / 2 + sway, reach: h * OCCLUDE_K });
+  }
+
+  spriteBatch(canvas, list, { sway = 0, shadow = true, foliage = false } = {}) {
     if (!list.length) return;
     const t = spriteTexture(canvas);
     const ppu = canvas.ppu || SPRITE_PPU, w = canvas.width / ppu, h = canvas.height / ppu; // drawn sprites bring their own texel density
     const geo = new THREE.PlaneGeometry(w, h); geo.translate(0, h / 2, 0);
-    const mat = patchMaterial(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }), { sway, swayH: h, fade: fade && !canopy, canopy: canopy && { trunkH: canopy.u0, texW: canvas.width, texH: canvas.height } });
+    const mat = new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide });
     const mesh = new THREE.InstancedMesh(geo, mat, list.length);
-    if (canopy) { // per-tree fade amount, driven by updateCanopyFade()
-      const attr = new THREE.InstancedBufferAttribute(new Float32Array(list.length), 1); attr.setUsage(THREE.DynamicDrawUsage);
-      geo.setAttribute('aFade', attr); this.treeBatches.push({ list, attr, shape: canopy });
-    }
+    this.trackGroundCover(mesh, list, w, h, sway);
+    if (foliage) this.foliage.add(mesh, list, sway, foliage === 'tree');
+    else patchMaterial(mat, { sway, swayH: h, fade: false });
     // Mirror with a half-turn about Y rather than scale.x = -1: a negative scale flips triangle winding, so the
     // camera would see the back face and DoubleSide would invert the normal (sprite lit from behind = dark).
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(SPRITE_TILT, 0, 0));
@@ -292,25 +421,72 @@ export class World {
   }
 
   buildDecor() {
+    this.groundCover = [];
+    this.foliage = new Foliage();
     const batches = new Map();
-    const add = (key, canvasFn, item, opts) => { if (!batches.has(key)) batches.set(key, { canvas: canvasFn(), list: [], opts }); batches.get(key).list.push(item); };
+    const [ox, oz] = this.def.origin || [0, 0], cleared = G.save?.clearedBrush?.[this.id];
+    const bankCorner = (x, z) => {
+      const ground = this.tile(x, z);
+      for (const dx of [-0.35, 0.35]) for (const dz of [-0.35, 0.35]) {
+        if (bordersWater(ground, this.tile(x + dx, z + dz))) return true;
+      }
+      return false;
+    };
+    const add = (key, canvasFn, item, opts) => {
+      if (!batches.has(key)) batches.set(key, { canvas: canvasFn?.(), list: [], opts });
+      batches.get(key).list.push(item);
+    };
     const r = rng(77);
     // On healed ground the crystal trees are bushes again and the violet grass is green.
     const decor = this.def.decor.map((dd) => !this.healedTile(dd.x, dd.z) ? dd : dd.kind === 'tree' && dd.tree === 'chaos' ? { ...dd, kind: 'bush', big: true } : dd.tint === 'chaos' ? { ...dd, tint: undefined } : dd);
     for (const dd of decor) {
       const y = dd.y ?? this.heightAt(dd.x, dd.z), flip = r() < 0.5, s = dd.scale || 1;
-      const item = { x: dd.x, y, z: dd.z, s, flip };
+      const item = { x: dd.x, y, z: dd.z, s, flip, scattered: dd.scattered };
+      if (['grass', 'flower', 'bush'].includes(dd.kind)) {
+        // Keep roots on the turf at rounded banks. Local tile keys survive a change of map origin.
+        if (bankCorner(dd.x, dd.z)) {
+          item.x = Math.floor(dd.x) + 0.5; item.z = Math.floor(dd.z) + 0.5;
+        }
+        if (dd.scattered && this.tile(dd.x, dd.z)?.clearable) item.clearKey = `${Math.floor(dd.x) - ox},${Math.floor(dd.z) - oz}`;
+      }
       const sh = !dd.noShadow; // sprites deep in the woods are batched apart and cast no shadow
-      if (dd.kind === 'tree') add(`t:${dd.tree}:${dd.variant}:${sh}`, () => treeSprite(dd.tree, dd.variant), item, { sway: 0.07, shadow: sh, canopy: treeShape(dd.tree, dd.variant) });
+      if (dd.kind === 'tree') add(`t:${dd.tree}:${dd.variant}:${sh}`, () => treeSprite(dd.tree, dd.variant), item, { sway: 0.07, shadow: sh, foliage: 'tree' });
       else if (dd.kind === 'bush') {
         // Drawn bushes come in more shapes than the map's variant numbers, so spread them by position.
         const n = floraVariants('bush'), v = n ? (dd.variant + Math.floor(dd.x * 7 + dd.z * 13)) % n : dd.variant % 3;
-        add(`b:${v}:${sh}`, () => bushSprite(n ? 'bush' : r() < 0.3 ? 'flowerbush' : 'bush', v), { ...item, s: dd.big ? 1.05 + r() * 0.3 : 0.9 + r() * 0.3 }, { sway: 0.03, shadow: sh });
+        add(`b:${v}:${sh}`, () => bushSprite(n ? 'bush' : r() < 0.3 ? 'flowerbush' : 'bush', v), { ...item, s: dd.big ? 1.05 + r() * 0.3 : 0.9 + r() * 0.3 }, { sway: 0.03, shadow: sh, foliage: 'bush' });
       }
-      else if (dd.kind === 'flower') add(`f:${dd.variant}`, () => flowerSprite(FLOWER_COLORS[dd.variant % 4], dd.variant), { ...item, s: 0.8 + r() * 0.4 }, { sway: 0.05, shadow: false, fade: false });
-      else if (dd.kind === 'grass') add(`g:${dd.variant % 3}:${dd.tint}`, () => grassSprite(dd.variant % 3, dd.tint), { ...item, s: 0.8 + r() * 0.5 }, { sway: 0.06, shadow: false, fade: false });
+      else if (dd.kind === 'flower') {
+        const variant = dd.variant % 4;
+        add(`f:${variant}`, null, { ...item, s: 0.8 + r() * 0.4 }, { flower: variant, sway: 0.05, shadow: false });
+      }
+      else if (dd.kind === 'grass') add(`g:${dd.variant % 3}:${dd.tint}`, () => grassSprite(dd.variant % 3, dd.tint), { ...item, s: 0.8 + r() * 0.5 }, { sway: 0.06, shadow: false });
     }
-    for (const b of batches.values()) this.spriteBatch(b.canvas, b.list, b.opts);
+    for (const reed of this.reeds) add(`reed:${reed.variant}`, () => reedSprite(reed.variant), reed, { sway: 0.065, shadow: false });
+    // Filter after all seeded draws so cutting one patch never reshuffles the remaining plants.
+    for (const b of batches.values()) {
+      const list = cleared ? b.list.filter((p) => !p.clearKey || !cleared[p.clearKey]) : b.list;
+      if (!list.length) continue;
+      const variant = b.opts.flower;
+      if (variant != null) {
+        const mesh = wildflowerBatch(variant, list);
+        if (mesh) {
+          // Keep the original rooted footprint for the axe, homestead upgrades and planted beds.
+          const { w, h, ppu } = FLORA_SHEETS.flower[variant];
+          this.trackGroundCover(mesh, list, w / ppu, h / ppu, b.opts.sway);
+          this.group.add(mesh);
+          continue;
+        }
+        b.canvas = flowerSprite(FLOWER_COLORS[variant], variant);
+      }
+      this.spriteBatch(b.canvas, list, b.opts);
+    }
+    this.cover = new GroundCoverIndex(this.def, this.groundCover);
+  }
+
+  // A building or resource only hides plants for this visit. Only a player's axe edits the save.
+  clearDecor(x, z, halfW = 0.5, halfD = 0.5) {
+    this.cover?.clearFootprint(x, z, halfW, halfD);
   }
 
   // The hearths you can see (WORLD_PLAN.md §6, step 4a): a home's windows light when someone is in and awake there,
@@ -323,13 +499,16 @@ export class World {
       const grp = buildBuilding(b, y, { dark, windowMat }); // in the cold, more windows dark each night
       this.group.add(grp);
       if (home || grp.userData.chimney) this.houses.push({ b, home, dark, mat: windowMat, l: 0, chimney: grp.userData.chimney, puffs: [], t: Math.random() });
-      if (b.interact) this.interactables.push({ type: 'building', id: b.id, enter: b.enter, interact: b.interact, name: b.name, x: b.door ?? b.x + b.w / 2, z: b.z + b.d + 0.4, r: 1.2 });
+      if (home && b.owner) this.addInteractable(residenceDoor(b));
+      if (b.interact) this.addInteractable({ type: 'building', id: b.id, enter: b.enter, interact: b.interact, name: b.name, x: b.door ?? b.x + b.w / 2, z: b.z + b.d + 0.4, r: 1.2 });
     }
   }
 
   ctx() {
     return {
+      homeInterior: this.homeInterior,
       outdoor: !this.def.indoor, // drawn pieces outdoors dissolve when you walk behind them, as trees do
+      foliage: this.foliage,
       lamp: (light) => { this.lamps.push(light); this.lightCount++; },
       light: (light, parent, y) => { if (this.lightCount >= 7) return; light.position.y = y; parent.add(light); this.lightCount++; },
       anim: (fn) => this.anims.push(fn),
@@ -370,7 +549,7 @@ export class World {
       this.group.add(obj);
       if (p.kind === 'coldspot') this.coldSpots.push([p.x, p.z, p.r || 1.1]);
       if (p.kind === 'rift_gate') { this.riftGate = obj; if (G.save?.flags?.warden_defeated) { obj.visible = false; } }
-      if (p.kind === 'board') this.interactables.push({ type: 'prop', kind: 'bounty', name: 'Notice Board', x: p.x, z: p.z + 0.7, r: 1.3 });
+      if (p.kind === 'board') this.interactables.push({ type: 'prop', kind: 'bounty', name: 'Bounty Board', x: p.x, z: p.z + 0.7, r: 1.3 });
       if (p.kind === 'gong') this.interactables.push({ type: 'prop', kind: 'trial', name: 'Trial Gong', label: 'Strike', x: p.x, z: p.z + 0.9, r: 1.4 });
       if (p.kind === 'waypoint') this.interactables.push({ type: 'prop', kind: 'waypoint', name: 'Waypoint Crystal', x: p.x, z: p.z + 0.9, r: 1.4 });
       if (p.kind === 'ranking') this.interactables.push({ type: 'prop', kind: 'ranking', name: 'Ranking Monument', x: p.x, z: p.z + 0.9, r: 1.3 });
@@ -380,6 +559,7 @@ export class World {
       if (p.kind === 'rift_gate') this.interactables.push({ type: 'prop', kind: 'rift_gate', name: 'The Crimson Rift', x: p.x, z: p.z + 1.6, r: 2.2 });
       if (p.kind === 'portal') this.interactables.push({ type: 'prop', kind: 'portal', name: this.def.gate ? 'Way Out' : 'Rift Exit', x: p.x, z: p.z + 1.2, r: 2.0 });
       if (p.kind === 'fountain') this.interactables.push({ type: 'prop', kind: 'fountain', name: 'Fountain', x: p.x, z: p.z + 0.7 + 1.75 * (p.scale || 1), r: 1.3 });
+      if (this.interactables.length > first) this.clearDecor(p.x, p.z);
       if (p.show) { // there all along, seen (and used) only while its test passes: the table laid while guests sit at it
         const shown = p.show, its = this.interactables.slice(first); let on = true;
         const set = (v) => { obj.visible = v; if (v === on) return; on = v; for (const it of its) if (v) this.interactables.push(it); else this.removeInteractable(it); };
@@ -401,11 +581,12 @@ export class World {
       const mat = new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide });
       if (res.kind === 'moonpetal' || res.kind === 'crystalnode') { mat.emissive = new THREE.Color(res.kind === 'moonpetal' ? 0x80c0ff : 0xa040e0); mat.emissiveMap = t; mat.emissiveIntensity = 0.6; }
       const mesh = new THREE.Mesh(geo, mat);
+      if (res.kind === 'berry' || res.kind === 'herb') this.foliage.add(mesh);
       mesh.position.set(res.x, this.heightAt(res.x, res.z), res.z); mesh.rotation.x = SPRITE_TILT; mesh.castShadow = true;
       mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
       this.group.add(mesh);
       const entry = { type: 'resource', res, def, mesh, mat, name: { stump: 'Old Stump', rock: 'Rock', ore: 'Ore Vein', herb: 'Mendleaf', berry: 'Berry Bush', moonpetal: 'Moonpetal', crystalnode: 'Chaos Crystal' }[res.kind], x: res.x, z: res.z, r: 1.45 };
-      this.resources.push(entry); this.interactables.push(entry);
+      this.resources.push(entry); this.addInteractable(entry);
       const last = G.save?.resources?.[res.id];
       this.setHarvested(entry, last === day);
     }
@@ -416,8 +597,16 @@ export class World {
     const t = this.tile(entry.res.x, entry.res.z); if (t) t.block = !on;
   }
 
-  addInteractable(i) { this.interactables.push(i); return i; }
-  removeInteractable(i) { const k = this.interactables.indexOf(i); if (k >= 0) this.interactables.splice(k, 1); }
+  // Walk-in doors never compete with people or other actions for the interact button.
+  addInteractable(i, footprint = [i.x, i.z]) {
+    this.clearDecor(...footprint);
+    if (i.enter) this.doors.add(i); else this.interactables.push(i);
+    return i;
+  }
+  removeInteractable(i) {
+    if (i.enter) { this.doors.delete(i); return; }
+    const k = this.interactables.indexOf(i); if (k >= 0) this.interactables.splice(k, 1);
+  }
 
   // ---------------- Per-frame ----------------
   // Who is home and awake (npc.js `in`, whereabouts.js `awake`): their windows ease on after dark, and off when they
@@ -429,8 +618,8 @@ export class World {
       const id = hs.b.id, up = hs.home && people.some((e) => e.in === id && e.plan?.awake);
       if (hs.mat) { hs.l += ((up ? 1 : 0) - hs.l) * Math.min(1, dt * 1.5); hs.mat.emissiveIntensity = n * 2.6 * hs.l; }
       if (!hs.chimney || hs.dark) continue;
-      const working = id === 'forge' && people.some((e) => e.id === 'garrick' && e.wp === 'forge_front' && e.visibleNow);
-      const on = hs.home ? up || working : h >= 6 && h < 23;
+      const working = id === 'forge' && people.some((e) => e.id === 'garrick' && e.wp === 'forge_front' && e.visibleNow && !e.route);
+      const on = hs.home ? up : id === 'forge' ? working : h >= 6 && h < 23;
       this.puff(hs, dt, on);
     }
   }
@@ -455,37 +644,14 @@ export class World {
     if (Math.abs(n - this.night) < 0.01) return; this.night = n;
     getWindowMat().emissiveIntensity = n * 2.6;
     setRoofSheen(n);
+    this.homeInterior?.setNight(n);
     getLanternMat().emissiveIntensity = 0.3 + n * 4 * (this.def.lampGain ?? 1);
     for (const s of this.shafts) s.opacity = 0.16 * (1 - n);
     for (const r of this.resources) if (r.res.kind === 'moonpetal') r.mat.emissiveIntensity = 0.3 + n * 2.5;
   }
-  // Whole-canopy fade: any tree standing in front of the player whose canopy covers them (or the ground right
-  // around them) dissolves down to its trunk, so both the way ahead and the obstacle stay readable.
-  updateCanopyFade(dt) {
-    const pl = G.player; if (!this.treeBatches.length) return;
-    const SHEAR = 1.15, M = 0.8, k = Math.min(1, dt * 9);
-    const px = pl ? pl.pos.x : 0, pz = pl ? pl.pos.z : 0, pY = pl ? pz - SHEAR * pl.pos.y : 0; // Y = ground-projected depth
-    for (const b of this.treeBatches) {
-      const a = b.attr.array, sh = b.shape; let dirty = false;
-      for (let i = 0; i < b.list.length; i++) {
-        const it = b.list[i]; let target = 0;
-        const dz = it.z - pz;
-        if (pl && dz > 0.15 && dz < 10 && Math.abs(it.x - px) < 4.5) {
-          const yc = it.z - SHEAR * it.y - OCCLUDE_K * (sh.u0 + sh.u1) / 2 * it.s;
-          const ry = OCCLUDE_K * (sh.u1 - sh.u0) / 2 * it.s + M, rx = sh.hw * it.s * (sh.tri ? 0.8 : 1.05) + M;
-          const yn = Math.min(Math.max(yc, pY - 1.9), pY + 0.3); // nearest point of the player's body column
-          if (((px - it.x) / rx) ** 2 + ((yn - yc) / ry) ** 2 < 1) target = 1;
-        }
-        if (a[i] === target) continue;
-        const v = a[i] + (target - a[i]) * k; a[i] = Math.abs(v - target) < 0.01 ? target : v; dirty = true;
-      }
-      if (dirty) b.attr.needsUpdate = true;
-    }
-  }
 
   update(dt, t) {
     SHARED.uTime.value = t;
-    this.updateCanopyFade(dt);
     for (const wt of this.waterTex) { wt.offset.x = t * 0.02; wt.offset.y = Math.sin(t * 0.3) * 0.05; }
     for (const fn of this.anims) fn(t);
     const n = Math.max(0, this.night);

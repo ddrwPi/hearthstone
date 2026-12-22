@@ -111,6 +111,9 @@ class GradePass extends Pass {
 }
 
 export const CAM_OFFSET = new THREE.Vector3(0, 17, 20);
+const BLOOM = { strength: 0.45, radius: 0.65, threshold: 0.82 };
+// Keep speech bubbles below the threshold and confine the glow to the lamp glass.
+const TOWN_BLOOM = { strength: 0.15, radius: 0.24, threshold: 1 };
 const PHONE_ZOOM = 0.82;
 // A phone held upright sees a strip about a third as wide as the 16:9 view the maps were laid out for. Stand
 // further back, and let the camera follow past its side limits by the width that is missing, so you are never
@@ -135,6 +138,11 @@ export function createEngine(container) {
   const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 1, 160);
   camera.position.copy(CAM_OFFSET);
   camera.lookAt(0, 0, 0);
+  // Three updates the camera and actor transforms just before this callback.
+  scene.onBeforeRender = () => {
+    G.world?.cover.preview(G.game?.focus?.root);
+    G.world?.foliage.update(camera, G.elapsed, G.player, G.entities);
+  };
 
   // Lighting rig — driven by the time-of-day system.
   const hemi = new THREE.HemisphereLight(0xbfd6ff, 0x5a4a3a, 0.9);
@@ -155,7 +163,7 @@ export function createEngine(container) {
   const composer = new EffectComposer(renderer, rt);
   const renderPass = new RenderPass(scene, camera);
   const dofPass = new DoFPass(camera);
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.45, 0.65, 0.82);
+  const bloomPass = new UnrealBloomPass(size, BLOOM.strength, BLOOM.radius, BLOOM.threshold);
   const gradePass = new GradePass();
   const outputPass = new OutputPass();
   composer.addPass(renderPass); composer.addPass(dofPass); composer.addPass(bloomPass); composer.addPass(gradePass); composer.addPass(outputPass);
@@ -184,16 +192,11 @@ export function createEngine(container) {
   window.addEventListener('resize', resize);
   resize();
 
-  window.addEventListener('wheel', (e) => {
-    if (!G.started || G.paused) return;
-    zoom = THREE.MathUtils.clamp(zoom + Math.sign(e.deltaY) * 0.08, 0.7, 1.35);
-  }, { passive: true });
-
   const engine = {
     renderer, scene, camera, composer, hemi, sun, sunDir, dofPass, bloomPass, gradePass,
     bounds: null,
     resize,
-    get zoom() { return zoom; }, set zoom(v) { zoom = v; }, // pinch on a phone (src/ui/touch.js); the wheel keeps its own limits
+    get zoom() { return zoom; }, set zoom(v) { zoom = v; }, // pinch on touch screens, Shift + wheel on desktop
     setTarget(v, snap = false) { target.copy(v); if (snap) camTarget.copy(v); },
     // Lean the camera in by `amount` (0.1 is a tenth nearer) for `secs` real seconds, then ease back out.
     push(amount, secs) { pushTo = amount; pushUntil = G.elapsed + secs; },
@@ -206,7 +209,14 @@ export function createEngine(container) {
       const upright = G.touch && camera.aspect < 1;
       if (pushTo && G.elapsed > pushUntil) pushTo = 0;
       push += (pushTo - push) * Math.min(1, dt * (pushTo ? 7 : 2.5));
-      const off = CAM_OFFSET.clone().multiplyScalar((upright ? zoom * UPRIGHT_BACK : zoom) * (1 - push));
+      // Open squares need more ground in view. The steeper angle also clears nearby eaves.
+      const openSky = G.world?.id === 'town' || G.world?.id === 'homestead';
+      const off = CAM_OFFSET.clone();
+      if (openSky) {
+        off.y += G.touch ? 2.5 : 4;
+        off.z += G.touch ? 0.5 : 1.5;
+      }
+      off.multiplyScalar((upright ? zoom * UPRIGHT_BACK : zoom) * (1 - push));
       if (b && upright) {
         const half = VIEW_HALF_H * zoom * UPRIGHT_BACK, sx = Math.max(0, VIEW_HALF_W - half * camera.aspect), sz = Math.max(0, half - VIEW_HALF_H), mz = (b.minZ + b.maxZ) / 2;
         t.x = THREE.MathUtils.clamp(t.x, b.minX - sx, b.maxX + sx); t.z = THREE.MathUtils.clamp(t.z, Math.min(b.minZ + sz, mz), Math.max(b.maxZ - sz, mz));
@@ -230,6 +240,7 @@ export function createEngine(container) {
     render() {
       dofPass.enabled = G.settings.dof;
       bloomPass.enabled = G.settings.bloom;
+      Object.assign(bloomPass, (G.world?.def.kind === 'town' || G.world?.def.kind === 'homestead') ? TOWN_BLOOM : BLOOM);
       composer.render();
     },
     worldToScreen(v) {

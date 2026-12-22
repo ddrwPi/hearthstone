@@ -53,7 +53,7 @@ export const FORKS = {
     [{ id: 'wide_fire', name: 'Wide Fire', desc: 'The fire spreads 40% wider.' },
      { id: 'long_watch', name: 'Long Watch', desc: 'It burns for 8 seconds instead of 5.' }],
     [{ id: 'warm_hearth', name: 'Warm Hearth', desc: 'Standing in it heals you 2% a second.' },
-     { id: 'flare', name: 'Flare', desc: 'It goes up hard as you plant it: a heavy blow to every foe inside.' }],
+     { id: 'flare', name: 'Flare', desc: 'The first sweep hits every foe in the circle with a heavy blow.' }],
   ],
   ember_riposte: [
     [{ id: 'long_guard', name: 'Long Guard', desc: 'You hold the guard for a second instead of six tenths.' },

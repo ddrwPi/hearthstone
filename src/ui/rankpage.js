@@ -2,17 +2,20 @@
 // your rank allows. Shown as the Rank tab of the menu and at the Bureau (the Registry Counter and the crystal).
 import { G } from '../core/state.js';
 import { Rank } from '../systems/rank.js';
+import { Quests } from '../systems/quests.js';
 import { hearthPower, RANKS, RANK_COLORS } from '../systems/stats.js';
 import { PETITIONS, RULES, STIPEND_DAY } from '../data/rank.js';
-import { el, esc, fmt } from './dom.js';
+import { el, esc, fmt, coin } from './dom.js';
+
+export const rankLink = (label) => label ? `<button class="rank-link">View ${esc(label)}</button>` : '';
 
 // Why the letter has not moved for a petition that is complete, or '' if nothing holds it.
 export function hearingLine(rank) {
   const s = G.save;
-  if (rank === 'E') return 'Complete. Report to the assessor for your hearing.';
+  if (rank === 'E') return Quests.reportNote('q_rift');
   if (RANKS[RANKS.indexOf(s.rank) + 1] !== rank) return 'Complete, and filed ahead of its turn.';
   const waits = G.game.rankWaits();
-  return waits ? `Complete. The hearing waits for the story (Chapter ${waits}).` : 'Complete. The crystal in the Mana Testing Chamber will read you again.';
+  return waits ? `Complete. The hearing waits for the story (Chapter ${waits}).` : 'Go downstairs inside the Bureau and touch the Assay Crystal in the Mana Testing Chamber.';
 }
 
 export function rankPage(c) {
@@ -24,20 +27,22 @@ export function rankPage(c) {
     <div class="power" style="margin-top:6px"><small>HEARTH POWER</small>${fmt(hearthPower())}</div>
     <div class="t2" style="color:var(--ink-dim)">what you have built</div></div>`;
   c.appendChild(top);
-  if (!Rank.registered()) { c.appendChild(el('div', 'sub', 'You are not on the Bureau\'s books yet. Report to the assessor for your assay.')); return; }
+  if (!Rank.registered()) { c.appendChild(el('div', 'sub', 'Talk to Mira on the Bureau terrace north of the plaza to register your Mark.')); return; }
 
   // Petitions
   const open = Rank.open();
   for (const r of open) {
-    const def = PETITIONS[r], ps = Rank.proofs(r), n = ps.filter((p) => p.met).length;
-    c.appendChild(el('div', 'section-t', `Petition for <span style="color:${RANK_COLORS[r]}">Rank ${r}</span> · ${n} of ${ps.length} proofs`));
-    c.appendChild(el('div', 'sub', esc(def.intro)));
-    for (const p of ps) {
-      const prog = p.met ? '<span class="req ok">✓ Filed</span>' : p.need > 1 ? `<span class="req no">${p.have}/${p.need}</span>` : '';
-      const pays = p.mark ? '' : `<div class="t2" style="${p.met ? 'opacity:.55' : ''}">${p.met ? 'Paid' : 'Pays'}: ${def.gold} gold · +${def.power} Hearth Power</div>`;
-      c.appendChild(el('div', 'row', `<div class="ic" style="font:700 18px/32px serif;text-align:center;color:${p.met ? '#9ae09a' : 'var(--ink-faint)'}">${p.met ? '◆' : '◇'}</div><div class="main"><div class="t1">${esc(p.title)} ${prog}</div><div class="t2">${esc(p.text)}</div>${pays}</div>`));
-    }
+    const def = PETITIONS[r], ps = Rank.proofs(r), [n] = Rank.count(r, ps);
+    c.appendChild(el('div', 'section-t', `<span style="color:${RANK_COLORS[r]}">Rank ${r}</span> checklist · ${n} of ${ps.length} filed`));
     if (n === ps.length) c.appendChild(el('div', 'statl', esc(hearingLine(r))));
+    else c.appendChild(el('div', 'sub hint', esc(def.intro)));
+    // Keep the same order as the tracker within each group. Already filed proofs go last.
+    for (const p of ps.sort((a, b) => a.met - b.met)) {
+      const prog = p.met ? '<span class="req ok">✓ Filed</span>' : `<span class="req no">Still needed${p.need > 1 ? ` · ${p.have}/${p.need} done` : ''}</span>`;
+      const [title, detail] = !p.met && p.hint ? [p.text, p.hint] : [p.title, p.text];
+      const pays = p.mark || p.met ? '' : `<div class="facts"><span class="fact gold">${coin(def.gold)}</span><span class="fact good">+${def.power} Hearth Power</span></div>`;
+      c.appendChild(el('div', 'row' + (p.met ? ' dimrow' : ''), `<div class="ic" style="font:700 18px/32px serif;text-align:center;color:${p.met ? '#9ae09a' : 'var(--gold)'}">${p.met ? '◆' : '◇'}</div><div class="main"><div class="t1">${esc(title)} ${prog}</div><div class="t2">${esc(detail)}</div>${pays}</div>`));
+    }
   }
   const last = open[open.length - 1], after = RANKS[RANKS.indexOf(last ?? rank) + 1];
   if (after && !PETITIONS[after] && (!last || Rank.complete(last))) c.appendChild(el('div', 'sub', `The petition for Rank ${after} has not been drawn up yet.`));

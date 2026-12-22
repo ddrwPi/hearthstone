@@ -55,16 +55,18 @@ export function spawnProjectile({ x, y, z, dx, dz, speed = 10, color = '#ff8040'
 }
 
 const iconTex = {};
-export function spawnPickup(id, n, x, z) {
-  const key = id;
-  if (!iconTex[key]) {
+export function itemTexture(id) {
+  if (!iconTex[id]) {
     const img = new Image();
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace;
     img.onload = () => { t.needsUpdate = true; };
     img.addEventListener('error', () => { img.src = fallbackItemIcon(id); }, { once: true });
-    img.src = itemIcon(id); iconTex[key] = t;
+    img.src = itemIcon(id); iconTex[id] = t;
   }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshLambertMaterial({ map: iconTex[key], alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x332211 }));
+  return iconTex[id];
+}
+export function spawnPickup(id, n, x, z) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshLambertMaterial({ map: itemTexture(id), alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x332211 }));
   m.rotation.x = SPRITE_TILT; m.castShadow = true; G.world.group.add(m);
   const a = Math.random() * Math.PI * 2;
   const p = { kind: 'pickup', x, z, vx: Math.cos(a) * 2, vz: Math.sin(a) * 2, vy: 4, y: G.world.heightAt(x, z) + 0.5, t: 0 };

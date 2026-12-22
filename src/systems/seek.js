@@ -73,7 +73,7 @@ export const Seek = {
     e.seeking = true;
     if (s.state === 'chosen') { s.state = 'calling'; s.since = minutes(); e.idleT = 0; } // out of any pose, to wait for you
     if (d > NEAR && G.elapsed - this.lastCall > CALL_GAP) { // call your name and wave
-      this.lastCall = G.elapsed; e.waveT = 1.3; e.lookT = 2; e.lookAt = null; e.setBubble?.('wave');
+      this.lastCall = G.elapsed; e.lookT = 2; e.lookAt = null; e.wave();
       Voices.sayText(e, pick(CALLS).replace('{name}', G.save.name.split(' ')[0]));
     }
   },

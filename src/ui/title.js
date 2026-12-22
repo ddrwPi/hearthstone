@@ -16,6 +16,9 @@ import { HEROES } from '../data/heroes.js';
 import { Game, fade, wait } from '../systems/game.js';
 import { el, esc, frameCanvas } from './dom.js';
 import { titleSync } from './syncui.js';
+import { wardrobe } from './wardrobe.js';
+import { STARTER_ARMOR, STARTER_WEAPON } from '../data/equipment.js';
+import { dressedLook } from '../art/wardrobePieces.js';
 import { offlineNote } from './offlineui.js';
 import { Sync } from '../systems/sync.js';
 
@@ -26,7 +29,9 @@ export const Title = {
     G.started = false;
     G.save = { time: { day: 1, min: 17.6 * 60, weather: 'sun' }, flags: {}, resources: {}, home: { level: 0, built: {}, beds: [] } };
     G.world = new World('town');
-    this.t = 0; const [ox, oz] = G.world.def.origin || [0, 0]; this.o = [ox, oz]; this.cam = new THREE.Vector3(24.5 + ox, 0, 17 + oz); // the plaza, wherever the map's origin now is
+    this.t = 0;
+    this.fountain = G.world.def.props.find((p) => p.kind === 'fountain');
+    this.cam = new THREE.Vector3(this.fountain.x, 0, this.fountain.z - 2.5);
     G.engine.setTarget(this.cam, true);
     G.engine.gradePass.material.uniforms.fade.value = 1; fade(0, 2.2);
     const scr = el('div', 'title-screen');
@@ -50,7 +55,7 @@ export const Title = {
   update(dt) {
     if (G.started || !G.world) return;
     this.t += dt;
-    this.cam.set(this.o[0] + 24.5 + Math.sin(this.t * 0.06) * 6, 0, this.o[1] + 18 + Math.cos(this.t * 0.045) * 3);
+    this.cam.set(this.fountain.x + Math.sin(this.t * 0.06) * 6, 0, this.fountain.z - 1.5 + Math.cos(this.t * 0.045) * 3);
     G.engine.setTarget(this.cam);
     G.world.update(dt, G.elapsed); Time.apply(dt);
   },
@@ -72,14 +77,15 @@ export const Title = {
       <div style="display:flex;gap:10px;align-items:center"><div class="por" style="width:72px;height:72px;border:1px solid var(--gold-lo);background:radial-gradient(circle at 50% 40%,#46507a,#141828 75%)"></div><div class="t2 hero-name" style="font-family:var(--display);color:var(--gold-hi);font-size:17px;letter-spacing:.08em"></div></div></div>
       <div class="opts"><h2>Awaken</h2><div class="t2" style="color:var(--ink-dim)">Who answered the Bureau's summons?</div>
       <div class="lbl">Name</div><input type="text" maxlength="14" value="${esc(name)}">
-      <div class="lbl">Hero</div><div class="heroes"></div>
+      <div class="hero-options"><div class="lbl">Hero</div><button class="btn ghost open-wardrobe">Wardrobe</button></div><div class="heroes"></div>
       <div class="lbl">Starting trait</div><div class="traits-pick"></div>
       <div style="display:flex;justify-content:space-between;margin-top:18px"><button class="btn ghost back">Back</button><button class="btn go">Begin your story</button></div></div></div>`;
     G.ui.root.appendChild(wrap);
     const stage = wrap.querySelector('.stage'); const cv = document.createElement('canvas'); cv.width = FRAME_W; cv.height = FRAME_H; cv.className = 'pix'; stage.appendChild(cv);
     let sheet = null;
     const redraw = () => {
-      sheet = buildCharacterSheet(look); if (row * FRAME_H >= sheet.height) row = 0; const hp = HEROES.find((h) => h.id === look.sheet)?.portrait; wrap.querySelector('.por').innerHTML = `<img class="pix" style="width:100%;height:100%;object-fit:cover" src="${hp || buildPortrait(look).toDataURL()}">`;
+      sheet = buildCharacterSheet(dressedLook(look, { armor: STARTER_ARMOR, weapon: STARTER_WEAPON }));
+      if (row * FRAME_H >= sheet.height) row = 0; const hp = HEROES.find((h) => h.id === look.sheet)?.portrait; wrap.querySelector('.por').innerHTML = `<img class="pix" style="width:100%;height:100%;object-fit:cover" src="${hp || buildPortrait(look).toDataURL()}">`;
       wrap.querySelector('.hero-name').textContent = HEROES.find((h) => h.id === look.sheet)?.name || '';
     };
     const hp = wrap.querySelector('.heroes');
@@ -93,6 +99,18 @@ export const Title = {
       }
     };
     paintHeroes();
+    wrap.querySelector('.open-wardrobe').onclick = () => {
+      const panel = wrap.querySelector('.cpanel'), previous = [...panel.children];
+      const scroll = wrap.querySelector('.opts').scrollTop;
+      const editor = wardrobe(look, null, (apply) => {
+        panel.replaceChildren(...previous);
+        if (apply) redraw();
+        wrap.querySelector('.opts').scrollTop = scroll;
+        wrap.querySelector('.open-wardrobe').focus({ preventScroll: true });
+      });
+      panel.replaceChildren(editor);
+      editor.querySelector('.wd-cut[aria-pressed=true]').focus({ preventScroll: true });
+    };
     const tp = wrap.querySelector('.traits-pick');
     const paintTraits = () => { tp.innerHTML = ''; for (const [id, t] of Object.entries(TRAITS)) if (t.start) { const d = el('div', 'tcard' + (trait === id ? ' on' : ''), `<b>${t.name}</b><div>${t.desc}</div>`); d.addEventListener('click', () => { trait = id; Audio.sfx('ui_move'); paintTraits(); }); tp.appendChild(d); } };
     paintTraits();
@@ -141,6 +159,7 @@ export const Title = {
   },
 
   async begin(save, isNew) {
+    Game.opening = true;
     this.scr?.remove();
     G.engine.gradePass.material.uniforms.fade.value = 1;
     G.world?.dispose(); G.world = null;
@@ -154,5 +173,6 @@ export const Title = {
       await wait(1.2);
       Story1.arrival(); // a fight at the west gate before anything is explained (systems/story1.js); the assay follows it
     } else Events.emit('toast', { text: `Welcome back, ${save.name}.`, kind: 'quest' });
+    Game.opening = false;
   },
 };

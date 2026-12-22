@@ -104,3 +104,12 @@ ROW 4 left to right:
 2. Mendleaf Tea. Delicate pale jade porcelain teacup with a handle, filled with spring green tea with one bright leaf floating, one curl of white steam.
 3. Hollow Ale. A stout classic dark wooden tankard with two silver hoops and angular handle, amber ale and abundant white froth spilling over its lip.
 4. Spiced Cider. A warm red copper mug with an orange slice on the rim, dark cinnamon stick and star anise in reddish apple cider, a pale curl of steam. No froth.
+
+## gear.png
+
+Use the shared direction for an armourer's counter. Empty clothing, short shadows in the folds, no wearer. Each glove and boot is a single object in three-quarter view. Face the chest pieces forward and show the three capes from behind. The pouch and brooch are unused atlas cells.
+
+1. Winged gold circlet with a turquoise stone, silver helm with temple wings, moss ranger hood, quilted green riding tunic.
+2. Ivory linen hand wraps with turquoise ties, studded chestnut glove, steel gauntlet, crimson shawl with a white fur collar.
+3. Brown riding boot, silver greave, charcoal boot with white fur trim, small belt pouch.
+4. Gold-edged green riding cloak, violet silk cape with embroidery, crimson royal cape with a gold sun, gold star brooch.

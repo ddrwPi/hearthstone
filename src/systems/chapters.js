@@ -75,6 +75,13 @@ export const Chapters = {
     return s.flags[STORY_RESTS.after] ? { day: null, text: STORY_RESTS.tracker, rests: true } : null; // the last chapter built is told: say so, where a promise would be
   },
 
+  nextNote(up) {
+    if (up.day == null) return up.text;
+    if (up.day <= G.save.time.day + 1) return `Sleep until morning · ${up.text}`;
+    const week = ['Sun', 'Moon', 'Ember', 'Root', 'Gale', 'Hearth', 'Star'];
+    return `${week[(up.day - 1) % 7]}-day · ${up.text}`;
+  },
+
   // What the story owes you now: the opening of a chapter you have not been shown, and any quest that is due.
   // `lines` are for the dialogue window; call `then` when they have been read (or at once if there are none).
   wake() {

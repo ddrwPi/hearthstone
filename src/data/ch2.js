@@ -28,14 +28,14 @@ export const SCENES2 = {
   ],
   lantern_lift: [
     ['narrator', 'You lift the lantern off its hook. It is heavier than it looks, and cold.'],
-    ['narrator', 'Then it is not cold. A small, steady flame stands up in it from nothing.'],
+    ['narrator', 'The handle warms in your palm. A flame catches on the wick.'],
     ['system', "Object identified: a Keeper's lantern. It holds a record."],
     ['system', 'Playing record.'],
   ],
   // Bram's last night, in pieces between the staged steps (systems/story2.js).
   night_1: [
     ['narrator', "Bram's house, on Highfire night, ten years ago. The roof is whole, and the fire is lit."],
-    ['narrator', 'A game is set out on the table. A black cat, younger, sleeps on the arm of the chair.'],
+    ['narrator', 'A chessboard lies open on the table. A young black cat sleeps on the arm of the chair.'],
   ],
   night_2: [['bram', "There. That should keep the fire going till morning."]],
   night_3: [
@@ -56,22 +56,22 @@ export const SCENES2 = {
     ['narrator', 'The cat does not move. She knows a lie when she hears one.'],
   ],
   night_7: [['narrator', 'He goes out. He does not shut the door behind him.']],
-  night_8: [['narrator', 'The room stays. The fire burns down, and nobody comes to feed it.']],
-  night_9: [['narrator', 'Snow comes in at the open door and lies on the boards. Nobody sweeps it.']],
+  night_8: [['narrator', 'Hours pass. The fire burns down to embers.']],
+  night_9: [['narrator', 'By winter, snow blows through the open door and settles on the floorboards.']],
   night_10: [
     ['narrator', 'One night a branch comes down through the roof.'],
     ['narrator', 'The cat goes out through the hole, and does not come back.'],
   ],
   // The present: his last words, which the Warden's Core changes (story/main_story.md:60).
   night_end: (s) => [
-    ['narrator', 'The cellar. The lantern is in your hand. The flame leans toward you.'],
+    ['narrator', 'The cellar. The lantern is still in your hand. The flame leans toward you.'],
     ['narrator', 'Somebody speaks out of it, close, the way people talk across a fire.'],
     ['bram', "I don't know who you are, but I'm glad someone's living in my house again."],
     ['bram', 'Mind the roof. Feed the cat. Tell Tobin he never once beat me fair.'],
     ...{
       hearth: [['bram', 'And you brought me home. I felt you do it.'], ['bram', "It's warm down here, for the first time in ten years. Thank you."]],
       blade: [['bram', "You made a sword of what was left of me. That's all right."], ['bram', 'Swing it for something worth keeping.']],
-      carried: [['bram', "You've still got me in your pocket. Put me somewhere warm, when you've made up your mind."], ['bram', "No hurry. I'm good at waiting."]],
+      carried: [['bram', "Still deciding what to do with my Core? Somewhere warm would suit me."], ['bram', "No hurry. I'm good at waiting."]],
     }[core(s)],
     ['narrator', 'The flame settles. It does not go out.'],
     ['system', 'Record ends. Holder identified: Bram Oakes, Keeper of this house.'],
@@ -97,21 +97,22 @@ export const SCENES2 = {
         ['tobin', '...The old devil.']] },
     ] },
     ['tobin', "Tell me everything. Take it slowly, mind. I'm an old man."],
-    ['narrator', "You tell him. He doesn't interrupt once."],
-    ['tobin', 'For ten years I\'ve sat at that chessboard with Marten every Hearth-day.'],
+    ['narrator', "You tell him what the lantern showed you, right down to Bram's last move on the chessboard."],
+    ['tobin', 'For ten years I\'ve played Marten on my porch every Hearth-day.'],
     ['tobin', 'And Bram was out in the wood, holding the sky shut with his hands.'],
     ['tobin', 'I told anyone who\'d listen that he\'d just wandered off.'],
     ['tobin', 'And he left me a game to finish. It\'s still my move.'],
     ['tobin', "I'm closing the shop for the day. I think I'll sit out on the bench for a while."],
     ['tobin', 'Could you leave the lantern with me until tomorrow morning?'],
+    ['player', "Of course. I'll come back for it."],
   ],
   // Tobin's day on his porch: a few quiet lines if you sit with him. Who has been by depends on the hour.
   porch: (s) => {
     const h = Math.floor(s.time.min / 60) % 24;
-    const by = h < 12 ? ['tobin', "Wren's been by four times. She hasn't said a word. That's how I know it's bad."]
-      : h < 15 ? ['tobin', "Garrick came and stood there without saying a word. Best thing anyone's said to me all day."]
-        : h < 18 ? ['tobin', 'Lio brought soup. Said it was for me. She put it down next to the lantern, mind.']
-          : ['tobin', 'Mira cried. Then she said sorry for crying. I gave her a turnip. It helped, a bit.'];
+    const by = h < 12 ? ['tobin', "Bram used to come by before I opened up. Said the tea was better before the customers got at it."]
+      : h < 15 ? ['tobin', "We'd start a game at noon. Sometimes we'd still be here when the lamps came on."]
+        : h < 18 ? ['tobin', "About this time of day he'd start claiming the sun was in his eyes. Whichever side we sat on."]
+          : ['tobin', "We used to play by this lantern. You could always tell when he was losing. He'd turn the wick down."];
     return [
       ['narrator', 'Tobin is on the bench by his door, the lantern on his knees. He moves up. You sit.'],
       by,
@@ -123,14 +124,15 @@ export const SCENES2 = {
     ];
   },
   ch2_back: [
-    ['tobin', "Morning. I've opened the shop again. People keep telling me life goes on."],
+    ['tobin', "I've opened the shop again. Had to. Abe was down to his last sack of seed."],
     ['tobin', 'Here. Take it back.'],
-    ['narrator', 'He holds out the lantern. The flame has not gone down in the night.'],
+    ['narrator', 'He holds out the lantern. The flame burns as brightly as when you left it.'],
     ['tobin', "A lantern's for carrying. He'd box my ears if I kept it on a shelf."],
-    ['tobin', "You know the black cat on the windowsill of the empty cottage? She was Bram's."],
+    ['tobin', "That black cat you see around the old cottages was Bram's."],
     ['tobin', "Her name's Soot. He named her for the state of his hearth rug."],
-    ['tobin', "Now that you're living there, she might finally come home."],
-    ['tobin', "There's something you and Bram have in common. When you find out what it is, promise you'll tell me."],
+    ['tobin', "She always did like to sleep by that fire. Leave her a spot, will you?"],
+    ['tobin', "That lantern spoke to you. I reckon you and Bram have something in common."],
+    ['tobin', "When you find out what it is, will you tell me?"],
     ['tobin', "I'm too old to be the last to know twice."],
     ['player', 'I will.'],
     ['tobin', "Good. Now buy something. I've a business to run."],
@@ -168,7 +170,7 @@ export const SCENES2 = {
     ['calloway', 'Partner means he goes where you go and writes down what you do.'],
     ['percy', 'In a spirit of fellowship! Mostly fellowship.'],
     ['narrator', 'Percy shakes your hand with great formality. His glove is very clean.'],
-    ['lisle', 'Meet me at the Bureau within the hour. All I need is your hand on the crystal.'],
+    ['lisle', 'Meet me on the Bureau terrace. I want to see the crystal read your Mark for myself.'],
   ],
   ch2_audit: (s) => [
     ['narrator', 'Lisle has taken a second desk on the terrace, and every ledger Mira owns.'],
@@ -176,11 +178,11 @@ export const SCENES2 = {
     ['mira', 'Yes, High Assessor.'],
     ['lisle', 'Under review by whom?'],
     ['mira', '...Me.'],
-    ['lisle', 'Then let us review it. Your hand on the crystal, please. The other hand. Thank you.'],
+    ['lisle', 'Then we shall review it together. {name}, put your marked hand on the crystal, please.'],
     { fx: 'flash' },
-    ['narrator', 'The crystal glows, flickers, and settles on the same pale, stubborn blue as before.'],
-    ['lisle', `${s.rank}. Again.`],
-    ['narrator', `Again it says ${s.rank}. Lisle watches the crystal, not you. Then she writes for some time.`],
+    ['narrator', `The crystal flickers, then settles. Rank ${s.rank}.`],
+    ['lisle', 'Lift your hand. Now put it back.'],
+    ['narrator', 'The reading holds. Lisle waits a full minute before she writes it down.'],
     ['lisle', `The crystal reads ${s.rank}. Yet this Ascendant closed a rift that S-ranks can only feed.`],
     ['lisle', 'One of those is wrong, and crystals are not wrong. I am logging a fault.'],
     ['mira', 'A fault in the crystal?'],
@@ -215,7 +217,7 @@ export const SCENES2 = {
   ch2_after_bout: [
     ['calloway', 'Hm.'],
     ['calloway', "You drop your shoulder before you dodge. An experienced fighter will see it coming. Work on that."],
-    ['calloway', "That was earned. I don't say that to Lyle."],
+    ['calloway', "You earned that win. I'll make sure it goes in my report."],
     ['calloway', 'I need a second instructor. I asked Garrick Vane, the smith. I hear he fought at Kestrel Ford.'],
     ['calloway', 'You\'ll have to ask him what he said. I\'m not repeating it.'],
   ],
@@ -232,7 +234,7 @@ export const SCENES2 = {
     ['narrator', 'Before dawn a carriage came in by the east road, black and gold.'],
     ['narrator', 'The crest on its door has been painted over.'],
     ...(!s.town?.market ? [['narrator', 'The Market District gate is open. A card on it reads: WORKS PAID FOR BY A FRIEND OF THE TOWN.']] : []),
-    ['narrator', 'By breakfast the town knows two things. He has the Auction House, and he asked for you by name.'],
+    ['narrator', 'By breakfast everyone knows the new owner of the Auction House has been asking for you by name.'],
   ],
   ch2_offer: [
     ['gaunt', "There you are, my friend! I'd know you anywhere."],
@@ -245,20 +247,20 @@ export const SCENES2 = {
     { choice: [
       { label: 'No.', then: [['gaunt', "Of course not. Nobody says yes the first day, friend. It's the second day that's interesting."]] },
       { label: 'How much?', then: [
-        ['gaunt', "Shall we start at ten thousand gold? No? How about twenty thousand?"],
-        ['player', 'No.'],
-        ['gaunt', 'There it is. Good. A person should know their own price before they sell.']] },
+        ['gaunt', "Ten thousand gold. I'll make it twenty if we shake hands today."],
+        ['player', "I was curious. My Mark isn't for sale."],
+        ['gaunt', "Then at least you know what you're turning down."]] },
     ] },
     ['gaunt', 'No offence taken. I shall buy other things in the meantime. Finds, shards, odds and ends.'],
     ['gaunt', 'I pay a fifth more than anyone else in the valley. And I remember who sells me what.'],
-    ['gaunt', "Your birthday is... no, don't tell me. I'll find out. I always do."],
+    ['gaunt', "Do stop by the Auction House, even if it's only to see what your finds are worth."],
   ],
 
   // ---------------------------------------------------------------- Cold Spots
   cold_wake: (s) => [
     ['system', 'Overnight readings. Hearth fires in the settlement: thirty-one. Burning at dawn: twenty-four.'],
     ['system', 'Seven went out between midnight and two. No wind. No rain. Cause: not established.'],
-    ['narrator', 'Last night was the full moon. The fire in the Grand Tavern went out at midnight, with the room full.'],
+    ['narrator', 'At midnight the fire in the Grand Tavern went out in front of a room full of people.'],
     ['narrator', 'It would not light again. Wren is telling anybody who stops.'],
     ['narrator', 'In the plaza the air is wrong in places. Your breath shows there, and the cobbles are white with frost.'],
     ['narrator', season(s) === 'Winter' ? 'It is not winter frost. It lies in rings, and the sun does not melt it.' : `In ${season(s).toLowerCase()}. In the sun.`],
@@ -283,7 +285,7 @@ export const SCENES2 = {
     ['lisle', 'Rifts are fed or starved, Lyle. A young rift that is starved spreads. One that is fed stays put.'],
     ['lisle', 'The capital has kept rifts in check that way for ten years.'],
     ['lisle', 'The Leisure District is closed by my order, effective immediately. That includes the tavern, the theatre and the grounds.'],
-    ['lisle', 'Everyone inside must leave by noon.'],
+    ['lisle', 'Everyone inside is to leave at once.'],
     ['player', 'And then you feed it?'],
     ['lisle', 'Then I write to the Council, and the Council sends what a rift eats.'],
     ['lisle', 'You may think it cruel. My duty is to keep this town safe.'],
@@ -318,13 +320,14 @@ export const SCENES2 = {
     ['thessaly', s.flags?.lantern_returned ? 'Go home and fetch Bram\'s lantern before we talk.' : 'Go home and look under your floor. Bring me what you find.'],
   ]),
   ch2_grate: [
-    ['narrator', 'She sees the lantern before she sees you. Her face changes, and then it stops.'],
+    ['narrator', 'At the sight of the lantern, the old woman reaches out. Her hand stops just short of the glass.'],
     ['thessaly', "That's Bram's."],
     ['thessaly', "Ten years that chimney has been cold. I told myself he'd gone east, like a sensible man."],
     ['thessaly', 'Let me see it. On second thought, you keep it. That lantern chose you for a reason.'],
-    ['thessaly', 'Thessaly Wynd. I am not a mentor. I am an old woman, tired of watching fools hit rifts with swords.'],
+    ['player', "You knew Bram?"],
+    ['thessaly', "Thessaly Wynd. I knew him well enough to know he'd have liked you."],
     ['thessaly', 'I argued with that man on his porch for twenty years. He was a Keeper.'],
-    ['thessaly', 'Do you know what that is? No. Nobody does any more. That is the problem.'],
+    ['player', "The lantern called him that. What did he keep?"],
     ['thessaly', 'Every old town has a hearth that holds the town together.'],
     ['thessaly', 'Someone has to stay and tend that fire. That person is the Keeper.'],
     ['thessaly', 'Bram kept this one. His mother kept it before him, and hers before her.'],
@@ -339,12 +342,15 @@ export const SCENES2 = {
     ['mira', "I know that handwriting. It's my mother's."],
     ['thessaly', 'It is. Read it later, somewhere nobody is watching. Not at the Bureau.'],
     { fx: 'music:frost' },
-    ['thessaly', 'Now. The cold. Your High Assessor thinks there is a wound in this town, and she means to feed it.'],
-    ['thessaly', "It's not a wound, you fool. It's an empty grate. Somebody took the stone out of it."],
-    ['player', 'What stone?'],
-    ['thessaly', 'Not here. Not today.'],
-    ['thessaly', 'I have said more this morning than in the last three years. I am going to sit down.'],
-    ['thessaly', 'One more thing. Years ago I asked a friend in the capital for a favour.'],
+    ['thessaly', 'As for the cold, your High Assessor thinks feeding the rift will stop it spreading.'],
+    ['thessaly', "What's under those grounds is an empty grate. Somebody took the stone out of it."],
+    ['player', 'Would feeding the rift buy us time?'],
+    ['thessaly', "No, you fool. We've got to put that stone back."],
+    ['player', 'Where do we find it?'],
+    ['thessaly', "I'm not discussing that in the street."],
+    ['thessaly', "But you ought to know why you're here, {name}. I'm the one who sent for you."],
+    ['player', "You knew about my Mark?"],
+    ['thessaly', "I didn't even know your name. Years ago I asked a friend in the capital for a favour."],
     ['thessaly', 'I asked them to send me anyone the crystals couldn\'t read. I never expected to live long enough to meet you.'],
     ['thessaly', 'Your fire can protect other people too. Bring a companion and I\'ll show you how.'],
     ['thessaly', 'Come to the tower when you are ready to be told things you will not like.'],
@@ -355,12 +361,12 @@ export const SCENES2 = {
   // Thessaly's first lesson (story/side_stories.md, "Thessaly's Lessons": Ward), the day you bring somebody to her.
   // `friend` is their first name. What it does is in systems/team.js: the ward covers whoever fights beside you.
   ward_lesson: (friend) => [
-    ['thessaly', `You brought somebody. Good. ${friend}, stand on the rug. No. The other rug.`],
-    ['thessaly', 'Now call your ward. Not round yourself. Round the teapot.'],
+    ['thessaly', `Good, you brought a friend. ${friend}, stand on the rug by the teapot.`],
+    ['thessaly', "Let's see your ward. Try to cover the teapot."],
     ['narrator', 'You call the fire up. It closes round you, as it always does. The teapot stays cold.'],
-    ['thessaly', "That's a wall. A wall is for one. A hearth is for whoever is in the room."],
-    ['narrator', 'She throws a book at the teapot. Then another. The third one stops in the air.'],
-    ['thessaly', `There. You stopped thinking about yourself. Now do it with ${friend} inside.`],
+    ['thessaly', "If I throw this book, you'll be fine. What about my teapot?"],
+    ['narrator', 'You reach for the teapot as she throws the book. Your ward flares around the pot. The book bounces off.'],
+    ['thessaly', `There. Now widen the ward until it covers ${friend} too.`],
     ['narrator', `The light widens until ${friend} is standing in it. It holds.`],
     ['thessaly', "Hm. Bram took a year to manage that. Don't tell Tobin Reed I said so."],
     ['thessaly', 'That is one lesson. The next can wait until this town has a fire in its grate.'],
@@ -392,7 +398,7 @@ export const CH2_TEXT = {
   ],
   trunk: [
     'A trunk. In it are a pipe, a scarf folded square, and a felt hat with a soft brim.',
-    'He took his coat that night, and left his hat. This is the hat.',
+    'A pale line of dust marks where his coat hung beside it.',
   ],
   lanternHook: [
     'An old lantern hangs on an iron hook beside the stones. It is dark, and thick with ten years of dust.',
@@ -424,7 +430,7 @@ export const CH2_TEXT = {
   wardLearned: [['system', 'Hearth Ward widened. It now covers a companion who fights beside you.']],
   // The Ember-day drill: her offer, your no, the two hours, and one thing she tells you each week.
   drillOffer: [['calloway', "Ember-day. The line formed at seven. There's a gap in it your size."]],
-  drillNo: [['calloway', 'Then stand clear of the yard. Next Ember-day.']],
+  drillNo: [['calloway', 'All right. Come back next Ember-day if you want to train.']],
   drillAfter: (percy) => [
     ['narrator', 'Two hours of footwork in the yard, in a line, to her count. Nobody talks.'],
     ['narrator', percy ? 'Jessamy does every form once, correctly. Percy does every form twice.' : 'Jessamy does every form once, correctly.'],
@@ -432,7 +438,7 @@ export const CH2_TEXT = {
   drillWord: [
     'Your guard drops when you breathe out. Breathe between blows, not during them.',
     'You watch the blade. Watch the shoulder. The blade goes where the shoulder sends it.',
-    'You win and then you stop. Something is always standing behind the first one.',
+    'After a bout, check behind you. Out in the woods there might be a second attacker.',
     'Better. Your feet stayed under you today. Keep them there.',
   ],
   drillDone: ['system', 'Drill done. Endurance and Athletics improved.'],

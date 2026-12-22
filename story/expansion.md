@@ -121,6 +121,8 @@ A new person must connect to **at least three people already in town**. Someone 
 ### A new side story
 ```
 Title · Who · Opens · Ends
+Description:  what the journal says. One or two short sentences: what to do, where, why
+              (README.md, "Rules for descriptions")
 1–7 steps, each a scene that sets a flag (ss_<story>_<step>)
 Ending:      what visibly changes in town
 Reward:      an item, a recipe, a festival, an ember?

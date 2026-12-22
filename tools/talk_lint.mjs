@@ -11,7 +11,7 @@ import { NPCS, VILLAGERS, villagerId } from '../src/data/npcs.js';
 import { QUESTS } from '../src/data/story.js';
 import { NEWS_TYPES } from '../src/systems/memory.js';
 import { SUPPER } from '../src/data/talk/_supper.js';
-import { HEART_FILES, NEVER } from '../src/data/talk/hearts/index.js';
+import { HEART_FILES, NEVER, ROMANCE } from '../src/data/talk/hearts/index.js';
 import { COMPANY_LINES } from '../src/data/outings.js';
 import { getMap } from '../src/world/maps.js';
 import { KEEPSAKES, SPOTS, CASE_EMPTY, KEEP_TOAST } from '../src/data/keepsakes.js';
@@ -69,7 +69,7 @@ function scan(dir) {
     if (f.isDirectory()) { if (f.name !== 'talk') scan(p); continue; }
     if (!f.name.endsWith('.js')) continue;
     const src = fs.readFileSync(p, 'utf8');
-    for (const re of [/flags\.([a-z0-9_]+)\s*=(?!=)/g, /flags\[['"]([a-z0-9_]+)['"]\]\s*=(?!=)/g, /emit\('flag',\s*\{\s*id:\s*'([a-z0-9_]+)'/g, /\bflag:\s*'([a-z0-9_]+)'/g]) {
+    for (const re of [/\braise\(['"]([a-z0-9_]+)['"]\)/g, /flags\.([a-z0-9_]+)\s*=(?!=)/g, /flags\[['"]([a-z0-9_]+)['"]\]\s*=(?!=)/g, /emit\('flag',\s*\{\s*id:\s*'([a-z0-9_]+)'/g, /\bflag:\s*'([a-z0-9_]+)'/g]) {
       for (const m of src.matchAll(re)) flagsSet.add(m[1]);
     }
   }
@@ -112,6 +112,7 @@ function checkWhen(where, when, person) {
     checkValue(where, key, def, v);
     const vals = (Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'string' && x !== '!');
     if (key.startsWith('flag.') && !flagKnown(key.slice(5))) err(where, `flag ${key.slice(5)} is never set by the game (and isn't a future chapter flag)`);
+    if (key.startsWith('you.courting.') && !ROMANCE[key.slice('you.courting.'.length)]) err(where, `unknown courtship ${key}`);
     if (key.startsWith('quest.') && !QUESTS[key.slice(6)]) err(where, `no quest ${key.slice(6)}`);
     if (key.startsWith('npc.knows.') && !NEWS_TYPES.includes(key.slice(10))) err(where, `memory has no news type ${key.slice(10)} (one of ${NEWS_TYPES.join(', ')})`);
     if (key === 'npc.beat' && person) for (const b of vals) if (!(TALK[person].beats || []).some((x) => x.id === b.replace(/^!=/, ''))) err(where, `${person} has no beat ${b}`);
@@ -122,9 +123,16 @@ function checkWhen(where, when, person) {
 function texts(l) {
   const out = [];
   for (const k of ['say', 'missed', 'bark']) if (typeof l[k] === 'string') out.push(l[k]);
-  for (const m of l.more || []) out.push(m);
-  for (const t of l.then || []) if (Array.isArray(t)) out.push(t[1]);
-  for (const t of l.lines || []) if (Array.isArray(t)) out.push(t[1]);
+  // Some non-talk checks use a flat list of extra strings. NPC follow-ups have two speakers.
+  for (const m of Array.isArray(l.more) ? l.more : []) out.push(...(Array.isArray(m) ? m : [m]));
+  function collect(scene) {
+    for (const t of scene || []) {
+      if (Array.isArray(t)) out.push(t[1]);
+      else for (const option of t.choice || []) { out.push(option.label); collect(option.then); }
+    }
+  }
+  collect(l.then);
+  collect(l.lines);
   return out;
 }
 
@@ -158,10 +166,17 @@ function checkText(where, l) {
   }
 }
 
+function checkFollowUps(where, l) {
+  if (l.more === undefined) return;
+  if (!Array.isArray(l.more) || l.more.some((pair) => !Array.isArray(pair) || pair.length !== 2 || pair.some((s) => typeof s !== 'string' || !s.trim()))) {
+    err(where, '`more` needs [player line, NPC reply] pairs');
+  }
+}
+
 function checkLine(where, l, person, fields = LINE_FIELDS) {
   for (const k of Object.keys(l)) if (!fields.includes(k)) err(where, `unknown field ${k}`);
   if (typeof l.say !== 'string' && !Array.isArray(l.then)) err(where, 'needs `say` (or a `then` scene)');
-  if (l.more && (!Array.isArray(l.more) || l.more.some((m) => typeof m !== 'string'))) err(where, '`more` is a list of strings');
+  checkFollowUps(where, l);
   if (l.once != null && typeof l.once !== 'boolean') err(where, '`once` is true or false');
   if (l.cooldown != null && !(typeof l.cooldown === 'number' && l.cooldown >= 0)) err(where, '`cooldown` is a number of days');
   if (l.weight != null && !(typeof l.weight === 'number' && l.weight > 0)) err(where, '`weight` is a positive number');
@@ -253,6 +268,7 @@ for (const [key, file] of Object.entries(TALK)) {
     if (typeof b.say !== 'string' && !Array.isArray(b.then)) err(where, 'needs `say` (or a `then` scene)');
     if (!b.bark) warn(where, 'every beat needs a `bark`');
     if (!b.more?.length) warn(where, 'every beat needs two or three `more` lines');
+    checkFollowUps(where, b);
     checkText(where, b);
     const ch = checkSpoilers(where, b, b.gate, b.when, b.opens?.flag ? { _opensFlag: b.opens.flag } : null);
     row.beats++; row.byCh[ch] = (row.byCh[ch] || 0) + 1;

@@ -46,8 +46,15 @@ export const Rank = {
     const early = () => { const d = G.save.ch1?.riftDay; return d != null && G.save.time.day <= d; };
     Quests.gate('q_rift', {
       ready: () => this.complete('E') && !early(),
-      note: () => { const [n, of] = this.count('E'); return n < of ? `Fill the petition for Rank E (${n}/${of})` : CH1.hearingNote; },
-      wait: () => (this.complete('E') ? CH1.hearingWaits : RANK_TEXT.hearingWaits(this.proofs('E').filter((p) => !p.met).map((p) => p.title.toLowerCase()))),
+      step: () => {
+        const proofs = this.proofs('E'), next = proofs.find((p) => !p.met);
+        if (!next) return { text: early() ? CH1.hearingNote : CH1.hearingReady };
+        return { text: next.text, checklist: this.checklist('E', proofs) };
+      },
+      wait: () => {
+        const missing = this.proofs('E').filter((p) => !p.met);
+        return missing.length ? RANK_TEXT.hearingWaits(missing) : CH1.hearingWaits;
+      },
     });
   },
 
@@ -68,7 +75,8 @@ export const Rank = {
       return { ...p, have: filed ? need : Math.min(have, need), need, met: filed || have >= need, filed };
     });
   },
-  count(rank) { const ps = this.proofs(rank); return [ps.filter((p) => p.met).length, ps.length]; },
+  count(rank, ps = this.proofs(rank)) { return [ps.filter((p) => p.met).length, ps.length]; },
+  checklist(rank, ps = this.proofs(rank)) { return ps.length ? `Rank ${rank} checklist (${this.count(rank, ps).join('/')})` : ''; },
   complete(rank) { const ps = this.proofs(rank); return ps.length > 0 && ps.every((p) => p.met); },
   // The petitions on the page: the one for your next rank, and the ones after it for as long as each before is complete.
   open() {

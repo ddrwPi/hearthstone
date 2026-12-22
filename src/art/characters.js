@@ -4,10 +4,13 @@
 // tinted ink outlines. Everything about a character
 // is data on its `look`, so NPCs, the player creator and equipped armour share one generator.
 // Sheet layout: 11 columns (stand, walk1, walk2, walk3, attack, idle1, idle2, idle3, wind-up, wide slash,
-// finisher) x 4 rows (down, up, left, right). The last three are the combo poses; see COMBO. A drawn hero sheet
+// finisher) x 4 rows (down, up, left, right). The last three are the combo poses; see weaponMotion.js. A drawn hero sheet
 // may be 8 rows tall, with the three-quarter rows under the four (see ROW3Q).
 // Walk plays WALK_FRAMES (contact, passing, contact, passing); standing still plays IDLE_FRAMES (a slow breath).
 import { PixelBuffer, hex, mix } from './pixel.js';
+import { attackGrip } from './weaponPoses.js';
+import { carryWeapon } from './weaponCarry.js';
+import { dressSheet } from './wardrobe.js';
 
 // Every shape below is written in a 40x56 design space; RES fine pixels are painted per design unit, so the
 // frame is 80x112 and curves, outlines and small features resolve at twice the old grain.
@@ -19,8 +22,6 @@ const HIP = 33, LEG = 1.22;
 const sy = (y) => (y > HIP ? HIP + (y - HIP) * LEG : y), syInv = (y) => (y > HIP ? HIP + (y - HIP) / LEG : y);
 export const FRAME_W = DW * RES, FRAME_H = DH * RES, COLS = 11, ROWS = 4;
 export const WALK_FRAMES = [1, 2, 3, 0], IDLE_FRAMES = [0, 5, 6, 7];
-// Three-hit sword combo. Each hit is a list of [frame, seconds]; the last frame holds until the hit ends.
-// Hit 1 coils then cuts close, hit 2 swings wide the other way, hit 3 coils longer and chops down.
 export const ATTACK = 4, WINDUP = 8, SLASH_WIDE = 9, FINISHER = 10;
 // Sitting and working poses (WORLD_PLAN step 4d): a drawn sheet 10 frames wide has them in its columns 8 and 9; the
 // loaded sheet keeps the combo columns where they are and puts these after them. People are built POSED_COLS wide.
@@ -33,11 +34,6 @@ export const DIAG_ROWS = 8, ROW3Q = { downleft: 4, upleft: 5, downright: 6, upri
 // per row (contact, down, passing, up, on each foot). The loaded sheet puts them at WALK8..WALK8+7, after the sitting
 // and working poses, and `walk8[row]` says which rows have one; the others keep the four-frame walk.
 export const WALK8 = POSED_COLS;
-export const COMBO = [
-  [[WINDUP, 0.05], [ATTACK, 0]],
-  [[ATTACK, 0.04], [SLASH_WIDE, 0]],
-  [[WINDUP, 0.11], [FINISHER, 0]],
-];
 const BASE_COLS = 8; // sheets drawn before the combo poses existed have this many columns
 export const CHAR_PPU = 36 * RES; // sprite pixels per world unit: characters stand ~1.45 units, about 80% of a doorway
 const OY = 4;                 // design space sits 4 units below the frame top (room for spikes and hats)
@@ -819,9 +815,13 @@ function attackArm(C, view) {
   if (view === 'front') { sh = [20 + b.sh + 0.2, 23]; hand = [29.4, 30.6]; ang = 66; len = 14; }
   else if (view === 'back') { sh = [20 + b.sh, 23.4]; hand = [28.4, 15.2]; ang = -80; len = 15; }
   else { sh = [19.6, 23.6]; hand = [12.8, 26.4]; ang = 183; len = 12.4; }
-  if (view === 'back') swordAt(C, hand[0], hand[1], ang, len);
+  if (L.weapon !== undefined) {
+    const grip = attackGrip('generated', C.row, C.frame);
+    hand = [grip.x / RES, syInv(grip.y / RES - OY)];
+    if (view !== 'side' && grip.x < 40) sh[0] = 40 - sh[0];
+  } else if (view === 'back') swordAt(C, hand[0], hand[1], ang, len);
   P.limb(sh[0], sh[1], hand[0], hand[1], b.arm, b.arm - 0.4, sleeve, { g: GR.arm, ink: true, skip: [GR.arm, GR.weapon] });
-  if (view !== 'back') swordAt(C, hand[0], hand[1], ang, len);
+  if (L.weapon === undefined && view !== 'back') swordAt(C, hand[0], hand[1], ang, len);
   P.ell(hand[0], hand[1], 1.9, 1.8, M.glove, { g: GR.hand, n: { cx: hand[0] - 0.6, cy: hand[1] - 0.6, rx: 2, ry: 2 }, ink: true, skip: [GR.hand, GR.arm] });
   if (L.cut === 'armor' && view === 'side') pauldron(C, 20.6, 23.4, 1);
 }
@@ -843,7 +843,8 @@ function drawFrame(look, dir, frame) {
   const M = materials(P, L, gear);
   const view = dir === 'down' ? 'front' : dir === 'up' ? 'back' : 'side';
   const r = pose(frame);
-  const C = { P, M, L, r, b: BUILDS[L.build] || BUILDS.normal, view, gear };
+  const row = dir === 'down' ? 0 : dir === 'up' ? 1 : 2;
+  const C = { P, M, L, r, row, frame, b: BUILDS[L.build] || BUILDS.normal, view, gear };
   const up = () => { P.oy = OY * RES + r.bob; }, down = () => { P.oy = OY * RES; };
   if (view === 'front') {
     up(); cape(C, view, 'behind'); hair(C, 'behind'); shield(C, view, 'behind');
@@ -868,7 +869,15 @@ function drawFrame(look, dir, frame) {
     mantle(C, view);
   }
   P.rim();
-  return P.toBuffer();
+  const pixels = P.toBuffer();
+  if (L.weapon && !r.attack) {
+    carryWeapon({
+      pose: [40, 47 + r.bob, 40, 73 + r.bob], dir: row, flip: 1, side: row === 2, back: row === 1,
+      occupied: (x, y) => pixels.alpha(x, y), protectedAt: () => false,
+      put: (x, y, rgb) => pixels.set(x, y, [rgb >> 16, rgb >> 8 & 255, rgb & 255]),
+    }, L.weapon);
+  }
+  return pixels;
 }
 
 // ---------------------------------------------------------------- drawn sheets
@@ -914,7 +923,7 @@ export function preloadSheets(looks) {
   })));
 }
 export const hasSheet = (id) => SHEETS.has(id); // drawn and loaded (the unnamed never appear without their art)
-const drawnSheet = (look) => (look?.sheet && SHEETS.get(look.sheet)) || null;
+const drawnSheet = (look) => dressSheet(SHEETS.get(look?.sheet), look) || null;
 
 export function buildCharacterSheet(look) {
   const drawn = drawnSheet(look); if (drawn) return drawn;
@@ -922,7 +931,9 @@ export function buildCharacterSheet(look) {
   ['down', 'up', 'left', 'right'].forEach((dir, row) => {
     for (let f = 0; f < POSED_COLS; f++) sheet.blit(drawFrame(look, dir === 'right' ? 'left' : dir, f < COLS ? f : 0), f * FRAME_W, row * FRAME_H, dir === 'right'); // no drawn sitting or working pose: standing
   });
-  return sheet.toCanvas();
+  const canvas = sheet.toCanvas();
+  if (look?.weapon !== undefined) canvas.combat = { id: 'generated', weapon: look.weapon };
+  return canvas;
 }
 
 // Placeholder dialogue portrait: the sprite's head and shoulders, upscaled with nearest-neighbour by CSS.

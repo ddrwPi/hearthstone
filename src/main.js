@@ -13,7 +13,17 @@ import { Touch } from './ui/touch.js';
 import { VO_INDEX } from './data/vo_index.js';
 import { Title } from './ui/title.js';
 import { preloadSheets } from './art/characters.js';
-import { preloadFlora, preloadMonsters } from './art/sprites.js';
+import { preloadHeroIdle } from './art/heroIdle.js';
+import { preloadWorkSheets } from './art/workSheets.js';
+import { preloadFlora, preloadMonsters, preloadWave } from './art/sprites.js';
+import { preloadFountain } from './world/fountain.js';
+import { preloadFlowers } from './world/flowers.js';
+import { preloadStalls, preloadCart } from './world/stalls.js';
+import { preloadBureau } from './world/bureau.js';
+import { preloadForge } from './world/forge.js';
+import { preloadHouse, preloadResidences } from './world/house.js';
+import { preloadHomeInteriors } from './world/homeInterior.js';
+import { preloadWestPlaza } from './world/westPlaza.js';
 import { preloadTextures } from './art/textures.js';
 import { NPCS, VILLAGERS, PASSERS } from './data/npcs.js';
 import { TOWNSFOLK } from './data/townsfolk.js';
@@ -22,10 +32,24 @@ import { HEROES } from './data/heroes.js';
 try { Object.assign(G.settings, JSON.parse(localStorage.getItem('hearthmark.settings') || '{}')); } catch { /* defaults */ }
 
 preloadInterface();
+const modelsReady = Promise.all([preloadFlowers(), preloadCart(), preloadWestPlaza()]);
 
 // Drawn character sheets (public/sprites/*.png) must be in memory before any character is built.
-await preloadSheets([...HEROES.map((h) => ({ sheet: h.id })), ...[...Object.values(NPCS), ...VILLAGERS, ...Object.values(PASSERS)].map((n) => n.look), ...TOWNSFOLK.map((t) => ({ sheet: t.sheet }))]);
-await Promise.all([preloadFlora(), preloadMonsters()]);
+await Promise.all([
+  preloadSheets([...HEROES.map((h) => ({ sheet: h.id })), ...[...Object.values(NPCS), ...VILLAGERS, ...Object.values(PASSERS)].map((n) => n.look), ...TOWNSFOLK.map((t) => ({ sheet: t.sheet }))]),
+  preloadWorkSheets(HEROES),
+  preloadHeroIdle(),
+  preloadWave(),
+]);
+await Promise.all([
+  modelsReady.then(([flowers, cart, westPlaza]) => {
+    const skip = flowers ? ['flower', 'flowerbed', 'urn'] : [];
+    if (cart) skip.push('cart');
+    if (westPlaza) skip.push('noticeboard', 'waypoint');
+    return preloadFlora(skip);
+  }),
+  preloadMonsters(), preloadFountain(), preloadBureau(), preloadStalls(), preloadForge(), preloadHouse(), preloadResidences(), preloadHomeInteriors(),
+]);
 await preloadTextures();
 
 Touch.detect(); // phone or desktop, decided before anything is laid out
@@ -65,6 +89,8 @@ document.addEventListener('visibilitychange', () => {
 });
 // Debug handle for the browser console (dev builds only).
 if (import.meta.env.DEV) {
+  // Prototype only. T and the map button are independent of learned Arts.
+  import('./systems/townPortal.js').then((m) => { Game.castTownPortal = m.castTownPortal; });
   import('./ui/talk_debug.js').then((m) => m.install()); // F8: why someone says what they say
   import('./systems/kindle.js').then((m) => { window.HM.Kindle = m.Kindle; }); // the same copies the game uses (an import from the console can get a second one)
   import('./systems/callings.js').then((m) => { window.HM.Callings = m.Callings; });
