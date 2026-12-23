@@ -93,4 +93,61 @@ enemy.group.visible = false;
 tick();
 assert.equal(treeFade(), 0);
 assert.equal(fade(0), 0);
-console.log('Bush and tree fades pass for depth, movement, trunks, mirrored canopies, stacked foliage, harvesting, hidden actors and elevation.');
+
+// An idle mote stretches and squashes without moving its feet. Its body can just
+// graze a bush, the pixels of a trunk, or the edge of the camera's view.
+function idleAt(x, z, readFade) {
+  enemy.group.visible = true;
+  enemy.group.position.set(x, 0, z);
+  let covered = false;
+  for (let i = 0; i < 180; i++) {
+    const q = 1 + Math.sin(i * 7 / 60) * 0.08;
+    enemy.mesh.scale.set(1 / Math.sqrt(q), q, 1);
+    tick(1 / 60);
+    if (readFade() > 0.69) covered = true;
+    if (covered) assert(readFade() > 0.69, 'idle animation repeatedly uncovered the plant at ' + x);
+  }
+  assert(covered, 'the actor should overlap the plant at ' + x);
+  enemy.group.position.x = -5;
+  tick();
+  assert.equal(readFade(), 0);
+}
+tree.visible = false;
+idleAt(1.42, 0, () => fade(0));
+roots[0].x = 13;
+idleAt(13.395, 0, () => fade(0));
+batch.visible = false;
+tree.visible = true;
+idleAt(0.52, -0.6, treeFade);
+
+// A wisp can float just above a berry bush between dips. It must first dip
+// behind the leaves, then stay visible through both the bob and a brief blink.
+tree.visible = false;
+berry.visible = true;
+enemy.group.position.set(4, 0, -0.8);
+enemy.mesh.scale.set(1, 1, 1);
+enemy.mesh.position.y = 0.75;
+tick();
+assert.equal(berryFade(), 0);
+enemy.mesh.position.y = 0.45;
+tick();
+const behind = berryFade();
+assert(behind > 0);
+enemy.mesh.position.y = 0.75;
+tick();
+assert.equal(berryFade(), behind);
+enemy.mesh.visible = false;
+tick(0.05);
+assert.equal(berryFade(), behind);
+assert(berry.children[0].visible);
+enemy.mesh.visible = true;
+tick(0.02);
+assert.equal(berryFade(), behind);
+// Another actor above the leaves cannot inherit the wisp's wider exit threshold.
+enemy.group.visible = false;
+player.group.visible = player.mesh.visible = true;
+player.group.position.copy(enemy.group.position);
+player.mesh.position.y = 0.75;
+tick();
+assert.equal(berryFade(), 0);
+console.log('Bush and tree fades pass for depth, movement, trunks, mirrored canopies, stacked foliage, harvesting, hidden actors, elevation and idle animation.');

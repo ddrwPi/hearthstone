@@ -102,6 +102,14 @@ function cottageTrim(gb, x0, x1, y, z, wallH, floors) {
 let darkWindowMat = null;
 const getDarkWindowMat = () => (darkWindowMat ||= surfaceMat('window', {}));
 
+// The glimpse from the town bridge and the playable yard share the same exterior.
+export function buildHomestead(site, level, baseY = 0) {
+  return buildBuilding({
+    ...site, id: 'homestead', level, door: site.x + site.w / 2, floors: level >= 2 ? 2 : 1,
+    roof: ['roof_moss', 'roof_moss', 'roof_teal', 'roof_red'][level], chimney: level >= 1, banners: level >= 3,
+  }, baseY, { ruined: level === 0 });
+}
+
 export function buildBuilding(def, baseY = 0, { ruined = false, dark = false, windowMat = null } = {}) {
   const materialFor = (key) => key === 'window' ? (dark ? getDarkWindowMat() : windowMat || getWindowMat()) : key.startsWith('roof') ? roofMat(key) : surfaceMat(key);
   if (def.id === 'homestead' || def.owner) {

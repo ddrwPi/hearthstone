@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, Events } from '../core/state.js';
 import { Audio } from '../core/audio.js';
-import { buildBuilding } from '../world/buildings.js';
+import { buildHomestead } from '../world/buildings.js';
 import { buildProp } from '../world/props.js';
 import { POST_PROPS } from '../world/maps.js';
 import { GeoBuilder, surfaceMat, SPRITE_TILT } from '../world/geo.js';
@@ -107,10 +107,7 @@ export const Base = {
     const hs = slots.house;
     const lvl = h.level;
     const door = hs.x + hs.w / 2;
-    const house = existingHouse || buildBuilding({
-      ...hs, id: 'homestead', level: lvl, door, floors: lvl >= 2 ? 2 : 1,
-      roof: ['roof_moss', 'roof_moss', 'roof_teal', 'roof_red'][lvl], chimney: lvl >= 1, banners: lvl >= 3,
-    }, y(hs.x + 1, hs.z + 1), { ruined: lvl === 0 });
+    const house = existingHouse || buildHomestead(hs, lvl, y(hs.x + 1, hs.z + 1));
     this.exterior = { level: lvl, house };
     this.group.add(house);
     // Keep the same smoke particles across garden actions and move their source as the roof rises.

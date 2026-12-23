@@ -700,15 +700,19 @@ function town() {
   for (let x = 6; x <= 43; x++) if (x < 20 || x > 28) m.prop('balustrade', x + 0.5, 1.86, { solid: false, pier: x % 2 === 0 || x === 29, end: x === 19 || x === 43 });
   m.prop('shaft', 15, 16); m.prop('shaft', 32, 21); m.prop('shaft', 44, 36);
 
-  // Walk the whole deck before changing maps. The rails continue along the
-  // cottage path so neither verge lets you slip around the exit.
+  // The cottage path bends up from the far bank, inside the residential fence.
+  // Reserve the view through the trees, including the steps beyond the exit.
   m.ellipse(53.5, 39, 4.2, 8.6, { t: 'water', h: -1 });
   homesteadBridge(m, 49, 36);
-  m.rect(58, 37, 61, 40, road);
-  for (const z of [36.5, 41.5]) {
-    fenceX(59, 61, Math.floor(z));
-    m.prop('furniture', 45.8, z, { art: 'flowerbed' });
-  }
+  m.rect(58, 37, 60, 40, road);
+  m.rect(59, 35, 60, 36, cobble);
+  m.rect(57, 31, 61, 34, { block: true });
+  m.prop('homesteadView', 59.65, 33.35);
+  m.hedge(57, 35, 57, 35); m.hedge(61, 35, 61, 41);
+  m.prop('furniture', 58.35, 35.5, { art: 'flowerbed' });
+  fenceX(59, 60, 41);
+  m.scatter('flower', 57, 42, 60, 43, .8, rng(417));
+  for (const z of [36.5, 41.5]) m.prop('furniture', 45.8, z, { art: 'flowerbed' });
   m.prop('sign', 29.5, 36.5, { homeward: true, text: 'East over the bridge to the Homestead. North to the Grand Plaza.' });
   m.prop('sign', 47.5, 36.5, { homeward: true, text: 'Over the bridge to the Homestead. West to the Grand Plaza.' });
   for (const x of [31, 36, 41]) {
@@ -717,7 +721,7 @@ function town() {
   }
   m.exits = [
     { x0: -9, z0: 17, x1: -8.3, z1: 22, to: 'forest', entry: 'from_town' },
-    { x0: 59.5, z0: 37, x1: 62, z1: 41, to: 'homestead', entry: 'from_town' },
+    { x0: 59.25, z0: 36, x1: 61, z1: 41, to: 'homestead', entry: 'from_town' },
   ];
   // The path west narrows to the forest crossing. Keep the player on town ground until they cross.
   m.hedge(-12, 13, -10, 16); m.hedge(-12, 22, -10, 26);

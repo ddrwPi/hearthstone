@@ -1,5 +1,4 @@
-// The private plot starts on the far side of the brook. House upgrades and facilities
-// live in Base, so a visit can rebuild the yard without changing the town map.
+// The private plot starts on the far side of the brook.
 import { rng } from '../art/pixel.js';
 
 // The same brook is visible from both maps. The outer two rows carry the
@@ -53,6 +52,7 @@ export function homestead(MapBuilder) {
   m.ellipse(20.5, 20.3, 5, 2.8, { t: 'path' });
   m.rect(19, 17, 21, 19, { t: 'cobble' });
   homesteadBridge(m, 1, 18);
+  m.prop('sign', 12.5, 23.5, { text: 'West across the bridge to Emberhollow.' });
   m.prop('letterbox', 11.5, 18.5, { solid: false, use: { kind: 'letterbox', name: 'Letterbox', label: 'Open', dz: 0.8, r: 1.2 } });
   m.prop('furniture', 12.8, 18.2, { art: 'flowerbed' });
   m.prop('furniture', 23.7, 16.4, { art: 'flowerbed' });
@@ -89,6 +89,10 @@ export function homestead(MapBuilder) {
   // A wide camera at the bridge can see well beyond the bank. These trees
   // stand below the path and never collide with a player leaving for town.
   m.backdrop(r, ['pine', 'oak', 'pine'], { cols: 15 });
+  // The nearest row of off-map pines leans over the west landing.
+  for (const tree of m.decor) {
+    if (tree.kind === 'tree' && tree.x < 0 && tree.x > -3 && tree.z > 19 && tree.z < 31) tree.scale *= .64;
+  }
   for (const [x, z, kind, variant] of [
     [13.5, 15.5, 'blossom', 0], [16.3, 14, 'oak', 1], [24.7, 13.5, 'blossom', 2],
     [27, 9, 'blossom', 0], [31, 8.5, 'blossom', 1], [35.4, 9.8, 'blossom', 3],

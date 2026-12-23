@@ -17,6 +17,7 @@ import { addEmberKnight } from './emberKnight.js';
 import { addRiftGate } from './riftGate.js';
 import { plazaInlay } from './plazaInlay.js';
 import { addFountain } from './fountain.js';
+import { buildHomestead } from './buildings.js';
 import { drawValley } from '../ui/mapdraw.js';
 import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS as COLS, ROWS, CHAR_PPU } from '../art/characters.js';
 
@@ -233,6 +234,13 @@ export function buildProp(p, y, ctx) {
   if (p.wildModel && addWildernessProp(g, p.wildModel, ctx)) return g;
   const gb = new GeoBuilder();
   switch (p.kind) {
+    case 'homesteadView': {
+      // A little perspective beyond the bend. Only the yard map owns a working door.
+      const cottage = buildHomestead({ x: -2.5, z: -2, w: 5, d: 4, ridge: 'x' }, G.save?.home?.level ?? 0);
+      cottage.scale.setScalar(.82);
+      g.add(cottage);
+      break;
+    }
     case 'lamp': {
       gb.box('stone', -0.2, 0, -0.2, 0.2, 0.25, 0.2, 2);
       gb.box('metal', -0.06, 0.25, -0.06, 0.06, 2.3, 0.06, 1);

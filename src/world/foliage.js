@@ -5,7 +5,10 @@ import { patchMaterial, SPRITE_TILT } from './geo.js';
 
 const C = Math.cos(SPRITE_TILT), S = Math.sin(SPRITE_TILT);
 const FADE = 0.7; // 30% opacity when foliage covers a character
-const corner = new THREE.Vector3(), view = new THREE.Matrix4(), frustum = new THREE.Frustum();
+// A mote stretches in place and a floating wisp bobs 0.3 units. Only widen the
+// exit threshold for the part that actually triggered the fade.
+const EXIT_X = 0.1, EXIT_Y = 0.32, EXIT_DEPTH = 0.07, EXIT_VIEW = 0.4, HOLD = 0.08;
+const corner = new THREE.Vector3(), view = new THREE.Matrix4(), frustum = new THREE.Frustum(), outer = new THREE.Frustum();
 
 // A tree has a lot of empty space beside its trunk and between its branches. Cache the
 // sprite once and check only the small rectangle where an actor could be hidden.
@@ -25,18 +28,20 @@ function touchesTree({ width, height, data }, x, y, rx, ry) {
   return false;
 }
 
-function coveredPart(parts, x, y, z, w, h, mask, flip) {
+function coveredPart(parts, x, y, z, w, h, mask, flip, previous) {
   const depth = S * y - C * z;
   if (depth <= 0) return null;
   const mid = C * y + S * z + h / 2;
   for (const p of parts) {
-    if (depth > p.depth + 0.001) continue;
-    const cx = p.x * depth - x, dx = Math.max(0, Math.abs(cx) - p.halfW * depth);
+    const keep = p.id === previous?.id;
+    if ((!p.inView && !keep) || depth > p.depth + (keep ? EXIT_DEPTH : 0.001)) continue;
+    const rx = p.halfW * depth + (keep ? EXIT_X : 0), ry = p.halfH * depth + (keep ? EXIT_Y : 0);
+    const cx = p.x * depth - x, dx = Math.max(0, Math.abs(cx) - rx);
     if (dx > w / 2) continue;
-    const cy = p.y * depth - mid, dy = Math.max(0, Math.abs(cy) - p.halfH * depth);
+    const cy = p.y * depth - mid, dy = Math.max(0, Math.abs(cy) - ry);
     if (dy > h / 2) continue;
     if (mask) {
-      if (touchesTree(mask, (flip ? -cx : cx) / w, cy / h, p.halfW * depth / w, p.halfH * depth / h)) return p;
+      if (touchesTree(mask, (flip ? -cx : cx) / w, cy / h, rx / w, ry / h)) return p;
     } else if ((dx / w) ** 2 + (dy / h) ** 2 < 0.25) return p;
   }
   return null;
@@ -45,6 +50,7 @@ function coveredPart(parts, x, y, z, w, h, mask, flip) {
 export class Foliage {
   constructor() {
     this.batches = [];
+    this.covered = new WeakMap(); // keyed by root, so clearing brush can move a plant to another instance slot
   }
 
   add(mesh, list = null, sway = 0, tree = false) {
@@ -72,8 +78,12 @@ export class Foliage {
     const cam = camera.position, parts = [], active = [];
     let actorReach = 0;
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    outer.copy(frustum);
+    for (const plane of outer.planes) plane.constant += EXIT_VIEW;
     const collect = (mesh) => {
-      if (!mesh.userData.actorPart || !frustum.intersectsObject(mesh)) return;
+      if (!mesh.userData.actorPart) return;
+      const inView = frustum.intersectsObject(mesh);
+      if (!inView && !outer.intersectsObject(mesh)) return;
       const pos = mesh.geometry.attributes.position;
       let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity, depth;
       for (let i = 0; i < pos.count; i++) {
@@ -88,7 +98,7 @@ export class Foliage {
       // outer edge. Skip the distant woods before testing individual character parts.
       actorReach = Math.max(actorReach, Math.abs(left), Math.abs(right));
       // Leave out the transparent padding around each animation frame.
-      parts.push({ depth, layers: 0, x: (left + right) / (2 * depth), y: (bottom + top) / (2 * depth),
+      parts.push({ id: mesh.id, time, inView, depth, layers: 0, x: (left + right) / (2 * depth), y: (bottom + top) / (2 * depth),
         halfW: (right - left) * 0.39 / depth, halfH: (top - bottom) * 0.47 / depth });
     };
     if (player?.group.visible) {
@@ -107,15 +117,24 @@ export class Foliage {
       for (let i = 0; i < (list ? list.length : 1); i++) {
         const it = list?.[i], s = it ? it.s : mesh.scale.x;
         const x = (it ? it.x : m[12]) - cam.x;
-        const part = mesh.visible && Math.abs(x) <= actorReach + width * s / 2 + 0.01 && coveredPart(parts, x,
-          (it ? it.y : m[13]) - cam.y, (it ? it.z : m[14]) - cam.z, width * s, height * s, mask, it?.flip);
-        if (part) part.layers++;
-        if (part || fade.getX(i)) active.push({ fade, i, part, layer });
+        const root = it || mesh, old = fade.getX(i), previous = old ? this.covered.get(root) : null;
+        const part = mesh.visible && Math.abs(x) <= actorReach + width * s / 2 + EXIT_X && coveredPart(parts, x,
+          (it ? it.y : m[13]) - cam.y, (it ? it.z : m[14]) - cam.z, width * s, height * s, mask, it?.flip, previous);
+        if (!part && !old) continue;
+        if (part) {
+          part.layers++;
+          this.covered.set(root, part);
+        } else if (mesh.visible && previous && time - previous.time < HOLD) {
+          // Ignore a brief disappearance, e.g. a held item blinking with its owner.
+          layer.visible = true;
+          continue;
+        } else if (previous) this.covered.delete(root);
+        active.push({ fade, i, part, layer, old });
       }
     }
     // A stack of trees and bushes should let through as much light as one faded plant.
-    for (const { fade, i, part, layer } of active) {
-      const target = part ? FADE ** (1 / part.layers) : 0, old = fade.getX(i);
+    for (const { fade, i, part, layer, old } of active) {
+      const target = part ? FADE ** (1 / part.layers) : 0;
       const step = dt * FADE / (target > old ? 0.1 : 0.18);
       const value = Math.fround(THREE.MathUtils.clamp(target, old - step, old + step));
       if (value > 0) layer.visible = true;

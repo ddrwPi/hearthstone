@@ -16,6 +16,7 @@ const { Base } = await import('../../src/systems/base.js');
 const { Player } = await import('../../src/entities/player.js');
 const { Input } = await import('../../src/core/input.js');
 const { World } = await import('../../src/world/world.js');
+const { buildProp } = await import('../../src/world/props.js');
 const { getMap } = await import('../../src/world/maps.js');
 const { preloadHouse, preloadResidences } = await import('../../src/world/house.js');
 const { preloadHomeInteriors } = await import('../../src/world/homeInterior.js');
@@ -100,6 +101,31 @@ const yard = G.world = Object.assign(Object.create(World.prototype), {
   doors: new Set(), interactables: [], extraBlocks: new Set(), posts: new Map(), lamps: [], lightCount: 0,
 });
 yard.prepStairs();
+
+// A reachable exit can still fire in midstream. Walk beside both rails and down the centre
+// and check the player's whole footprint is on dry ground before the fade.
+for (const [world, destination, start, dir] of [[town, yard, 'home', 1], [yard, town, 'from_town', -1]]) {
+  const [startX, mid] = world.def.entries[start];
+  const exit = world.def.exits.find(e => e.to === destination.id);
+  const [arrivalX, arrivalZ] = destination.def.entries[exit.entry];
+  assert.equal(destination.tile(arrivalX, arrivalZ).t, dir > 0 ? 'path' : 'cobble');
+  for (const z of [mid - 1.65, mid, mid + 1.65]) {
+    let x = startX;
+    const surfaces = [];
+    while (x < exit.x0 || x > exit.x1 || z < exit.z0 || z > exit.z1) {
+      const surface = world.tile(x, z).t;
+      if (surfaces.at(-1) !== surface) surfaces.push(surface);
+      const [next] = world.move(x, z, dir * .1, 0, p.radius);
+      assert(next !== x && Math.abs(next - startX) < 16, world.id + ' bridge lane blocked at ' + [x, z]);
+      x = next;
+    }
+    const crossing = ['cobble', 'wood', 'path'];
+    if (dir < 0) crossing.reverse();
+    assert.deepEqual(surfaces, crossing);
+    for (const dx of [-p.radius, p.radius]) assert.equal(world.tile(x + dx, z).t, crossing.at(-1));
+  }
+}
+
 // Exercise the shipped Blender exports through the game's loaders, without a web server.
 globalThis.ProgressEvent ??= class extends Event {};
 const models = new Map();
@@ -214,6 +240,8 @@ for (let level = 0; level <= 3; level++) {
   s.home.level = level; Base.refresh();
   const model = yard.group.getObjectByName('Homestead' + level);
   assert(model, 'Missing Blender exterior for house level ' + level);
+  const view = buildProp(town.def.props.find(p => p.kind === 'homesteadView'), 0, town.ctx());
+  assert(view.getObjectByName(model.name), 'The house across the brook must match the current upgrade');
   if (level) {
     assert.deepEqual(yard.homeHearth.chimney, model.userData.chimney);
     const [x, y, z] = model.userData.dormerRidge;
