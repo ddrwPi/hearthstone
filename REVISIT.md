@@ -2379,6 +2379,10 @@ Measured with headless Chrome on the M5 Mac at 1440x900 (drawn at 2160x1350), wi
 - **Sprites ship as lossless WebP, made by the build** (`vite.config.js`). The PNGs in `public/sprites` stay the
   originals. It needs `cwebp`; without it the build ships the PNGs. Load sprites with `spriteUrl()`.
 - **The server gzips the models**, once each as it starts.
+- **An area hands back its textures and buffers as it closes** (`release` in `src/world/geo.js`, also used by the
+  homestead yard). Before, a tour of all 49 areas left about 1,270 textures and 900 buffers for the browser to clear up
+  in its own time; now the count stays near 100. It works out by itself which textures are shared, so new props need
+  nothing special. Materials are left alone on purpose: freeing them would bring the shader wait back.
 
 - [ ] **Not measured on the phone.** Its frame rate, load time and how the half-size blur looks there are unknown.
 - [ ] **At night, with more than eight lights close by, the farthest goes dark.** Rift glows and crystals used to be
@@ -2386,6 +2390,6 @@ Measured with headless Chrome on the M5 Mac at 1440x900 (drawn at 2160x1350), wi
       not compared.
 - [ ] **Everyone downloads the sprites again once** after this deploy (5 MB), as their names changed.
 - [ ] **Found and not done:** interiors and the cave (about 20 MB before gzip) still load before the title; static
-      scenery is not merged (about 1,500 meshes in town); unlit lamps still cost about 1 ms a frame by day; each
-      forest and town round trip leaves 111 textures (about 4 MB) behind, mostly from `spriteBatch` in `world.js`;
-      portraits are PNG (17.7 MB, loaded as needed).
+      scenery is not merged (about 1,500 meshes in town); unlit lamps still cost about 1 ms a frame by day; portraits
+      are PNG (17.7 MB, loaded as needed); the seven tavern guests' sheets take about 72 MB of graphics memory once the
+      tavern has been visited twice.

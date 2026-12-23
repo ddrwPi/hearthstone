@@ -17,7 +17,7 @@ import { PRIVATE } from '../systems/whereabouts.js';
 import { residenceDoor } from '../systems/doorsteps.js';
 import { Time } from '../systems/time.js';
 let SMOKE_TEX = null, SMOKE_GEO = null;
-import { GeoBuilder, surfaceMat, patchMaterial, LEVEL, SPRITE_PPU, SPRITE_TILT, SHARED } from './geo.js';
+import { GeoBuilder, surfaceMat, patchMaterial, release, LEVEL, SPRITE_PPU, SPRITE_TILT, SHARED } from './geo.js';
 import { wildflowerBatch } from './flowers.js';
 import { hasWestPlaza } from './westPlaza.js';
 import { buildMillCave, addCaveLanding } from './millCave.js';
@@ -757,6 +757,6 @@ export class World {
 
   dispose() {
     G.engine.scene.remove(this.group);
-    this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    release(this.group);
   }
 }

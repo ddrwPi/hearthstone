@@ -5,7 +5,7 @@ import { Audio } from '../core/audio.js';
 import { buildHomestead } from '../world/buildings.js';
 import { buildProp } from '../world/props.js';
 import { POST_PROPS } from '../world/maps.js';
-import { GeoBuilder, surfaceMat, SPRITE_TILT } from '../world/geo.js';
+import { GeoBuilder, surfaceMat, release, SPRITE_TILT } from '../world/geo.js';
 import { PixelBuffer, spriteTexture } from '../art/pixel.js';
 import { Inv } from './inventory.js';
 import { ITEMS, worth } from '../data/items.js';
@@ -174,7 +174,7 @@ export const Base = {
   unmount() {
     if (!this.group) return;
     for (const i of this.items) G.world.removeInteractable(i);
-    G.world.group.remove(this.group); this.group.traverse((o) => o.geometry?.dispose());
+    G.world.group.remove(this.group); release(this.group);
     if (this.dummy) { this.dummy.remove(); G.entities = G.entities.filter((e) => e !== this.dummy); this.dummy = null; }
     for (const [x, z] of this.blocks) G.world.block(x, z, false);
     this.group = null;

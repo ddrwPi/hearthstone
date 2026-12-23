@@ -128,6 +128,25 @@ export class GeoBuilder {
   }
 }
 
+// Hand back the graphics memory of an area (or the homestead yard) as it closes. The browser would get to it in the end,
+// but it cannot see how full the graphics memory is, and a phone may run short first. A texture is freed the first time
+// something that used it closes. One that turns up again after that is shared (a wall, the water, a model's own), so it
+// stays from then on. Materials are left alone: freeing the last one to use a shader throws the shader away too, and
+// building it again is the wait engine.prepare() is there to avoid.
+const freed = new WeakSet();
+export function release(root) {
+  const free = (t) => { if (t?.isTexture && !t.isRenderTargetTexture && !freed.has(t)) { freed.add(t); t.dispose(); } };
+  root.traverse((o) => {
+    o.geometry?.dispose();
+    if (o.isInstancedMesh) o.dispose(); // where each copy stands
+    for (const m of [o.material, o.customDepthMaterial].flat()) {
+      if (!m) continue;
+      Object.values(m).forEach(free);
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) free(u?.value);
+    }
+  });
+}
+
 const matCache = new Map();
 // Lit, vertex-coloured material for a named texture. Keys like 'roof_teal' or 'timber'.
 export function surfaceMat(key, { fade = true, emissiveMap = null, emissive = 0x000000, emissiveIntensity = 1, side = THREE.FrontSide, transparent = false, opacity = 1 } = {}) {
