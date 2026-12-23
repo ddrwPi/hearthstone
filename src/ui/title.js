@@ -34,6 +34,7 @@ export const Title = {
     this.fountain = G.world.def.props.find((p) => p.kind === 'fountain');
     this.cam = new THREE.Vector3(this.fountain.x, 0, this.fountain.z - 2.5);
     G.engine.setTarget(this.cam, true);
+    Time.apply(0.016); G.world.update(0.016, G.elapsed); { const w = G.world; G.engine.prepare().then(() => { if (G.world === w) w.warmRooms(); }); } // the first update puts the lamps in: shaders depend on how many there are
     G.engine.gradePass.material.uniforms.fade.value = 1; fade(0, 2.2);
     const scr = el('div', 'title-screen');
     scr.innerHTML = `<div class="logo">HEARTHMARK</div><div class="tagline">Ashes and Hearth</div><div class="title-menu"></div><div class="title-foot">A RANKED-WORLD LIFE RPG · PROTOTYPE BUILD</div>`;

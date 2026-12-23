@@ -3,7 +3,7 @@
 Decisions, shortcuts and placeholders from building the town, kept in one place so they can be reviewed later.
 Each phase adds its own section. Delete an item once it has been decided or fixed.
 
-Last updated: 2026-12-22 (last section). Before that, 2026-12-20 and 2026-12-19. On 2026-12-18 every item was checked against the code again, after the world plan's steps 0 to
+Last updated: 2026-12-23 (last section). Before that, 2026-12-22, 2026-12-20 and 2026-12-19. On 2026-12-18 every item was checked against the code again, after the world plan's steps 0 to
 4g, the audit, the town's re-lay, the movement work and the townsfolk fix: items settled by later work were deleted
 and the rest corrected to match the build. On 2026-12-19 the same was done for what the hook plan changed (rank by
 petition, contracts, forged blades, falls, Chapter 1 and when Chapter 2 opens), and Chapter 2 was reviewed against
@@ -35,10 +35,8 @@ those changes (last section). Sections run in the order they were written.
       against real play. Buying every district costs 2,450 gold plus materials; the Gate Quarter is free at Rank E.
       In Chapter 2 the story opens the Combat District (`combat_by_order`), the Market (`market_by_gaunt`) and the
       Leisure District (`leisure_by_coach`) if you have not paid for them, and the Wagon Stop opens by flag.
-- [ ] **Frame rate.** The larger town dropped the plaza from about 61 to the mid-50s fps on this machine;
-      readings were noisy. In Phase 6 I capped the town at eight real lamp lights (they move to the lamps
-      nearest you), which should help at night, but I could not get a trustworthy reading afterwards because
-      the test pane was hidden. Measure in a visible window.
+- [ ] **Frame rate.** Measured and improved on 2026-12-23 (last section): the plaza holds 60 on this Mac with
+      room to spare. Not measured on the phone.
 - [ ] **How I tested.** In-game checks used teleports and the movement function, with gold, items, rank and story
       flags set by hand on a separate test save. Nothing has been played start to finish with real key presses.
 
@@ -2360,3 +2358,34 @@ looked plain. Every panel in `src/ui/panels.js` now uses one shell and one row l
       phone. Build, lint and `check:text` pass. The open animation is main-thread (`clip-path`); under heavy
       rendering it can start late. Reduced-motion settings turn the panel motion off.
 
+## Running smoother and loading faster (2026-12-23)
+
+Measured with headless Chrome on the M5 Mac at 1440x900 (drawn at 2160x1350), with every district open.
+
+| | Before | After |
+|---|---|---|
+| Black screen entering the forest, shaders never seen before | 1.8 s | 0.3 s |
+| The same for the Deepwood | 1.0 s | 0.35 s |
+| One frame, plaza / forest | 8.8 / 6.3 ms | 6.7 / 4.5 ms |
+| First visit to the title at 30 Mbps | 19.5 s | 7.6 s |
+
+- **Two light counts only** (`LAMP_POOL`, `ROOM_POOL` in `src/world/world.js`). A shader is built for one number of
+  lights, so each new number rebuilt nearly all of them. A light that is not in the pool brings the stall back: a new
+  lamp goes through `ctx.lamp`, one that is always on through `ctx.light` or `ctx.glow`, one added later through
+  `World.glowSpot`. Never add a `PointLight` to the scene directly.
+- **The frame loop waits while a new place gets its shaders ready** (`engine.prepare`, 4 s at most).
+- **The blur is drawn at half size** with 20 samples (it was full size with 36). Compared on frozen frames: under 0.1%
+  of pixels differ visibly.
+- **Sprites ship as lossless WebP, made by the build** (`vite.config.js`). The PNGs in `public/sprites` stay the
+  originals. It needs `cwebp`; without it the build ships the PNGs. Load sprites with `spriteUrl()`.
+- **The server gzips the models**, once each as it starts.
+
+- [ ] **Not measured on the phone.** Its frame rate, load time and how the half-size blur looks there are unknown.
+- [ ] **At night, with more than eight lights close by, the farthest goes dark.** Rift glows and crystals used to be
+      extra and now share the eight. Ten spots in the forest, day and night, came out identical; other maps were
+      not compared.
+- [ ] **Everyone downloads the sprites again once** after this deploy (5 MB), as their names changed.
+- [ ] **Found and not done:** interiors and the cave (about 20 MB before gzip) still load before the title; static
+      scenery is not merged (about 1,500 meshes in town); unlit lamps still cost about 1 ms a frame by day; each
+      forest and town round trip leaves 111 textures (about 4 MB) behind, mostly from `spriteBatch` in `world.js`;
+      portraits are PNG (17.7 MB, loaded as needed).

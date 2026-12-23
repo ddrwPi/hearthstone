@@ -1,4 +1,5 @@
 // Each action has four frames facing down, up and left. The player mirrors left for right.
+import { spriteUrl } from './spriteUrl.js';
 const actions = ['plant', 'water', 'chop', 'mine'];
 export const WORK_W = 200, WORK_H = 168, WORK_COLS = 4, WORK_ROWS = actions.length * 3;
 const sheets = new Map();
@@ -21,6 +22,6 @@ export function preloadWorkSheets(heroes) {
       done();
     };
     img.onerror = () => done();
-    img.src = `sprites/work/${id}.png`;
+    img.src = spriteUrl('work/' + id);
   })));
 }

@@ -34,7 +34,9 @@ import { FLORA_SHEETS } from '../art/flora_sheets.js';
 import { rng, spriteTexture } from '../art/pixel.js';
 import { treeSprite, bushSprite, floraVariants, flowerSprite, grassSprite, reedSprite, rockSprite, moonpetalSprite, stumpSprite } from '../art/sprites.js';
 
-const LAMP_POOL = 8;
+// Real lights in a place: a small room's three, or eight. Every lit shader is built for one number of lights, so
+// with only these two sizes (and the two in vfx.js) a new place reuses the shaders of the last one.
+const LAMP_POOL = 8, ROOM_POOL = 3;
 const WATER_Y = -0.2;
 // A ford is level with the path for movement, but its riverbed continues below the water.
 const terrainLevel = (tile) => tile.t === 'shallows' ? -1 : tile.h;
@@ -131,7 +133,7 @@ export class World {
   constructor(mapId) {
     this.id = mapId; this.def = getMap(mapId);
     this.group = new THREE.Group(); G.engine.scene.add(this.group);
-    this.lamps = []; this.anims = []; this.waterTex = []; this.shafts = []; this.emitters = []; this.lightCount = 0;
+    this.lamps = []; this.anims = []; this.waterTex = []; this.shafts = []; this.emitters = []; this.lightCount = 0; this.glows = [];
     this.interactables = []; this.doors = new Set(); this.resources = []; this.extraBlocks = new Set(); this.posts = new Map(); this.coldSpots = [];
     this.particles = new Particles(this.group); this.vfx = new Vfx(this.group);
     this.heal(); this.prepStairs(); this.buildTerrain(); this.buildDecor(); this.buildBuildings(); this.buildProps(); this.buildResources();
@@ -521,7 +523,8 @@ export class World {
       outdoor: !this.def.indoor, // drawn pieces outdoors dissolve when you walk behind them, as trees do
       foliage: this.foliage,
       lamp: (light) => { this.lamps.push(light); this.lightCount++; },
-      light: (light, parent, y) => { if (this.lightCount >= 7) return; light.position.y = y; parent.add(light); this.lightCount++; },
+      light: (light, parent, y) => { if (this.lightCount >= 7) return; light.position.y = y; parent.add(light); this.glows.push(light); this.lightCount++; },
+      glow: (light) => this.glows.push(light), // one already in place; it always shows
       anim: (fn) => this.anims.push(fn),
       water: (t) => this.waterTex.push(t),
       shaft: (m) => this.shafts.push(m),
@@ -666,6 +669,46 @@ export class World {
       p.scale.setScalar(0.5 + f * 1.6); p.material.opacity = 0.7 * Math.min(1, f * 5) * Math.max(0, 1 - f) ** 0.7;
     }
   }
+  // Lamps (`userData.on`: a lamp that can be out, like a camp hearth not yet relit). Every real light costs on every
+  // lit surface, and the town has a couple of dozen lamps, so only a small pool of lights exists: each frame they
+  // stand at the lamps nearest the player. The number never changes in a place: a change rebuilds every lit shader.
+  updateLamps(t, n) {
+    if (!this.lampSpots) {
+      this.group.updateMatrixWorld(true);
+      this.lampSpots = this.lamps.map((l) => ({ v: l.getWorldPosition(new THREE.Vector3()), color: l.color.getHex(), id: l.id, power: l.userData.power ?? 1, reach: l.userData.reach ?? 10, decay: l.userData.decay ?? 1.6, on: l.userData.on, follow: l.userData.follow }));
+      for (const l of this.lamps) l.parent?.remove(l);
+      for (const l of this.glows) this.glowSpot(l);
+      this.lampPool = Array.from({ length: this.lampSpots.length > ROOM_POOL ? LAMP_POOL : ROOM_POOL }, () => { const l = new THREE.PointLight(0xffb060, 0, 10, 1.6); this.group.add(l); return l; });
+    }
+    const at = G.player?.pos || G.engine.camera.position;
+    for (const s of this.lampSpots) {
+      s.follow?.(s.v);
+      s.lit = s.glow ? s.on?.() !== false && s.glow.intensity > 0 : n > 0 && !(s.on && !s.on());
+      s.far = s.lit ? (s.v.x - at.x) ** 2 + (s.v.z - at.z) ** 2 : 1e9; // a lamp that is out gives its place in the pool to one that is lit
+    }
+    this.lampSpots.sort((a, b) => a.far - b.far); const gain = this.def.lampGain ?? 1;
+    this.lampPool.forEach((l, i) => {
+      const s = this.lampSpots[i]; if (!s?.lit) { l.intensity = 0; return; }
+      l.position.copy(s.v);
+      if (s.glow) { l.color.copy(s.glow.color); l.distance = s.glow.distance; l.decay = s.glow.decay; l.intensity = s.glow.intensity; return; }
+      l.color.setHex(s.color); l.distance = s.reach; l.decay = s.decay;
+      l.intensity = n * 16 * gain * s.power * (0.92 + Math.sin(t * 9 + s.id) * 0.04 + Math.sin(t * 23 + s.id * 3) * 0.04);
+    });
+  }
+  // Build this place's shaders for a small room's lights too, in the background (the title screen does this), so the
+  // first room you walk into has them.
+  warmRooms() {
+    const extra = this.lampPool?.slice(ROOM_POOL) || []; if (!extra.length) return;
+    for (const l of extra) l.visible = false;
+    G.engine.buildShaders().catch(() => {}); // only started here: it reads the lights at once and builds on its own
+    for (const l of extra) l.visible = true;
+  }
+  // A light with a brightness of its own, day and night (a rift, a crystal, a lantern in a scene). It stays where it
+  // was put, unseen, and a light of the pool stands in for it with its colour and strength of the moment.
+  glowSpot(light) {
+    light.visible = false;
+    this.lampSpots.push({ v: new THREE.Vector3(), glow: light, id: light.id, on: light.userData.on, follow: (v) => { light.updateWorldMatrix(true, false); v.setFromMatrixPosition(light.matrixWorld); } });
+  }
   setNight(n) {
     if (Math.abs(n - this.night) < 0.01) return; this.night = n;
     getWindowMat().emissiveIntensity = n * 2.6;
@@ -682,20 +725,7 @@ export class World {
     for (const fn of this.anims) fn(t);
     const n = Math.max(0, this.night);
     if (this.houses?.length) this.updateHouses(dt, n);
-    // Lamps (`userData.on`: a lamp that can be out, like a camp hearth not yet relit). Every real light costs on every lit surface, and the town has a couple of dozen lamps, so only a small
-    // pool of lights exists: each frame they stand at the lamps nearest the player.
-    if (this.lamps.length) {
-      if (!this.lampSpots) {
-        this.group.updateMatrixWorld(true);
-        this.lampSpots = this.lamps.map((l) => ({ v: l.getWorldPosition(new THREE.Vector3()), color: l.color.getHex(), id: l.id, power: l.userData.power ?? 1, reach: l.userData.reach ?? 10, decay: l.userData.decay ?? 1.6, on: l.userData.on, follow: l.userData.follow }));
-        for (const l of this.lamps) l.parent?.remove(l);
-        this.lampPool = this.lampSpots.slice(0, LAMP_POOL).map(() => { const l = new THREE.PointLight(0xffb060, 0, 10, 1.6); this.group.add(l); return l; });
-      }
-      for (const s of this.lampSpots) s.follow?.(s.v);
-      const at = G.player?.pos || G.engine.camera.position, far = (s) => s.on && !s.on() ? 1e9 : (s.v.x - at.x) ** 2 + (s.v.z - at.z) ** 2; // a lamp that is out gives its place in the pool to one that is lit
-      this.lampSpots.sort((a, b) => far(a) - far(b)); const gain = this.def.lampGain ?? 1;
-      this.lampPool.forEach((l, i) => { const s = this.lampSpots[i]; l.position.copy(s.v); l.color.setHex(s.color); l.distance = s.reach; l.decay = s.decay; l.intensity = (s.on && !s.on() ? 0 : 1) * n * 16 * gain * s.power * (0.92 + Math.sin(t * 9 + s.id) * 0.04 + Math.sin(t * 23 + s.id * 3) * 0.04); });
-    }
+    this.updateLamps(t, n);
     // Emitters
     const P = this.particles;
     for (const e of this.emitters) {

@@ -609,7 +609,7 @@ export function buildProp(p, y, ctx) {
       break;
     }
     case 'light': { // a light and nothing else: a fire's glow, a coloured window (staged scenes)
-      const l = new THREE.PointLight(p.color ?? 0xffb060, p.i ?? 2, p.reach ?? 8, 1.4); l.position.set(0, p.lift ?? 1.2, 0.2); g.add(l);
+      const l = new THREE.PointLight(p.color ?? 0xffb060, p.i ?? 2, p.reach ?? 8, 1.4); l.position.set(0, p.lift ?? 1.2, 0.2); g.add(l); ctx.glow(l);
       break;
     }
     // ---- The land (WORLD_PLAN.md §4). Keep the original walls and post as a fallback if the model fails to load.

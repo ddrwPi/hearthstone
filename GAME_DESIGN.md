@@ -12,7 +12,7 @@ Built with **Three.js + Vite**. The cast, the heroes, their portraits, the trees
 cd hearthmark
 npm install
 npm run dev        # http://localhost:5199
-npm run build      # static build in dist/ (relative paths, host anywhere)
+npm run build      # static build in dist/ (relative paths, host anywhere); turns sprites into WebP if cwebp is installed
 npm run lint:talk  # checks every talk line (tools/talk_lint.mjs)
 npm run serve      # build, then serve it with the save-sync server (server/server.mjs)
 npm run deploy     # pull and rebuild on the server (after a push)
@@ -222,7 +222,8 @@ Basic attacks chain into three hits. Shortswords finish with a thrust, heavier s
 - Geometry is built in code: tile-height terrain, timber-frame buildings and props.
 - **Occluder dither**: anything between the camera and the player dissolves in a Bayer pattern so you never lose your character.
 - Time-of-day lighting, fog, fireflies, lamps that light at dusk, and per-area moods (forest canopy, rift violet).
-- DoF and bloom can be turned off in Menu → System for slower machines.
+- DoF and bloom can be turned off in Menu → System for slower machines. The DoF blur is drawn at half size and laid over the sharp picture.
+- **Lights**: a place has three real lights (small rooms) or eight, standing at whatever is lit nearest you, plus two for effects. Every place uses one of those two counts, so shaders are not rebuilt between them. Add a light through `ctx.lamp`, `ctx.light`, `ctx.glow` or `World.glowSpot`, never straight to the scene.
 - **Panels** (shops, boards, the desks around town) open like a scroll under a lamp. Where someone keeps the place, their face sits at the top with one short line in a speech bubble (a face you have not met yet stays hidden). Every row reads the same way: the name, then the facts as chips (stats, cost, what you lack, how gear compares with what you wear), then at most one dim line of flavour. An appraised find is shown as a card with rays in the colour of its grade, and the appraiser's verdict goes in her bubble (`src/ui/panels.js`, `src/ui/ui.css`).
 
 ### Skill effects

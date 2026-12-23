@@ -2,6 +2,7 @@
 import { PixelBuffer, rng, hex, shade, noise2 } from './pixel.js';
 import { FLORA_SHEETS } from './flora_sheets.js';
 import { ITEMS } from '../data/items.js';
+import { spriteUrl } from './spriteUrl.js';
 
 // Drawn flora: public/sprites/flora/<kind>_<n>.png, listed (with their measured shapes) in flora_sheets.js by
 // tools/process_flora.py. Loaded once at startup; a kind with no sheet, or a file that fails to load or has the
@@ -18,7 +19,7 @@ export function preloadFlora(skip = []) {
       done();
     };
     img.onerror = () => done();
-    img.src = `sprites/flora/${d.file}`;
+    img.src = spriteUrl('flora/' + d.file);
   }))));
 }
 export const floraVariants = (kind) => FLORA_SHEETS[kind]?.length || 0;
@@ -216,7 +217,7 @@ export function preloadMonsters() {
       done();
     };
     img.onerror = () => done();
-    img.src = `sprites/enemies/${kind}.png`;
+    img.src = spriteUrl('enemies/' + kind);
   })));
 }
 
@@ -337,7 +338,7 @@ let markers = [], waveFrames = [];
 async function bubbleStrip(file, count) {
   const w = 26, h = 22;
   const img = new Image();
-  img.src = 'sprites/' + file;
+  img.src = spriteUrl(file);
   try { await img.decode(); } catch { return []; }
   if (img.width !== count * w || img.height !== h) return [];
   return Array.from({ length: count }, (_, i) => {

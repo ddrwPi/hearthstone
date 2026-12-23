@@ -112,10 +112,21 @@ const TYPES = {
   html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json',
   webmanifest: 'application/manifest+json', svg: 'image/svg+xml', txt: 'text/plain; charset=utf-8', map: 'application/json',
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon',
-  mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf',
+  mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', glb: 'model/gltf-binary',
 };
-const SQUASH = new Set(['html', 'js', 'css', 'json', 'webmanifest', 'svg', 'txt', 'map']);
-const gz = new Map(); // path -> { tag, buf }: the few text files, gzipped once
+const SQUASH = new Set(['html', 'js', 'css', 'json', 'webmanifest', 'svg', 'txt', 'map', 'glb']); // the models go down to about 40% of their size
+const gz = new Map(); // path -> { tag, buf }: each of those files, gzipped once and kept (about 18 MB in all)
+// Off the main thread, so a save going through is never held up. `buf` is a promise of the gzipped bytes.
+function gzipped(fp, tag) {
+  let z = gz.get(fp);
+  if (!z || z.tag !== tag) {
+    z = { tag, buf: fs.promises.readFile(fp).then((b) => new Promise((ok, no) => zlib.gzip(b, (err, out) => (err ? no(err) : ok(out))))) };
+    gz.set(fp, z); z.buf.catch(() => { if (gz.get(fp) === z) gz.delete(fp); }); // try again next time
+  }
+  return z.buf;
+}
+
+const tagOf = (st) => `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
 
 function file(req, res, pathname) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
@@ -126,7 +137,7 @@ function file(req, res, pathname) {
   let st; try { st = fs.statSync(fp); } catch { st = null; }
   if (!st || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
   const ext = path.extname(fp).slice(1).toLowerCase();
-  const tag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+  const tag = tagOf(st);
   const head = {
     'Content-Type': TYPES[ext] || 'application/octet-stream', ETag: tag, 'X-Content-Type-Options': 'nosniff',
     // Vite names everything in assets/ by its contents, so those never change; the rest is checked on each visit.
@@ -134,9 +145,10 @@ function file(req, res, pathname) {
   };
   if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
   if (SQUASH.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
-    let z = gz.get(fp); if (!z || z.tag !== tag) { z = { tag, buf: zlib.gzipSync(fs.readFileSync(fp)) }; gz.set(fp, z); }
-    res.writeHead(200, { ...head, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Content-Length': z.buf.length });
-    return res.end(req.method === 'HEAD' ? undefined : z.buf);
+    return gzipped(fp, tag).then((buf) => {
+      res.writeHead(200, { ...head, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Content-Length': buf.length });
+      res.end(req.method === 'HEAD' ? undefined : buf);
+    }).catch(() => { if (!res.headersSent) { res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end('Server error'); } else res.destroy(); });
   }
   head['Accept-Ranges'] = 'bytes';
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''); // Safari asks for sound in ranges
@@ -156,5 +168,13 @@ const server = http.createServer((req, res) => {
   file(req, res, pathname);
 });
 server.requestTimeout = 30_000; server.headersTimeout = 15_000;
-server.listen(PORT, HOST, () => console.log(`hearthmark: http://${HOST}:${PORT}  game ${DIST}  saves ${DATA}`));
+server.listen(PORT, HOST, () => {
+  console.log(`hearthmark: http://${HOST}:${PORT}  game ${DIST}  saves ${DATA}`);
+  warm();
+});
+// Gzip the models as the server starts, one at a time, so the first player after a deploy does not wait for it.
+async function warm() {
+  const dir = path.join(DIST, 'models'); let names; try { names = await fs.promises.readdir(dir); } catch { return; }
+  for (const n of names) if (n.endsWith('.glb')) { const fp = path.join(dir, n); try { await gzipped(fp, tagOf(await fs.promises.stat(fp))); } catch { /* made when asked for */ } }
+}
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => server.close(() => process.exit(0)));

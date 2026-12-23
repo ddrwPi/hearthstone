@@ -205,6 +205,7 @@ export const Game = {
     Packs.onMap(id); // creatures standing together are given their jobs (systems/packs.js)
     Runs.onMap(id); // a run begins: embers back, the clock started (systems/runs.js)
     Time.apply(0.016); G.world.update(0.016, G.elapsed);
+    G.engine.prepare();
     this.updateMusic();
     if (quiet) this.mapBannerShown = id;
     if (this.mapBannerShown !== id) {

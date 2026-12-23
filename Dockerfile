@@ -1,6 +1,8 @@
 # Hearthmark: the built game and its save-sync server in one small image.
 FROM node:22-alpine AS build
 WORKDIR /app
+# cwebp, which turns the sprites into WebP as the game is built (vite.config.js)
+RUN apk add --no-cache libwebp-tools
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .

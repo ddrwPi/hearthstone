@@ -11,6 +11,7 @@ import { PixelBuffer, hex, mix } from './pixel.js';
 import { attackGrip } from './weaponPoses.js';
 import { carryWeapon } from './weaponCarry.js';
 import { dressSheet } from './wardrobe.js';
+import { spriteUrl } from './spriteUrl.js';
 
 // Every shape below is written in a 40x56 design space; RES fine pixels are painted per design unit, so the
 // frame is 80x112 and curves, outlines and small features resolve at twice the old grain.
@@ -919,7 +920,7 @@ export function preloadSheets(looks) {
       done();
     };
     img.onerror = () => done();
-    img.src = `sprites/${id}.png`;
+    img.src = spriteUrl(id);
   })));
 }
 export const hasSheet = (id) => SHEETS.has(id); // drawn and loaded (the unnamed never appear without their art)

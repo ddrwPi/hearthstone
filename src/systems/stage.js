@@ -56,7 +56,7 @@ export const Stage = {
           if (st.look) { if (!looking) { home.at = G.player.pos.clone(); looking = true; } G.engine.bounds = null; G.player.group.visible = false; G.player.pos.set(...lx(st.look)); G.engine.setTarget(G.player.pos, !!st.snap); }
           else { looking = false; G.engine.bounds = home.bounds; G.player.pos.copy(home.at); G.player.group.visible = true; G.engine.setTarget(G.player.pos, !!st.snap); }
         }
-        else if (st.light) { const a = this.cast[st.light]; if (a) { const l = new THREE.PointLight(st.color ?? 0xffb050, st.i ?? 2.4, 7, 1.3); l.position.set(0.25, 1.0, 0.3); a.group.add(l); } }
+        else if (st.light) { const a = this.cast[st.light]; if (a) { const l = new THREE.PointLight(st.color ?? 0xffb050, st.i ?? 2.4, 7, 1.3); l.position.set(0.25, 1.0, 0.3); l.userData.on = () => !!a.group.parent; a.group.add(l); G.world.glowSpot(l); } }
         else if (st.set) this.flags[st.set] = st.to ?? true;
         else if (st.fx) await st.fx();
       }

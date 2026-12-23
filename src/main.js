@@ -73,6 +73,7 @@ function frame() {
   const realDt = Math.min(clock.getDelta(), 1 / 20);
   // The opening draws on its own clock and covers the entire title scene.
   if (Title.playingIntro) { Input.endFrame(); return; }
+  if (G.engine.preparing) return; // a new place is getting its shaders ready: the last picture stays, and time waits
   G.elapsed += realDt;
   let dt = realDt;
   if (G.hitstop > 0) { G.hitstop -= realDt; dt = 0; }

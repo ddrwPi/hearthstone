@@ -10,37 +10,41 @@ import { G } from './state.js';
 
 const fsVert = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
 
+// The blur is worked out at half size, a quarter of the pixels, since what is blurred has no fine detail to lose. The
+// second step lays it over the full-size picture, which stays untouched wherever things are in focus.
+const COC = /* glsl */`
+  #include <packing>
+  uniform sampler2D tColor; uniform sampler2D tDepth;
+  uniform float cameraNear, cameraFar, focusDist, focusBand, focusRange, maxBlur, tilt;
+  varying vec2 vUv;
+  float viewZ(vec2 uv){ return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar); }
+  float cocAt(float z, vec2 uv){
+    float c = clamp((abs(z - focusDist) - focusBand) / focusRange, 0.0, 1.0);
+    if (z < focusDist) c = clamp(c * 1.5, 0.0, 1.0);
+    float t = smoothstep(0.30, 0.62, abs(uv.y - 0.47)) * tilt;
+    return max(c, t);
+  }`;
+
 class DoFPass extends Pass {
   constructor(camera) {
     super();
     this.camera = camera;
-    this.material = new THREE.ShaderMaterial({
-      uniforms: {
-        tColor: { value: null }, tDepth: { value: null },
-        cameraNear: { value: camera.near }, cameraFar: { value: camera.far },
-        focusDist: { value: 20 }, focusBand: { value: 3.0 }, focusRange: { value: 9.0 },
-        maxBlur: { value: 7.0 }, tilt: { value: 0.55 }, resolution: { value: new THREE.Vector2(1, 1) },
-      },
-      vertexShader: fsVert,
-      fragmentShader: /* glsl */`
-        #include <packing>
-        uniform sampler2D tColor; uniform sampler2D tDepth;
-        uniform float cameraNear, cameraFar, focusDist, focusBand, focusRange, maxBlur, tilt;
-        uniform vec2 resolution; varying vec2 vUv;
-        float viewZ(vec2 uv){ return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar); }
-        float cocAt(float z, vec2 uv){
-          float c = clamp((abs(z - focusDist) - focusBand) / focusRange, 0.0, 1.0);
-          if (z < focusDist) c = clamp(c * 1.5, 0.0, 1.0);
-          float t = smoothstep(0.30, 0.62, abs(uv.y - 0.47)) * tilt;
-          return max(c, t);
-        }
+    this.half = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+    const uniforms = {
+      tColor: { value: null }, tDepth: { value: null }, tBlur: { value: this.half.texture },
+      cameraNear: { value: camera.near }, cameraFar: { value: camera.far },
+      focusDist: { value: 20 }, focusBand: { value: 3.0 }, focusRange: { value: 9.0 },
+      maxBlur: { value: 7.0 }, tilt: { value: 0.55 }, resolution: { value: new THREE.Vector2(1, 1) },
+    };
+    const make = (fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: fsVert, fragmentShader, depthTest: false, depthWrite: false });
+    this.blur = make(/* glsl */`${COC}
+        uniform vec2 resolution;
         void main(){
           vec3 center = texture2D(tColor, vUv).rgb;
-          float z = viewZ(vUv);
-          float radius = cocAt(z, vUv) * maxBlur;
+          float radius = cocAt(viewZ(vUv), vUv) * maxBlur;
           if (radius < 0.6) { gl_FragColor = vec4(center, 1.0); return; }
           vec3 acc = center; float wsum = 1.0;
-          const int N = 36;
+          const int N = 20;
           for (int i = 1; i < N; i++) {
             float fi = float(i);
             float r = sqrt(fi / float(N));
@@ -55,19 +59,26 @@ class DoFPass extends Pass {
             acc += col * w; wsum += w;
           }
           gl_FragColor = vec4(acc / wsum, 1.0);
-        }`,
-      depthTest: false, depthWrite: false,
-    });
+        }`);
+    this.material = make(/* glsl */`${COC}
+        uniform sampler2D tBlur;
+        void main(){
+          vec3 sharp = texture2D(tColor, vUv).rgb;
+          float radius = cocAt(viewZ(vUv), vUv) * maxBlur;
+          gl_FragColor = vec4(mix(sharp, texture2D(tBlur, vUv).rgb, smoothstep(0.6, 1.8, radius)), 1.0);
+        }`);
     this.fsQuad = new FullScreenQuad(this.material);
   }
-  setSize(w, h) { this.material.uniforms.resolution.value.set(w, h); }
+  setSize(w, h) { this.material.uniforms.resolution.value.set(w, h); this.half.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); }
   render(renderer, writeBuffer, readBuffer) {
-    const u = this.material.uniforms;
+    const u = this.material.uniforms; // shared by both steps
     u.tColor.value = readBuffer.texture;
     u.tDepth.value = readBuffer.depthTexture;
     u.cameraNear.value = this.camera.near; u.cameraFar.value = this.camera.far;
-    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
-    this.fsQuad.render(renderer);
+    this.fsQuad.material = this.blur;
+    renderer.setRenderTarget(this.half); this.fsQuad.render(renderer);
+    this.fsQuad.material = this.material;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.fsQuad.render(renderer);
   }
 }
 
@@ -192,10 +203,27 @@ export function createEngine(container) {
   window.addEventListener('resize', resize);
   resize();
 
+  let prepared = 0;
   const engine = {
     renderer, scene, camera, composer, hemi, sun, sunDir, dofPass, bloomPass, gradePass,
     bounds: null,
     resize,
+    preparing: false,
+    // Call once a new place is in the scene, before its first frame. Left to the first draw, its shaders build one
+    // after another and the game stands still, for over a second where none are cached. Here they are all started
+    // together, and the frame loop (main.js) waits until they are ready. Never longer than `most` milliseconds:
+    // whatever is left then builds as it is drawn.
+    prepare(most = 4000) {
+      const turn = ++prepared, done = () => { if (turn === prepared) engine.preparing = false; };
+      engine.preparing = true;
+      return Promise.race([engine.buildShaders(), new Promise((r) => setTimeout(r, most))]).then(done, done);
+    },
+    // Start every shader the scene needs as it stands. Done when they are ready to draw with.
+    async buildShaders() {
+      const was = renderer.getRenderTarget();
+      renderer.setRenderTarget(composer.renderTarget1); // a shader is built for the target it draws to
+      try { return renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(was); }
+    },
     get zoom() { return zoom; }, set zoom(v) { zoom = v; }, // pinch on touch screens, Shift + wheel on desktop
     setTarget(v, snap = false) { target.copy(v); if (snap) camTarget.copy(v); },
     // Lean the camera in by `amount` (0.1 is a tenth nearer) for `secs` real seconds, then ease back out.

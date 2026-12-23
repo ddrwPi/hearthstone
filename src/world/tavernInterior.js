@@ -5,6 +5,7 @@ import { CHAR_PPU } from '../art/characters.js';
 import { coldLevel } from '../data/ch2.js';
 import { patchMaterial, SPRITE_TILT } from './geo.js';
 import { contactShadow } from './relief.js';
+import { spriteUrl } from '../art/spriteUrl.js';
 
 const COLS = 32, ROWS = 7, WIDTH = 96, HEIGHT = 120;
 // Each pair shares a beat so the toast, card play and laugh get a reply.
@@ -13,7 +14,7 @@ let guests;
 
 export async function preloadTavernGuests() {
   try {
-    const atlas = await new THREE.TextureLoader().loadAsync('./sprites/grand-tavern.png');
+    const atlas = await new THREE.TextureLoader().loadAsync('./' + spriteUrl('grand-tavern'));
     if (atlas.image.width !== COLS * WIDTH || atlas.image.height !== ROWS * HEIGHT) throw new Error('Wrong tavern sheet size');
     atlas.colorSpace = THREE.SRGBColorSpace;
     atlas.generateMipmaps = false;

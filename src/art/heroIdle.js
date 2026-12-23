@@ -3,6 +3,7 @@
 // (5) shoulder, glove and helmet anchors from the ordinary character sheet.
 import { dressSheet } from './wardrobe.js';
 import { FRAME_W, FRAME_H, DIAG_ROWS } from './characters.js';
+import { spriteUrl } from './spriteUrl.js';
 
 const anchors = [0, 0, 0, 5, 5, 5, 5, 5, 0, 0];
 export const IDLE_COLS = anchors.length;
@@ -31,7 +32,7 @@ export function preloadHeroIdle() {
       resolve();
     };
     image.onerror = () => resolve(); // Base sheet still has the two breathing poses.
-    image.src = 'sprites/hero_idle.png';
+    image.src = spriteUrl('hero_idle');
   });
 }
 
