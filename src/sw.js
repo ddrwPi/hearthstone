@@ -4,8 +4,8 @@
 //
 // Every file is kept under its path plus a hash of its contents, in one cache. A new build is a new list:
 // installing it downloads only the files whose hash changed, and it takes over (dropping what the old build
-// alone used) when the player reloads from the "new version" notice or when every open copy of the game has closed.
-// Until then the running game keeps getting the files it started with.
+// alone used) at once if the title menu is up, else when the player reloads from the "new version" notice or every
+// open copy of the game has closed. Until then the running game keeps getting the files it started with.
 //
 // /api (save sync) and anything else not in the list is left to the network, exactly as without this file.
 const VERSION = '__VERSION__';

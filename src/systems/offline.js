@@ -3,8 +3,8 @@
 // and plays with none. This registers it and follows what it is doing, for ui/offlineui.js to show.
 //
 // A new build downloads in the background (only the files that changed) and then waits: the running game is
-// never swapped underneath the player. It takes over when they reload from the notice, or next time the game
-// is opened after every copy of it has closed.
+// never swapped underneath the player. On the title menu, with no game running, it takes over at once (one
+// reload); in the game it waits until they reload from the notice, or every copy of the game has closed.
 //
 // Builds only: the dev server has no service worker. On this computer's own addresses (localhost, 127.0.0.1,
 // [::1]) a build registers one only when asked, so a preview on a port never lingers and answers for whatever
@@ -12,6 +12,7 @@
 import { Events } from '../core/state.js';
 
 const FLAG = 'hearthmark.offline';
+const AUTO = 'hearthmark.autoUpdate'; // when this tab last reloaded into a new build by itself (guards against a loop)
 const CACHE = 'hearthmark-files-1'; // the name src/sw.js keeps the files under
 const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(location.hostname);
 const sw = navigator.serviceWorker; // undefined where the browser has none (or the page is not served securely)
@@ -21,11 +22,11 @@ export const Offline = {
   state: 'off', // off (not offered here) | saving (first download) | ready | update (a new build is waiting) | failed (first download did not finish)
   done: 0, total: 0, // files kept so far, while saving
   fresh: false, // ready became true during this visit: worth telling the player once
-  reg: null, applying: false, beforeReload: null, lastCheck: 0,
+  reg: null, applying: false, beforeReload: null, idle: null, lastCheck: 0,
   set(state) { this.state = state; Events.emit('offline', state); },
 
-  async init({ beforeReload } = {}) {
-    this.beforeReload = beforeReload;
+  async init({ beforeReload, idle } = {}) {
+    this.beforeReload = beforeReload; this.idle = idle;
     if (!import.meta.env.PROD || !sw) return;
     const want = new URLSearchParams(location.search).get('offline');
     if (want === '0') return this.forget();
@@ -48,7 +49,7 @@ export const Offline = {
     let reg; try { reg = await sw.register('sw.js'); } catch { return; } // relative to the game's address; its scope is that folder
     this.lastCheck = Date.now();
     if (reg !== this.reg) { this.reg = reg; reg.addEventListener('updatefound', () => this.watch(reg.installing)); }
-    if (reg.waiting && reg.active) this.set('update');
+    if (reg.waiting && reg.active) { this.set('update'); this.autoApply(); }
     else if (reg.active) this.ready(false);
     this.watch(reg.installing);
   },
@@ -59,7 +60,7 @@ export const Offline = {
     const first = !this.reg.active;
     if (first) { this.done = this.total = 0; this.set('saving'); }
     w.addEventListener('statechange', () => {
-      if (w.state === 'installed' && !first) this.set('update');
+      if (w.state === 'installed' && !first) { this.set('update'); this.autoApply(); }
       else if (w.state === 'activated' && first) this.ready(true);
       else if (w.state === 'redundant' && first && this.state === 'saving') this.set('failed'); // the connection dropped, or the device is out of room
     });
@@ -69,6 +70,15 @@ export const Offline = {
     this.fresh = fresh; this.set('ready');
     // Ask the browser not to clear this site's storage when the device runs short: the kept game, and the save beside it.
     try { navigator.storage?.persisted?.().then((kept) => { if (!kept) navigator.storage.persist?.().catch(() => {}); }).catch(() => {}); } catch { /* ignore */ }
+  },
+
+  // With no game running (the title menu, nothing being typed), take the waiting build at once. Once a minute at
+  // most: if the new build somehow does not take over, the reload falls back to the notice instead of looping.
+  autoApply() {
+    if (this.state !== 'update' || !this.idle?.()) return;
+    let last = 0; try { last = +sessionStorage.getItem(AUTO) || 0; sessionStorage.setItem(AUTO, String(Date.now())); } catch { return; }
+    if (Date.now() - last < 60_000) return;
+    this.apply();
   },
 
   // Reload into the build that is downloaded and waiting.

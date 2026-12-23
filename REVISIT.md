@@ -1862,8 +1862,10 @@ The built game keeps a copy of itself on the device (`src/sw.js` → `dist/sw.js
       after about a week unused.
 - [ ] **The first visit downloads everything**, voice included (8 MB), whatever the connection. No "wifi only", no
       lazy voice.
-- [ ] **A new build is one visit behind unless the player reloads**: the open game keeps the old files, the title
-      shows "New version ready · Reload" a few seconds in, and in the game it is a toast plus the System tab.
+- [ ] **A new build takes over by itself on the title menu** (2026-12-23): once its changed files are downloaded,
+      the title reloads into it (once a minute at most, so a stuck update cannot loop). In the creator, the opening,
+      the game or while typing a sync code it still waits: a toast plus the System tab, and "New version ready ·
+      Reload" when back on the title. A big deploy can take a minute to download before the switch.
 - [ ] **Local builds do not register it** on localhost, 127.0.0.1 or [::1] unless the address is opened once with
       `?offline=1` (`?offline=0` removes it). The dev server never has one. `npm run phone` over the LAN address is
       plain http, so the phone gets none there either: offline can only be tried on the phone from the hosted game.

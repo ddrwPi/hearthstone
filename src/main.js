@@ -91,7 +91,10 @@ frame();
 const saveOnLeave = () => { if (G.started && !Game.bossActive && !Game.busyFlow) SaveSys.save(); Sync.flush(); };
 window.addEventListener('beforeunload', saveOnLeave);
 // Offline play: only now, with the game up, so keeping a copy of its files does not slow the first load.
-Offline.init({ beforeReload: saveOnLeave });
+// A new build takes over by itself while the title menu is up and nothing is being typed there.
+const onTitleMenu = () => !G.started && !Title.playingIntro && Title.scr?.isConnected && Title.scr.style.display !== 'none'
+  && !document.activeElement?.matches?.('input, textarea, select');
+Offline.init({ beforeReload: saveOnLeave, idle: onTitleMenu });
 // A phone rarely fires beforeunload: it drops a page left in the background. Save as the page is hidden instead.
 document.addEventListener('visibilitychange', () => {
   if (G.touch && document.hidden && G.started && !Game.bossActive && !Game.busyFlow) SaveSys.save();
