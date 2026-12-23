@@ -4,6 +4,7 @@ import { G } from '../core/state.js';
 import { Audio } from '../core/audio.js';
 import { AREAS, NAMES, STATES, LAND_TEXT as T, SEEN_CELL } from '../data/land.js';
 import { hasArrived, residenceName } from '../data/households.js';
+import { doorstep } from '../systems/doorsteps.js';
 import { Land } from '../systems/land.js';
 import { questMap, region } from '../systems/questmap.js';
 import { getMap } from '../world/maps.js';
@@ -110,7 +111,7 @@ export class LandMap {
     info.appendChild(details);
     const houses = this.view === 'town' ? getMap('town').buildings
       .filter((b) => b.owner && hasArrived(b.owner, s))
-      .map((b) => ({ owner: b.owner, name: residenceName(b.owner, s), x: b.x + b.w / 2, z: b.z + b.d / 2, w: b.w, d: b.d }))
+      .map((b) => ({ owner: b.owner, name: residenceName(b.owner, s), visiting: !!doorstep(b.owner).host, x: b.x + b.w / 2, z: b.z + b.d / 2, w: b.w, d: b.d }))
       .sort((a, b) => a.name.localeCompare(b.name)) : [];
     const selectHouse = (owner) => { st.house = owner; Audio.sfx('ui_move'); this.paint(); };
     let finder;
@@ -118,7 +119,7 @@ export class LandMap {
       finder = el('select', 'map-houses');
       finder.setAttribute('aria-label', 'Find a home in Emberhollow');
       finder.add(new Option('Find a home', ''));
-      for (const b of houses) finder.add(new Option(b.name, b.owner));
+      for (const b of houses) finder.add(new Option(b.name + (b.visiting ? ' · Awake' : ''), b.owner));
       finder.value = st.house || '';
       finder.onchange = () => selectHouse(finder.value);
       // The game normally catches the arrow keys and Space before the browser can use them.
@@ -224,7 +225,7 @@ export class LandMap {
     drawParchment(c, W, H, 9);
     const { k, x0, y0 } = frame;
     if (!a) {
-      drawLocal(c, def, frame, s.home);
+      drawLocal(c, def, frame, s.home, s.land);
       info.innerHTML = '';
       if (id === 'town') {
         const names = { bureau: 'Bureau', forge: 'Forge', store: "Tobin’s", apoth: 'Apothecary', gate_chamber: 'Gate Chamber', tavern: 'Tavern', academy: 'Academy' };

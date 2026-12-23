@@ -15,6 +15,7 @@ import { Story1 } from './story1.js';
 
 export function region(map) {
   if (map === 'rift') return 'forest';
+  if (map === 'mill_cave') return 'millwater';
   if (atHomestead(map)) return 'homestead';
   return AREAS[map] ? map : 'town';
 }
@@ -69,9 +70,9 @@ export function questMap() {
   const { key, title, contract, guide } = selection;
   const targets = [], notes = [];
   function person(id) {
-    const p = npcMarker(id);
+    const p = npcMarker(id, key);
     if (p) targets.push(p);
-    else notes.push(npcLocation(id));
+    else notes.push(npcLocation(id, key));
   }
   if (contract) {
     notes.push(guide.expired || [guide.progress, guide.hint].filter(Boolean).join(' · '));

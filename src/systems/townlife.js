@@ -155,6 +155,7 @@ export const TownLife = {
     let bed = null, inn = 0, water = 0;
     if (G.started && cue) {
       if (id === 'tavern') inn = 0.32;
+      if (id === 'mill_cave') water = 0.12 + 0.3 * hearing(12.5, 5.3, 14);
       if (Time.t.weather === 'rain' && !def.indoor && def.kind !== 'rift') bed = 'town_rain';
       else if (id === 'town') bed = Time.isNight() ? 'town_night' : 'town_day';
       else if (id === 'homestead' && Time.isNight()) bed = 'town_night'; // keep the daytime market crowd in town

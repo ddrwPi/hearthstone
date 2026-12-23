@@ -47,7 +47,7 @@ function mark(at, dx = 0, dz = 0, dir = 'down') {
 const alive = (list) => (list || []).filter((e) => e && !e.dead && G.entities.includes(e));
 
 export const Story1 = {
-  motes: null, post: null, wrenMotes: null, hide: new Set(),
+  atWestGate: false, motes: null, post: null, wrenMotes: null, hide: new Set(),
 
   init() {
     Events.on('objective', (d) => this.onObjective(d.id, d.i));
@@ -65,6 +65,13 @@ export const Story1 = {
   // A waypoint for this person now, or null to follow their own day. Ids are talk ids (no v_).
   spotFor(id) {
     if (!this.on()) return null;
+    // Keep the road open for Kit and the motes. The morning gate crowd
+    // watches from the forge and the square until the encounter is over.
+    if (this.atWestGate) {
+      if (id === 'hale') return 'artisan_out';
+      if (id === 'tf_warden') return 'tf_board';
+      if (id === 'abe' || id === 'sunny' || id === 'tilly') return 'tf_bench_w';
+    }
     const h = hour(), day = h >= 6 && h < 22;
     if (Quests.active('q_register')) { if (id === 'mira') return 'bureau_desk'; if (id === 'jessamy' && day) return 'percy_bureau'; }
     if (Quests.active('q_home') && !objDone('q_home', 0) && id === 'tobin' && day) return 'homestead_gate';
@@ -79,8 +86,9 @@ export const Story1 = {
   // Out of sight: whoever a staged scene is standing in for, and Wren from the town once you know she is lost in the wood.
   hidden(id) {
     if (!G.save) return false;
+    if (this.atWestGate && (id === 'kit' || id === 'hollis')) return true;
     if (this.hide.has(id)) return true;
-    if (id === 'wren' && G.world?.id === 'town' && Quests.active('q_tremor') && objDone('q_tremor', 0) && !G.save.flags.wren_found) return true; // only once you have been told: a player who sleeps on the summons does not empty the bakery
+    if (id === 'wren' && G.world?.id !== 'forest' && this.wrenLost()) return true;
     return false;
   },
   // The terrace fills once the rift is closed, the petition is whole and assay day has come.
@@ -107,7 +115,6 @@ export const Story1 = {
   // Called once, as a new game opens. A tremor, a boy, a mote through the hedge, and a fight in the first two minutes.
   arrival() {
     const c = st(); c.arrive = 'scene';
-    this.hide.add('kit').add('hollis');
     Stage.run([
       { wait: 0.6 }, { say: CH1.arriveA }, { set: 'music', to: 'search' }, { fx: () => Audio.sfx('rumble') },
       { put: 'kit', at: mark('gate_w', 3.6, -3.2, 'down') }, { walk: 'kit', to: mark('gate_w', 1.4, -0.2), speed: 4.2 },
@@ -125,7 +132,7 @@ export const Story1 = {
   },
   arrivalOver(quiet) {
     const c = st(); c.arrive = 'done'; this.motes = null;
-    const done = () => { this.hide.delete('kit'); this.hide.delete('hollis'); Quests.start('q_register'); Events.emit('toast', { text: CH1.arriveToast, kind: 'info' }); };
+    const done = () => { this.atWestGate = false; Quests.start('q_register'); Events.emit('toast', { text: CH1.arriveToast, kind: 'info' }); };
     if (quiet || G.world?.id !== 'town') { Stage.leave('kit'); Stage.leave('hollis'); return done(); }
     Stage.run([{ set: 'music', to: 'hearth' }, { wait: 0.5 }, { say: CH1.arriveAfter }], done);
   },

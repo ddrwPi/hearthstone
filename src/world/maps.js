@@ -1,8 +1,10 @@
 // Map definitions built from primitives (deterministic, seeded). Heights are in half-units (h=2 -> 1.0 world units).
 import { rng, noise2 } from '../art/pixel.js';
 import { FLORA_SHEETS } from '../art/flora_sheets.js';
-import { RESIDENCES } from '../data/residences.js';
-import { homestead } from './homestead.js';
+import { RESIDENCES, ELDERS_COTTAGE, HOUSEHOLDS } from '../data/residences.js';
+import { visitMap } from '../data/households.js';
+import { homestead, homesteadBridge } from './homestead.js';
+import { millCave } from './millCaveMap.js';
 import { INTERIORS } from './interiors.js';
 import { GATE_TIERS } from '../data/gates.js';
 import { sootAt, SILL } from '../data/hearth.js';
@@ -62,7 +64,7 @@ export class MapBuilder {
   constructor(id, w, d, base = { t: 'grass', h: 0 }, origin = [0, 0]) {
     this.id = id; this.w = w; this.d = d; this.ox = origin[0]; this.oz = origin[1];
     this.tiles = Array.from({ length: w * d }, () => ({ ...base, block: false }));
-    this.decor = []; this.props = []; this.buildings = []; this.resources = []; this.spawns = [];
+    this.decor = []; this.props = []; this.decks = []; this.buildings = []; this.resources = []; this.spawns = [];
     this.waypoints = {}; this.entries = {}; this.exits = []; this.triggers = []; this.slots = {};
     this.stats = { stripped: 0, widened: 0, filled: 0 }; // what the ground rules took out or filled in, for the map check
   }
@@ -334,6 +336,11 @@ export class MapBuilder {
     }
   }
   prop(kind, x, z, opts = {}) { const p = { kind, x: x + this.ox, z: z + this.oz, ...opts }; this.props.push(p); if (opts.solid !== false && !opts.if && SOLID_PROPS.has(kind)) { const t = this.at(x, z), post = !!POST_PROPS[kind] && !!t && (!t.block || t.post); this.block(x, z); if (post) t.post = true; } return p; } // a prop with `if` is blocked by the world when it is there
+  // Keep the pathfinding and fallback deck under a modeled crossing.
+  deck(x0, z0, x1, z1, model) {
+    this.rect(x0, z0, x1, z1, { t: 'wood', h: 0 });
+    this.decks.push({ model, x0: x0 + this.ox, x1: x1 + this.ox, z0: z0 + this.oz, z1: z1 + this.oz });
+  }
   // A town gate across a road running north-south, w tiles wide, centred on (cx, row + 0.5). Closed gates are solid.
   gate(cx, row, w, opts = {}) {
     const x0 = Math.round(cx - w / 2);
@@ -362,7 +369,7 @@ export class MapBuilder {
     // Trees off the sides of a wide map must not wrap onto a post in the next row.
     for (const q of this.decor) if (q.kind === 'tree' || q.kind === 'bush') delete this.cell(Math.floor(q.x), Math.floor(q.z))?.post;
     const { ox, oz } = this, P = (q) => [q[0] + ox, q[1] + oz, ...q.slice(2)];
-    const def = Object.assign({ id: this.id, w: this.w, d: this.d, origin: [ox, oz], problems, stats: this.stats, tiles: this.tiles, decor: this.decor, props: this.props, buildings: this.buildings, resources: this.resources, spawns: this.spawns, waypoints: this.waypoints, entries: this.entries, exits: this.exits, triggers: this.triggers, slots: this.slots }, extra);
+    const def = Object.assign({ id: this.id, w: this.w, d: this.d, origin: [ox, oz], problems, stats: this.stats, tiles: this.tiles, decor: this.decor, props: this.props, decks: this.decks, buildings: this.buildings, resources: this.resources, spawns: this.spawns, waypoints: this.waypoints, entries: this.entries, exits: this.exits, triggers: this.triggers, slots: this.slots }, extra);
     if (ox || oz) { // everything assigned by hand in local coordinates moves to world coordinates here
       const pts = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, P(v)]));
       const box = (b) => b && { ...b, minX: b.minX + ox, maxX: b.maxX + ox, minZ: b.minZ + oz, maxZ: b.maxZ + oz };
@@ -497,7 +504,7 @@ function town() {
   m.building({ id: 'greenhouse', name: 'Botanical Greenhouse', x: -3, z: 55, w: 5, d: 5, floors: 1, roof: 'roof_moss', ridge: 'x', door: -0.5, interact: 'greenhouse' });
   m.building({ id: 'inn', name: "Adventurer's Inn", x: 68, z: 28, w: 6, d: 5, floors: 2, roof: 'roof_red', ridge: 'x', door: 71, interact: 'inn', chimney: true });
   m.building({ id: 'bathhouse', name: 'Bathhouse', x: 79, z: 28, w: 5, d: 5, floors: 1, roof: 'roof_teal', ridge: 'x', door: 81.5, interact: 'bathhouse', chimney: true });
-  m.building({ id: 'cottage_b', x: 75, z: 47, w: 4, d: 3, floors: 1, roof: 'roof_teal', ridge: 'x', door: 77.4 });
+  m.building(ELDERS_COTTAGE);
   m.building({ id: 'shelter', name: 'Animal Shelter', x: 82, z: 47, w: 4, d: 4, floors: 1, roof: 'roof_red', ridge: 'x', door: 84, interact: 'shelter' });
   // Back gardens close the strips of land obscured by each roof.
   m.hedge(25, -14, 30, -12); m.hedge(-20, 50, -14, 54);
@@ -693,12 +700,13 @@ function town() {
   for (let x = 6; x <= 43; x++) if (x < 20 || x > 28) m.prop('balustrade', x + 0.5, 1.86, { solid: false, pier: x % 2 === 0 || x === 29, end: x === 19 || x === 43 });
   m.prop('shaft', 15, 16); m.prop('shaft', 32, 21); m.prop('shaft', 44, 36);
 
-  // The old farm lane ends at a short bridge. Visitors wait well clear of the walk-through exit.
+  // Walk the whole deck before changing maps. The rails continue along the
+  // cottage path so neither verge lets you slip around the exit.
   m.ellipse(53.5, 39, 4.2, 8.6, { t: 'water', h: -1 });
-  m.rect(49, 36, 56, 41, { t: 'wood', h: 0 });
-  fenceX(50, 56, 36); fenceX(50, 56, 41);
+  homesteadBridge(m, 49, 36);
+  m.rect(58, 37, 61, 40, road);
   for (const z of [36.5, 41.5]) {
-    m.prop('lamp', 49.5, z, plazaLamp);
+    fenceX(59, 61, Math.floor(z));
     m.prop('furniture', 45.8, z, { art: 'flowerbed' });
   }
   m.prop('sign', 29.5, 36.5, { homeward: true, text: 'East over the bridge to the Homestead. North to the Grand Plaza.' });
@@ -709,7 +717,7 @@ function town() {
   }
   m.exits = [
     { x0: -9, z0: 17, x1: -8.3, z1: 22, to: 'forest', entry: 'from_town' },
-    { x0: 51.5, z0: 37, x1: 57, z1: 41, to: 'homestead', entry: 'from_town' },
+    { x0: 59.5, z0: 37, x1: 62, z1: 41, to: 'homestead', entry: 'from_town' },
   ];
   // The path west narrows to the forest crossing. Keep the player on town ground until they cross.
   m.hedge(-12, 13, -10, 16); m.hedge(-12, 22, -10, 26);
@@ -726,6 +734,7 @@ function town() {
     gardens_gate: [-5, 54.4, 'down'], library_door: [-16.5, 60.6, 'down'],
     leisure_gate: [24.5, 54.3, 'down'], tavern_door: [15, 60.6, 'down'],
   };
+  for (const b of HOUSEHOLDS) m.entries[visitMap(b.owner)] = [b.door ?? b.x + b.w / 2, b.z + b.d + 1.1, 'down'];
   m.waypoints = {
     hearing_a: [26.2, 1.2], hearing_b: [29.6, 2.8], hearing_c: [31, 2.4], hearing_d: [32.6, 2.6], hearing_e: [33.8, 1.2],
     bureau_desk: [30.1, -0.2], plaza_n: [22.5, 12.6], plaza_s: [24.5, 24.6], plaza_w: [14.5, 19.5], plaza_e: [34.5, 19.5], fountain_side: [22.2, 22.2],
@@ -807,7 +816,7 @@ function forest() {
   m.path([[22, 22.5], [12, 23.6], [0, 23.6]], 2.0); // the knight's road, west to the Deepwood
   m.path([[30, 27.5], [24, 31], [23.5, 37.5]], 1.8); m.path([[20.5, 38], [17.5, 39.5], [13.5, 39.4]], 1.6); // up to the foot of the flight, and on over the rise to the Merrow house
   m.path([[24.5, 33], [29, 37.5]], 1.6); m.path([[31.5, 41.5], [31.5, 43.5], [33, 44.5], [34, 44.5]], 1.6); m.path([[39.5, 44.5], [46, 43.5]], 1.6);
-  m.rect(35, 26, 39, 29, { t: 'wood', h: 0 });
+  m.deck(35, 26, 39, 29, 'KnightBridge');
   // Follow either bank to Millwater. The cart track cuts across the Merrow rise from the old west road.
   m.path([[10, 23.5], [10, 27], [18, 31], [18, 34]], 2);
   m.rect(17, 31, 18, 32, { t: 'path' }); m.rect(17, 33, 18, 33, { t: 'stairs', h: 0.5 });
@@ -817,11 +826,11 @@ function forest() {
   m.path([[31, 42], [31.5, 46], [30, 49], [27, 55], [28, 62], [25, 68], [27, 72], [27, 76]], 2.6);
   m.path([[42, 28], [42, 33], [40.5, 38], [40, 45], [44, 51], [42, 56], [38, 62], [44, 70], [44, 76]], 2.6);
   m.path([[28, 60], [39, 60]], 2);
-  m.rect(30, 59, 35, 61, { t: 'wood', h: 0 });
+  m.deck(30, 59, 35, 61, 'WoodlandBridge');
   // A fishing pier on the quiet side of the east bank.
   m.ellipse(52, 60, 6.5, 5, { t: 'water', h: -1 });
   m.path([[41, 57], [44, 58], [46, 60]], 2);
-  m.rect(45, 59, 49, 60, { t: 'wood', h: 0 });
+  m.deck(45, 59, 49, 60, 'FishingPier');
   // Rift clearing: the Crimson Hollow
   m.ellipse(11, 7, 7, 5.5, { t: 'chaos' });
   m.ellipse(30, 40, 5, 4, { t: 'grass' });
@@ -855,9 +864,9 @@ function forest() {
   m.prop('clamp', 33.4, 37.8, { clear: true, rx: 1.6, rz: 1.1, solid: false, use: { kind: 'land_read', name: 'Charcoal Clamp', label: 'Look', lines: LAND_TEXT.clamp, dz: 1.5, r: 1.4 } }); m.block(32, 37); m.block(33, 37); m.block(34, 37);
   m.prop('logpile', 26.6, 38.4, { clear: true, rx: 0.9, rz: 0.6 }); m.prop('leanto', 26.4, 44.1, { clear: true, rx: 1.1, rz: 0.8, solid: false }); m.block(25, 43); m.block(26, 43);
   // The Merrow house on the rise: four broken walls round a cold hearth, and the doorpost with their names.
-  m.prop('ruin', 14.5, 37.0, { clear: true, rx: 2.6, rz: 2.2, solid: false, w: 5, d: 4, door: [13, 14] });
+  m.prop('ruin', 14.5, 37.0, { wildModel: 'MerrowHouse', clear: true, rx: 2.6, rz: 2.2, solid: false, w: 5, d: 4, door: [13, 14] });
   for (let x = 12; x <= 16; x++) m.block(x, 35); for (const x of [12, 15, 16]) m.block(x, 38); for (let z = 36; z <= 37; z++) { m.block(12, z); m.block(16, z); }
-  m.prop('doorpost', 12.6, 38.5, { solid: false, use: { kind: 'land_doorpost', nameId: 'merrow', name: 'Doorpost', label: 'Read', dx: 0.3, dz: 1.0, r: 1.3 } });
+  m.prop('doorpost', 12.6, 38.5, { wildModel: 'MerrowPost', solid: false, use: { kind: 'land_doorpost', nameId: 'merrow', name: 'Doorpost', label: 'Read', promptHeight: 3.1, dx: 0.3, dz: 1.0, r: 1.3 } });
   m.prop('hearthstone', 14.5, 36.2, { solid: false, glint: true, use: { kind: 'land_secret', name: 'Hearthstone', label: 'Look', dz: 0.9, r: 1.2 } });
   // The Burners' Knoll: the wood's lookout, with a pennant you can see from the camp.
   m.prop('lookout', 55.0, 6.2, { clear: true, rx: 0.6, rz: 0.8, use: { kind: 'land_lookout', name: 'Lookout Post', label: 'Look out', dz: 1.0, r: 1.3 } });
@@ -950,12 +959,12 @@ function millwater() {
   m.rect(54, 21, 54, 23, { t: 'stairs', h: 1 }); m.rect(59, 39, 61, 39, { t: 'stairs', h: 1 });
   // Roads and crossings. Lay the bridges last to keep both shores level.
   m.path([[27, 0], [27, 6], [23, 11], [24, 17], [27, 20.5], [43, 20.5], [47, 14], [44, 6], [44, 0]], 2.6);
-  m.rect(32, 19, 40, 21, { t: 'wood', h: 0 });
+  m.deck(32, 19, 40, 21, 'MillBridge');
   m.path([[46, 11], [53, 10], [59, 9]], 1.6);
   m.path([[25, 20.5], [11, 20.5], [10, 15], [8, 10]], 2.2);
   m.path([[13, 20], [8, 28], [11, 36], [16, 38.5], [20, 38.5], [21, 43], [30, 43], [36, 46]], 2.2);
   m.path([[24, 22], [20, 28], [20, 38]], 1.8);
-  m.rect(21, 42, 27, 44, { t: 'wood', h: 0 });
+  m.deck(21, 42, 27, 44, 'IslandBridge');
   m.path([[43, 20], [51, 22.5], [60, 22.5], [65.5, 24.5], [65.5, 28], [60, 35], [60, 42], [56, 44]], 2.2);
   m.path([[49, 22], [51, 30], [53.5, 37], [54, 44], [44, 44], [36, 46]], 2.2);
   m.rect(45, 43, 51, 45, { t: 'shallows', h: 0 });
@@ -964,7 +973,7 @@ function millwater() {
   m.path([[56, 44], [60, 49], [62, 54]], 1.8);
 
   // The miller's yard. The wheel can be reached from the bridge, even before the fire is lit.
-  m.prop('ruin', 30.5, 17, { solid: false, w: 5, d: 4, door: [29, 30], clear: true, rx: 2.7, rz: 2.2 });
+  m.prop('ruin', 30.5, 17, { wildModel: 'ValeMill', solid: false, w: 5, d: 4, door: [29, 30], clear: true, rx: 2.7, rz: 2.2 });
   for (let x = 28; x <= 32; x++) { m.block(x, 15); if (x !== 29 && x !== 30) m.block(x, 18); }
   for (const x of [28, 32]) { m.block(x, 16); m.block(x, 17); }
   m.prop('waterwheel', 36, 17, { solid: false, turning, use: { kind: 'land_mill', name: 'Mill Wheel', label: 'Inspect', dz: 2.6, r: 1.7 } });
@@ -972,7 +981,7 @@ function millwater() {
   m.prop('barrel', 31.5, 16.5); m.prop('crate', 30.5, 16.4);
   m.prop('lamp', 32.5, 22.6); m.prop('lamp', 40.5, 18.4);
   m.prop('cart', 42.8, 17.6, { clear: true, rx: 1.4, rz: 1 }); m.prop('shaft', 30, 20);
-  for (const x of [27, 44]) m.prop('sign', x + 2.5, 5.4, { trail: '↑ Whisperwood   ·   Mill ↓', text: 'North to the Whisperwood and Emberhollow. Both banks lead south to the old mill.' });
+  for (const x of [27, 44]) m.prop('sign', x + 2.5, 5.4, { trail: '↑ Whisperwood   ·   Mill ↓', text: 'North to the Whisperwood and Emberhollow. Both banks lead south to the old mill. To reach the cave, take the stone path across the head pond from the west bank.' });
   m.prop('sign', 21.5, 22.2, { trail: '← Quarry   ·   Island ↓', text: 'West up the quarry steps. Follow the river south to the island bridge.' });
   m.prop('sign', 48.5, 24.4, { trail: 'Island ↓   ·   Ridge →', text: 'East to the ridge. The island ford lies south, below the steps.' });
 
@@ -1012,6 +1021,17 @@ function millwater() {
   m.backdrop(r, ['pine', 'autumn']);
   m.forest(3, 3, 68, 58, 0.22, r, ['autumn', 'pine', 'oak'], null, { tol: 4 });
   m.scatter('grass', 3, 3, 68, 58, 0.36, r); m.scatter('flower', 3, 3, 68, 58, 0.1, r); m.scatter('bush', 3, 3, 68, 58, 0.05, r);
+  m.backdropEnds(r, { overhang: 4 }); // Carry the treeline behind the head pond.
+  // Low brush beyond both exits closes the gaps between distant trunks.
+  for (let x = 18; x < 54; x += 0.75 + r() * 0.28) {
+    m.decor.push({ kind: 'bush', x, z: -0.2 - r() * 0.3, y: -0.41, big: true, variant: Math.floor(r() * 3), noShadow: true });
+  }
+  m.prop('waterfall', 36, 9, { wildModel: 'HeadwaterCliff', solid: false });
+  // Lay the old causeway after scattering so the banks and the mill keep their seeded foliage.
+  const landing = { t: 'cobble', h: 0, landing: true };
+  m.rect(30, 12, 34, 13, landing).rect(33, 11, 34, 11, landing).set(34, 10, landing);
+  m.entries.from_cave = [34, 12.45, 'down'];
+  m.exits.push({ x0: 33, x1: 35, z0: 10, z1: 11.6, to: 'mill_cave', entry: 'door' });
   return m.done({ name: 'Millwater', kind: 'forest', music: 'forest', bounds: { minX: 9, maxX: 63, minZ: 8, maxZ: 54 },
     steppingStones: [
       [45.42, 44.43, 0.44, 0.37], [46.27, 44.66, 0.37, 0.44], [47.12, 44.4, 0.49, 0.42],
@@ -1041,7 +1061,7 @@ m.path([[34, 21.8], [32, 14]], 1.8); // up to the thornlings' clearing
   const held = (s) => lit(s) && !!s?.land?.areas?.deepwood?.rift && ['fenn', 'tey', 'elswyth'].every((n) => s?.land?.names?.includes(n)); // as systems/land.js state(): hearth lit, rift closed, every name read
   const near = (x, z, r2 = 4.5) => () => !!G.lantern && (G.lantern.x - x) ** 2 + (G.lantern.z - z) ** 2 < r2 * r2;
   // Elswyth's Stand: the watch-post, her watch-fire, the oldest tree.
-  m.prop('ruin', 9.5, 10.0, { solid: false, w: 5, d: 4, door: [9, 10], clear: true, rx: 2.6, rz: 2.2, crest: true, read: { name: "Elswyth's Stand", label: 'Look', lines: LAND_TEXT.stand.ruin, dx: -1.6, dz: 1.7, r: 1.2 } });
+  m.prop('ruin', 9.5, 10.0, { wildModel: 'ElswythStand', solid: false, w: 5, d: 4, door: [9, 10], clear: true, rx: 2.6, rz: 2.2, crest: true, read: { name: "Elswyth's Stand", label: 'Look', lines: LAND_TEXT.stand.ruin, dx: -1.6, dz: 1.7, r: 1.2 } });
   for (let x = 7; x <= 11; x++) m.block(x, 8); for (const x of [7, 8, 11]) m.block(x, 11); for (let z = 9; z <= 10; z++) { m.block(7, z); m.block(11, z); }
   m.prop('campfire', 6, 12.6, { lit, clear: true, rx: 1.4, rz: 1.4, use: { kind: 'land_hearth', name: 'Watch-fire', label: 'Look', dz: 1.1, r: 1.4 } });
   m.tree(13, 7, 'oak', 1, 1.5); m.prop('speakingtree', 13, 7.4, { nameId: 'elswyth', solid: false, lit: () => true, use: { kind: 'land_tree', nameId: 'elswyth', oldest: true, name: 'The Oldest Tree', label: 'Listen', dz: 1.2, r: 1.3 } });
@@ -1096,7 +1116,7 @@ function rift() {
   m.rect(16, 15, 18, 15, { t: 'stairs', h: 1 });
   m.rect(15, 16, 19, 17, { t: 'riftfloor', h: 0 });
   m.prop('portal', 12.6, 41.8);
-  [[13, 41], [21, 43], [8, 31], [24, 24], [11, 18], [10, 7], [24, 7], [12, 13], [22, 13]].forEach(([x, z]) => m.prop('crystal', x + 0.5, z + 0.5));
+  [[13, 39], [21, 43], [8, 31], [24, 24], [11, 18], [10, 7], [24, 7], [12, 13], [22, 13]].forEach(([x, z]) => m.prop('crystal', x + 0.5, z + 0.5));
   [[15, 35], [18, 22]].forEach(([x, z]) => m.resource('crystalnode', x + 0.5, z + 0.5));
   // One pack per island. The way in stays quiet until you leave the portal.
   m.spawn('mote', 13, 33, 2, 1.2, 3); m.spawn('thorn', 11, 32.5, 1, 0.6, 3);
@@ -1139,7 +1159,7 @@ function gateMap(id) {
   return m.done({ name: g.name, music: 'rift', kind: 'rift', gate: id, guardian: { kind: g.boss[0], lvl: g.boss[1], x: top[0], z: top[1] - 0.6 }, exitTo: ['gate_chamber', 'from_' + id], bounds: { minX: 10, maxX: 24, minZ: 8, maxZ: D - 8 } });
 }
 
-const BUILDERS = { town, homestead: () => homestead(MapBuilder), forest, millwater, deepwood, rift, ...INTERIORS, ...Object.fromEntries(Object.keys(GATE_TIERS).map((id) => [id, () => gateMap(id)])) };
+const BUILDERS = { town, homestead: () => homestead(MapBuilder), forest, millwater, mill_cave: () => millCave(MapBuilder), deepwood, rift, ...INTERIORS, ...Object.fromEntries(Object.keys(GATE_TIERS).map((id) => [id, () => gateMap(id)])) };
 export const MAP_IDS = Object.keys(BUILDERS);
 const built = {};
 export function getMap(id) { if (!built[id]) built[id] = BUILDERS[id](); return built[id]; }

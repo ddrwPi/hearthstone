@@ -15,7 +15,7 @@ export const SHARED = {
   uPlayerScr: { value: new THREE.Vector4(0, 0, -1, 1) },
 };
 
-export function patchMaterial(mat, { sway = 0, swayH = 1, fade = true, foliage = false } = {}) {
+export function patchMaterial(mat, { sway = 0, swayH = 1, fade = true, foliage = false, card = foliage } = {}) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = SHARED.uTime; shader.uniforms.uPlayerPos = SHARED.uPlayerPos; shader.uniforms.uCamK = SHARED.uCamK; shader.uniforms.uPlayerScr = SHARED.uPlayerScr;
     shader.uniforms.uSway = { value: sway }; shader.uniforms.uSwayH = { value: swayH };
@@ -32,6 +32,18 @@ export function patchMaterial(mat, { sway = 0, swayH = 1, fade = true, foliage =
           hmW = instanceMatrix * hmW;
         #endif
         vHmWorld = (modelMatrix * hmW).xyz;`);
+    if (card) {
+      // Overlapping hedges and props can lie on the same plane. Bias depth by the root's
+      // X so wind and camera movement can't swap them. Repeat beyond the overlap width
+      // to keep the bias small (about 17 steps per tile in the 24-bit depth buffer).
+      shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+        #ifdef USE_INSTANCING
+          float hmRootX = (modelMatrix * instanceMatrix[3]).x;
+        #else
+          float hmRootX = modelMatrix[3].x;
+        #endif
+        gl_Position.z += (mod(hmRootX, 4.0) - 2.0) * 0.000002 * gl_Position.w;`);
+    }
     const bayer = `float hmBayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
         float hmBayer4(vec2 a) { return hmBayer2(0.5 * a) * 0.25 + hmBayer2(a); }\n`;
     if (foliage) {
@@ -60,7 +72,7 @@ export function patchMaterial(mat, { sway = 0, swayH = 1, fade = true, foliage =
       shader.fragmentShader = 'varying vec3 vHmWorld;\n' + shader.fragmentShader;
     }
   };
-  mat.customProgramCacheKey = () => `hm:${sway > 0}:${fade}:${foliage}:${mat.transparent}`;
+  mat.customProgramCacheKey = () => `hm:${sway > 0}:${fade}:${foliage}:${card}:${mat.transparent}`;
   return mat;
 }
 

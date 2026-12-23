@@ -65,7 +65,7 @@ export const Day = {
       const step = Quests.steps(id)[0];
       if (!step) continue;
       const note = step.checklist ? Quests.reportNote(id) : step.text;
-      story.push([QUESTS[id].title, note, npcLocation(step.npc)].filter(Boolean).join(' · '));
+      story.push([QUESTS[id].title, note, npcLocation(step.npc, id)].filter(Boolean).join(' · '));
     }
     const up = Chapters.upcoming();
     if (!story.length && up && !up.rests) story.push(Chapters.nextNote(up));

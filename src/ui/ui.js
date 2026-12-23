@@ -94,7 +94,12 @@ export function createUI() {
     const now = performance.now(), wait = Math.max(0, bannerFree - now); bannerFree = now + wait + 3300;
     setTimeout(() => { const b = el('div', 'banner ' + kind, `<div class="t">${esc(t)}</div><div class="s">${esc(s)}</div>`); fx.appendChild(b); setTimeout(() => b.remove(), 3300); }, wait);
   }
-  function mapName(n) { const b = el('div', 'mapname', `<div class="t">${esc(n)}</div>`); fx.appendChild(b); setTimeout(() => b.remove(), 3700); }
+  function mapName(n, district) {
+    const b = el('div', 'mapname', `<div class="t">${esc(n)}</div>`);
+    if (district) b.append(el('div', 'district', esc(district)));
+    fx.appendChild(b);
+    setTimeout(() => b.remove(), 3700);
+  }
 
   Events.on('toast', toast);
   Events.on('system', system);
@@ -177,7 +182,7 @@ export function createUI() {
     const wasPaused = G.paused;
     G.paused = dialogue.active || panels.open || menu.open;
     if (wasPaused && !G.paused) { Input.clear(); questDirty = true; }
-    hud.classList.toggle('hidden', !G.started || (dialogue.active && G.cutscene));
+    hud.classList.toggle('hidden', !G.started || (G.cutscene && (dialogue.active || G.game.opening || G.save.ch1?.arrive === 'scene')));
     // floats
     for (let i = floats.length - 1; i >= 0; i--) {
       const f = floats[i]; f.t += dt; f.p.y += dt * 1.4; f.p.x += f.vx * dt;
@@ -228,7 +233,7 @@ export function createUI() {
     if (f && !G.paused) {
       const y = (f.type === 'npc' ? f.npc.pos.y + 2.25 + f.npc.bubbleLift : G.world.heightAt(f.x, f.z) + (f.promptHeight ?? (f.type === 'fish' ? 0.6 : 1.9)));
       const sc = G.engine.worldToScreen(new THREE.Vector3(f.x, y, f.type === 'npc' ? f.npc.pos.z : f.z));
-      if (f.npc?.bubbleLift) sc.y -= 3; // clear the raised fingertips
+      if (f.npc?.bubbleLift) sc.y -= 3; // leave a small gap above the marker
       if (f.promptHeight) {
         // Keep a tall doorway clear of speech bubbles on a landscape phone.
         sc.y = G.touch && innerHeight < 520

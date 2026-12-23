@@ -158,6 +158,9 @@ export const Quests = {
     const act = Q().active;
     for (const id of Object.keys(act)) {
       const def = QUESTS[id];
+      // Keep public story scenes such as the assay and the hearing in town.
+      // Neighbours still accept gifts, requests and deliveries at home.
+      if (G.world?.def?.resident && def.kind === 'main') continue;
       if (def.turnIn?.npc === npc && this.allDone(id)) return { id, turnIn: true };
       const i = def.objectives.findIndex((o, k) => o.type === 'talk' && o.target === npc && !act[id].done[k] && this.live(id, k));
       if (i >= 0) return { id, i };

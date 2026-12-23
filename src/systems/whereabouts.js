@@ -9,18 +9,18 @@ import { Time } from './time.js';
 import { Supper } from './supper.js';
 import { Life } from './life.js';
 import { TOWNSFOLK } from '../data/townsfolk.js';
-import { RESIDENCES } from '../data/residences.js';
+import { HOUSEHOLDS } from '../data/residences.js';
 import { household, livesWithYou } from '../data/households.js';
 import { VILLAGERS, villagerId } from '../data/npcs.js';
 import { Outings } from './outings.js';
 import { Scenes } from './scenes.js';
 import { REST_DAYS } from '../data/team.js';
 
-// Keep the cast's nightly routes tied to the same addresses that the map builds. Allow time for the walk
-// after closing, especially from the west gate. Lights-out uses the full game day (06:00 to 26:00).
+// Allow for a walk across town before a visit. The two families stay up to see
+// each other home. Lights-out uses the full game day (06:00 to 26:00).
 const BEDTIME = {
-  mira: 23.5, garrick: 22.75, hollis: 23.5, wren: 23.5, percy: 23.5, thessaly: 23.25, linnet: 23.5,
-  sable: 25, calloway: 23.5, goldie: 23.25, calder: 27, jessamy: 24.75, rhea: 25, nell: 22.5, maddy: 21.5,
+  v_marten: 23.5, maddy: 23.5, goldie: 23.5, nell: 23, odessa: 23,
+  sable: 25.5, calder: 27, jessamy: 25.5, rhea: 25.5,
 };
 export const HOMES = {
   v_lisle: { b: 'inn', district: 'residential' },
@@ -28,8 +28,8 @@ export const HOMES = {
 };
 for (const v of VILLAGERS) if (v.home) HOMES['v_' + villagerId(v)] = v.home;
 for (const t of TOWNSFOLK) HOMES[t.id] = t.home;
-for (const { id, owner, district } of RESIDENCES) {
-  for (const member of household(owner)) HOMES[member] = { b: id, district, bed: BEDTIME[member] ?? HOMES[member]?.bed ?? 23 };
+for (const { id, owner, district } of HOUSEHOLDS) {
+  for (const member of household(owner)) HOMES[member] = { b: id, owner, district, bed: BEDTIME[member] ?? HOMES[member]?.bed ?? 24 };
 }
 // Rooms a routine can put someone in (a spot named 'tavern:corner'): townsfolk are made for these maps too.
 export const ROOMS = new Set(['tavern', 'library', 'appraisal']);
@@ -38,7 +38,7 @@ const HOURS = { sable: [16, 23] };
 const OUT = [6, 22];
 
 // The buildings people live in that light up for them alone. Shops, the inn and the halls keep their own lamps.
-export const PRIVATE = new Set([...RESIDENCES.map((r) => r.id), 'cottage_b']); // the second cottage houses the older couple
+export const PRIVATE = new Set(HOUSEHOLDS.map((r) => r.id));
 
 const bare = (id) => id.replace(/^v_/, '');
 // Your Hearthbond, once she has moved in (systems/romance.js): she sleeps at yours, comes and goes by your gate, and
@@ -58,7 +58,7 @@ export const Where = {
     if (def.hideUntilFlag && !G.save.flags[def.hideUntilFlag]) return { away: true };
     if (G.story?.hidden?.(bare(id))) return { away: true }; // somewhere the story has put them out of sight
     if (npc.alwaysVisible) return { map: G.world.def.id, wp: def.at || npc.scheduleWaypoint() }; // Sable at the rift
-    { const fell = G.save.team?.[id]?.fell; if (fell != null && G.save.time.day < fell + REST_DAYS) { const hm = this.home(id); return hm ? { inside: hm.b || '@home', awake: true } : { away: true }; } } // a companion carried home after a fall rests there (systems/team.js)
+    { const fell = G.save.team?.[id]?.fell; if (fell != null && G.save.time.day < fell + REST_DAYS) { const hm = this.home(id); return hm ? { inside: hm.b || '@home', awake: true, recovering: true } : { away: true }; } } // a companion carried home after a fall rests there (systems/team.js)
     if (Supper.waiting(id)) return { map: 'town', wp: 'homestead_gate' }; // asked to supper: at your gate from six
     if (Crowd.ids.has(id) && h >= 6 && h < 22) return { map: 'town', wp: 'ring_watch' }; // watching a trial
     const story = G.story?.spotFor?.(bare(id));
@@ -69,8 +69,13 @@ export const Where = {
     const off = (def.days && !def.days.includes(Time.weekday())) || (def.offHours && h >= def.offHours[0] && h < def.offHours[1]); // not one of their days in the square; or off while someone else holds their post
     if (off || h < out || h >= inn) { // the story can move someone by day, but at night they go home like everyone
       if (!home) return { away: true };
-      const evening = Time.t.min / 60; // unlike the clock face, this stays past 24 for late shifts
-      return { inside: home.b || '@home', awake: (!off && evening >= inn && evening < (home.bed ?? 23)) || (yours && h >= 6 && h < out) }; // '@home': a district gate, the road out, or your gate
+      const hour = Time.t.min / 60; // unlike the clock face, this stays past 24 for late shifts
+      const breakfast = hour < out && (yours ? hour >= 6 : home.owner && hour >= out - 2);
+      const awake = !off && (!!breakfast || (hour >= inn && hour < (home.bed ?? 23)));
+      // The same plan that lights a window in town puts the host at their own
+      // mark in the room. A partner who has moved out has no mark here.
+      if (awake && home.owner && G.world?.def?.resident === home.owner) return { map: G.world.id, wp: id, awake };
+      return { inside: home.b || '@home', awake }; // '@home': a district gate, the road out, or your gate
     }
     if (!story && Time.t.weather === 'rain' && (npc.villager || def.rainIndoors) && !def.allWeather) return { map: 'town', shelter: true, wp: npc.scheduleWaypoint() };
     const wp = story || npc.scheduleWaypoint();

@@ -181,7 +181,7 @@ const paint = /* glsl */`
 `;
 
 export function pathMaterial(def) {
-  if (def.kind !== 'town' && def.kind !== 'homestead' && def.id !== 'home_0') return null;
+  if (!['town', 'homestead', 'forest'].includes(def.kind) && def.id !== 'home_0') return null;
   if (cache.has(def)) return cache.get(def);
   grain ||= roadGrain();
   const compass = def.props.find(p => p.compass), roads = coverage(def, compass);

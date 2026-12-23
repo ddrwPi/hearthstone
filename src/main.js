@@ -15,15 +15,21 @@ import { Title } from './ui/title.js';
 import { preloadSheets } from './art/characters.js';
 import { preloadHeroIdle } from './art/heroIdle.js';
 import { preloadWorkSheets } from './art/workSheets.js';
-import { preloadFlora, preloadMonsters, preloadWave } from './art/sprites.js';
+import { preloadFlora, preloadMonsters, preloadBubbles } from './art/sprites.js';
 import { preloadFountain } from './world/fountain.js';
 import { preloadFlowers } from './world/flowers.js';
 import { preloadStalls, preloadCart } from './world/stalls.js';
 import { preloadBureau } from './world/bureau.js';
 import { preloadForge } from './world/forge.js';
 import { preloadHouse, preloadResidences } from './world/house.js';
+import { preloadTavernGuests } from './world/tavernInterior.js';
 import { preloadHomeInteriors } from './world/homeInterior.js';
 import { preloadWestPlaza } from './world/westPlaza.js';
+import { preloadMillCave } from './world/millCave.js';
+import { preloadWilderness } from './world/wilderness.js';
+import { preloadMill } from './world/mill.js';
+import { preloadEmberKnight } from './world/emberKnight.js';
+import { preloadRiftGate } from './world/riftGate.js';
 import { preloadTextures } from './art/textures.js';
 import { NPCS, VILLAGERS, PASSERS } from './data/npcs.js';
 import { TOWNSFOLK } from './data/townsfolk.js';
@@ -39,7 +45,7 @@ await Promise.all([
   preloadSheets([...HEROES.map((h) => ({ sheet: h.id })), ...[...Object.values(NPCS), ...VILLAGERS, ...Object.values(PASSERS)].map((n) => n.look), ...TOWNSFOLK.map((t) => ({ sheet: t.sheet }))]),
   preloadWorkSheets(HEROES),
   preloadHeroIdle(),
-  preloadWave(),
+  preloadBubbles(), preloadTavernGuests(),
 ]);
 await Promise.all([
   modelsReady.then(([flowers, cart, westPlaza]) => {
@@ -48,7 +54,8 @@ await Promise.all([
     if (westPlaza) skip.push('noticeboard', 'waypoint');
     return preloadFlora(skip);
   }),
-  preloadMonsters(), preloadFountain(), preloadBureau(), preloadStalls(), preloadForge(), preloadHouse(), preloadResidences(), preloadHomeInteriors(),
+  preloadMonsters(), preloadWilderness(), preloadMillCave(), preloadMill(), preloadEmberKnight(), preloadFountain(), preloadRiftGate(),
+  preloadBureau(), preloadStalls(), preloadForge(), preloadHouse(), preloadResidences(), preloadHomeInteriors(),
 ]);
 await preloadTextures();
 
@@ -64,6 +71,8 @@ const clock = new THREE.Clock();
 function frame() {
   requestAnimationFrame(frame);
   const realDt = Math.min(clock.getDelta(), 1 / 20);
+  // The opening draws on its own clock and covers the entire title scene.
+  if (Title.playingIntro) { Input.endFrame(); return; }
   G.elapsed += realDt;
   let dt = realDt;
   if (G.hitstop > 0) { G.hitstop -= realDt; dt = 0; }
@@ -72,6 +81,7 @@ function frame() {
   Game.update(dt, realDt);
   if (!G.started) Title.update(realDt);
   G.engine.update(realDt);
+  Title.gateShot?.(realDt);
   G.engine.render();
   G.ui.update(realDt);
   Input.endFrame();

@@ -331,21 +331,26 @@ export function shadowBlob() {
   });
 }
 
-// The five poses in art-src/folk/wave.aseprite, exported as a horizontal strip.
-// Keep the small template below for an interrupted download.
-const waveFrames = [];
-export async function preloadWave() {
+// Export art-src/folk/{npc-markers,wave}.aseprite as untrimmed horizontal strips.
+const MARKER_INDEX = { talk: 0, quest: 1, turnin: 2 };
+let markers = [], waveFrames = [];
+async function bubbleStrip(file, count) {
+  const w = 26, h = 22;
   const img = new Image();
-  img.src = 'sprites/wave.png';
-  try { await img.decode(); } catch { return; }
-  if (img.width !== 5 * 26 || img.height !== 22) return;
-  for (let i = 0; i < 5; i++) {
-    const frame = document.createElement('canvas'); frame.width = 26; frame.height = 22;
-    frame.getContext('2d').drawImage(img, -i * 26, 0);
-    waveFrames[i] = frame;
-  }
+  img.src = 'sprites/' + file;
+  try { await img.decode(); } catch { return []; }
+  if (img.width !== count * w || img.height !== h) return [];
+  return Array.from({ length: count }, (_, i) => {
+    const frame = document.createElement('canvas'); frame.width = w; frame.height = h;
+    frame.getContext('2d').drawImage(img, -i * w, 0);
+    return frame;
+  });
+}
+export async function preloadBubbles() {
+  [markers, waveFrames] = await Promise.all([bubbleStrip('npc-markers.png', 3), bubbleStrip('wave.png', 5)]);
 }
 
+// A missing strip falls back to the original templates independently.
 const BUBBLES = {
   talk: ['.wwwwwwwwww.', 'wwwwwwwwwwww', 'ww.ww.ww.www', 'wwwwwwwwwwww', '.wwwwwwwwww.', '...ww.......', '...w........'],
   quest: ['.yyyyyyyyy.', 'yyyyyrrryyy', 'yyyyyrrryyy', 'yyyyyrrryyy', 'yyyyyyyyyyy', 'yyyyyrrryyy', '.yyyyyyyyy.', '...yy......', '...y.......'],
@@ -354,7 +359,8 @@ const BUBBLES = {
   heart: ['.pp...pp.', 'pppp.pppp', 'ppppppppp', 'ppppppppp', '.ppppppp.', '..ppppp..', '...ppp...', '....p....'],
 };
 export function bubbleSprite(kind, frame = 0) {
-  if (kind === 'wave' && waveFrames[frame]) return waveFrames[frame];
+  const drawn = kind === 'wave' ? waveFrames[frame] : markers[MARKER_INDEX[kind]];
+  if (drawn) return drawn;
   return memo('bubble:' + kind, () => {
     const rows = BUBBLES[kind]; const b = new PixelBuffer(rows[0].length + 2, rows.length + 2);
     b.template(rows, { w: hex('#f4f0e6'), y: hex('#ffd860'), r: hex('#8a3a10'), p: hex('#ff6a8a') }, 1, 1);

@@ -24,7 +24,8 @@ import { BODY, fits, roomNear, clearWalk } from '../world/room.js';
 // (entities/player.js), so it is only their own walking into you that moves them, never yours into them.
 const GAP_X = 0.72, GAP_Z = 0.46, GAP_YOU = 0.55, NEAR = 2.6; // NEAR: how close (in gaps) someone ahead makes a walker bear off
 const _v = new THREE.Vector3();
-const bubblePlane = new THREE.PlaneGeometry(0.85, 0.7), bubbleMaterials = new Map();
+// All four overhead icons use the same 26 x 22 canvas and camera tilt.
+const bubblePlane = new THREE.PlaneGeometry(0.7, 0.66), bubbleMaterials = new Map();
 // One 650 ms sweep out and back. Aseprite holds both turns for two beats.
 const WAVE_FRAMES = [0, 0, 1, 2, 3, 4, 4, 3, 2, 1], WAVE_BEAT = 0.065;
 const WAVE_TIME = 2 * WAVE_FRAMES.length * WAVE_BEAT;
@@ -62,8 +63,8 @@ export class NPC extends Actor {
     this.kind = 'npc'; this.id = id; this.def = def; this.villager = villager; this.radius = 0.3;
     this.target = null; this.animT = 0; this.idleT = 0; this.breathT = Math.random() * 4; this.stuckT = 0; this.talking = false; this.visibleNow = true;
     this.bubble = new THREE.Mesh(bubblePlane, bubbleMat('talk'));
-    this.bubble.position.y = 1.9; this.bubble.rotation.x = SPRITE_TILT; this.bubble.renderOrder = 15; this.group.add(this.bubble);
     this.statusBubble = this.bubbleKind = 'talk'; this.waveT = 0; this.wp = null;
+    this.bubble.position.y = 1.9 + this.bubbleLift; this.bubble.rotation.x = SPRITE_TILT; this.bubble.renderOrder = 15; this.group.add(this.bubble);
     this.placeAtSchedule(true);
   }
   // Standing still: a slow breath, out of phase with everyone else.
@@ -75,18 +76,14 @@ export class NPC extends Actor {
     this.waveT = WAVE_TIME;
     this.syncBubble();
   }
-  get bubbleLift() { return this.bubbleKind === 'wave' ? 0.38 : 0; }
+  get bubbleLift() { return this.bubbleKind === 'wave' ? 0.38 : this.bubbleKind ? 0.28 : 0; }
   syncBubble() {
     const kind = this.moonPick || this.staged ? null : (this.waveT > 0 ? 'wave' : this.statusBubble);
     if (kind !== this.bubbleKind) {
       this.bubbleKind = kind;
       this.bubble.visible = !!kind;
       this.bubble.position.y = 1.9 + this.bubbleLift;
-      if (kind === 'wave') this.bubble.scale.set(0.82, 0.94, 1);
-      else {
-        this.bubble.scale.setScalar(1);
-        if (kind) this.bubble.material = bubbleMat(kind);
-      }
+      if (kind && kind !== 'wave') this.bubble.material = bubbleMat(kind);
     }
     if (kind === 'wave') {
       const beat = Math.floor((WAVE_TIME - this.waveT) / WAVE_BEAT);
@@ -247,6 +244,7 @@ export class NPC extends Actor {
     } else { if (Math.random() < dt * 0.3) this.faceToward(dx, dz); this.breathe(dt); }
   }
   doorOf(plan) {
+    if (plan?.inside && !plan.awake && G.world.def.bedsides?.[this.id]) return '@bed';
     if (G.world.def.indoor) return plan && plan.map === G.world.def.id && !plan.inside && !plan.away ? null : '@door';
     const here = G.world.def.id, exitTo = (m) => (G.world.def.exits || []).some((e) => e.to === m) ? '@exit:' + m : null;
     if (here !== 'town' && (plan.inside || plan.map === 'town' || plan.map === '@outside')) return exitTo('town'); // out in the land: home by the road
@@ -268,6 +266,7 @@ export class NPC extends Actor {
       return [x + Math.sign(cx - x) * (Math.abs(e.x1 - e.x0) < 2 ? 1.5 : 0), z + Math.sign(cz - z) * (Math.abs(e.z1 - e.z0) < 2 ? 1.5 : 0)];
     }
     if (b === '@door') { const e = def.entries.door; return e ? [e[0], e[1] + 1.2] : null; }
+    if (b === '@bed') return def.bedsides[this.id];
     if (b === '@home') { // the unnamed: off along the road, or through the gate of the district they live in
       const h = Where.home(this.id); if (!h || def.id !== 'town') return null;
       if (h.edge) return def.waypoints?.[h.edge] || null;
@@ -424,7 +423,7 @@ export class NPC extends Actor {
           this.endPose();
           const kid = this.def.lively; // children dart about further and more often
           this.idleT = kid ? 1.2 + Math.random() * 2.5 : 3 + Math.random() * 5;
-          const base = this.spot, still = Supper.waiting(this.id) || this.seeking, r = kid ? 2.6 : 1.2; // someone waiting at your gate stands where they are
+          const base = this.spot, still = Supper.waiting(this.id) || this.seeking, r = kid ? 2.6 : G.world.def.wanderRadius ?? 1.2; // someone waiting at your gate stands where they are
           const pl = G.player.pos, tag = kid && base && Math.hypot(pl.x - base[0], pl.z - base[1]) < 6 && Math.random() < 0.45; // a child tags along after you, not far from their spot
           const w = workOf(this), mate = this.meetingWith(), vis = VISITS[this.id];
           if (this.seeking) { this.faceToward(pl.x - this.pos.x, pl.z - this.pos.z); this.poseFace = null; this.idleT = 0.6; } // they came looking for you: waiting, watching you (systems/seek.js)
@@ -462,7 +461,7 @@ export class NPC extends Actor {
       this.setFrame(up ? WORK : 0, this.dirRow());
     }
     else this.breathe(dt);
-    if (!this.waveT) this.bubble.position.y = 1.9 + Math.sin(G.elapsed * 3 + this.pos.x) * 0.06;
+    if (!this.waveT) this.bubble.position.y = 1.9 + this.bubbleLift + Math.sin(G.elapsed * 3 + this.pos.x) * 0.045;
     this.sync(dt);
     return true;
   }

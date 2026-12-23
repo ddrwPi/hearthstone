@@ -159,6 +159,12 @@ assert.match(questMap().pins[0].label, /Mira/);
 s.time.min = 23 * 60;
 assert.equal(questMap().pins.length, 0);
 assert.match(questMap().note, /Usually out/);
+// A visiting player cannot hold the Bureau hearing in Mira's house.
+enter('visit_mira');
+assert.equal(questMap().pins.length, 0);
+assert.equal(Quests.pendingTalk('mira'), null);
+enter('town');
+assert.equal(Quests.pendingTalk('mira').id, 'q_rift');
 
 s = reset();
 const delivery = { ...CONTRACTS.find((b) => b.target === 'iron_ore'), taken: true };
@@ -166,6 +172,12 @@ s.bounty.list = [delivery];
 assert.match(questMap().pins[0].label, /Mine Iron Ore/);
 s.inv.push({ id: delivery.target, n: delivery.count });
 assert.match(questMap().pins[0].label, /Garrick/);
+s.time.min = 23 * 60;
+assert.match(questMap().pins[0].label, /Visit Garrick/);
+enter('visit_garrick');
+assert.deepEqual(questMap().maps, ['visit_garrick']);
+assert.deepEqual(coords(questMap().pins[0]), getMap('visit_garrick').waypoints.garrick);
+s.time.min = 10 * 60;
 const hunt = { ...CONTRACTS.find((b) => b.target === 'greyback'), taken: true };
 s.bounty.list = [hunt];
 enter(hunt.named.map);

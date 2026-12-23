@@ -7,6 +7,10 @@ import { GATE_TIERS } from '../data/gates.js';
 import { chairLines, HATCH_LINES, sootAt, catLines } from '../data/hearth.js';
 import { KEEPSAKES, CASE_EMPTY, keepIf, keepHas, keepsAt, keepLines, spotRead } from '../data/keepsakes.js';
 import { styleHas, stylePart } from '../data/rooms.js';
+import { HOUSEHOLDS } from '../data/residences.js';
+import { household, residenceName, visitMap } from '../data/households.js';
+import { VISIT_ROOMS } from '../data/visitRooms.js';
+import { HOME_DETAILS } from '../data/homeDetails.js';
 import { CH2_TEXT, coldLevel } from '../data/ch2.js';
 import { G } from '../core/state.js';
 
@@ -43,6 +47,26 @@ function finish(m, name, extra = {}) {
   return m.done({ name, music: 'town', kind: 'interior', indoor: true, bounds: { minX: cx - sx, maxX: cx + sx, minZ: cz - sz, maxZ: cz + sz + 0.5 }, ...extra });
 }
 const piece = (m, art, x, z, opts = {}) => m.prop('furniture', x, z, { art, ...opts });
+
+// The model draws the furniture. These footprints keep the walking surface, hosts
+// and one personal object per household lined up with it, even on a saved visit.
+function residence(owner) {
+  const { w, d, blocks, spots, detail, furnishings } = VISIT_ROOMS[owner];
+  const m = room(visitMap(owner), w, d);
+  m.entries.door = door(m, w / 2, 'town', m.id);
+  for (const rect of blocks) m.rect(...rect, { block: true });
+  const members = household(owner), bedsides = {};
+  members.forEach((key, i) => {
+    m.waypoints[key] = spots[i];
+    if (members.length < 2) return;
+    // When one host turns in before the other, walk to their own bed.
+    const [, x, z, width = 1, depth = 1] = furnishings.find(([art]) => art === (i ? 'guest' : 'bed'));
+    bedsides[key] = [x + width / 2, z + depth + 0.5];
+  });
+  m.prop('spot', ...detail, { solid: false, read: { ...HOME_DETAILS[owner], label: 'Look', dz: 0, r: 1.1 } });
+  // Maps are cached, but the name can change when a resident moves in with you.
+  return { ...finish(m, '', { resident: owner, bedsides, music: 'home' }), get name() { return residenceName(owner, G.save); } };
+}
 
 // ---------------------------------------------------------------- Bureau of Ascendancy
 // Ground floor: assessment and registration. The counter gives your standing; the lectern is the Hall of Records.
@@ -119,17 +143,26 @@ function tavern() {
   const m = room('tavern', 14, 9);
   m.rect(7, 4, 8, 9, { t: 'carpet' });
   m.entries.door = door(m, 7, 'town', 'tavern_door');
-  const evening = [17, 27], day = [0, 17];
-  piece(m, 'hearth', 3.0, 1.5, { glow: 0xff7a30, spark: false, light: 0xff8040, lightAt: [0, 0.8], read: { name: 'Hearth', label: 'Warm up', dz: 1.2, lines: ['The fire is banked high. Somebody has carved initials into the mantel, and somebody else has crossed them out.'] },
-    dyn: (s) => coldLevel(s) >= 1 ? { glow: 0, light: 0, tint: 0x8a8a96, read: { name: 'Hearth', label: 'Look', dz: 1.2, lines: CH2_TEXT.tavernCold } } : null }); m.block(2, 1); // out since the first cold night (Chapter 2)
-  piece(m, 'barcounter', 11.0, 2.9, { use: { kind: 'tavern_bar', name: 'Bar', label: 'Order', dz: 1.1, r: 1.6 } }); m.block(10, 2); m.block(12, 2); // Rusk works its end, at `tap`
+  // The instruments, fireplace and backbar run the length of the north wall.
+  m.rect(1, 1, 14, 1, { block: true });
+  piece(m, 'hearth', 3, 1.5, { glow: 0xff7a30, spark: false, light: 0xff8040, lightAt: [0, 0.8], read: { name: 'Hearth', label: 'Warm up', dz: 1.2, lines: ['The fire is banked high. Somebody has carved initials into the mantel, and somebody else has crossed them out.'] },
+    dyn: (s) => coldLevel(s) >= 1 ? { glow: 0, light: 0, tint: 0x8a8a96, read: { name: 'Hearth', label: 'Look', dz: 1.2, lines: CH2_TEXT.tavernCold } } : null });
+  piece(m, 'barcounter', 11, 2.9, { use: { kind: 'tavern_bar', name: 'Bar', label: 'Order', dz: 1.1, r: 1.6 } });
+  m.rect(9, 2, 12, 2, { block: true });
   piece(m, 'kegs', 13.4, 1.6); piece(m, 'kegs', 8.6, 1.6);
-  piece(m, 'dicetable', 3.6, 5.2, { use: { kind: 'dice', name: 'Dice Table', label: 'Play', dz: 1.1, r: 1.4 } });
-  for (const [x, z] of [[10.6, 5.6], [12.6, 7.4], [5.2, 7.6]]) { piece(m, 'patrons', x, z, { hours: evening }); piece(m, 'table', x, z, { hours: day }); }
-  // The painted bard is gone: Calder plays here himself from six (data/npcs.js, step 4e), at `stage`.
+  piece(m, 'dicetable', 3.5, 5.21, { use: { kind: 'dice', name: 'Dice Table', label: 'Play', dz: 1.1, r: 1.4 } });
+  m.rect(2, 5, 4, 5, { block: true }); m.block(3, 4);
+  // One tile for each stool and one for the table. The room keeps those
+  // footprints during the day when the seats are empty.
+  for (const [pair, x, z, seat] of [[0, 10.5, 5.5, 0.91], [1, 4.5, 7.56, 0.97], [2, 12.5, 7.56, 0.93]]) {
+    piece(m, 'table', x, z, { pair, seat, hours: [0, 17] });
+    piece(m, 'patrons', x, z, { hours: [17, 27] });
+    m.block(x - 1, z); m.block(x + 1, z);
+  }
+  m.block(1, 8); m.block(14, 8); // the low cask and planter against the walls
   m.prop('lamp', 1.5, 8.8); m.prop('lamp', 14.5, 8.8); m.prop('wallbanner', 6.2, 1.04, { solid: false });
-  m.waypoints = { corner: [13.7, 8.3], bar: [9.6, 4.1], stage: [6.2, 3.0], floor: [8.0, 6.2], tap: [12.5, 3.4] }; // where routines put people (systems/whereabouts.js): Hollis's corner table, facing the door; the bar; Calder's corner by the hearth; Rusk's room to work; the end of the bar, Rusk'sing the room
-  return finish(m, 'Grand Tavern');
+  m.waypoints = { corner: [12.88, 9.25], bar: [8.4, 3.59], stage: [6.29, 2.94], floor: [5.97, 5.53], end_table: [10.06, 8.38], tap: [13.4, 3.21] };
+  return finish(m, 'Grand Tavern', { wanderRadius: 0.57 });
 }
 
 // ---------------------------------------------------------------- Gate Quarter
@@ -444,5 +477,6 @@ function tower() {
 }
 
 export const INTERIORS = { library, gate_chamber: gateChamber, tavern, bureau_1f: bureau1f, bureau_b1: bureauB1, bureau_2f: bureau2f, bureau_3f: bureau3f, appraisal,
+  ...Object.fromEntries(HOUSEHOLDS.map(({ owner }) => [visitMap(owner), () => residence(owner)])),
   home_0: home0, home_1: home1, home_2: home2, home_2_up: home2up, home_3: home3, home_3_up: home3up,
   cellar, past_cottage: pastCottage, academy, auction, tower };

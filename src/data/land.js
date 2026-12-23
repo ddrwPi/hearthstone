@@ -3,7 +3,7 @@
 //
 // Save: `save.land` (systems/land.js, landDefaults):
 //   areas[id] = { hearth: 0 cold | 1 cleared | 2 lit, rift: 0 open | day it closed, view: bool, secret: bool }
-//   areas.millwater also keeps wheel (running) and flourDay (last collection)
+//   areas.millwater also keeps wheel, flourDay and cave (unset, 'penny' or 'open'). Its secret is the bread shelf.
 //   names     = [nameId, ...]       names read aloud, in the order read: the player's own Hearthroll
 //   fragments = [fragmentId, ...]   Hearth Fragments found, in the order found
 //   hollow    = { from: day, stones: 0..7, stoneDay: day }   the Crimson Hollow healing, and Bram's cairn
@@ -45,6 +45,7 @@ export const AREAS = {
       { id: 'wood_west', label: 'Whisperwood', x: 27, z: 2.6, icon: 'road' },
       { id: 'wood_east', label: 'Whisperwood', x: 44, z: 2.6, icon: 'road' },
       { id: 'mill', label: 'Mill hearth', x: 26.5, z: 17.5, icon: 'hearth' },
+      { id: 'cave', label: 'Millwater Cave', x: 34.5, z: 10, icon: 'den' },
       { id: 'wheel', label: 'Mill wheel', x: 36, z: 20, icon: 'ruin' },
       { id: 'quarry', label: 'Old quarry', x: 8.5, z: 8.5, icon: 'ruin' },
       { id: 'ridge', label: 'East ridge', x: 63.5, z: 25.5, icon: 'view' },
@@ -207,6 +208,23 @@ export const LAND_TEXT = {
     read: ['As you say her name, a little puff of flour lifts out of the letters.'],
     readSystem: 'Edda Vale has a place on your Hearthroll.',
     again: ['EDDA VALE. MILLER.'],
+  },
+  cave: {
+    last: ['An awl, a wooden foot and a strip of leather cut to fit a very small heel.', 'Someone has chiselled a seat out of a scrap of bridge stone. A muddy boot print runs right up the side.'],
+    cloth: ['A little flame is stitched into the corner of a bread cloth. Something round has worn a hole in the fold.'],
+    unfold: 'Unfold the cloth',
+    penny: ['A penny falls out, with a few hard crumbs still stuck to the rim.'],
+    clue: ['You have the penny from the bread cloth. Across the water, a millstone stands on edge against the rock.'],
+    board: ['Someone carved a note into the breadboard. “Edda, I found it in the heel of my loaf. Try the little millstone across the water.”'],
+    slot: ['A copper slot runs through the hub. Twelve ears of wheat fan out around it.', 'A scrap of red checked cloth has caught on a rivet. There is more of it by the scales across the water.'],
+    fit: ['The penny fits the slot exactly.'],
+    drop: 'Slip the penny into the millstone',
+    opened: 'The penny rattles down a chute. The stone rolls aside.',
+    shelf: ['Your penny lies in a blue dish. Someone has pinned a note to the tally of loaves. Two lines, in two different hands.'],
+    note: 'Read the note',
+    reply: ['The knight wrote, “I paid twice, Edda. Give the next loaf to whoever comes in wet.”', 'Edda wrote back, “That was you. You left a puddle all the way to the scales.”'],
+    found: 'Millwater secret found. You kept the Old Kingdom Coin and copied the exchange into your journal.',
+    after: ['The bread shelf is dry, even here behind the falls. You can still make out the last two lines.'],
   },
   millHearth: {
     cold: ['A cold fire under the mill wall. Someone used the last of the kindling to prop up a broken stool.'],

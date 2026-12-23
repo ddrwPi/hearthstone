@@ -158,6 +158,9 @@ async function travel() {
       game.loadMap(destination.map, null, { pos: destination.pos, quiet: true });
     }
     const landed = G.world;
+    // The host may have gone to bed while we were in town. A closed home
+    // returns us to its doorstep, with no portal waiting on the other side.
+    if (landed.id !== destination.map) { clearLink(); SaveSys.save(); return; }
     await active.cross(true, returning);
     if (returning) clearLink();
     if (landed !== G.world) return;

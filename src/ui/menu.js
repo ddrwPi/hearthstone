@@ -20,6 +20,7 @@ import { el, esc, iconImg, skillIcon, fmt, portraitURL, frameCanvas, gearStats, 
 import { syncSection } from './syncui.js';
 import { offlineSection } from './offlineui.js';
 import { Land } from '../systems/land.js';
+import { LAND_TEXT } from '../data/land.js';
 import { Rank } from '../systems/rank.js';
 import { Errands } from '../systems/errands.js';
 import { npcLocation } from '../systems/questguide.js';
@@ -37,7 +38,7 @@ export const TAB = Object.fromEntries(TABS.map((t, k) => [t, k])); // by name, f
 export function questSteps(id, history = false) {
   const rows = Quests.steps(id, history);
   const actions = rows.filter((step) => !step.done).map((step) => {
-    const where = npcLocation(step.npc);
+    const where = npcLocation(step.npc, id);
     return `<div class="obj">${esc(step.text)}${where ? `<div class="quest-place">${esc(where)}</div>` : ''}</div>${rankLink(step.checklist)}`;
   }).join('');
   const done = rows.filter((step) => step.done);
@@ -375,6 +376,12 @@ export class Menu {
     // What you have found out in the land (systems/land.js): names read aloud, and Hearth Fragments by seal.
     const roll = Land.hearthroll(), frags = Land.fragmentsBySeal();
     if (roll.length) { c.appendChild(el('div', 'section-t', 'Your Hearthroll')); for (const line of roll) c.appendChild(el('div', 'row', `<div class="main"><div class="t2">${esc(line)}</div></div>`)); }
+    const mill = G.save.land.areas.millwater, cave = LAND_TEXT.cave;
+    if (mill.cave) {
+      c.appendChild(el('div', 'section-t', 'Millwater Cave'));
+      const lines = mill.secret ? cave.reply : mill.cave === 'penny' ? cave.clue : [cave.opened];
+      c.appendChild(el('div', 'row', `<div class="main"><div class="t1">The second penny</div>${lines.map(line => `<div class="t2">${esc(line)}</div>`).join('')}</div>`));
+    }
     if (frags.length) {
       c.appendChild(el('div', 'section-t', 'Hearth Fragments'));
       for (const g of frags) { c.appendChild(el('div', 'statl', `${esc(g.name)} seal · ${g.list.length} of ${g.of}`)); for (const f of g.list) c.appendChild(el('div', 'row', `<div class="main"><div class="t1">${esc(f.kind)}</div><div class="t2">${esc(f.where)}. ${esc(f.text)}</div></div>`)); }

@@ -7,15 +7,17 @@ import { tex } from '../art/textures.js';
 import { G } from '../core/state.js';
 import { patchMaterial } from './geo.js';
 
+// Compensate for the warm plaza atlas on the dry limestone. The cold day
+// desaturates the gold leaf and the ember's painted orange facets.
+const limestone = new THREE.Color(1.45, 1.82, 2.25), coldStone = new THREE.Color(.76, 1.24, 3.1);
+const coldEmber = new THREE.Color(.21, .34, 2.7);
 let template;
 
 // Load before the title builds its first town. A missing model leaves the drawn fountain available.
 export async function preloadFountain() {
   try {
     const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./models/grand-plaza-fountain.glb');
-    const stone = patchMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    // UV islands sample individual flagstones in the plaza atlas. Compensate for its warm tint.
-    stone.color.setRGB(1.45, 1.82, 2.25);
+    const stone = patchMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, color: limestone }));
     const pools = patchMaterial(new THREE.MeshLambertMaterial({
       map: tex('water').clone(), vertexColors: true, color: 0xdbf4ff, emissive: 0x174c76, emissiveIntensity: 0.52,
     }));
@@ -74,6 +76,12 @@ export function addFountain(group, ctx) {
   group.add(model);
   ctx.water(pools.map);
   const jewel = model.getObjectByName('Ember'), rest = jewel.position.y;
+  // Borrow a lamp from the town pool so the ember lights the carvings after dark.
+  const glow = new THREE.PointLight(0xffad50);
+  glow.position.y = rest;
+  Object.assign(glow.userData, { power: .38, reach: 6, on: () => !G.story?.fountainDead() });
+  group.add(glow);
+  ctx.lamp(glow);
   const scale = group.scale.x;
   const emit = (kind, at, rate) => {
     const v = at.clone().multiplyScalar(scale).add(group.position);
@@ -82,27 +90,45 @@ export function addFountain(group, ctx) {
   emit('spray', new THREE.Vector3(0, rest - 0.83, 0), 4);
   for (const point of splashes) emit('drip', point, 5);
 
+  const landings = splashes.length * 2, rainRings = 18;
   const ripples = new THREE.InstancedMesh(
     new THREE.RingGeometry(.85, 1, 20).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
-    splashes.length * 2,
+    landings + rainRings,
   );
   ripples.geometry.addEventListener('dispose', () => ripples.dispose());
   ripples.renderOrder = 1;
   group.add(ripples);
   const m = new THREE.Matrix4(), foam = new THREE.Color(0x96e3fa), tint = new THREE.Color();
   ctx.anim(t => {
+    const wet = G.save?.time?.weather === 'rain', cold = G.story?.fountainDead();
+    // The cold takes the heat out of the stone but the carp keep pouring.
+    stone.color.copy(cold ? coldStone : limestone).multiplyScalar(wet ? .82 : 1);
+    ember.emissiveIntensity = cold ? 0 : 1.8;
+    if (cold) ember.color.copy(coldEmber);
+    else ember.color.setScalar(1);
     cascades.map.offset.y = t * 1.93;
     jewel.rotation.y = t;
     jewel.position.y = rest + Math.sin(t * 2) * .05;
-    ember.emissiveIntensity = G.story?.fountainDead() ? 0 : 1.8;
     // A pair of expanding wavelets per landing. Stagger the phases around the bowl.
-    for (let i = 0; i < ripples.count; i++) {
+    ripples.count = landings + (wet ? rainRings : 0);
+    for (let i = 0; i < landings; i++) {
       const point = splashes[i >> 1];
       const age = (t * 1.15 + (i >> 1) * .37 + (i % 2) * .5) % 1;
       const size = (.022 + age * .18) * (point.y > 1 ? .57 : 1);
       ripples.setMatrixAt(i, m.makeScale(size, 1, size).setPosition(point));
       ripples.setColorAt(i, tint.copy(foam).multiplyScalar((1 - age) ** 1.6));
+    }
+    // Scatter raindrops between the pedestal and each rim in the same draw call.
+    for (let i = landings; i < ripples.count; i++) {
+      const cycle = t * 1.8 + i * .61, age = cycle % 1;
+      const angle = i * 2.4 + Math.floor(cycle) * 4.1;
+      const upper = i % 4 === 0;
+      const radius = (.6 + .65 * ((i * .31 + Math.floor(cycle) * .57) % 1)) * (upper ? .53 : 1);
+      const size = (.018 + age * .12) * (upper ? .6 : 1);
+      ripples.setMatrixAt(i, m.makeScale(size, 1, size).setPosition(
+        Math.sin(angle) * radius, upper ? 1.906 : .621, Math.cos(angle) * radius));
+      ripples.setColorAt(i, tint.copy(foam).multiplyScalar((1 - age) * .7));
     }
     ripples.instanceMatrix.needsUpdate = ripples.instanceColor.needsUpdate = true;
   });

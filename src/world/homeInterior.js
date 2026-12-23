@@ -7,13 +7,17 @@ import { GeoBuilder, carvingMaterial, patchMaterial, surfaceMat } from './geo.js
 import { contactShadow } from './relief.js';
 import { styleOf, STYLES } from '../data/rooms.js';
 import { HOME_MAPS } from './interiors.js';
+import { VISIT_ROOMS } from '../data/visitRooms.js';
+import { visitMap } from '../data/households.js';
+import { HOME_DETAILS } from '../data/homeDetails.js';
+import { dressTavern, tavernArtFailed } from './tavernInterior.js';
 import { pathMaterial } from './paths.js';
 
-let library, carved, glow, glass, flame, goldenFlame;
+let library, carved, glow, glass, flame, goldenFlame, candlelight;
 
-export async function preloadHomeInteriors() {
+async function loadRooms(file) {
   try {
-    const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./models/homestead-interiors.glb');
+    const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`./models/${file}.glb`);
     const models = new Map();
     for (const mesh of scene.children) {
       const split = mesh.name.lastIndexOf('_'), key = mesh.name.slice(0, split), batch = mesh.name.slice(split + 1);
@@ -24,15 +28,69 @@ export async function preloadHomeInteriors() {
       if (!models.has(key)) models.set(key, {});
       models.get(key)[batch] = mesh;
     }
-    for (const id of HOME_MAPS) {
-      const room = models.get(id);
-      if (!room?.Carving || !room.Floor || (id !== 'home_0' && !room.Wall)) throw new Error('Incomplete room: ' + id);
-    }
-    library = models;
+    return models;
   } catch (err) {
-    library = null;
-    console.warn('Using the original house interiors.', err);
+    console.warn('Using fallback interiors for ' + file, err);
+    return new Map();
   }
+}
+
+export async function preloadHomeInteriors() {
+  const [home, town, pub] = await Promise.all([
+    loadRooms('homestead-interiors'), loadRooms('emberhollow-interiors'), loadRooms('grand-tavern-interior'),
+  ]);
+  library = new Map([...home, ...town]);
+  const tavern = pub.get('tavern');
+  if (tavern?.Carving && tavern.Wall && tavern.Floor && tavern.Pane && tavern.Flame && tavern.Glow) library.set('tavern', tavern);
+  for (const id of HOME_MAPS) {
+    const room = home.get(id);
+    if (!room?.Carving || !room.Floor || (id !== 'home_0' && !room.Wall)) library.delete(id);
+  }
+  // Only the current room is cloned. The furniture keys share the Homestead's
+  // existing meshes, with a separate layout and local lighting for each family.
+  for (const owner of Object.keys(VISIT_ROOMS)) {
+    const id = visitMap(owner), room = town.get(id);
+    if (!room) continue;
+    try {
+      const layout = JSON.parse(room.Carving.userData.layout);
+      const { w, d } = VISIT_ROOMS[owner];
+      const base = `shell_${w}x${d}`;
+      if (!town.get(base)?.Floor || !town.get(base)?.Wall || !layout.pieces.some(([key]) => key === base) ||
+          !layout.pieces.every(([key]) => library.get(key)?.Carving)) throw new Error('Missing room pieces');
+      room.Carving.userData.layout = layout;
+    } catch (err) {
+      library.delete(id);
+      console.warn('Using fallback interior for ' + id, err);
+    }
+  }
+}
+
+function animateFire(fire, ctx) {
+  ctx.anim(t => {
+    fire.scale.y = 1 + 0.087 * Math.sin(t * 7.5) + 0.056 * Math.sin(t * 12.3);
+    fire.position.y = 0.32 * (1 - fire.scale.y);
+    fire.rotation.z = 0.035 * Math.sin(t * 8.4);
+  });
+}
+
+// A brief reflection on the object itself, a little way beyond the Look position.
+const glintMaterial = new THREE.MeshBasicMaterial({ color: 0xffeba0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+function markDetail(group, owner, ctx) {
+  const star = new THREE.Shape();
+  for (let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4, r = i % 2 ? 0.032 : 0.145;
+    const x = Math.cos(angle) * r * 0.78, y = Math.sin(angle) * r;
+    if (i) star.lineTo(x, y); else star.moveTo(x, y);
+  }
+  const glint = new THREE.Mesh(new THREE.ShapeGeometry(star), glintMaterial);
+  glint.position.set(...HOME_DETAILS[owner].glint);
+  glint.rotation.x = -0.65;
+  group.add(glint);
+  ctx.anim(t => {
+    const pulse = Math.max(0, Math.cos(t * 1.65)) ** 6;
+    glint.visible = pulse > 0.05;
+    glint.scale.setScalar(pulse);
+  });
 }
 
 function luminous(color) {
@@ -78,8 +136,9 @@ function sunlight(group, x, z) {
 export function buildHomeInterior(def, save) {
   const id = def.id === 'past_cottage' ? 'home_1' : def.id;
   const shell = library?.get(id);
-  if (!shell) return null;
-  const tier = def.tier ?? 1, style = def.home && tier ? styleOf(save) : STYLES.bram;
+  if (!shell || (id === 'tavern' && tavernArtFailed())) return null;
+  const layout = shell.Carving.userData.layout;
+  const tier = def.tier ?? 1, style = layout ? STYLES[layout.style] : def.home && tier ? styleOf(save) : STYLES.bram;
   const group = new THREE.Group();
   group.name = 'Interior_' + def.id;
   group.position.set(def.origin[0], 0, def.origin[1]);
@@ -106,9 +165,22 @@ export function buildHomeInterior(def, save) {
       target.add(m);
     }
   }
+  if (id === 'tavern') materials.Glow = candlelight ||= luminous(new THREE.Color(2.24, 1.49, 0.93));
   place(group, shell);
   if (id === 'home_0') meadow(group, def);
-  if (shell.Pane) {
+  if (layout) {
+    for (const [key, x, y, z, scale, yaw] of layout.pieces) {
+      const part = new THREE.Group();
+      part.position.set(x, y, z);
+      part.rotation.y = yaw;
+      part.scale.setScalar(scale);
+      place(part, library.get(key));
+      group.add(part);
+    }
+    for (const x of layout.suns) sunlight(group, x, 3.66);
+  } else if (id === 'tavern') {
+    sunlight(group, 6.34, 3.25);
+  } else if (shell.Pane) {
     if (id.endsWith('_up')) sunlight(group, tier === 2 ? 4.19 : 6.03, 3.39);
     else {
       sunlight(group, 5.65, 3.16);
@@ -121,6 +193,13 @@ export function buildHomeInterior(def, save) {
     glass.color.setRGB(1.5 - f * 1.38, 1.24 - f * 1.05, 1.09 - f * 0.59);
     if (pool) pool.opacity = (1 - f) * 0.119;
   }
+
+  // All tavern fixtures are part of the cutaway. Map props still supply their
+  // collision, interactions and the original art if the model fails to load.
+  if (id === 'tavern') return {
+    group, setNight, addProp: () => true,
+    dressRoom: ctx => dressTavern(group, def, save, ctx),
+  };
 
   function addProp(target, p, ctx) {
     const art = p.kind === 'lamp' ? 'lamp' : p.art;
@@ -142,11 +221,7 @@ export function buildHomeInterior(def, save) {
     if (art === 'greathearth') {
       if (def.home && save.home.built.kitchen && library.has('prop_pot')) place(piece, library.get('prop_pot'));
       const fire = piece.getObjectByName(model.Flame?.name);
-      if (fire) ctx.anim(t => {
-        fire.scale.y = 1 + 0.087 * Math.sin(t * 7.5) + 0.056 * Math.sin(t * 12.3);
-        fire.position.y = 0.32 * (1 - fire.scale.y);
-        fire.rotation.z = 0.035 * Math.sin(t * 8.4);
-      });
+      if (fire) animateFire(fire, ctx);
     }
     if (p.shade !== false && !p.lie && !p.lift && !p.sunk) {
       const geo = geometry.get(model.Carving);
@@ -166,5 +241,26 @@ export function buildHomeInterior(def, save) {
     if (p.embers) ctx.emitter({ kind: 'ember', x: p.x, y: target.position.y + 0.35, z: p.z + 0.3, rate: p.embers, spread: 0.3, colors: p.emberColor });
     return true;
   }
-  return { group, addProp, setNight };
+  function dressRoom(ctx) {
+    markDetail(group, def.resident, ctx);
+    for (const [x, y, z, color, power] of layout.lamps) {
+      const light = new THREE.PointLight(color, 0, 8, 1.6);
+      light.position.set(x, y, z);
+      Object.assign(light.userData, { power, reach: 8 });
+      group.add(light);
+      ctx.lamp(light);
+    }
+    for (const [kind, x, z, w = 1, d = 1] of VISIT_ROOMS[def.resident].furnishings) {
+      const shadow = contactShadow(w + 0.16, d + 0.19, 0.46);
+      shadow.position.set(x + w / 2, 0.032, z + d / 2);
+      group.add(shadow);
+      if (['kitchen', 'oven', 'fire'].includes(kind)) {
+        ctx.emitter({ kind: 'ember', x: x + w / 2, y: 0.42, z: 1.65, rate: 1.5, spread: 0.28 });
+      }
+    }
+    group.traverse(mesh => {
+      if (mesh.name === 'prop_greathearth_Flame') animateFire(mesh, ctx);
+    });
+  }
+  return { group, addProp, setNight, dressRoom: layout ? dressRoom : null };
 }

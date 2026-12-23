@@ -2,6 +2,9 @@
 // The map also uses this plan when someone is on a different map.
 import { G } from '../core/state.js';
 import { NPCS, VILLAGERS, villagerId } from '../data/npcs.js';
+import { TOWNSFOLK } from '../data/townsfolk.js';
+import { residenceName } from '../data/households.js';
+import { QUESTS } from '../data/story.js';
 import { Where, routineSpot } from './whereabouts.js';
 
 const terrace = 'Bureau terrace, north of the plaza';
@@ -43,25 +46,35 @@ const rooms = {
 };
 const clock = (h) => `${h % 12 || 12} ${h % 24 < 12 ? 'AM' : 'PM'}`;
 
-export function npcPlan(id) {
+export function npcPlan(id, quest) {
   if (!id) return null;
-  const def = NPCS[id] || VILLAGERS.find((v) => villagerId(v) === id);
+  const def = NPCS[id] || VILLAGERS.find((v) => villagerId(v) === id) || TOWNSFOLK.find((t) => t.id === id);
   if (!def) return null;
-  const villager = !NPCS[id], key = villager ? 'v_' + id : id;
+  const villager = !NPCS[id], key = villager && !id.startsWith('tf_') ? 'v_' + id : id;
   const npc = G.entities.find((e) => e.kind === 'npc' && e.id === key);
   const plan = Where.now(npc || { id: key, def, villager, scheduleWaypoint: () => def.schedule ? routineSpot(def, key) : def.at });
-  return { npc, plan, def, key };
+  // A visit can advance a request, but public story meetings wait for the
+  // resident to be back in town (Quests.pendingTalk).
+  const owner = Where.home(key)?.owner;
+  const atHome = !!owner && (!!plan.inside || (G.world?.def?.resident === owner && plan.map === G.world.id));
+  const offDuty = atHome && QUESTS[quest]?.kind === 'main';
+  return { npc, plan, def, key, owner, offDuty };
 }
 
-export function npcLocation(id) {
-  const who = npcPlan(id);
+export function npcLocation(id, quest) {
+  const who = npcPlan(id, quest);
   if (!who) return '';
-  const { npc, plan, def, key } = who;
+  const { npc, plan, def, key, owner } = who;
   if (npc?.seat) return 'At your table';
   if (plan.follow) return 'Walking with you';
-  if (plan.inside || plan.away) {
+  if (owner && plan.awake && !plan.recovering && !who.offDuty) {
+    if (plan.map && plan.map === G.world?.id) return 'Here with you';
+    if (npc?.visibleNow) return 'Walking home';
+    return 'At home · ' + residenceName(owner, G.save);
+  }
+  if (plan.inside || plan.away || who.offDuty) {
     if (G.story?.hidden?.(id) || (def.hideUntilFlag && !G.save.flags[def.hideUntilFlag])) return 'Away for now';
-    if (G.save.team?.[key]?.fell != null && plan.awake) return 'Resting at home';
+    if (plan.recovering) return 'Resting at home';
     const [from, to] = def.hours || Where.hours(key);
     const days = def.days ? ' · ' + def.days.map((d) => d + '-day').join(', ') : '';
     return `Usually out ${clock(from)} to ${clock(to)}${days}`;

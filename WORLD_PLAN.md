@@ -476,6 +476,30 @@ bridges you walk under, put things in front of the character as well as behind.
 
 The rule to hold to: outside of plants and people, nothing stands as a bare card.
 
+### Moving landmarks (2026-12-23)
+
+The landmarks read the existing save. [Watch the in-game preview](screenshots/landmarks.mp4).
+
+- **Millwater.** Defeating Grindstone restores the current. Pulling the logs free sets
+  `land.areas.millwater.wheel`, restores the mill and starts the 18, 20 and 16 tooth gears.
+  The wheel sticks once at a quarter turn. On later visits it runs straight away. Rain speeds it up,
+  and a full bin means today's flour is ready to collect.
+- **Grand Plaza.** Eleven carved carp pour into the pools below them. On the cold morning in Chapter 2
+  the light goes out and the stone loses its warmth. The streams still run.
+- **Knight Monument.** Garrick's brass dedication replaces the worn plaque when `plaque_restored` is set.
+- **Rifts.** Speaking to Sable unlocks the Crimson Rift's iris. The arch breaks on the return trip after
+  the Warden falls. Wild rifts break where their guardians fall. Later visits show only the scar.
+
+Edit the Blender scenes in `art-src/models`. Run the corresponding exporter with Blender 5.3 in background
+mode, then run `npm run check:landmarks` to exercise the packed models and their animations.
+
+| Scene | Exporter |
+| --- | --- |
+| `mill.blend` | `tools/pack_mill.py` |
+| `grand-plaza-fountain.blend` | `tools/pack_fountain.py` |
+| `ember-knight.blend` | `tools/pack_ember_knight.py` |
+| `rift-gate.blend` | `tools/pack_rift_gate.py` |
+
 ## 9. Always walkable
 
 What I checked on 2026-12-15, in the running game with the real movement rules: every stair in the town, the
@@ -725,8 +749,9 @@ the rain, sheltering; or away (not arrived, or the story has them). Order: not y
 asked to supper (at your gate); outside their hours (home); rain (shelter, for those who used to vanish in it);
 the story's spot; their routine. Hours apply even when the story has given someone a spot.
 
-**Homes (2026-12-22).** The 19 bondable residents occupy 18 houses. Mira, Pell and Hollis kept their sites.
-The older couple still live in the second cottage by the shelter. A partner who moves in with you sleeps at the
+**Homes (2026-12-23).** You can visit 22 people in 19 homes. The 19 bondable residents and Marten occupy
+18 houses. The older couple live in the cottage beside the shelter. They welcome visitors before they go out
+at eight and after they return in the evening, until nine. A partner who moves in with you sleeps at the
 Homestead. Wren keeps the Ashby house if Maddy moves out.
 
 | Neighbourhood | Households |
@@ -734,16 +759,25 @@ Homestead. Wren keeps the Ashby house if Maddy moves out.
 | Bureau terrace | Pell and Marten Crane to the west, Mira to the east |
 | West of the pond | Linnet, Nell and Garrick on the north lane. Thessaly, Goldie and Lio on the south lane |
 | South of the Homestead bridge | Calder and Tobin on the upper lane. Odessa and Sable on the lower lane |
-| Residential District | Hollis near the shelter. Maddy and Wren, Percy and Rhea on the inn grounds. The inn rents Percy and Rhea separate cottages |
+| Residential District | Hollis and the older couple have neighbouring cottages by the shelter. Maddy and Wren live on the inn grounds. The inn rents Percy and Rhea separate cottages |
 | Gate Quarter and Combat District | Jessamy west of the hospital, Calloway east of the ring |
 
-Use **Find a home** on Bram’s map or select a roof. Names appear as people arrive in town. Private houses stay
-closed to the player. At the door, an awake resident can answer a knock. The lights and replies wait for the
-person to finish walking home, including when they leave an indoor job after dark.
+Use **Find a home** on Bram’s map or select a roof. Names appear as people arrive in town. The finder marks a
+house **Awake** when someone can receive you. Once they cross the threshold, the windows light after dark and
+the front step offers **Visit**. An empty house offers **Knock**. People who are asleep or recovering need quiet.
+
+Inside, talk to the residents, bring a gift to a friend or look at a personal object. The older couple speak
+in short lines over their heads as they do in the square. Public story meetings such as the
+hearing still take place in town. Walk south through the door to leave. The visit ends when the last host
+heads out or goes to bed. Loading a save after that point puts you back on the same doorstep.
 
 `src/data/residences.js` places each building. `src/data/households.js` lists the people behind each door.
 `src/systems/whereabouts.js` sets bedtimes and `src/systems/doorsteps.js` handles visits. To export the editable
 houses in `art-src/models/emberhollow-houses.blend`, run `blender -b --factory-startup --python-exit-code 1 --python tools/pack_house.py -- --town`.
+
+The 19 rooms in `art-src/models/emberhollow-interiors.blend` use the furniture footprints, host positions and
+inspection spots in `src/data/visitRooms.js`. Each object's story is in `src/data/homeDetails.js`.
+Export with `blender --background --factory-startup --python-exit-code 1 --python tools/pack_home_interiors.py -- --town`.
 
 **Routes.** A* over the tiles, eight ways, by the player's own step rule (stairs only at their ends, no cutting
 corners), a little cheaper on roads, then pulled straight where a straight walk is clear. 0.5–6 ms on the town.
@@ -760,6 +794,19 @@ Four routines that already meant "inside" now are: Hollis's corner table at the 
 District open), Garrick at the bar on Hearth-days after Chapter 5, Mira at the Library book club on Moon-day
 evenings, and Thessaly arguing with the books on Hearth-days (both with the Gardens open). Work spots stay out of
 doors: Chapter 2's scenes and an exchange are set at the Bureau's outdoor spots.
+
+**Grand Tavern.** The dice dealer stays at the green table all day. At 5 PM six regulars take their seats
+for a toast, a game of cards and supper. They animate in pairs and have no dialogue. Rhea reads by the end
+table, leaving the floor clear for Rusk. The hearth goes dark during the Chapter 2 cold.
+
+The Blender room includes the tables and chairs. Keep the stool centres in `src/world/interiors.js` aligned
+with the model when moving furniture. Run `npm run check:doors` to check the seats and routes. The Aseprite
+source has seven character groups, each 96 × 120 pixels, and 32 frames. Export both assets from the project root.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/pack_home_interiors.py -- --tavern
+aseprite -b art-src/folk/grand-tavern.aseprite --sheet-type horizontal --sheet public/sprites/grand-tavern.png
+```
 
 **Rain.** Wren, Hollis, Pell and the Chapter 2 arrivals run (faster than they walk) to the nearest door with an
 awning to their spot, two to a door, and stand under it looking out. Nobody complains yet: that is a line for 4c.

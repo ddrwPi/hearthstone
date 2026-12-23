@@ -25,7 +25,7 @@ export const WORK = {
   nell: { at: ['bakery_front', 'plaza_n', 'west_garden'], face: 'down' }, // a tray of loaves
   rusk: { at: ['tap', 'floor'], face: 'down' },
   jessamy: { at: 'tf_arch_w', face: 'down', chance: 0.9, hold: [20, 40] }, // at attention, the halberd planted (step 4f)
-  rhea: { at: ['inn_front', 'floor', 'tf_bench_e'], face: 'down', chance: 0.5 }, // writing in her account book
+  rhea: { at: ['inn_front', 'end_table', 'tf_bench_e'], face: 'down', chance: 0.5 }, // writing in her account book
   agathe: { at: 'inn_front', face: 'down' }, // the teapot and a cup
   maddy: { at: 'inn_front', face: 'right' }, // stirring the pot on her hip
   bastian: { at: ['hospital_front', 'apoth_front'], face: 'down' }, // unrolling a bandage

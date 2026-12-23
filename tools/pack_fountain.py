@@ -20,7 +20,12 @@ pieces = [o for o in scene.objects if o.type == "MESH" and o.active_material == 
 for name in ("Ember", "Cascades", "Pools"):
     obj = scene.objects[name]
     assert obj.active_material.name == name, f"Expected the {name} material on {name}"
-assert any(o.name.startswith("Splash_") for o in scene.objects), "Missing water landing points"
+for tier, count in (("mantle", 6), ("crown", 5)):
+    for i in range(count):
+        spout = scene.objects[f"Carp {tier} {i + 1:02}"]
+        splash = scene.objects[f"Splash_{count}_{i}"]
+        assert spout in pieces and splash.type == 'EMPTY', f"Missing spillway at {spout.name}"
+        assert spout.location.z > splash.location.z, f"Misplaced landing for {spout.name}"
 
 # Keep each carving editable in the .blend. Batch the opaque stonework only in the export.
 bpy.ops.object.select_all(action='DESELECT')

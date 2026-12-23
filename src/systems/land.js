@@ -122,6 +122,7 @@ export const Land = {
     const s = G.save, ui = G.ui, a = this.area();
     switch (it.kind) {
       case 'land_mill': return this.mill(a);
+      case 'land_cloth': case 'land_millstone': case 'land_shelf': return this.cave(it.kind);
       case 'land_hearth': return this.hearth(a);
       case 'land_read': return ui.dialogue.play(say(it.lines)); // something to look at that only tells you about itself
       case 'land_doorpost': {
@@ -162,6 +163,40 @@ export const Land = {
       case 'land_tree': return this.tree(it);
       default: return;
     }
+  },
+
+  // The penny stays with the puzzle until it comes out of the chute. An ordinary
+  // coin in the player's bag can neither open the door nor be lost in it.
+  cave(kind) {
+    const a = this.area('millwater'), c = T.cave, d = G.ui.dialogue;
+    const offer = (lines, label, then, fx) => d.play([...say(lines), { choice: [
+      { label, then, fx }, { label: 'Leave it' },
+    ] }]);
+    if (kind === 'land_cloth') {
+      if (a.cave) return d.play(say(a.cave === 'penny' ? c.clue : c.board));
+      return offer(c.cloth, c.unfold, say([...c.penny, ...c.board]), () => {
+        a.cave = 'penny';
+        Audio.sfx('coin');
+      });
+    }
+    if (kind === 'land_millstone') {
+      if (a.cave === 'open') return;
+      if (a.cave !== 'penny') return d.play(say(c.slot));
+      return offer(c.fit, c.drop, say([c.opened]), () => {
+        a.cave = 'open';
+        Audio.sfx('build');
+        G.shake = Math.max(G.shake || 0, 0.2);
+      });
+    }
+    if (a.cave !== 'open') return;
+    if (a.secret) return d.play(say([...c.after, ...c.reply]));
+    return offer(c.shelf, c.note, [...say(c.reply), ['system', c.found]], () => {
+      if (a.secret) return;
+      a.secret = true;
+      Inv.give('old_coin');
+      Audio.sfx('quest');
+      Events.emit('secret', { id: 'millwater' });
+    });
   },
 
   // The island rift drives the current backwards. A working mill pays once each day, including the repair.

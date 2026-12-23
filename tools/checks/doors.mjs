@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DefaultLoadingManager, Group, Raycaster, Vector2, Vector3 } from 'three';
 import { G } from '../../src/core/state.js';
+import { HOUSEHOLDS, RESIDENCES } from '../../src/data/residences.js';
+import { visitMap } from '../../src/data/households.js';
 import { PixelBuffer } from '../../src/art/pixel.js';
 import { newSave } from '../../src/systems/save.js';
 import { migrateTown } from '../../src/systems/townMove.js';
@@ -101,7 +103,7 @@ yard.prepStairs();
 // Exercise the shipped Blender exports through the game's loaders, without a web server.
 globalThis.ProgressEvent ??= class extends Event {};
 const models = new Map();
-for (const file of ['homestead.glb', 'homestead-interiors.glb', 'emberhollow-houses.glb']) {
+for (const file of ['homestead.glb', 'homestead-interiors.glb', 'emberhollow-houses.glb', 'emberhollow-interiors.glb', 'grand-tavern-interior.glb']) {
   const data = await readFile(new URL('../../public/models/' + file, import.meta.url));
   models.set('./models/' + file, URL.createObjectURL(new Blob([data])));
 }
@@ -121,7 +123,7 @@ const streets = Object.assign(Object.create(World.prototype), {
 streets.buildBuildings();
 streets.group.updateMatrixWorld();
 const cottages = [];
-for (const { b, mat, chimney } of streets.houses.filter((h) => h.b.owner)) {
+for (const { b, mat, chimney } of streets.houses.filter((h) => RESIDENCES.some(r => r.id === h.b.id))) {
   const house = streets.group.getObjectByName('Residence_' + b.owner);
   assert(house, 'Missing Blender residence for ' + b.owner);
   assert.equal(house.getObjectByName(b.owner + '_Glass').material, mat);
@@ -129,7 +131,7 @@ for (const { b, mat, chimney } of streets.houses.filter((h) => h.b.owner)) {
   assert(Math.abs(chimney[0] - b.door) < b.w / 2 && chimney[2] > b.z && chimney[2] < b.z + b.d, b.id);
   cottages.push(house);
 }
-assert.equal(cottages.length, town.def.buildings.filter((b) => b.owner).length);
+assert.equal(cottages.length, RESIDENCES.length);
 for (const b of town.def.buildings) {
   const y = streets.heightAt(b.x + 0.5, b.z + 0.5);
   for (const slope of [1.1, 1.6]) {
@@ -144,7 +146,8 @@ for (const b of town.def.buildings) {
 
 // No model should change the walkable heights. Sample each entry and every
 // stair tread, including the negative heights of the return stairs.
-for (const id of [...HOME_MAPS, 'past_cottage', 'cellar']) {
+const visits = HOUSEHOLDS.map(b => visitMap(b.owner));
+for (const id of [...HOME_MAPS, 'past_cottage', 'cellar', 'tavern', ...visits]) {
   const def = getMap(id);
   const room = Object.assign(Object.create(World.prototype), { id, def, group: new Group() });
   room.prepStairs();
@@ -158,6 +161,50 @@ for (const id of [...HOME_MAPS, 'past_cottage', 'cellar']) {
     assert(ray.intersectObject(model).length, id + ' missing floor at ' + [x, z, y]);
   }
   for (const [x, z] of Object.values(def.entries)) checkFloor(x, z);
+  if (id === 'tavern') {
+    Object.assign(room, { extraBlocks: new Set(), posts: new Map() });
+    assert(model.getObjectByName('tavern_Flame'), 'The hearth must go out independently during the cold');
+    const [doorX, doorZ] = def.entries.door;
+    const reachable = (x, z) => {
+      checkFloor(x, z);
+      assert(room.fitsAt(x, z, p.radius) && tileRoute(room, x, z, doorX, doorZ), 'Unreachable tavern spot ' + [x, z]);
+    };
+    for (const [x, z] of Object.values(def.waypoints)) reachable(x, z);
+    for (const { x, z, use, read } of def.props) {
+      const action = use || read;
+      if (action) reachable(x + (action.dx ?? 0), z + (action.dz ?? 0.9));
+    }
+    const tables = def.props.filter(prop => prop.art === 'table');
+    assert.deepEqual(tables.map(t => t.pair).sort(), [0, 1, 2]);
+    for (const { x, z, seat } of tables) {
+      assert(room.blocked(x, z));
+      for (const sx of [x - seat, x + seat]) {
+        // The same seats must line up in the exported model and the collision map.
+        const ray = new Raycaster(new Vector3(sx, 0.45, z), new Vector3(0, -1, 0), 0, 0.2);
+        assert(room.blocked(sx, z) && ray.intersectObject(model).length, 'Missing tavern seat ' + [sx, z]);
+        reachable(...room.restorePosition([sx, z], p.radius));
+      }
+    }
+  }
+  if (def.resident) {
+    for (const [x, z] of Object.values(def.waypoints)) checkFloor(x, z);
+    const detail = def.props.find(p => p.read);
+    checkFloor(detail.x, detail.z);
+    assert(model.getObjectByName(id + '_Carving') && model.getObjectByName(id + '_Pane'));
+    // A clear floor tile can still be hidden behind a tall piece of furniture.
+    const stations = { ...def.waypoints, entry: def.entries.door, detail: [detail.x, detail.z] };
+    for (const [station, [x, z]] of Object.entries(stations)) {
+      for (const zoom of [0.65, 0.82, 1, 1.35]) {
+        const camera = new Vector3(def.bounds.minX, 17 * zoom, def.bounds.maxZ + 20 * zoom);
+        for (const height of [0.58, 1.05, 1.36]) for (const side of [-0.19, 0, 0.19]) {
+          const from = new Vector3(x + side, height, z - height * 0.203);
+          const ray = new Raycaster(from, camera.clone().sub(from).normalize(), 0, 10);
+          const hit = ray.intersectObject(model).find(h => h.object.name);
+          assert(!hit, `${id}: ${hit?.object.name} obscures ${station} at zoom ${zoom}`);
+        }
+      }
+    }
+  }
   def.tiles.forEach((t, i) => {
     if (!t.ramp) return;
     for (let j = 0; j < t.ramp.n; j++) checkFloor(i % def.w + 0.5, Math.floor(i / def.w) + (j + 0.5) / t.ramp.n);
@@ -268,4 +315,4 @@ assert.deepEqual(oldPlaza.pos, [ox + 24.5, oz + 22.9]);
 const interior = { map: 'home_1', pos: [4, 5] };
 migrateTown(interior, town.def, yard.def);
 assert.deepEqual(interior.pos, [4, 5]);
-console.log(`Door checks passed for ${doors.length} public buildings, ${cottages.length} residences and all four home levels.`);
+console.log(`Door checks passed for ${doors.length} public buildings, ${visits.length} residences and all four home levels.`);

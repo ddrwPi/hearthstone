@@ -21,7 +21,7 @@ const KEYS = [
 const TOWN_SKY = C('#99ade1'), TOWN_GROUND = C('#bfafcf');
 // Indoors the light is the same at any hour: warm and even, with the lamps lit.
 const INDOOR = { sun: C('#ffe6c4'), sunI: 0.95, sky: C('#ffeeda'), ground: C('#5c4a3c'), hemiI: 1.0, fog: C('#0b0a10'), night: 0.28, exp: 1.0 };
-// The house is the one interior that keeps the hour: by day it is lit like any other room, and after dark the
+// Houses keep the hour: by day it is lit like any other room, and after dark the
 // room itself goes dim and blue and the fire and the lamps do the work (HOUSE_PLAN.md §3).
 const HOME_NIGHT = { sun: C('#7088c8'), sunI: 0.55, sky: C('#7486c8'), ground: C('#2c2c4c'), hemiI: 1.3, fog: C('#0b0a10'), night: 1, exp: 1.0 };
 const mix = (A, B, f) => ({ sun: A.sun.clone().lerp(B.sun, f), sunI: A.sunI + (B.sunI - A.sunI) * f, sky: A.sky.clone().lerp(B.sky, f), ground: A.ground.clone().lerp(B.ground, f), hemiI: A.hemiI + (B.hemiI - A.hemiI) * f, fog: A.fog.clone().lerp(B.fog, f), night: A.night + (B.night - A.night) * f, exp: A.exp + (B.exp - A.exp) * f });
@@ -32,6 +32,7 @@ function byHour(h) {
 }
 // A map can ask for its own light (`lightAs`): 'night' is the house after dark, at any hour (Bram's last night);
 // 'cellar' is the cellar, near black until the lantern in it has been lit, then lit by it.
+const CAVE = { sun: C('#aecce4'), sunI: 0.59, sky: C('#a9c4ee'), ground: C('#685878'), hemiI: 0.87, fog: C('#080914'), night: 1, exp: 1.08 };
 const CELLAR = { sun: C('#3a4058'), sunI: 0.15, sky: C('#2a3048'), ground: C('#0c0c14'), hemiI: 0.35, fog: C('#050508'), night: 1, exp: 1.0 };
 const CELLAR_LIT = { sun: C('#ffcc90'), sunI: 0.5, sky: C('#c8a888'), ground: C('#3a2a20'), hemiI: 0.75, fog: C('#07060a'), night: 1, exp: 1.0 };
 const RIFT = { sun: C('#ff7ccc'), sunI: 2.1, sky: C('#b07ae8'), ground: C('#4a1c58'), hemiI: 1.3, fog: C('#2e1244'), night: 1, exp: 1.15 };
@@ -66,8 +67,13 @@ export const Time = {
     let k;
     const indoor = !!G.world?.def.indoor;
     if (kind === 'rift') k = RIFT;
+    else if (G.world?.def.lightAs === 'cave') k = CAVE;
     else if (G.world?.def.lightAs) k = G.world.def.lightAs === 'night' ? mix(INDOOR, HOME_NIGHT, 1) : G.save.flags.lantern_lifted ? mix(CELLAR_LIT, CELLAR_LIT, 0) : mix(CELLAR, CELLAR, 0);
-    else if (indoor) k = G.world.def.home ? mix(INDOOR, HOME_NIGHT, byHour(this.hour()).night) : INDOOR;
+    else if (indoor) {
+      // A fallback layout has no lamp locations, so keep the room evenly lit.
+      const litInterior = G.world.def.home || (G.world.homeInterior && (G.world.def.resident || G.world.id === 'tavern'));
+      k = litInterior ? mix(INDOOR, HOME_NIGHT, byHour(this.hour()).night) : INDOOR;
+    }
     else {
       k = byHour(this.hour());
       // Follow the sun here, before weather can bring the lamps on early.

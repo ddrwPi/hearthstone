@@ -2,6 +2,16 @@
 // live in Base, so a visit can rebuild the yard without changing the town map.
 import { rng } from '../art/pixel.js';
 
+// The same brook is visible from both maps. The outer two rows carry the
+// rails, leaving four clear lanes between the pairs of lamps.
+export function homesteadBridge(m, west, north) {
+  m.rect(west, north, west + 8, north + 5, { t: 'wood', h: 0 });
+  for (const z of [north + .5, north + 5.5]) {
+    for (let x = west + 1; x <= west + 8; x++) m.prop('fence', x + .5, z, { axis: 'x' });
+    for (const x of [west + .5, west + 9.5]) m.prop('lamp', x, z, { plazaModel: 'Lamp' });
+  }
+}
+
 export function homestead(MapBuilder) {
   const m = new MapBuilder('homestead', 60, 50), r = rng(1357);
   m.slots = {
@@ -12,9 +22,9 @@ export function homestead(MapBuilder) {
     lanterns: [[16.5, 18.5], [24.5, 18.5]],
   };
   m.entries = {
-    from_town: [3.5, 21.5, 'right'], start: [3.5, 21.5, 'right'], home: [20.5, 18.2, 'down'],
+    from_town: [11.5, 21, 'right'], start: [11.5, 21, 'right'], home: [20.5, 18.2, 'down'],
   };
-  m.exits = [{ x0: 0, x1: 0.8, z0: 19, z1: 24, to: 'town', entry: 'home' }];
+  m.exits = [{ x0: 0, x1: 0.7, z0: 19, z1: 23, to: 'town', entry: 'home' }];
   m.waypoints = {
     homestead_gate: [12.5, 21.5], house_front: [20.5, 17.6], home_board: [14.5, 19.3],
     letterbox: [11.5, 19.3], garden: [18.5, 27.5], orchard: [29.5, 10.5],
@@ -35,16 +45,14 @@ export function homestead(MapBuilder) {
   m.ellipse(42, 15, 3.7, 3.5, water);
   m.rect(43, 17, 45, 18, { t: 'shallows', h: 0 });
 
-  // A straight, wide crossing gives a clear view from the town road to the mailbox.
-  m.rect(0, 20, 27, 22, { t: 'path', h: 0 });
+  // The town cobbles and the cottage path meet opposite ends of the bridge.
+  m.ellipse(5.5, 21, 4.2, 7, water);
+  m.rect(0, 19, 0, 22, { t: 'cobble', h: 0 });
+  m.rect(10, 19, 13, 22, { t: 'path', h: 0 });
+  m.rect(14, 20, 27, 22, { t: 'path', h: 0 });
   m.ellipse(20.5, 20.3, 5, 2.8, { t: 'path' });
   m.rect(19, 17, 21, 19, { t: 'cobble' });
-  m.rect(5, 19, 9, 23, { t: 'wood', h: 0 });
-  for (const z of [19.5, 23.5]) {
-    for (let x = 5; x <= 9; x++) m.prop('fence', x + 0.5, z, { axis: 'x' });
-    m.prop('lamp', 4.5, z, { plazaModel: 'Lamp' });
-  }
-  m.prop('sign', 2.5, 18.5, { text: 'West to Emberhollow. East across the bridge to the homestead.' });
+  homesteadBridge(m, 1, 18);
   m.prop('letterbox', 11.5, 18.5, { solid: false, use: { kind: 'letterbox', name: 'Letterbox', label: 'Open', dz: 0.8, r: 1.2 } });
   m.prop('furniture', 12.8, 18.2, { art: 'flowerbed' });
   m.prop('furniture', 23.7, 16.4, { art: 'flowerbed' });

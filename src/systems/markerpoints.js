@@ -29,11 +29,15 @@ export function usePoint(map, kind, label) {
   return null;
 }
 
-export function npcMarker(id) {
-  const who = npcPlan(id);
-  if (!who) return null;
+export function npcMarker(id, quest) {
+  const who = npcPlan(id, quest);
+  if (!who || who.offDuty) return null;
   const { npc, def, plan } = who;
   if (npc?.visibleNow && npc.pos) return point(G.world.id, npc.pos.x, npc.pos.z, def.name);
+  if (plan.inside && plan.awake && !plan.recovering) {
+    const house = getMap('town').buildings.find((b) => b.owner && b.id === plan.inside);
+    if (house) return point('town', house.door, house.z + house.d + 0.55, 'Visit ' + def.name);
+  }
   if (!plan.map || plan.follow || plan.map === '@outside') return null;
   const pos = getMap(plan.map).waypoints[plan.wp];
   if (!pos) return null;

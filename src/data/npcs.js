@@ -275,9 +275,9 @@ export const NPCS = {
     hours: [6, 23],
     schedule: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tf_bench_e'], [21, 'inn_front']],
     week: {
-      ...EVERY([{ when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }]), // evenings at the tavern's end table, with the book
-      Sun: [{ when: OPEN('market'), at: [[6, 'inn_front'], [9, 'jory_cart'], [11, 'inn_front'], [18, 'tf_bench_e']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }], // a sealed purse into Jory's cart, for the south (else her everyday)
-      Gale: [{ when: OPEN('coach'), at: [[6, 'inn_front'], [10, 'coach_stop'], [12, 'inn_front'], [18, 'tf_bench_e']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:floor']] }], // at the wagon, not expecting anything
+      ...EVERY([{ when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:end_table']] }]), // evenings at the tavern's end table, with the book
+      Sun: [{ when: OPEN('market'), at: [[6, 'inn_front'], [9, 'jory_cart'], [11, 'inn_front'], [18, 'tf_bench_e']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:end_table']] }], // a sealed purse into Jory's cart, for the south (else her everyday)
+      Gale: [{ when: OPEN('coach'), at: [[6, 'inn_front'], [10, 'coach_stop'], [12, 'inn_front'], [18, 'tf_bench_e']] }, { when: OPEN('leisure'), at: [[6, 'inn_front'], [16, 'inn_front'], [18, 'tavern:end_table']] }], // at the wagon, not expecting anything
     },
     hideUntilFlag: 'rhea_rift',
   },

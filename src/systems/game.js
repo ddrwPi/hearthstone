@@ -53,6 +53,7 @@ import { Kindle } from './kindle.js';
 import { Land, landDefaults } from './land.js';
 import { Knight, knightDefaults } from './knight.js';
 import { ROOMS, Where } from './whereabouts.js';
+import { doorstep, GREETING } from './doorsteps.js';
 import { Seek } from './seek.js';
 import { Post } from './post.js';
 import { Team } from './team.js';
@@ -102,7 +103,7 @@ export const Game = {
   },
 
   // ---------------- Lifecycle ----------------
-  start(save, isNew) {
+  start(save, isNew, { quiet = false } = {}) {
     Bonds.putAway();
     G.save = normalizeEquipment(save); G.entities = []; this.boss = null; this.bossActive = false;
     homeDefaults(save); bondDefaults(save); callingDefaults(save); landDefaults(save); knightDefaults(save); Kindle.reset();
@@ -119,7 +120,7 @@ export const Game = {
       for (const id of MAP_IDS) save.origins[id] = getMap(id).origin || [0, 0];
     }
     if (isNew || !pos) { map = isNew ? 'town' : map; entry = isNew ? 'start' : 'home'; pos = null; }
-    this.loadMap(map, entry, { pos });
+    this.loadMap(map, entry, { pos, quiet });
     if (G.player) G.player.refreshLook();
     G.started = true; G.paused = false;
     this.updateMusic();
@@ -127,6 +128,10 @@ export const Game = {
   },
 
   loadMap(id, entry, { pos = null, quiet = false } = {}) { // quiet: no name banner (a staged scene coming back)
+    // A saved position or a return portal can outlive the visit. In that case
+    // land on the home's own front step, never alone inside a locked house.
+    const owner = getMap(id).resident;
+    if (owner && !doorstep(owner).host) { entry = id; id = 'town'; pos = null; }
     if (Base.group) Base.unmount();
     for (const e of G.entities) e.remove?.();
     G.entities = []; this.boss = null; this.bossActive = false; this.inTrig.clear(); this.focus = this.doorHint = this.warnedDoor = null;
@@ -135,6 +140,8 @@ export const Game = {
     Trials.reset();
     Keeps.check(); // before the room is built, so a keepsake earned since the last map is in it
     G.world = new World(id);
+    // Let the return fade lift before the Crimson Rift breaks apart. A loaded save starts at the scar.
+    if (entry === 'from_rift' && G.save.flags.warden_defeated) G.world.riftGate?.userData.fracture?.(G.elapsed + .55);
     G.save.map = id; if (G.save.flags) G.save.flags['seen_' + id] = true; // waypoints offer the places you have been
     if (!G.player) G.player = new Player();
     const p = G.player;
@@ -148,10 +155,20 @@ export const Game = {
     p.sync(0, true);
     G.engine.setTarget(p.pos, true);
     // Inhabitants
-    if (id === 'town' || ROOMS.has(id)) { // the town, and the rooms a routine can put someone in (systems/whereabouts.js)
-      for (const [nid, def] of Object.entries(NPCS)) G.entities.push(new NPC(nid, def));
-      VILLAGERS.forEach((v) => { const n = new NPC('v_' + villagerId(v), { ...v, look: { ...v.look } }, { villager: true }); n.setBubble(null); G.entities.push(n); });
-      for (const t of TOWNSFOLK) if (hasSheet(t.sheet)) { const n = new NPC(t.id, { ...t, look: { sheet: t.sheet } }, { villager: true }); n.unnamed = true; n.setBubble(null); G.entities.push(n); } // the unnamed (data/townsfolk.js): only once drawn
+    const hosts = G.world.def.resident && G.world.def.waypoints;
+    if (id === 'town' || ROOMS.has(id) || hosts) { // only members of this household can come home during a visit
+      for (const [nid, def] of Object.entries(NPCS)) if (!hosts || hosts[nid]) G.entities.push(new NPC(nid, def));
+      for (const v of VILLAGERS) {
+        const key = 'v_' + villagerId(v);
+        if (hosts && !hosts[key]) continue;
+        const n = new NPC(key, { ...v, look: { ...v.look } }, { villager: true });
+        n.setBubble(null); G.entities.push(n);
+      }
+      for (const t of TOWNSFOLK) {
+        if ((hosts && !hosts[t.id]) || !hasSheet(t.sheet)) continue;
+        const n = new NPC(t.id, { ...t, look: { sheet: t.sheet } }, { villager: true });
+        n.unnamed = true; n.setBubble(null); G.entities.push(n);
+      }
     }
     if (WILD.has(id) || id === 'homestead') for (const nid of Outings.peopleFor(id)) G.entities.push(new NPC(nid, NPCS[nid])); // visitors out in the land, and a friend with you (systems/outings.js)
     if (id === 'deepwood') Team.meetRhea(); // Rhea at the wild rift, till you close it together (systems/team.js)
@@ -253,6 +270,8 @@ export const Game = {
     const score = (dx, dz, d) => d - ((dx * f.x + dz * f.y) / (d || 1)) * 0.45;
     for (const e of G.entities) {
       if (e.kind !== 'npc' || !e.visibleNow || e.moonPick) continue;
+      // Kit and Hollis are still in the scene, directly in the path of the first strikes.
+      if (e.staged && G.save.ch1?.arrive === 'fight') continue;
       const dx = e.pos.x - p.x, dz = e.pos.z - p.z, d = Math.hypot(dx, dz);
       if (d < 1.6) { const s = score(dx, dz, d) - 0.3; if (s < bs) { bs = s; best = { type: 'npc', npc: e, x: e.pos.x, z: e.pos.z, y: 2.2, label: 'Talk', name: e.villager && !e.forestSable ? e.def.name : NPCS[e.id]?.name || e.def.name }; } }
     }
@@ -375,6 +394,13 @@ export const Game = {
         return ui.panels.shop(it.interact);
       }
       case 'prop': {
+        if (it.kind === 'residence') {
+          const { host, room, lines } = doorstep(it.owner);
+          if (!host) return ui.dialogue.play(lines.map((line) => ['narrator', line]));
+          return this.transition(room, 'door').then(() => {
+            if (G.world.id === room) Voices.sayText(G.entities.find((n) => n.id === host), GREETING[host]);
+          });
+        }
         if (it.kind?.startsWith('land_')) return Land.use(it); // the land outside the town (systems/land.js)
         if (it.kind === 'knight_records') return Knight.use(it); // The Ember Knight's Name (systems/knight.js)
         if (it.kind === 'letterbox') return Post.open(); // the post (systems/post.js)
@@ -716,7 +742,7 @@ export const Game = {
       G.cutscene = false;
       await wait(0.5);
       if (!Inv.count('warden_core')) Inv.add('warden_core', 1); // it fell out of reach, and the arena is about to go
-      this.transition('forest', 'from_rift');
+      this.transition('forest', 'from_rift', { quiet: true }); // Keep the map banner clear of the collapsing gate.
     });
   },
 
@@ -783,6 +809,14 @@ export const Game = {
     Errands.update(); // a request that waits on a fight (systems/errands.js)
     Runs.update(dt); // the rift's veils, and embers (systems/runs.js)
     Packs.update(); // a job explained the first time it is seen
+    if (!G.cutscene && G.world.def.resident && !G.ui.dialogue.active &&
+        !G.entities.some((n) => n.kind === 'npc' && (n.talking || n.plan?.map === G.world.id))) {
+      // Don't interrupt a conversation, or send the player out if someone
+      // else in the family is still up.
+      const exit = G.world.def.exits[0];
+      this.transition(exit.to, exit.entry).then(() => Events.emit('system', 'You say goodbye and step outside.'));
+      return;
+    }
     if (!G.cutscene && this.checkDoor()) { this.focus = this.doorHint = null; return; }
     this.focus = G.cutscene ? null : this.findFocus();
     // Exits & triggers

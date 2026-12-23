@@ -94,12 +94,12 @@ const ground = {
   cobble: '#cab99a', plaza: '#e0cda9', sand: '#d5bd8e', carpet: '#bd7862', chaos: '#977e9e', riftfloor: '#a09caa',
   home_floor: '#d7b083', floor_wood: '#d7b083', home_wall: '#77563c', wall_stone: '#72695e', dark: '#705643',
 };
-export function drawLocal(c, def, { k, x0, y0 }, home) {
+export function drawLocal(c, def, { k, x0, y0 }, home, land) {
   const town = def.id === 'town', yard = def.id === 'homestead', r = rand(22);
   c.save(); c.translate(x0, y0); c.scale(k, k);
   for (let z = 0; z < def.d; z++) for (let x = 0; x < def.w; x++) {
     const t = def.tiles[z * def.w + x];
-    if (t.t === 'void') continue;
+    if (t.t === 'void' || (t.concealed && land?.areas?.millwater?.cave !== 'open')) continue;
     c.fillStyle = ground[t.t] || (def.indoor ? '#ccb58d' : t.block ? '#839564' : '#b9bf88');
     c.fillRect(x, z, 1.03, 1.03);
     if (t.block && t.t === 'grass' && r() < .36) {

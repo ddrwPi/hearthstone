@@ -11,6 +11,8 @@
     "phone": "vite build && vite preview --host --port 5200 --strictPort",
     "lint:talk": "node tools/talk_lint.mjs && node tools/checks/dialogue.mjs && node tools/checks/gifts.mjs && node tools/checks/hotbar.mjs",
     "check:maps": "node tools/checks/maps.mjs",
+    "check:wilderness": "node tools/checks/wilderness.mjs",
+    "check:landmarks": "node tools/checks/landmarks.mjs",
     "check:doors": "node tools/checks/doors.mjs",
     "check:town": "node tools/checks/town.mjs",
     "check:work": "node tools/checks/work.mjs && node tools/checks/groundcover.mjs && node tools/checks/clearing.mjs && node tools/checks/bushes.mjs",

@@ -9,8 +9,8 @@ import { SaveSys, newSave } from '../systems/save.js';
 import { Quests } from '../systems/quests.js';
 import { TRAITS } from '../systems/stats.js';
 import { Story1 } from '../systems/story1.js';
-import { INTRO } from '../data/story.js';
-import { VO_INDEX } from '../data/vo_index.js';
+import { playIntro } from './intro.js';
+import { westGateShot } from './westGate.js';
 import { buildCharacterSheet, buildPortrait, DEFAULT_LOOK, FRAME_W, FRAME_H, DIAG_ROWS, ROW3Q, WALK8 } from '../art/characters.js';
 import { HEROES } from '../data/heroes.js';
 import { Game, fade, wait } from '../systems/game.js';
@@ -25,6 +25,7 @@ import { Sync } from '../systems/sync.js';
 const NAMES = ['Ash', 'Rowan', 'Kai', 'Wren', 'Ember', 'Soren', 'Lyra', 'Cass'];
 
 export const Title = {
+  playingIntro: false,
   show() {
     G.started = false;
     G.save = { time: { day: 1, min: 17.6 * 60, weather: 'sun' }, flags: {}, resources: {}, home: { level: 0, built: {}, beds: [] } };
@@ -126,53 +127,56 @@ export const Title = {
       const nm = wrap.querySelector('input').value.trim() || 'Ash';
       clearInterval(anim); wrap.remove();
       const save = newSave({ name: nm, look: { ...look }, trait });
-      this.intro(() => this.begin(save, true));
+      this.intro(save);
     });
   },
 
-  intro(done) {
-    const ov = el('div', 'intro'); const line = el('div', 'line'); ov.append(line, el('div', 'skip', G.touch ? 'TAP TO CONTINUE' : 'CLICK / E TO CONTINUE · ESC TO SKIP'));
-    let skip = null; if (G.touch) { skip = el('button', 'btn ghost skipbtn', 'Skip'); ov.appendChild(skip); } // there is no Esc on a phone
-    G.ui.root.appendChild(ov); Audio.music('memory', 0.42);
-    let i = -1, timer = null, finished = false, vo = null;
-    const end = () => { if (finished) return; finished = true; vo?.pause?.(); clearTimeout(timer); window.removeEventListener('keydown', key); ov.style.opacity = 0; setTimeout(() => { ov.remove(); }, 1200); done(); };
-    const next = () => {
-      clearTimeout(timer); i++;
-      if (i >= INTRO.length) return end();
-      line.classList.remove('on'); vo?.pause?.(); vo = null;
-      const url = VO_INDEX[`narrator:${INTRO[i]}`], k = i;
-      // With narration, hold each line until its clip has finished (plus a beat); without it, the old fixed 5.2 s.
-      setTimeout(() => {
-        if (finished || k !== i) return;
-        line.textContent = INTRO[k]; line.classList.add('on');
-        if (!url) return;
-        const a = vo = Audio.playFile(url, 1.0);
-        clearTimeout(timer); timer = setTimeout(next, 15000); // safety net if the clip never loads or is blocked
-        a?.addEventListener('loadedmetadata', () => { if (!finished && k === i) { clearTimeout(timer); timer = setTimeout(next, a.duration * 1000 + 1100); } });
-      }, i === 0 ? 300 : 650);
-      timer = setTimeout(next, url ? 15000 : 5200);
-    };
-    const key = (e) => { if (e.code === 'Escape') end(); else if (['KeyE', 'Enter', 'Space'].includes(e.code)) next(); };
-    ov.addEventListener('click', next); window.addEventListener('keydown', key);
-    skip?.addEventListener('click', (e) => { e.stopPropagation(); end(); });
-    next();
+  intro(save) {
+    this.playingIntro = true;
+    playIntro(() => {
+      this.playingIntro = false;
+      if (this.gateShot) this.gateShot.depart();
+      else this.begin(save, true); // skipped or text-only opening
+    }, () => {
+      this.playingIntro = false;
+      this.startWorld(save, true, true);
+      this.gateShot = westGateShot(() => {
+        this.gateShot = null;
+        this.arrive();
+      });
+    });
+  },
+
+  startWorld(save, isNew, atGate = false) {
+    Game.opening = true;
+    this.scr?.remove();
+    G.engine.gradePass.material.uniforms.fade.value = isNew ? 0 : 1;
+    if (isNew) {
+      Game.busyFlow = G.cutscene = true;
+      Story1.atWestGate = true;
+    }
+    G.world?.dispose(); G.world = null;
+    Game.start(save, isNew, { quiet: atGate });
+    Input.clear();
+    if (isNew) fade(0, 0); // cancel any outstanding title fade
+  },
+
+  async arrive() {
+    Events.emit('system', 'Hearthmark... dormant. Host identified.');
+    await wait(1.2);
+    Story1.arrival(); // Stage takes over the input lock until the fight.
+    Game.opening = false;
   },
 
   async begin(save, isNew) {
-    Game.opening = true;
-    this.scr?.remove();
-    G.engine.gradePass.material.uniforms.fade.value = 1;
-    G.world?.dispose(); G.world = null;
-    Game.start(save, isNew);
-    Input.clear();
-    await wait(0.3);
-    await fade(0, 1.4);
+    this.startWorld(save, isNew);
     if (isNew) {
-      await wait(1.6);
-      Events.emit('system', 'Hearthmark... dormant. Host identified.');
-      await wait(1.2);
-      Story1.arrival(); // a fight at the west gate before anything is explained (systems/story1.js); the assay follows it
-    } else Events.emit('toast', { text: `Welcome back, ${save.name}.`, kind: 'quest' });
+      await wait(1.6); // the skipped film dissolves directly into the normal camera
+      return this.arrive();
+    }
+    await fade(1, 0.3); // Hold black and replace any title fade paused by a quick start.
+    await fade(0, 1.4);
+    Events.emit('toast', { text: `Welcome back, ${save.name}.`, kind: 'quest' });
     Game.opening = false;
   },
 };

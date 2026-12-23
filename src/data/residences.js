@@ -26,3 +26,10 @@ export const RESIDENCES = [
   { owner: 'percy',    id: 'percy_house', x: 75, z: 64, w: 5, d: 4, roof: 'roof_teal', district: 'residential' },
   { owner: 'rhea',     id: 'rhea_house', x: 84, z: 61, w: 5, d: 4, roof: 'roof_slate', district: 'residential' },
 ];
+
+// The original cottage by the shelter has its own off-centre door. It keeps
+// its timber exterior instead of taking a model from the RESIDENCES pack.
+export const ELDERS_COTTAGE = {
+  owner: 'elders', id: 'cottage_b', district: 'residential', x: 75, z: 47, w: 4, d: 3, floors: 1, roof: 'roof_teal', ridge: 'x', door: 77.4,
+};
+export const HOUSEHOLDS = [...RESIDENCES, ELDERS_COTTAGE];

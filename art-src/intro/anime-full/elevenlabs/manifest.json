@@ -1,0 +1,171 @@
+{
+  "provider": "ElevenLabs",
+  "flow": "vzy7Nl96zcAGQ6MhNXYr",
+  "assets": {
+    "score": {
+      "file": "score.mp3",
+      "generation_id": "AXL125oyCYhfwztDTN98",
+      "model_id": "eleven_music_v2_5",
+      "prompt": "Instrumental Japanese fantasy anime orchestral underscore for narration, 76 bpm in D minor, intimate live chamber orchestra and natural hall sound, spacious phrases with a recurring three-note rising motif, no voices, choir, pop beat or electronic sounds. Begin immediately with a fragile felt piano phrase over hushed low strings, break the harmony abruptly at 4 seconds into tense divided tremolo strings and a deep pulsing cello ostinato that peaks at 14 seconds, then open into a luminous rising string melody with a gentle French horn answer at 18 seconds. At 25 seconds become cold and measured with quiet staccato double bass and muted violas, fall to near silence at 38 seconds, reprise the original motif alone on piano at 39 seconds, lift into warm D major with flute, harp and legato strings at 47 seconds and resolve softly at 52 seconds with two seconds of natural decay.",
+      "parameters": {
+        "duration_seconds": 54,
+        "lyrics_type": "instrumental",
+        "instrumental": true
+      }
+    },
+    "arrival": {
+      "file": "arrival.mp3",
+      "generation_id": "oweOmXfBaSj96nYLKuvx",
+      "model_id": "eleven_music_v2_5",
+      "prompt": "A brief, complete pastoral coda in D major at 76 BPM for a Japanese fantasy anime chamber orchestra. Start on an A suspended chord with a quiet harp pickup, then after two seconds a warm breathy wooden flute sings a simple rising three-note D E F-sharp theme over soft legato violins, a little answering acoustic piano, opening out into a sunny and tender D major add-nine cadence at eight seconds with a natural ringing tail. Intimate live acoustic recording, gentle and buoyant with plenty of space, instrumental only, no percussion, voices or synthesizers.",
+      "parameters": {
+        "duration_seconds": 9.6,
+        "lyrics_type": "instrumental",
+        "instrumental": true
+      }
+    },
+    "fracture": {
+      "file": "fracture.mp3",
+      "generation_id": "AytxyUcar8SptepfGWPl",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "An enormous sheet of thick frozen lake ice fractures under tension, sudden sharp dry report, rapid branching fissures ripping outward, deep resonant boom rolling far into the distance.",
+      "parameters": {
+        "duration_seconds": 3.9,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "glass": {
+      "file": "glass.mp3",
+      "generation_id": "R2hqLDpzgAK0Qj7aJw09",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "A sudden brittle cascade of small crystal glass shards scattering and tinkling over stone, airy high ringing decay in a huge reverberant space.",
+      "parameters": {
+        "duration_seconds": 2.7,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "breach": {
+      "file": "breach.mp3",
+      "generation_id": "sbsveQFHqfOyLniCOTXI",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "A great vacuum tearing open, a low resonant air rip swelling into a violent rushing downdraft and then trailing away with a hollow windy howl. Wide outdoor echo.",
+      "parameters": {
+        "duration_seconds": 4.6,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "hound": {
+      "file": "hound.mp3",
+      "generation_id": "b3ZN4cVtZeYZDzun4Cvw",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Huge wild wolf close and low to the ground, menacing throaty warning growl building to a single short vicious wet snarl, isolated against silence.",
+      "parameters": {
+        "duration_seconds": 2.7,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "splash": {
+      "file": "splash.mp3",
+      "generation_id": "tKyeQvaQoJXNhcYgWQcX",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "One heavy foot strikes a shallow puddle on a stone road, a solid low thump and a crisp outward splash of water with a short tail of scattered drops.",
+      "parameters": {
+        "duration_seconds": 1.35,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "mark": {
+      "file": "mark.mp3",
+      "generation_id": "8SNQgmQBayEH6JOyJ1O6",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "A magical awakening sound, a single warm swelling breath of resonant air blooming into one clear high bowed-glass overtone with a luminous long tail, delicate and organic.",
+      "parameters": {
+        "duration_seconds": 3.9,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "timber": {
+      "file": "timber.mp3",
+      "generation_id": "80CmY2UGtVHldclnPYE7",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "A loaded wooden cart axle under strain, short rising wood creak, groaning and a dry knock as the weight shifts, close detailed foley.",
+      "parameters": {
+        "duration_seconds": 2.15,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "paper": {
+      "file": "paper.mp3",
+      "generation_id": "OR8uEwcXCjlcI98eJBZW",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Close quiet foley of a single heavy brittle parchment page turned by hand, a papery scrape, gentle crinkle and soft settling on wood.",
+      "parameters": {
+        "duration_seconds": 2.4,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "seal": {
+      "file": "seal.mp3",
+      "generation_id": "3HBSisATKfz5oW5kw7gx",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "A heavy brass seal stamp set down firmly on a wooden desk, one solid dry clunk with a short metallic resonance in a quiet large office.",
+      "parameters": {
+        "duration_seconds": 1.2,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "coins": {
+      "file": "coins.mp3",
+      "generation_id": "jZ2DCO5BQR7kw1I4qcD8",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "A handful of heavy old gold coins dropping into a shallow brass tray in quick succession, several bright metal clinks then the last coin spins to a stop. Dry close foley.",
+      "parameters": {
+        "duration_seconds": 2.05,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "rain": {
+      "file": "rain.mp3",
+      "generation_id": "0v7R8LUz7PHrRpQf69PP",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Gentle steady rainfall on stone steps in a deserted alley, distinct droplets pinging softly into a shallow puddle near the listener, distant soft rain wash.",
+      "parameters": {
+        "duration_seconds": 6.1,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "village": {
+      "file": "village.mp3",
+      "generation_id": "rLjqeDUnTDPojItCudP6",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Peaceful rural spring morning, sparrows trading a few soft chirps in the middle distance over gently rustling leafy trees and a distant trickling stream. Pure outdoor ambience, no voices.",
+      "parameters": {
+        "duration_seconds": 7.1,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    },
+    "fire": {
+      "file": "fire.mp3",
+      "generation_id": "J5JF8b5nFXPtNz1lQqiO",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "A small wood bonfire crackling steadily in still night air, gentle low flame roar and occasional distinct dry twig pops, close outdoor recording.",
+      "parameters": {
+        "duration_seconds": 4.9,
+        "prompt_influence": 0.48,
+        "loop": false
+      }
+    }
+  }
+}

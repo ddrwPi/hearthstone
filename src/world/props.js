@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G } from '../core/state.js';
+import { Time } from '../systems/time.js';
 import { GeoBuilder, surfaceMat, patchMaterial, SHARED, SPRITE_PPU, SPRITE_TILT } from './geo.js';
 import { tex } from '../art/textures.js';
 import { PixelBuffer, spriteTexture } from '../art/pixel.js';
@@ -10,6 +11,10 @@ import { RELIEF, reliefProp, reliefSize, flatProp, contactShadow } from './relie
 import { flowerMesh } from './flowers.js';
 import { addStall, addCart } from './stalls.js';
 import { addWestPlazaProp } from './westPlaza.js';
+import { addWildernessProp } from './wilderness.js';
+import { addMill } from './mill.js';
+import { addEmberKnight } from './emberKnight.js';
+import { addRiftGate } from './riftGate.js';
 import { plazaInlay } from './plazaInlay.js';
 import { addFountain } from './fountain.js';
 import { drawValley } from '../ui/mapdraw.js';
@@ -19,7 +24,7 @@ import { buildCharacterSheet, FRAME_W, FRAME_H, POSED_COLS as COLS, ROWS, CHAR_P
 function spriteProp(canvas, { y = 0, z = 0 } = {}) {
   const t = spriteTexture(canvas), ppu = canvas.ppu || SPRITE_PPU, w = canvas.width / ppu, h = canvas.height / ppu;
   const geo = new THREE.PlaneGeometry(w, h); geo.translate(0, h / 2, 0);
-  const m = new THREE.Mesh(geo, patchMaterial(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide })));
+  const m = new THREE.Mesh(geo, patchMaterial(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }), { card: true }));
   m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
   m.position.set(0, y, z); m.rotation.x = SPRITE_TILT; m.castShadow = true;
   return m;
@@ -224,6 +229,8 @@ export function buildProp(p, y, ctx) {
   const g = new THREE.Group(); g.position.set(p.x, y, p.z);
   if (ctx?.homeInterior?.addProp(g, p, ctx)) return g;
   if (p.plazaModel && addWestPlazaProp(g, p, ctx, getLanternMat())) return g;
+  if ((p.wildModel === 'ValeMill' || p.kind === 'waterwheel') && addMill(g, p, ctx)) return g;
+  if (p.wildModel && addWildernessProp(g, p.wildModel, ctx)) return g;
   const gb = new GeoBuilder();
   switch (p.kind) {
     case 'lamp': {
@@ -327,7 +334,8 @@ export function buildProp(p, y, ctx) {
     }
     case 'anvil': { gb.box('stone', -0.3, 0, -0.25, 0.3, 0.3, 0.25, 2); gb.box('metal', -0.4, 0.3, -0.15, 0.4, 0.55, 0.15, 1); gb.box('metal', -0.55, 0.42, -0.1, -0.4, 0.55, 0.1, 1); gbMeshes(gb, g); break; }
     case 'statue': {
-      // A stepped plinth with a bronze plaque; the figure is drawn art when it is there, else the old stone doll.
+      if (addEmberKnight(g, ctx)) return g;
+      // Keep the drawn figure and its plaque if the sculpture couldn't be loaded.
       gb.box('stone', -0.72, 0, -0.6, 0.72, 0.2, 0.6, 2); gb.box('stone', -0.56, 0.2, -0.46, 0.56, 0.86, 0.46, 2); gb.box('stone', -0.64, 0.86, -0.54, 0.64, 0.98, 0.54, 2);
       gbMeshes(gb, g);
       const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.03), new THREE.MeshLambertMaterial({ color: 0xb48a3c, emissive: 0x4a3410, emissiveIntensity: 0.5 }));
@@ -596,8 +604,13 @@ export function buildProp(p, y, ctx) {
       const l = new THREE.PointLight(p.color ?? 0xffb060, p.i ?? 2, p.reach ?? 8, 1.4); l.position.set(0, p.lift ?? 1.2, 0.2); g.add(l);
       break;
     }
-    // ---- The land (WORLD_PLAN.md §4; systems/land.js). Built as real shapes from the ground textures until drawn art
-    // is asked for. `lit`, `open` and the save's land state are read every frame, so a change shows at once.
+    // ---- The land (WORLD_PLAN.md §4). Keep the original walls and post as a fallback if the model fails to load.
+    case 'waterfall': { // The entrance must still be visible if the cliff fails to load.
+      for (const x of [-3.85, -.88]) gb.box('stone_dark', x, 0, .42, x + .87, 2.22, 1.36, 1);
+      gb.box('stone_dark', -3.97, 2.09, .32, .11, 2.67, 1.46, 1);
+      gbMeshes(gb, g);
+      break;
+    }
     case 'waterwheel': waterwheel(g, p, ctx); break;
     case 'campfire': { // a ring of stones round a bed of ash; lit, a fire with its own light and sparks
       for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.17 + (i % 3) * 0.03), lit('stone')); st.scale.y = 0.65; st.position.set(Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.45); st.rotation.y = i; st.castShadow = true; g.add(st); }
@@ -644,9 +657,17 @@ export function buildProp(p, y, ctx) {
     }
     case 'doorpost': { gb.box('wood', -0.13, 0, -0.13, 0.13, 1.9, 0.13, 1); gb.box('wood', -0.2, 1.75, -0.16, 0.25, 1.9, 0.16, 1); gbMeshes(gb, g); g.add(contactShadow(0.5, 0.5, 0.4)); break; }
     case 'hearthstone': { // a cracked slab in front of the chimney; at night, until it is lifted, something under it glints
-      gb.box('stone_dark', -0.45, 0, -0.3, 0.45, 0.07, 0.3, 1); gbMeshes(gb, g);
-      const glint = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0xfff4c0, transparent: true, depthWrite: false })); glint.position.set(0.12, 0.2, 0.1); g.add(glint);
-      ctx.anim((t) => { const h = ((G.save?.time?.min || 0) / 60) % 24, night = h >= 19 || h < 5.5; const lamp = G.lantern && (G.lantern.x - p.x) ** 2 + (G.lantern.z - p.z) ** 2 < 9; glint.visible = (night || lamp) && !G.save?.land?.areas?.forest?.secret; glint.material.opacity = 0.5 + 0.5 * Math.max(0, Math.sin(t * 2.6)); glint.rotation.z = t; });
+      if (!addWildernessProp(g, 'MerrowStone', ctx)) {
+        gb.box('stone_dark', -0.45, 0, -0.3, 0.45, 0.07, 0.3, 1); gbMeshes(gb, g);
+      }
+      const glint = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0xfff4c0, transparent: true, depthWrite: false }));
+      glint.position.set(0.12, 0.2, 0.1); g.add(glint);
+      ctx.anim(t => {
+        const lamp = !!G.lantern && (G.lantern.x - p.x) ** 2 + (G.lantern.z - p.z) ** 2 < 9;
+        glint.visible = (Time.isNight() || lamp) && !G.save?.land?.areas?.forest?.secret;
+        glint.material.opacity = 0.5 + 0.5 * Math.max(0, Math.sin(t * 2.6));
+        glint.rotation.z = t;
+      });
       break;
     }
     case 'lookout': { // a post with a carved board, on the knoll
@@ -660,6 +681,7 @@ export function buildProp(p, y, ctx) {
       g.add(contactShadow(0.5, 0.5, 0.35)); break;
     }
     case 'wildrift': { // a tear no wider than a door; closed, a faint line in the air
+      if (addRiftGate(g, p, ctx)) return g;
       const ringMat = new THREE.MeshLambertMaterial({ color: 0x2a2030, emissive: 0xff40c0, emissiveIntensity: 1.3 });
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.12, 8, 28), ringMat); ring.position.y = 1.3; ring.scale.y = 1.35; g.add(ring);
       const disc = new THREE.Mesh(new THREE.CircleGeometry(0.86, 28), swirlMaterial(0xff40c0, 0x6010a0, 1.6)); disc.position.y = 1.3; disc.scale.y = 1.35; g.add(disc);
@@ -729,7 +751,9 @@ export function buildProp(p, y, ctx) {
     }
     case 'rift_gate':
     case 'portal': {
+      if (addRiftGate(g, p, ctx)) return g;
       const isGate = p.kind === 'rift_gate';
+      if (isGate && G.save?.flags?.warden_defeated) return g;
       const colA = isGate ? 0xff40c0 : 0x2a78d0, colB = isGate ? 0x6010a0 : 0x6ad8ff;
       const ringMat = new THREE.MeshLambertMaterial({ color: 0x2a2030, emissive: colA, emissiveIntensity: 1.4 });
       const ring = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.22, 8, 36), ringMat); ring.position.y = 2.5; g.add(ring);

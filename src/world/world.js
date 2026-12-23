@@ -9,6 +9,7 @@ import { pathMaterial } from './paths.js';
 import { SHOPS } from '../data/items.js';
 import { RANKS, RANK_COLORS } from '../systems/stats.js';
 import { GATE_TIERS } from '../data/gates.js';
+import { VISIT_ROOMS } from '../data/visitRooms.js';
 import { styleOf } from '../data/rooms.js';
 import { Gates } from '../systems/gates.js';
 import { Land } from '../systems/land.js';
@@ -19,6 +20,8 @@ let SMOKE_TEX = null, SMOKE_GEO = null;
 import { GeoBuilder, surfaceMat, patchMaterial, LEVEL, SPRITE_PPU, SPRITE_TILT, SHARED } from './geo.js';
 import { wildflowerBatch } from './flowers.js';
 import { hasWestPlaza } from './westPlaza.js';
+import { buildMillCave, addCaveLanding } from './millCave.js';
+import { addWildernessTerrain } from './wilderness.js';
 import { buildHomeInterior } from './homeInterior.js';
 import { Foliage } from './foliage.js';
 import { GroundCoverIndex } from './groundcover.js';
@@ -211,7 +214,8 @@ export class World {
   // or beyond a locked gate, so only relocate onto ground connected to the plaza.
   restorePosition(pos, radius) {
     const [x, z] = pos;
-    const anchor = this.id === 'town' ? this.def.waypoints.plaza_n : this.id === 'homestead' ? this.def.entries.home : null;
+    const anchor = this.id === 'town' ? this.def.waypoints.plaza_n : this.id === 'homestead' ? this.def.entries.home
+      : this.id === 'tavern' || this.id === 'mill_cave' ? this.def.entries.door : null;
     const safe = (tx, tz) => this.fitsAt(tx, tz, radius) && !this.tile(tx, tz).shut &&
       !this.def.exits.some(e => tx >= e.x0 && tx <= e.x1 && tz >= e.z0 && tz <= e.z1) &&
       tileRoute(this, tx, tz, anchor[0], anchor[1]);
@@ -303,6 +307,11 @@ export class World {
   }
 
   buildTerrain() {
+    if (this.id === 'mill_cave' && buildMillCave(this)) {
+      this.steppingStones = [];
+      this.reeds = [];
+      return;
+    }
     this.homeInterior = buildHomeInterior(this.def, G.save);
     if (this.homeInterior) {
       this.group.add(this.homeInterior.group);
@@ -313,6 +322,8 @@ export class World {
     const { w, d, tiles } = this.def; const gb = new GeoBuilder(); const r = rng(5);
     const T = (x, z) => (x < 0 || z < 0 || x >= w || z >= d) ? null : tiles[z * w + x];
     const water = new GeoBuilder(), edges = new GeoBuilder();
+    const modeled = addWildernessTerrain(this.group, this.def, T);
+    const landing = this.id === 'millwater' && addCaveLanding(this.group, this.ctx());
     const { top, reeds, pebbles } = buildBanks(this.def, gb, edges, WATER_Y);
     this.reeds = reeds;
     const paths = this.def.kind === 'interior' ? null : pathMaterial(this.def);
@@ -328,9 +339,9 @@ export class World {
     };
     for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
       const t = T(x, z); if (t.t === 'void') continue;
-      // The stage model includes the deck and treads. Keep the tiles for walking and pathfinding.
-      if (t.stage && hasWestPlaza()) {
-        if (!t.ramp) r(); // Consume the usual terrain tint so nearby cobbles keep their colours.
+      // The stage, old bridges and stone flights include their own walking surfaces.
+      if ((landing && t.landing) || modeled?.has(t) || (t.stage && hasWestPlaza())) {
+        if (!t.ramp) r(); // Keep the same sequence of terrain tints.
         continue;
       }
       if (t.ramp) { this.buildStair(gb, x, z, t, T); continue; }
@@ -520,6 +531,18 @@ export class World {
 
   buildProps() {
     const ctx = this.ctx();
+    this.homeInterior?.dressRoom?.(ctx);
+    if (this.def.resident && !this.homeInterior) {
+      // Keep solid furniture visible even when a model could not be downloaded.
+      const art = { cot: 'bed', guest: 'bed', chair: 'armchair', books: 'bookshelf', locker: 'wardrobe',
+        stove: 'hearth', oven: 'hearth', kitchen: 'hearth', fire: 'hearth', curios: 'curioshelf', plant: 'urn',
+        letters: 'studydesk', drafts: 'studydesk', bounties: 'studydesk', chess: 'chesstable', supper: 'longtable' };
+      for (const [key, x, z, w = 1, d = 1] of VISIT_ROOMS[this.def.resident].furnishings) {
+        const model = buildProp({ kind: 'furniture', art: art[key] || key, box: [w - 0.1, 0.72, d - 0.1], x: x + w / 2, z: z + d / 2 }, 0, ctx);
+        if (key === 'cot') model.rotation.y = Math.PI / 2;
+        this.group.add(model);
+      }
+    }
     const hour = (G.save?.time.min ?? 720) / 60; // 6 .. 26: the day runs past midnight
     for (let p of this.def.props) {
       if (p.hours && (hour < p.hours[0] || hour >= p.hours[1])) continue; // there only at certain hours (tavern regulars)
@@ -548,7 +571,6 @@ export class World {
       const obj = buildProp(p, y, ctx);
       this.group.add(obj);
       if (p.kind === 'coldspot') this.coldSpots.push([p.x, p.z, p.r || 1.1]);
-      if (p.kind === 'rift_gate') { this.riftGate = obj; if (G.save?.flags?.warden_defeated) { obj.visible = false; } }
       if (p.kind === 'board') this.interactables.push({ type: 'prop', kind: 'bounty', name: 'Bounty Board', x: p.x, z: p.z + 0.7, r: 1.3 });
       if (p.kind === 'gong') this.interactables.push({ type: 'prop', kind: 'trial', name: 'Trial Gong', label: 'Strike', x: p.x, z: p.z + 0.9, r: 1.4 });
       if (p.kind === 'waypoint') this.interactables.push({ type: 'prop', kind: 'waypoint', name: 'Waypoint Crystal', x: p.x, z: p.z + 0.9, r: 1.4 });
@@ -556,7 +578,11 @@ export class World {
       // Anything with `read` can be looked at: { name, lines, label?, dx?, dz?, r? } (the offset is where you stand to read it).
       if (p.read) this.interactables.push({ type: 'prop', kind: 'read', name: p.read.name, label: p.read.label, lines: p.read.lines, x: p.x + (p.read.dx || 0), z: p.z + (p.read.dz ?? 0.8), r: p.read.r || 1.3 });
       if (p.kind === 'sign') this.interactables.push({ type: 'prop', kind: 'sign', name: 'Signpost', text: p.text, x: p.x, z: p.z + 0.6, r: 1.1 });
-      if (p.kind === 'rift_gate') this.interactables.push({ type: 'prop', kind: 'rift_gate', name: 'The Crimson Rift', x: p.x, z: p.z + 1.6, r: 2.2 });
+      if (p.kind === 'rift_gate') {
+        this.riftGate = obj;
+        this.interactables.push({ type: 'prop', kind: 'rift_gate', name: 'The Crimson Rift',
+          label: G.save?.flags?.warden_defeated ? 'Look' : 'Enter', x: p.x, z: p.z + 1.6, r: 2.2 });
+      }
       if (p.kind === 'portal') this.interactables.push({ type: 'prop', kind: 'portal', name: this.def.gate ? 'Way Out' : 'Rift Exit', x: p.x, z: p.z + 1.2, r: 2.0 });
       if (p.kind === 'fountain') this.interactables.push({ type: 'prop', kind: 'fountain', name: 'Fountain', x: p.x, z: p.z + 0.7 + 1.75 * (p.scale || 1), r: 1.3 });
       if (this.interactables.length > first) this.clearDecor(p.x, p.z);
